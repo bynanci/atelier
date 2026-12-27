@@ -1,7 +1,7 @@
 ---
 name: atelier
 description: >-
-  Anti-AI-slop art history and spoken inner-expression skill (v1.1). Filters 99%
+  Anti-AI-slop art history and spoken inner-expression skill (v1.2). Filters 99%
   of art history noise in the backstage to surface 1–3 resonant public-domain
   East Asian or Western masterworks with historical context, emotional tension,
   and transferable visual grammar (light, brushwork, Ma/negative space, color
@@ -19,7 +19,7 @@ compatibility: >-
   filtering (scripts/query_canon.py) and optional dual-era stdio MCP server
   (mcp/atelier_mcp.py) require only Python 3.10+ standard library.
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   author: "bynanci"
   repository: "https://github.com/bynanci/atelier"
 ---

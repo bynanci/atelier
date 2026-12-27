@@ -54,13 +54,15 @@ jobs:
 
           assert [m["id"] for m in msgs] == list(range(1, 12)), [m.get("id") for m in msgs]
 
+          expected_ver = json.loads(open(".claude-plugin/plugin.json", encoding="utf-8").read())["version"]
+
           r1 = msgs[0]["result"]
           assert r1["resultType"] == "complete" and r1["supportedVersions"] == ["2026-07-28"]
           assert r1["ttlMs"] == 3600000 and r1["cacheScope"] == "public"
-          assert r1["_meta"]["io.modelcontextprotocol/serverInfo"]["version"] == "1.1.0"
+          assert r1["_meta"]["io.modelcontextprotocol/serverInfo"]["version"] == expected_ver
 
           r2 = msgs[1]["result"]
-          assert r2["protocolVersion"] == "2025-11-25" and r2["serverInfo"]["version"] == "1.1.0"
+          assert r2["protocolVersion"] == "2025-11-25" and r2["serverInfo"]["version"] == expected_ver
 
           r3 = msgs[2]["result"]
           assert [t["name"] for t in r3["tools"]] == [
@@ -133,6 +135,23 @@ jobs:
           {"jsonrpc":"2.0","id":10,"method":"prompts/get","params":{"name":"atelier_spoken_mirror","arguments":{"feeling":"今天開會很累，不想被灌雞湯"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}
           {"jsonrpc":"2.0","id":11,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2099-01-01"}}}
           EOF
+
+      - name: Verify agentskills.io evals/evals.json sync
+        run: python3 scripts/sync_evals_json.py --check
+
+      - name: Verify deterministic zero-dep .mcpb bundle, isolated execution, and server.json SHA-256
+        run: |
+          set -euo pipefail
+          python3 scripts/build_mcpb.py --check-server-json --verify
+          python3 scripts/build_mcpb.py --output /tmp/atelier-build-1.mcpb
+          python3 scripts/build_mcpb.py --output /tmp/atelier-build-2.mcpb
+          sha1="$(sha256sum /tmp/atelier-build-1.mcpb | awk '{print $1}')"
+          sha2="$(sha256sum /tmp/atelier-build-2.mcpb | awk '{print $1}')"
+          test "$sha1" = "$sha2"
+          size="$(stat -c%s /tmp/atelier-build-1.mcpb)"
+          test "$size" -lt 256000
+          rm -f /tmp/atelier-build-1.mcpb /tmp/atelier-build-1.mcpb.sha256 /tmp/atelier-build-2.mcpb /tmp/atelier-build-2.mcpb.sha256
+          echo "OK: deterministic .mcpb double-build verified (sha256=${sha1}, size=${size} bytes)."
 
       - name: Smoke-test backstage query CLI (bilingual, dark-ground & WCAG CSS tokens)
         run: |
