@@ -1,7 +1,7 @@
 {
   "name": "atelier",
-  "description": "Anti-AI-slop art history and spoken inner-expression skill. Filters 99% of noise into history, emotion, and visual grammar across 30 curated East/West global public-domain masters.",
-  "version": "0.6.0",
+  "description": "Anti-AI-slop art history and spoken inner-expression skill. Filters 99% of noise into history, emotion, and visual grammar across 36 curated East/West global public-domain masters (3+3 per emotion group), guarding against 1st- and 2nd-order AI slop and the Pretty Picture Trap.",
+  "version": "1.0.0",
   "author": {
     "name": "bynanci",
     "url": "https://github.com/bynanci"

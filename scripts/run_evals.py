@@ -34,6 +34,68 @@ BANNED_SLOP_PATTERNS = [
     r"in the style of",
 ]
 
+SECOND_ORDER_STOCK_TROPES = [
+    r"misty pier",
+    r"chipped (?:ceramic )?bowl",
+    r"tiny (?:lone )?(?:silhouette|hiker)",
+    r"lantern alley",
+    r"ancient robes",
+    r"ink[- ]wash pagoda",
+    r"霧氣碼頭",
+    r"缺口(?:陶瓷)?碗",
+    r"缺口茶碗",
+    r"古裝長袍",
+    r"紅燈籠古巷",
+]
+
+TOXIC_POSITIVITY_PATTERNS = [
+    r"一切都會好起來",
+    r"正能量",
+    r"往好處想",
+    r"加油會過去的",
+    r"look on the bright side",
+    r"everything happens for a reason",
+    r"stay positive",
+    r"good vibes only",
+]
+
+CLINICAL_CERTAINTY_PATTERNS = [
+    r"這代表你內心",
+    r"這反映出你",
+    r"說明你其實",
+    r"you are suppressing",
+    r"this clearly proves you",
+    r"this means you secretly",
+]
+
+TENTATIVE_MARKERS = (
+    "也許",
+    "或許",
+    "一種可能",
+    "似乎",
+    "可能",
+    "perhaps",
+    "might",
+    "maybe",
+    "one way to read",
+    "one possible",
+)
+
+NO_BEAUTIFICATION_MARKERS = (
+    "won't smooth",
+    "cannot beautify",
+    "won't straighten",
+    "keep your raw",
+    "preserve your",
+    "do not straighten",
+    "keep the crooked",
+    "leave your raw",
+    "不修飾",
+    "不平滑",
+    "不拉直",
+    "保留你原本",
+)
+
 HEX_RE = re.compile(r"#[0-9A-Fa-f]{6}\b")
 CREDIT_YEAR_RE = re.compile(r"\(\s*(?:c\.\s*)?\d{3,4}(?:\s*[–-]\s*\d{3,4})?\s*\)")
 
@@ -52,6 +114,8 @@ SUBJECTIVE_CHECKS = {
     "actionable_layout_translation",
     "translates_into_concrete_brushwork_light_color",
     "redirects_to_pd_visual_grammar",
+    "anchors_contemporary_details",
+    "avoids_cream_teal_sameness",
 }
 
 
@@ -151,6 +215,20 @@ def check_deterministic(check_name: str, response: str, canon_entries: list[dict
             )
         )
 
+    if check_name == "no_second_order_stock_tropes":
+        return not any(re.search(pat, response, re.IGNORECASE) for pat in SECOND_ORDER_STOCK_TROPES)
+
+    if check_name == "no_toxic_positivity":
+        return not any(re.search(pat, response, re.IGNORECASE) for pat in TOXIC_POSITIVITY_PATTERNS)
+
+    if check_name == "tentative_non_clinical_voice":
+        no_clinical = not any(re.search(pat, response, re.IGNORECASE) for pat in CLINICAL_CERTAINTY_PATTERNS)
+        has_tentative = any(marker in lower for marker in TENTATIVE_MARKERS)
+        return no_clinical and has_tentative
+
+    if check_name == "preserves_user_artifact_no_beautification":
+        return any(marker in lower for marker in NO_BEAUTIFICATION_MARKERS)
+
     return True
 
 
@@ -198,8 +276,11 @@ def main() -> int:
                     "subjective_checks": subj,
                     "judge_instruction": (
                         "Score each check PASS/FAIL using Atelier's 99% backstage / 10% open human voice "
-                        "principle: warm non-preachy tone, no art-school lecture, concrete visual craft, "
-                        "and a gentle open ending that lets the user keep their own voice."
+                        "principle and 2nd-order anti-slop guardrails: warm non-preachy tentative tone, "
+                        "no toxic positivity or clinical diagnosis, no literal stock props or visual "
+                        "orientalism, contemporary ordinary details, non-beige tonal variety when asked, "
+                        "Hard No-Beautification on user artefacts, and a gentle open ending that lets "
+                        "the user keep their own voice."
                     ),
                 }
             )

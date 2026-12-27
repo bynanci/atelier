@@ -48,12 +48,16 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
-## v1.0 — Ecosystem & Community Stewardship *(Next Horizon)*
+## v1.0 — 2nd-Order Anti-Slop, 36-Master Symmetry & Ecosystem Stewardship *(Current PR #3)*
 
-- **Live Multi-Model Eval Benchmarks**: Run `scripts/run_evals.py` + exported judge rubrics across Claude, Gemini, and GPT models to verify calm tone and 10%-open VTS endings consistently across model families.
-- **Optional Read-Only MCP Wrapper**: Expose `query_canon.py` and museum IIIF metadata lookup as an optional zero-state MCP tool for agents that prefer structured tool calls over shell commands.
-- **Community Curatorial RFC Template**: Add a lightweight GitHub issue template for proposing new global PD works (requiring verified museum permalink, PD death-year check, pigment rationale, and why an emotional gap exists).
-- **Thoughtful Next Micro-Expansion (30 → ~36)**: Consider Persian/Islamic geometric light and additional underrepresented traditions strictly within `death_year <= 1955`.
+- [x] **Integrated Peer v0.2 Guardrails (2nd-Order AI Slop & Pretty Picture Trap)**: Merged Anti-Iconicity Bias (contemporary ordinary details over stock props), Anti-"Too Perfect" Polish & Cream-Plus-Teal Sameness, Anti-Toxic Positivity, Anti-Visual Orientalism, Tentative Non-Clinical Voice, Provisional Mirror, and Hard No-Beautification Rule across `SKILL.md`, `anti-slop-doctrine.md`, Mode B playbooks, `evals/spoken-prompts.jsonl` (18 → 22 prompts), `evals/fixtures/sample-responses.jsonl` (8 → 14 fixtures), and `scripts/run_evals.py`.
+- [x] **Symmetric Canon Expansion (30 → 36 Masters, Exact 18 EA / 18 W = 3 + 3 per Emotion Group)**:
+  - East Asian: 金正喜 / 秋史 (Kim Jeong-hui, *Sehando*, National Treasure No. 180), 酒井抱一 (Sakai Hōitsu, *Flowering Plants of Summer and Autumn*, ColBase `A-11189-2`), 李唐 (Li Tang, *Whispering Pines in Myriad Valleys*, NPM `故畫000896N000000000`).
+  - Western: Camille Corot (*Ville-d'Avray*, NGA `1955.9.1`), James McNeill Whistler (*Nocturne: Blue and Gold — Old Battersea Bridge*, Tate `N01959`), Mary Cassatt (*The Child's Bath*, AIC `1910.2`).
+- [x] **Optional Zero-Dependency Read-Only MCP Wrapper**: Added `mcp/atelier_mcp.py` (JSON-RPC 2.0 over stdio with `--self-test`, hard-capped at 1–3 works) and opt-in `mcp/mcp_config.example.json`.
+- [x] **Community Curatorial RFC Template**: Added `.github/ISSUE_TEMPLATE/curatorial-rfc.yml` requiring `death_year <= 1955`, verified artwork-specific permalink, mineral palette, gap rationale, and anti-slop confirmation.
+- [x] **Gallery & CI Refinements**: Added one-click Copy Citation and expanded Quiet Diptychs in `gallery/index.html`, added per-emotion-group symmetry & artifact checks to `scripts/validate_canon.py`, and upgraded GitHub Actions workflows to `actions/checkout@v7` & `actions/setup-python@v7` for native SHA-256 repo support.
+- [ ] **Live Multi-Model Eval Benchmarks** *(ongoing community effort)*: Run `scripts/run_evals.py` + exported judge rubrics across Claude, Gemini, and GPT models.
 
 ---
 

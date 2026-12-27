@@ -4,15 +4,17 @@
 >
 > **用最安靜的當代 AI 技術，替人攔截 99% 的無謂選擇，只把帶著時間溫度與真實人味的最後 10% 留給生活。**
 
-`atelier` is an open-source, **anti-AI-slop art history and spoken inner-expression Agent Skill & Plugin**. Instead of dumping 500 style keywords (`8k, masterpiece, in the style of Van Gogh`) that flatten centuries of human craft into generic AI output, `atelier` teaches AI the **historical background, emotional tension, and transferable visual grammar** behind **30 curated bilingual (`zh-TW` & `en`) East Asian and Western public-domain masters**—so anyone can articulate their inner world through ordinary spoken words, and developers/creators can apply authentic Wabi-Sabi visual craft.
+`atelier` is an open-source, **anti-AI-slop art history and spoken inner-expression Agent Skill & Plugin (v1.0)**. Instead of dumping 500 style keywords (`8k, masterpiece, in the style of Van Gogh`) that flatten centuries of human craft into generic AI output, `atelier` teaches AI the **historical background, emotional tension, and transferable visual grammar** behind **36 curated bilingual (`zh-TW` & `en`) East Asian and Western public-domain masters**—balanced at **exact 3 East Asian + 3 Western masters inside every one of the 6 emotion groups**—while guarding against **2nd-order AI slop** (literal stock props, exhibition-grade over-polish, cream-plus-teal sameness, toxic positivity, visual orientalism) and the **Pretty Picture Trap** (Hard No-Beautification & tentative voice).
 
 ---
 
 ## Why `atelier` Exists
 
 - **Counter Choice Overload (99% Backstage Filtering)**: Museums hold millions of artworks, and prompt libraries list hundreds of styles. `atelier` filters 99% in the backstage and surfaces **only 1–3 resonant works** per conversation.
-- **Spoken Plain Language (VTS Listening)**: Grounded in **Visual Thinking Strategies (VTS)**, Feldman's criticism, Panofsky's iconology, and Wölfflin's visual pairs, anyone—with zero art-school background—can speak what they feel and discover how masters centuries ago wrestled with the same solitude, stillness, or ache.
-- **East–West 50/50 Balance (15 / 15)**: Places Northern Song landscapes (郭熙、范寬), Yuan bamboo and dry-ink minimalism (管道昇、倪瓚), Joseon true-view granite peaks (鄭敾), Momoyama pine screens (長谷川等伯), modern Japanese Nihonga (上村松園), and Taiwanese pioneer painting (陳澄波) alongside Vermeer, Rembrandt, Morisot, Hammershøi, Kollwitz, Hilma af Klint, and Van Gogh.
+- **Spoken Plain Language & Tentative Voice (VTS Listening)**: Grounded in **Visual Thinking Strategies (VTS)**, Feldman's criticism, Panofsky's iconology, and Wölfflin's visual pairs—always using tentative, non-clinical phrasing (*"也許" / "perhaps"*) rather than diagnosing the speaker or washing raw moods into toxic positivity.
+- **Defeat Both 1st-Order & 2nd-Order AI Slop**: Blocks hollow keyword soup (`8k`, `masterpiece`, purple-blue SaaS gradients) **and** guards against stock props (misty pier traveler, chipped ceramic bowl, ancient robes, red-lantern alleys), over-polish, and sterile *cream-plus-teal* repetition.
+- **Preserve Human Agency (Pretty Picture Trap & No-Beautification)**: Generated images are framed only as rough, negotiable drafts; user-uploaded photos, sketches, and crooked handwriting are locked untouched without smoothing or beautifying.
+- **East–West Exact Symmetry (18 / 18 — 3 + 3 per Emotion Group)**: Places Northern Song landscapes (范寬、郭熙、李唐), Yuan bamboo and dry-ink minimalism (管道昇、倪瓚), Joseon true-view & winter-ink masters (鄭敾、金正喜), Momoyama & Rinpa screens (長谷川等伯、酒井抱一), modern Japanese Nihonga (上村松園), and Taiwanese pioneer painting (陳澄波) alongside Vermeer, Rembrandt, Corot, Morisot, Whistler, Cassatt, Hammershøi, Kollwitz, Hilma af Klint, and Van Gogh.
 - **100% Global Public-Domain & Rights-First**: Every core master in `skills/atelier/references/canon.json` passed away in or before 1949 (`death_year <= 1949`), verified by `scripts/validate_canon.py` for Taiwan (life + 50 yrs + permanent moral rights), EU/UK (life + 70 yrs), and US public domain.
 
 ---
@@ -21,13 +23,13 @@
 
 ### Mode A — Spoken Inner Expression（用說的表達心中藝術）
 Speak or write a raw feeling, memory, or fragment of your day (in Traditional Chinese or English):
-> *"今天下班搭捷運看著窗外雨滴，覺得身邊好多人但心裡很安靜、有點空。"*
+> *"今天被開會搞到很煩又很累，拜託不要跟我講正能量療癒的話，也不要叫我往好處想。"*
 
-`atelier` listens without lecturing, filters 99% of the canon, surfaces **1–2 resonant works** (e.g., 馬遠《寒江獨釣圖》or 哈默肖伊《室內，地板上的陽光》), unpacks their **history × emotion × visual craft**, and closes with one gentle question so the final 10% belongs to your own voice.
+`atelier` receives your exact emotional temperature without lecturing or sweetening, filters 99% of the canon, surfaces **1–2 resonant works** (e.g., 金正喜《歲寒圖》or 柯勒惠支《自畫像》), unpacks their **history × emotion × visual craft**, and closes with one gentle VTS question so the final 10% belongs to your own voice.
 
 ### Mode B — Anti-AI-Slop Visual Direction（開發與創作美學指導）
-Ask `atelier` to translate an emotional temperature or masterwork into concrete CSS tokens, editorial rhythm, natural-light photography setup, or prose craft:
-> *"I'm building a quiet personal journal website—no purple-blue AI gradients. Extract layout, light, and CSS hex tokens inspired by Hasegawa Tōhaku and Hammershøi."*
+Ask `atelier` to translate an emotional temperature (including stark, nocturnal, cool-fluorescent, or austere moods—not only warm beige) into concrete CSS tokens, editorial rhythm, natural-light photography setup, or prose craft:
+> *"Give me an austere, sleepless late-night editorial UI palette in CSS hex tokens—no warm beige or cream-plus-teal Wabi-Sabi sameness."*
 
 ---
 
@@ -46,75 +48,84 @@ npx skills add bynanci/atelier
 ### Manual / Local Use
 Copy `skills/atelier/` into your agent's skills directory (e.g., `.agents/skills/atelier/` or `~/.claude/skills/atelier/`).
 
+### Optional Read-Only MCP Server (Opt-In)
+For agents that prefer structured JSON-RPC 2.0 tool calls over shell scripts, copy `mcp/mcp_config.example.json` into your MCP configuration to expose `atelier_query_canon` (hard-capped at 1–3 works), `atelier_get_artwork`, `atelier_export_css_tokens`, and `atelier_list_pairings`. Zero external dependencies required.
+
 ---
 
 ## Repository Structure
 
 ```text
 atelier/
-├── .claude-plugin/plugin.json         # Claude Code plugin manifest
+├── .claude-plugin/plugin.json         # Claude Code plugin manifest (v1.0.0)
 ├── plugin.json                        # Native Google Antigravity plugin manifest
-├── .github/workflows/
-│   ├── validate.yml                   # CI gate: canon, bilingual schema, evals & CLI smoke tests
-│   └── link-health.yml                # Weekly non-blocking museum permalink audit
+├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   └── curatorial-rfc.yml         # Community RFC template for proposing PD works
+│   └── workflows/
+│       ├── validate.yml               # CI gate: canon, 3+3 symmetry, evals, MCP & CLI (actions@v7 / SHA-256)
+│       └── link-health.yml            # Weekly non-blocking museum permalink audit
+├── mcp/
+│   ├── atelier_mcp.py                 # Optional zero-dependency read-only stdio MCP server
+│   └── mcp_config.example.json        # Opt-in MCP configuration example
 ├── skills/atelier/
-│   ├── SKILL.md                       # Thin curatorial router (Tier 1 & 2)
+│   ├── SKILL.md                       # Thin curatorial router (Tier 1 & 2, v0.2+v1.0 merged)
 │   ├── references/
-│   │   ├── canon-index.md             # Fast-scan table of 30 masters (15 EA / 15 W)
+│   │   ├── canon-index.md             # Fast-scan table of 36 masters (18 EA / 18 W; 3+3 per group)
 │   │   ├── canon.json                 # Bilingual (zh-TW & en) dataset with mineral palettes & permalinks
-│   │   ├── curatorial-pairings.md     # 6 quiet East–West diptych pairings
-│   │   ├── anti-slop-doctrine.md      # Banned keyword soup & pre-flight rules
+│   │   ├── curatorial-pairings.md     # Quiet East–West diptych pairings across all 6 emotion groups
+│   │   ├── anti-slop-doctrine.md      # 1st- & 2nd-order anti-slop rules, Pretty Picture Trap & No-Beautification
 │   │   ├── rights-and-citations.md    # Default-deny PD rules & museum credit lines
 │   │   ├── emotions/
-│   │   │   └── emotion-tensions.md    # 6 bilingual spoken emotional tensions -> 1-3 works
+│   │   │   └── emotion-tensions.md    # 6 bilingual spoken emotional tensions -> 3 EA + 3 W each
 │   │   └── techniques/
-│   │       ├── visual-grammar.md      # 5 transferable visual dimensions
-│   │       ├── css-tokens-and-editorial.md # Mode B CSS custom properties, Fukinsei grids & type
-│   │       └── photography-and-prose.md    # Mode B natural light setups & prose rhythm
+│   │       ├── visual-grammar.md      # 5 transferable visual dimensions + unvarnished friction
+│   │       ├── css-tokens-and-editorial.md # Mode B CSS custom properties, Fukinsei & non-beige palettes
+│   │       └── photography-and-prose.md    # Mode B natural light, unpolished reality & tentative prose
 │   └── scripts/
 │       └── query_canon.py             # Deterministic backstage filter (--lang, --format css, cap 1-3)
 ├── gallery/
-│   ├── index.html                     # Zero-tracker, offline-capable Quiet Gallery viewer
+│   ├── index.html                     # Zero-tracker, offline-capable Quiet Gallery viewer (CSS + citation copy)
 │   └── canon-data.js                  # Generated from canon.json via scripts/sync_gallery_data.py
 ├── schemas/
 │   └── artwork.schema.json            # JSON Schema for bilingual artwork entries
 ├── scripts/
 │   ├── validate_canon.py              # Zero-dependency full-repo CI validator
-│   ├── run_evals.py                   # Deterministic eval runner + LLM-as-judge exporter
+│   ├── run_evals.py                   # Deterministic eval runner (incl. 2nd-order checks) + judge exporter
 │   ├── check_links.py                 # Optional museum permalink health auditor
 │   └── sync_gallery_data.py           # Syncs gallery/canon-data.js from canon.json
 ├── evals/
-│   ├── spoken-prompts.jsonl           # 18 bilingual, voice-note & multi-turn VTS prompts
-│   └── fixtures/sample-responses.jsonl # Golden & negative-control self-test fixtures
+│   ├── spoken-prompts.jsonl           # 22 bilingual, voice-note, multi-turn & 2nd-order guardrail prompts
+│   └── fixtures/sample-responses.jsonl # 14 golden & negative-control self-test fixtures
 ├── README.md
-├── ROADMAP.md                         # v0.2 → v0.6 shipped + v1.0 horizon & non-goals
+├── ROADMAP.md                         # v0.2 → v1.0 shipped + non-goals
 ├── CONTRIBUTING.md
 └── LICENSE                            # Dual license: MIT + CC BY 4.0
 ```
 
 ---
 
-## Backstage Helper, Gallery, Evals & Local Validation
+## Backstage Helper, MCP Server, Gallery, Evals & Local Validation
 
 Zero external Python dependencies required (Python 3.10+ stdlib only):
 
 ```bash
-# Filter 1–2 balanced East/West works in English
-python3 skills/atelier/scripts/query_canon.py --emotion stillness_ma --limit 2 --lang en
+# Filter 1–3 balanced East/West works in bilingual mode
+python3 skills/atelier/scripts/query_canon.py --emotion solitude_distance --limit 3 --lang both
 
-# Export luminance-sorted Mode B CSS custom properties
-python3 skills/atelier/scripts/query_canon.py --id tohaku-pine-trees-1595 --format css
+# Export luminance-sorted Mode B CSS custom properties (non-beige nocturnal example)
+python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format css
 
-# Search across both zh-TW and en fields
-python3 skills/atelier/scripts/query_canon.py --search "bamboo" --lang both
-
-# Validate canon, plugin manifests, bilingual schema, cross-refs, gallery sync, SKILL.md & evals
+# Validate canon, 3+3 symmetry, plugin manifests, bilingual schema, doctrine/MCP/RFC, gallery sync & evals
 python3 scripts/validate_canon.py
 
-# Self-test deterministic evaluation checks against golden & negative-control fixtures
+# Self-test deterministic evaluation checks (1st- & 2nd-order) against 14 fixtures
 python3 scripts/run_evals.py --self-test
 
-# Export LLM-as-judge rubric prompts for subjective tone/Ma checks
+# Self-test optional read-only stdio MCP server
+python3 mcp/atelier_mcp.py --self-test
+
+# Export LLM-as-judge rubric prompts for subjective tone/Ma/2nd-order checks
 python3 scripts/run_evals.py --export-judge-prompts /tmp/atelier-judge.jsonl
 
 # Audit museum catalog permalinks (non-blocking by default)
@@ -124,17 +135,17 @@ python3 scripts/check_links.py
 python3 scripts/sync_gallery_data.py
 ```
 
-Open `gallery/index.html` directly in any browser for the **Quiet Gallery**—zero trackers, zero external CDNs, zero bundled copyrighted images, with bilingual toggle, Quiet Mode (1–3 works), and one-click CSS variable copy.
+Open `gallery/index.html` directly in any browser for the **Quiet Gallery**—zero trackers, zero external CDNs, zero bundled copyrighted images, with bilingual toggle, Quiet Mode (1–3 works), East–West diptych pairings, and one-click CSS variable & museum citation copy.
 
 ---
 
-## Roadmap
+## Proposing a Work (Curatorial RFC)
 
-See [ROADMAP.md](./ROADMAP.md) for shipped milestones (**v0.2 → v0.6**), the **v1.0** horizon, and permanent non-goals.
+Use the [Curatorial RFC issue template](./.github/ISSUE_TEMPLATE/curatorial-rfc.yml) before opening a canon-expansion PR. We protect a small, deep, balanced core over volume.
 
 ---
 
 ## Dual License
 
-- **Code, `SKILL.md`, schemas, gallery UI, and scripts**: [MIT License](./LICENSE)
-- **Curated art-history essays and metadata in `skills/atelier/references/`**: [CC BY 4.0](./LICENSE) (aligned with National Palace Museum Taiwan, Art Institute of Chicago, and Japan ColBase open-data terms, while respecting moral rights / attribution under Taiwan Copyright Act Art. 18 & 43).
+- **Code, `SKILL.md`, schemas, MCP server, gallery UI, and scripts**: [MIT License](./LICENSE)
+- **Curated art-history essays and metadata in `skills/atelier/references/`**: [CC BY 4.0](./LICENSE) (aligned with National Palace Museum Taiwan, Art Institute of Chicago, National Gallery of Art Washington, and Japan ColBase open-data terms, while respecting moral rights / attribution under Taiwan Copyright Act Art. 18 & 43).

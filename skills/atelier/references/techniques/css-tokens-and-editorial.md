@@ -37,9 +37,21 @@ Each generated `:root` block sorts the artwork's authentic pigments by luminance
 - **UI Metadata & Credits**: Clean humanist sans or subtle monospace (`ui-monospace`, `SFMono-Regular`) sized `0.78rem`–`0.85rem` for museum catalog numbers, years, and pigment hex codes.
 - **Restraint check**: Never stack more than two font families on one page. Keep headings calm rather than screaming `font-weight: 900` uppercase banners.
 
-## 4. Reference Checklist Before Shipping UI
+## 4. Breaking "Cream-Plus-Teal" Sameness
+
+Quiet editorial UI can easily collapse into one repetitive beige-plus-sage template. Match the emotional temperature with distinct verified palettes directly from `canon.json`:
+
+| Emotional Temperature | Canon Anchor | Surface / Ink Direction |
+| :--- | :--- | :--- |
+| **Austere winter clarity** | `kim-jeong-hui-sehando-1844` | Stark hanji frost `#EAE4D6`, dry stone ash `#6E6A62`, pine-soot `#292826` |
+| **Raw monochrome endurance** | `kathe-kollwitz-self-portrait-1915` | Paper rag grey-ivory, heavy lithographic charcoal, zero sweetening accent |
+| **Sleepless nocturnal quiet** | `whistler-nocturne-battersea-1872` | Deep twilight slate `#1B2632`, river indigo `#2C3E4F`, single distant gold spark `#C7A86B` |
+| **Shadowed gravity** | `caravaggio-calling-st-matthew-1600` | Deep umber shadows occupying 65–70% of the viewport with one warm focal shaft |
+
+## 5. Reference Checklist Before Shipping UI
 
 - [ ] No purple-to-cyan gradients, glowing neon rings, or stacked glassmorphism blur panels.
+- [ ] Not defaulting blindly to sterile cream-plus-teal serif sameness when the mood calls for dark, cool, or austere tension.
 - [ ] Primary surface, ink, and accent come from a verified PD artwork's mineral palette.
 - [ ] At least 35–45% of the viewport remains calm untouched space (*Ma*).
 - [ ] Every museum reference includes artist, years, title, collection, and source link.

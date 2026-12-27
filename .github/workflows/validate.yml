@@ -26,8 +26,11 @@ jobs:
       - name: Self-test deterministic evaluation runner
         run: python3 scripts/run_evals.py --self-test
 
+      - name: Self-test optional read-only MCP server
+        run: python3 mcp/atelier_mcp.py --self-test
+
       - name: Smoke-test backstage query CLI (bilingual & CSS tokens)
         run: |
-          python3 skills/atelier/scripts/query_canon.py --emotion stillness_ma --limit 2 --lang both
-          python3 skills/atelier/scripts/query_canon.py --id tohaku-pine-trees-1595 --format css
-          python3 skills/atelier/scripts/query_canon.py --id guan-daosheng-bamboo-rock-1310 --format citation
+          python3 skills/atelier/scripts/query_canon.py --emotion solitude_distance --limit 3 --lang both
+          python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format css
+          python3 skills/atelier/scripts/query_canon.py --id kim-jeong-hui-sehando-1844 --format citation
