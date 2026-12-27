@@ -1,0 +1,12 @@
+{
+  "name": "atelier",
+  "author": {
+    "name": "bynanci",
+    "url": "https://github.com/bynanci"
+  },
+  "homepage": "https://github.com/bynanci/atelier",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bynanci/atelier"
+  }
+}

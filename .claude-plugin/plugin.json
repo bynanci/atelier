@@ -1,0 +1,11 @@
+{
+  "name": "atelier",
+  "description": "Anti-AI-slop art history and spoken inner-expression skill. Filters 99% of noise into history, emotion, and visual grammar across 30 curated East/West global public-domain masters.",
+  "version": "0.6.0",
+  "author": {
+    "name": "bynanci",
+    "url": "https://github.com/bynanci"
+  },
+  "repository": "https://github.com/bynanci/atelier",
+  "license": "MIT AND CC-BY-4.0"
+}

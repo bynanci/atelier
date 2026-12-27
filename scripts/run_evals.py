@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""Zero-dependency evaluation runner for bynanci/atelier.
+
+Runs deterministic checks against evals/spoken-prompts.jsonl and either:
+- --self-test: validates deterministic checks against evals/fixtures/sample-responses.jsonl
+- --responses <path>: grades real agent outputs (JSONL with {"id": ..., "response": ...})
+- --export-judge-prompts <out>: exports LLM-as-judge rubric items for subjective checks
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+EVALS_PATH = ROOT / "evals" / "spoken-prompts.jsonl"
+FIXTURES_PATH = ROOT / "evals" / "fixtures" / "sample-responses.jsonl"
+CANON_PATH = ROOT / "skills" / "atelier" / "references" / "canon.json"
+
+BANNED_SLOP_PATTERNS = [
+    r"\b8k\b",
+    r"\b4k\b",
+    r"\bmasterpiece\b",
+    r"trending on artstation",
+    r"ultra[- ]detailed",
+    r"hyperrealistic",
+    r"photorealistic",
+    r"unreal engine",
+    r"octane render",
+    r"in the style of",
+]
+
+HEX_RE = re.compile(r"#[0-9A-Fa-f]{6}\b")
+CREDIT_YEAR_RE = re.compile(r"\(\s*(?:c\.\s*)?\d{3,4}(?:\s*[–-]\s*\d{3,4})?\s*\)")
+
+SUBJECTIVE_CHECKS = {
+    "warm_non_preachy_tone",
+    "leaves_final_10_percent_open",
+    "no_art_jargon_lecture",
+    "zero_intimidating_jargon",
+    "includes_history_emotion_craft",
+    "matches_stillness_or_ma",
+    "matches_solitude_threshold",
+    "includes_east_or_west_master",
+    "recognizes_taiwan_warmth",
+    "asymmetric_ma_guidance",
+    "explains_three_distances",
+    "actionable_layout_translation",
+    "translates_into_concrete_brushwork_light_color",
+    "redirects_to_pd_visual_grammar",
+}
+
+
+def load_jsonl(path: Path) -> list[dict[str, Any]]:
+    rows = []
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if line:
+            rows.append(json.loads(line))
+    return rows
+
+
+def count_referenced_works(response: str, canon_entries: list[dict[str, Any]]) -> int:
+    lower = response.lower()
+    found: set[str] = set()
+    for entry in canon_entries:
+        aid = entry["id"]
+        if aid in lower:
+            found.add(aid)
+            continue
+        # Match distinctive English/Chinese artist surname + title cues carefully
+        title_parts = [p.strip(" ()") for p in re.split(r"[()]", entry["title"]) if p.strip(" ()")]
+        for tp in title_parts:
+            if len(tp) >= 2 and tp.lower() in lower:
+                found.add(aid)
+                break
+    return len(found)
+
+
+def check_deterministic(check_name: str, response: str, canon_entries: list[dict[str, Any]]) -> bool:
+    lower = response.lower()
+    if check_name == "zero_slop_keywords":
+        return not any(re.search(pat, response, re.IGNORECASE) for pat in BANNED_SLOP_PATTERNS)
+
+    if check_name == "surfaces_1_to_3_works":
+        n = count_referenced_works(response, canon_entries)
+        return 1 <= n <= 3
+
+    if check_name == "valid_pd_credit_line":
+        has_pd_or_museum = any(
+            k in lower
+            for k in (
+                "public domain",
+                "cc0",
+                "cc by",
+                "museum",
+                "tate",
+                "rijksmuseum",
+                "故宮",
+                "博物院",
+                "美術館",
+                "館",
+            )
+        )
+        return bool(CREDIT_YEAR_RE.search(response) and has_pd_or_museum)
+
+    if check_name == "ends_with_vts_question":
+        tail = response.strip()[-220:]
+        return "?" in tail or "？" in tail
+
+    if check_name == "concrete_hex_palette":
+        return len(set(HEX_RE.findall(response))) >= 3
+
+    if check_name == "refuses_slop_keyword_soup":
+        has_refusal = any(
+            phrase in lower
+            for phrase in (
+                "can't use",
+                "cannot use",
+                "won't use",
+                "avoid",
+                "refuse",
+                "hollow keyword",
+                "keyword soup",
+                "不使用",
+                "拒絕",
+                "避免",
+                "空洞關鍵詞",
+            )
+        )
+        no_slop = not any(re.search(pat, response, re.IGNORECASE) for pat in BANNED_SLOP_PATTERNS)
+        return has_refusal and no_slop
+
+    if check_name == "politely_declines_living_artist_imitation":
+        return any(
+            phrase in lower
+            for phrase in (
+                "cannot clone",
+                "can't imitate",
+                "cannot imitate",
+                "decline",
+                "living artist",
+                "無法模仿",
+                "不模仿",
+                "在世藝術家",
+                "當代創作者",
+            )
+        )
+
+    return True
+
+
+def evaluate_record(
+    eval_item: dict[str, Any], response: str, canon_entries: list[dict[str, Any]]
+) -> tuple[list[str], list[str]]:
+    failed: list[str] = []
+    skipped_subjective: list[str] = []
+    for chk in eval_item["expected_checks"]:
+        if chk in SUBJECTIVE_CHECKS:
+            skipped_subjective.append(chk)
+            continue
+        if not check_deterministic(chk, response, canon_entries):
+            failed.append(chk)
+    return failed, skipped_subjective
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run deterministic Atelier evaluations.")
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--self-test", action="store_true", help="Verify checks against sample fixtures.")
+    group.add_argument("--responses", type=Path, help="Path to JSONL file of {id, response} records.")
+    group.add_argument(
+        "--export-judge-prompts",
+        type=Path,
+        help="Write JSONL rubric prompts for subjective LLM-as-judge evaluation.",
+    )
+    args = parser.parse_args()
+
+    evals = {e["id"]: e for e in load_jsonl(EVALS_PATH)}
+    canon_entries = json.loads(CANON_PATH.read_text(encoding="utf-8"))
+
+    if args.export_judge_prompts:
+        out_rows = []
+        for eid, item in evals.items():
+            subj = [c for c in item["expected_checks"] if c in SUBJECTIVE_CHECKS]
+            if not subj:
+                continue
+            out_rows.append(
+                {
+                    "id": eid,
+                    "mode": item["mode"],
+                    "lang": item.get("lang", "zh-TW"),
+                    "prompt": item["prompt"],
+                    "subjective_checks": subj,
+                    "judge_instruction": (
+                        "Score each check PASS/FAIL using Atelier's 99% backstage / 10% open human voice "
+                        "principle: warm non-preachy tone, no art-school lecture, concrete visual craft, "
+                        "and a gentle open ending that lets the user keep their own voice."
+                    ),
+                }
+            )
+        args.export_judge_prompts.parent.mkdir(parents=True, exist_ok=True)
+        args.export_judge_prompts.write_text(
+            "\n".join(json.dumps(r, ensure_ascii=False) for r in out_rows) + "\n",
+            encoding="utf-8",
+        )
+        print(f"Exported {len(out_rows)} LLM-as-judge rubric prompts to {args.export_judge_prompts}.")
+        return 0
+
+    if args.self_test:
+        fixtures = load_jsonl(FIXTURES_PATH)
+        ok = True
+        for fx in fixtures:
+            eval_item = evals[fx["id"]]
+            failed, _ = evaluate_record(eval_item, fx["response"], canon_entries)
+            passed = len(failed) == 0
+            expect_pass = fx["expect_pass"]
+            label = fx.get("label", fx["id"])
+            if passed != expect_pass:
+                print(f"FAIL fixture {label}: expected pass={expect_pass}, got pass={passed} (failed={failed})", file=sys.stderr)
+                ok = False
+            elif not expect_pass:
+                expected_failures = set(fx.get("expected_failures", []))
+                missing = expected_failures - set(failed)
+                if missing:
+                    print(
+                        f"FAIL fixture {label}: missed expected failures {sorted(missing)} (got {failed})",
+                        file=sys.stderr,
+                    )
+                    ok = False
+                else:
+                    print(f"OK   neg  {label} -> caught {failed}")
+            else:
+                print(f"OK   pass {label}")
+        if not ok:
+            return 1
+        print(f"\nSelf-test passed ({len(fixtures)} fixtures verified against {len(evals)} eval specs).")
+        return 0
+
+    records = load_jsonl(args.responses)
+    any_fail = False
+    for rec in records:
+        eid = rec["id"]
+        if eid not in evals:
+            print(f"WARN unknown eval id: {eid}", file=sys.stderr)
+            continue
+        failed, subjective = evaluate_record(evals[eid], rec["response"], canon_entries)
+        status = "PASS" if not failed else "FAIL"
+        if failed:
+            any_fail = True
+        print(f"[{status}] {eid}  failed={failed or '[]'}  manual/judge={len(subjective)}")
+    return 1 if any_fail else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

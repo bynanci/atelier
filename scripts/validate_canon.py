@@ -2,16 +2,17 @@
 """Zero-dependency validator for bynanci/atelier.
 
 Checks:
-1. All entries in references/canon.json satisfy schemas/artwork.schema.json fields
-   (including artist_years, emotion_group, palette hex swatches, and minLength checks).
-2. Strict global public-domain cutoff (death_year <= 1955), valid museum URLs,
+1. Plugin manifests (plugin.json and .claude-plugin/plugin.json) are valid JSON with required keys.
+2. All entries in skills/atelier/references/canon.json satisfy schemas/artwork.schema.json fields
+   including bilingual `en` metadata, artist_years, emotion_group, palette hex swatches, and minLength checks.
+3. Strict global public-domain cutoff (death_year <= 1955), valid museum URLs,
    and provenance hygiene (rejects placeholder/API-doc URLs and domain mismatches).
-3. East Asian / Western balance stays within 40%..60%.
-4. Zero banned AI-slop keyword soup appears inside canon.json text fields.
-5. Cross-file referential integrity: canon-index.md and emotion-tensions.md match
-   canon.json IDs with zero missing or orphan entries.
-6. SKILL.md YAML frontmatter has name + description and all referenced file paths exist.
-7. evals/spoken-prompts.jsonl lines are valid JSON with unique IDs and valid modes.
+4. East Asian / Western balance stays within 40%..60%.
+5. Zero banned AI-slop keyword soup appears inside canon.json (both zh-TW and en fields).
+6. Cross-file referential integrity across canon-index.md, emotion-tensions.md, and curatorial-pairings.md.
+7. skills/atelier/SKILL.md YAML frontmatter has name + description and all referenced paths exist.
+8. evals/spoken-prompts.jsonl lines are valid JSON with unique IDs, valid modes, and valid optional lang/turns.
+9. gallery/canon-data.js is in sync with canon.json.
 """
 
 from __future__ import annotations
@@ -23,11 +24,16 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
-CANON_PATH = ROOT / "references" / "canon.json"
-CANON_INDEX_PATH = ROOT / "references" / "canon-index.md"
-EMOTION_TENSIONS_PATH = ROOT / "references" / "emotions" / "emotion-tensions.md"
-SKILL_PATH = ROOT / "SKILL.md"
+SKILL_ROOT = ROOT / "skills" / "atelier"
+CANON_PATH = SKILL_ROOT / "references" / "canon.json"
+CANON_INDEX_PATH = SKILL_ROOT / "references" / "canon-index.md"
+EMOTION_TENSIONS_PATH = SKILL_ROOT / "references" / "emotions" / "emotion-tensions.md"
+PAIRINGS_PATH = SKILL_ROOT / "references" / "curatorial-pairings.md"
+SKILL_PATH = SKILL_ROOT / "SKILL.md"
 EVALS_PATH = ROOT / "evals" / "spoken-prompts.jsonl"
+AGY_PLUGIN_PATH = ROOT / "plugin.json"
+CLAUDE_PLUGIN_PATH = ROOT / ".claude-plugin" / "plugin.json"
+GALLERY_DATA_PATH = ROOT / "gallery" / "canon-data.js"
 
 MAX_DEATH_YEAR = 1955  # 70+ years post-mortem as of 2026 (global PD safe)
 
@@ -43,6 +49,15 @@ REQUIRED_TOP_KEYS = {
     "collection",
     "rights",
     "palette",
+    "historical_moment",
+    "emotional_tensions",
+    "visual_grammar",
+    "vts_entry_question",
+    "anti_slop_note",
+    "en",
+}
+
+REQUIRED_EN_KEYS = {
     "historical_moment",
     "emotional_tensions",
     "visual_grammar",
@@ -67,6 +82,7 @@ VALID_EMOTION_GROUPS = {
 }
 
 VALID_EVAL_MODES = {"A", "B", "guardrail"}
+VALID_EVAL_LANGS = {"zh-TW", "en"}
 
 BANNED_SLOP_PATTERNS = [
     r"\b8k\b",
@@ -96,6 +112,27 @@ def validate_min_str(errors: list[str], label: str, field: str, value: object, m
         errors.append(f"[{label}] {field} must be a string with minLength >= {min_len}.")
 
 
+def validate_plugins(errors: list[str]) -> None:
+    for path, req_keys in (
+        (AGY_PLUGIN_PATH, {"name"}),
+        (CLAUDE_PLUGIN_PATH, {"name", "description", "version", "license"}),
+    ):
+        if not path.exists():
+            errors.append(f"Missing plugin manifest: {path.relative_to(ROOT)}")
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            errors.append(f"[{path.relative_to(ROOT)}] Invalid JSON: {exc}")
+            continue
+        if not isinstance(data, dict):
+            errors.append(f"[{path.relative_to(ROOT)}] Must be a JSON object.")
+            continue
+        missing = sorted(req_keys - set(data.keys()))
+        if missing:
+            errors.append(f"[{path.relative_to(ROOT)}] Missing required keys: {missing}")
+
+
 def validate_provenance_url(errors: list[str], label: str, collection: str, source_url: str) -> None:
     if not re.match(r"^https?://", source_url):
         errors.append(f"[{label}] Invalid rights.source_url: {source_url!r}.")
@@ -114,9 +151,7 @@ def validate_provenance_url(errors: list[str], label: str, collection: str, sour
         errors.append(f"[{label}] Bare NPM opendata URL is not an artwork permalink: {source_url!r}.")
 
     if host.endswith("nga.gov") and "national gallery of art" not in col_lower:
-        errors.append(
-            f"[{label}] Domain mismatch: nga.gov used for non-NGA collection {collection!r}."
-        )
+        errors.append(f"[{label}] Domain mismatch: nga.gov used for non-NGA collection {collection!r}.")
 
     if host == "digitalarchive.npm.gov.tw" and (
         "national palace museum" not in col_lower and "故宮" not in collection
@@ -124,6 +159,19 @@ def validate_provenance_url(errors: list[str], label: str, collection: str, sour
         errors.append(
             f"[{label}] Domain mismatch: digitalarchive.npm.gov.tw used for non-NPM collection {collection!r}."
         )
+
+
+def validate_visual_grammar(errors: list[str], label: str, prefix: str, vg: object) -> list[str]:
+    if not isinstance(vg, dict):
+        errors.append(f"[{label}] {prefix} must be an object.")
+        return []
+    missing_vg = REQUIRED_GRAMMAR_KEYS - set(vg.keys())
+    if missing_vg:
+        errors.append(f"[{label}] Missing {prefix} keys: {sorted(missing_vg)}")
+    for vg_key in REQUIRED_GRAMMAR_KEYS:
+        if vg_key in vg:
+            validate_min_str(errors, label, f"{prefix}.{vg_key}", vg[vg_key], 6)
+    return [v for v in vg.values() if isinstance(v, str)]
 
 
 def validate_canon(errors: list[str]) -> tuple[set[str], dict[str, int]]:
@@ -210,21 +258,39 @@ def validate_canon(errors: list[str]) -> tuple[set[str], dict[str, int]]:
                         f"[{label}] palette[{s_idx}].hex must match ^#[0-9A-Fa-f]{{6}}$, got {hx!r}."
                     )
 
-        vg = item["visual_grammar"]
-        if not isinstance(vg, dict):
-            errors.append(f"[{label}] visual_grammar must be an object.")
-            vg_values: list[str] = []
-        else:
-            missing_vg = REQUIRED_GRAMMAR_KEYS - set(vg.keys())
-            if missing_vg:
-                errors.append(f"[{label}] Missing visual_grammar keys: {sorted(missing_vg)}")
-            for vg_key in REQUIRED_GRAMMAR_KEYS:
-                if vg_key in vg:
-                    validate_min_str(errors, label, f"visual_grammar.{vg_key}", vg[vg_key], 6)
-            vg_values = [v for v in vg.values() if isinstance(v, str)]
-
+        vg_values = validate_visual_grammar(errors, label, "visual_grammar", item["visual_grammar"])
         if not isinstance(item["emotional_tensions"], list) or len(item["emotional_tensions"]) == 0:
             errors.append(f"[{label}] emotional_tensions must be a non-empty list.")
+
+        # Validate bilingual `en` block
+        en_texts: list[str] = []
+        en = item.get("en")
+        if not isinstance(en, dict):
+            errors.append(f"[{label}] en must be an object.")
+        else:
+            missing_en = REQUIRED_EN_KEYS - set(en.keys())
+            if missing_en:
+                errors.append(f"[{label}] Missing en keys: {sorted(missing_en)}")
+            else:
+                validate_min_str(errors, label, "en.historical_moment", en["historical_moment"], 10)
+                validate_min_str(errors, label, "en.vts_entry_question", en["vts_entry_question"], 6)
+                validate_min_str(errors, label, "en.anti_slop_note", en["anti_slop_note"], 10)
+                if not isinstance(en["emotional_tensions"], list) or len(en["emotional_tensions"]) == 0:
+                    errors.append(f"[{label}] en.emotional_tensions must be a non-empty list.")
+                else:
+                    for t_idx, tens in enumerate(en["emotional_tensions"]):
+                        validate_min_str(errors, label, f"en.emotional_tensions[{t_idx}]", tens, 4)
+                        if isinstance(tens, str):
+                            en_texts.append(tens)
+                en_vg_values = validate_visual_grammar(errors, label, "en.visual_grammar", en["visual_grammar"])
+                en_texts.extend(
+                    [
+                        str(en.get("historical_moment", "")),
+                        str(en.get("vts_entry_question", "")),
+                        str(en.get("anti_slop_note", "")),
+                        *en_vg_values,
+                    ]
+                )
 
         text_to_scan = " ".join(
             [
@@ -232,6 +298,7 @@ def validate_canon(errors: list[str]) -> tuple[set[str], dict[str, int]]:
                 str(item.get("vts_entry_question", "")),
                 str(item.get("anti_slop_note", "")),
                 *vg_values,
+                *en_texts,
             ]
         )
         for pat in BANNED_SLOP_PATTERNS:
@@ -279,6 +346,20 @@ def validate_cross_references(errors: list[str], canon_ids: set[str]) -> None:
     else:
         errors.append(f"Missing {EMOTION_TENSIONS_PATH}")
 
+    if PAIRINGS_PATH.exists():
+        p_text = PAIRINGS_PATH.read_text(encoding="utf-8")
+        tokens = set(re.findall(r"`([a-z0-9_-]+)`", p_text))
+        p_ids = {t for t in tokens if t not in VALID_EMOTION_GROUPS}
+        p_groups = {t for t in tokens if t in VALID_EMOTION_GROUPS}
+        missing_groups = sorted(VALID_EMOTION_GROUPS - p_groups)
+        if missing_groups:
+            errors.append(f"[curatorial-pairings.md] Missing emotion_group slugs: {missing_groups}")
+        extra = sorted(p_ids - canon_ids)
+        if extra:
+            errors.append(f"[curatorial-pairings.md] Orphan IDs not in canon.json: {extra}")
+    else:
+        errors.append(f"Missing {PAIRINGS_PATH}")
+
 
 def validate_skill_md(errors: list[str]) -> None:
     if not SKILL_PATH.exists():
@@ -301,9 +382,9 @@ def validate_skill_md(errors: list[str]) -> None:
 
     referenced_paths = set(re.findall(r"`((?:references|scripts)/[A-Za-z0-9._/-]+)`", text))
     for rel in sorted(referenced_paths):
-        target = ROOT / rel
+        target = SKILL_ROOT / rel
         if not target.exists():
-            errors.append(f"[SKILL.md] Referenced file does not exist: {rel}")
+            errors.append(f"[SKILL.md] Referenced file does not exist: skills/atelier/{rel}")
 
 
 def validate_evals(errors: list[str]) -> int:
@@ -334,6 +415,15 @@ def validate_evals(errors: list[str]) -> int:
         mode = obj.get("mode")
         if mode not in VALID_EVAL_MODES:
             errors.append(f"[evals:{lineno}] Invalid mode {mode!r} (must be {sorted(VALID_EVAL_MODES)}).")
+        if "lang" in obj and obj["lang"] not in VALID_EVAL_LANGS:
+            errors.append(f"[evals:{lineno}] Invalid lang {obj['lang']!r} (must be {sorted(VALID_EVAL_LANGS)}).")
+        if "turns" in obj:
+            turns = obj["turns"]
+            if not isinstance(turns, list) or len(turns) == 0 or not all(
+                isinstance(t, dict) and t.get("role") in ("user", "assistant") and isinstance(t.get("content"), str) and t["content"].strip()
+                for t in turns
+            ):
+                errors.append(f"[evals:{lineno}] turns must be a non-empty list of {{role, content}} objects.")
         prompt = obj.get("prompt")
         if not isinstance(prompt, str) or not prompt.strip():
             errors.append(f"[evals:{lineno}] Missing non-empty prompt.")
@@ -343,14 +433,32 @@ def validate_evals(errors: list[str]) -> int:
     return count
 
 
+def validate_gallery_sync(errors: list[str]) -> None:
+    if not CANON_PATH.exists():
+        return
+    if not GALLERY_DATA_PATH.exists():
+        errors.append("Missing gallery/canon-data.js. Run: python3 scripts/sync_gallery_data.py")
+        return
+    expected = (
+        "// Auto-generated from skills/atelier/references/canon.json via scripts/sync_gallery_data.py\n"
+        "// Do not edit by hand.\n"
+        f"window.ATELIER_CANON = {json.dumps(json.loads(CANON_PATH.read_text(encoding='utf-8')), ensure_ascii=False, indent=2)};\n"
+    )
+    actual = GALLERY_DATA_PATH.read_text(encoding="utf-8")
+    if actual != expected:
+        errors.append("gallery/canon-data.js is out of sync with canon.json. Run: python3 scripts/sync_gallery_data.py")
+
+
 def main() -> int:
     errors: list[str] = []
 
+    validate_plugins(errors)
     canon_ids, region_counts = validate_canon(errors)
     if canon_ids:
         validate_cross_references(errors, canon_ids)
     validate_skill_md(errors)
     eval_count = validate_evals(errors)
+    validate_gallery_sync(errors)
 
     if errors:
         print("VALIDATION FAILED:", file=sys.stderr)
@@ -359,10 +467,10 @@ def main() -> int:
         return 1
 
     print(
-        f"OK: {len(canon_ids)} public-domain masterworks validated "
+        f"OK: {len(canon_ids)} bilingual public-domain masterworks validated "
         f"(east_asian={region_counts['east_asian']}, western={region_counts['western']}, "
         f"max death_year <= {MAX_DEATH_YEAR}, 0 banned AI-slop keywords, "
-        f"provenance URLs & cross-references synced, SKILL.md OK, {eval_count} evals OK)."
+        f"plugin manifests OK, provenance & cross-refs synced, SKILL.md OK, gallery synced, {eval_count} evals OK)."
     )
     return 0
 

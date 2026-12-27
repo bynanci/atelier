@@ -20,10 +20,14 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Validate canon, provenance, cross-references, SKILL.md, and evals
+      - name: Validate canon, plugin manifests, bilingual schema, cross-references, gallery sync, and evals
         run: python3 scripts/validate_canon.py
 
-      - name: Smoke-test backstage query CLI
+      - name: Self-test deterministic evaluation runner
+        run: python3 scripts/run_evals.py --self-test
+
+      - name: Smoke-test backstage query CLI (bilingual & CSS tokens)
         run: |
-          python3 scripts/query_canon.py --emotion stillness_ma --limit 2
-          python3 scripts/query_canon.py --id fan-kuan-travelers-1000 --format citation
+          python3 skills/atelier/scripts/query_canon.py --emotion stillness_ma --limit 2 --lang both
+          python3 skills/atelier/scripts/query_canon.py --id tohaku-pine-trees-1595 --format css
+          python3 skills/atelier/scripts/query_canon.py --id guan-daosheng-bamboo-rock-1310 --format citation

@@ -6,53 +6,54 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
-## v0.2 — Provenance, Integrity & Deterministic Backstage *(Current PR)*
+## v0.2 — Provenance, Integrity & Deterministic Backstage *(PR #1)*
 
-- [x] Replace generic API-doc and misattributed URLs in `references/canon.json` with verified, artwork-specific museum catalog permalinks and accession/catalog numbers (`rights.object_id`).
-- [x] Correct catalog and historical details (Chen Cheng-po 1926 first vs. 1927 second version, Redon matte oil-on-cardboard medium, Munch 1893 `NG.M.01914`, Hammershøi 1906 Tate `N04509`, Bada Shanren *Birds in a Lotus Pond* c. 1690, Shitao *Landscapes of the Four Seasons*, Huang Gongwang 無用師卷, Cézanne Met `1994.420`).
-- [x] Extend `schemas/artwork.schema.json` with `artist_years`, `emotion_group`, and 3–5 authentic mineral `palette` hex swatches per artwork (ready for Mode B).
-- [x] Upgrade `scripts/validate_canon.py` to enforce schema completeness, provenance URL hygiene, cross-file ID synchronization (`canon-index.md` & `emotion-tensions.md`), `SKILL.md` frontmatter/path integrity, and `evals/spoken-prompts.jsonl` formatting.
-- [x] Add `scripts/query_canon.py`, a zero-dependency backstage CLI hard-capped at 1–3 artworks with East–West interleaving and formatted museum citations.
+- [x] Replace generic API-doc and misattributed URLs in `canon.json` with verified, artwork-specific museum catalog permalinks and accession/catalog numbers (`rights.object_id`).
+- [x] Correct catalog and historical details (Chen Cheng-po 1926/1927, Redon matte oil-on-cardboard, Munch 1893 `NG.M.01914`, Hammershøi 1906 Tate `N04509`, Bada Shanren c. 1690, Shitao album, Huang Gongwang 無用師卷, Cézanne Met `1994.420`).
+- [x] Extend `schemas/artwork.schema.json` with `artist_years`, `emotion_group`, and 3–5 authentic mineral `palette` hex swatches per artwork.
+- [x] Upgrade `scripts/validate_canon.py` for schema completeness, provenance URL hygiene, cross-file ID synchronization, `SKILL.md` integrity, and `evals/spoken-prompts.jsonl` formatting.
+- [x] Add `query_canon.py`, a zero-dependency backstage CLI hard-capped at 1–3 artworks with East–West interleaving and formatted museum citations.
 - [x] Add GitHub Actions validation workflow (`.github/workflows/validate.yml`) and `.gitignore`.
-- [x] Align `README.md`, `SKILL.md`, and `CONTRIBUTING.md` with actual repository layout and validation behavior.
 
 ---
 
-## v0.3 — Packaging & Bilingual Ecosystem Compatibility
+## v0.3 — Packaging & Bilingual Ecosystem Compatibility *(Current PR #2)*
 
-- **Dual Distribution Layout**: Package a native Antigravity plugin (`plugin.json` + `skills/atelier/` layout evaluation) alongside `npx skills add bynanci/atelier`, verified end-to-end so neither installation path breaks.
-- **Full Bilingual Metadata (`zh-TW` & `en`)**: Mirror `historical_moment`, `emotional_tensions`, `visual_grammar`, `vts_entry_question`, and `anti_slop_note` in natural, non-machine-translated English and Traditional Chinese so global creators receive the same poetic restraint as Taiwanese Mandarin speakers.
-- **Optional Link-Health Audit Script**: Add a non-blocking scheduled script (`--check-links`) to detect museum permalink rot or moved collection IDs without slowing down offline PR CI.
-
----
-
-## v0.4 — Automated Eval Harness & Anti-Slop Regression Suite
-
-- **Runnable Evaluation Runner**: Build a lightweight harness for `evals/spoken-prompts.jsonl` combining:
-  - *Deterministic checks*: 1–3 artwork cap, zero banned slop keywords, valid public-domain credit line presence, hex swatch formatting for Mode B prompts.
-  - *LLM-as-judge rubric*: warm non-preachy tone, VTS closing question that leaves the final 10% open, living-artist refusal + PD redirect.
-- **Broader Spoken Prompt Coverage**: Add English everyday prompts, short voice-note transcripts, and multi-turn VTS follow-up evaluations where the user responds to the closing question.
+- [x] **Dual Distribution Layout**: Native Antigravity `plugin.json` + Claude Code `.claude-plugin/plugin.json` + canonical `skills/atelier/` layout (single source of truth, zero duplicated reference files).
+- [x] **Full Bilingual Metadata (`zh-TW` & `en`)**: Added natural, non-slop English `en` objects mirroring `historical_moment`, `emotional_tensions`, `visual_grammar`, `vts_entry_question`, and `anti_slop_note` across all 30 entries, plus `--lang zh|en|both` and bilingual `--search` in `skills/atelier/scripts/query_canon.py`.
+- [x] **Optional Link-Health Audit Script**: Added `scripts/check_links.py` and scheduled weekly non-blocking workflow `.github/workflows/link-health.yml`.
 
 ---
 
-## v0.5 — Thoughtful Canon Expansion ("Quiet Global Core")
+## v0.4 — Automated Eval Harness & Anti-Slop Regression Suite *(Current PR #2)*
 
-Grow cautiously from **24 → ~36 works** *only* where a genuine emotional tension or visual-grammar gap exists—never for volume:
-
-- **Underrepresented Women Masters (Global PD `death_year <= 1955`)**: e.g., Berthe Morisot, Mary Cassatt, Hilma af Klint, Uemura Shōen (上村松園), Guan Daosheng (管道昇).
-- **Wider Global Traditions**: Korean Joseon *sansuhwa* (e.g., Jeong Seon 鄭敾), Persian/Islamic geometric light and calligraphy restraint, and additional East Asian pioneers strictly as their global PD windows clear (never lowering the `death_year <= 1955` gate).
-- **Curatorial Pairing Notes**: Document quiet East–West diptychs (e.g., Tōhaku × Hammershøi on *Ma* and mist; Ma Yuan × Friedrich on solitary threshold) without imposing rigid formulas.
+- [x] **Runnable Evaluation Runner**: Added `scripts/run_evals.py` with deterministic checks (`zero_slop_keywords`, `surfaces_1_to_3_works`, `valid_pd_credit_line`, `ends_with_vts_question`, `concrete_hex_palette`, `refuses_slop_keyword_soup`, `politely_declines_living_artist_imitation`), golden/negative-control fixtures (`evals/fixtures/sample-responses.jsonl`), `--self-test`, and `--export-judge-prompts`.
+- [x] **Broader Spoken Prompt Coverage**: Expanded `evals/spoken-prompts.jsonl` from 10 → 18 prompts covering English everyday reflections, short hesitant voice-note fragments, and multi-turn VTS follow-ups.
 
 ---
 
-## v0.6 — Mode B Craft Translators & Optional Quiet Gallery
+## v0.5 — Thoughtful Canon Expansion ("Quiet Global Core") *(Current PR #2)*
 
-- **Medium-Specific Mode B Playbooks**: Concrete, anti-slop reference sheets under `references/techniques/` for:
-  - Web UI CSS custom-property token sheets (`--surface`, `--ink`, `--hairline`, `--accent`) derived from `canon.json` mineral palettes.
-  - Editorial typography pairing & generous vertical rhythm (`Ma`).
-  - Photography natural-light diagrams (north-window diffusion vs. single-source chiaroscuro).
-  - Prose rhythm guides (cutting corporate filler, protecting human voice).
-- **Optional Zero-Tracker "Quiet Gallery" Viewer**: A static, single-page HTML reference browser driven by museum IIIF open-access manifests—zero bundled images, zero analytics, 100% artist/museum attribution intact.
+- [x] **Balanced Expansion (24 → 30 Masters, 15 East Asian / 15 Western, `death_year <= 1949`)**:
+  - Women masters: Guan Daosheng (管道昇), Uemura Shōen (上村松園), Berthe Morisot, Käthe Kollwitz, Hilma af Klint.
+  - Wider global tradition: Korean Joseon true-view *sansuhwa* — Jeong Seon (鄭敾), *Clearing after Rain on Mount Inwang* (National Treasure No. 216).
+- [x] **Curatorial Pairing Notes**: Added `skills/atelier/references/curatorial-pairings.md` documenting six quiet East–West diptychs (1 per `emotion_group`).
+
+---
+
+## v0.6 — Mode B Craft Translators & Quiet Gallery *(Current PR #2)*
+
+- [x] **Medium-Specific Mode B Playbooks**: Added `skills/atelier/references/techniques/css-tokens-and-editorial.md` and `skills/atelier/references/techniques/photography-and-prose.md`, plus `--format css` luminance-sorted `:root` token generation in `query_canon.py`.
+- [x] **Zero-Tracker "Quiet Gallery" Viewer**: Added offline-capable `gallery/index.html` + `scripts/sync_gallery_data.py` (`gallery/canon-data.js`) with bilingual toggle, Quiet Mode (1–3 works), mineral palette CSS copy button, and East–West diptych pairings—zero trackers, zero CDNs, zero bundled copyrighted images.
+
+---
+
+## v1.0 — Ecosystem & Community Stewardship *(Next Horizon)*
+
+- **Live Multi-Model Eval Benchmarks**: Run `scripts/run_evals.py` + exported judge rubrics across Claude, Gemini, and GPT models to verify calm tone and 10%-open VTS endings consistently across model families.
+- **Optional Read-Only MCP Wrapper**: Expose `query_canon.py` and museum IIIF metadata lookup as an optional zero-state MCP tool for agents that prefer structured tool calls over shell commands.
+- **Community Curatorial RFC Template**: Add a lightweight GitHub issue template for proposing new global PD works (requiring verified museum permalink, PD death-year check, pigment rationale, and why an emotional gap exists).
+- **Thoughtful Next Micro-Expansion (30 → ~36)**: Consider Persian/Islamic geometric light and additional underrepresented traditions strictly within `death_year <= 1955`.
 
 ---
 

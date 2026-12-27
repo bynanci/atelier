@@ -1,0 +1,45 @@
+# Mode B Playbook — CSS Tokens, Typography & Editorial Ma
+
+Translate `references/canon.json` mineral palettes into calm, honest web and editorial systems—zero purple-blue SaaS gradients, zero neon borders, zero cluttered card grids.
+
+---
+
+## 1. Generating Tokens Directly from `canon.json`
+
+Use the deterministic helper instead of inventing random hex values:
+
+```bash
+python3 skills/atelier/scripts/query_canon.py --id tohaku-pine-trees-1595 --format css
+```
+
+Each generated `:root` block sorts the artwork's authentic pigments by luminance so ground surfaces stay quiet and text stays readable:
+
+| Token | Role | Anti-Slop Rule |
+| :--- | :--- | :--- |
+| `--atelier-surface` | Primary matte paper/mineral background | Never pure glaring `#FFFFFF` or pitch `#000000`. |
+| `--atelier-muted` | Subtle wash for alternating sections or quotes | Use sparingly; prefer whitespace over tinted boxes. |
+| `--atelier-accent` | Single restrained earth/mineral accent | At most one accent per screen region (links, focus ring, rule). |
+| `--atelier-ink` | Primary body copy ink | High contrast (`>= 4.5:1`), organic soot/umber undertone. |
+| `--atelier-hairline` | `1px solid` structural rule | Replaces heavy drop shadows and glassmorphic borders. |
+| `--atelier-ma-section` | Vertical section breath (`clamp(4rem, 9vw, 7rem)`) | Empty vertical space *is* content (*Ma*). |
+
+---
+
+## 2. Asymmetric Grid (`Fukinsei`) & Hairline Rhythm
+
+- **Prefer 65 / 35 or 62 / 38 editorial columns** over symmetric 3-column SaaS card grids.
+- **Collapse boxed cards**: Let open typography rest directly on `--atelier-surface`, separated by generous vertical rhythm and a single `1px solid var(--atelier-hairline)` divider.
+- **Constrain reading measure**: Keep long-form prose between `58ch` and `68ch` so eyes move slowly without fatigue.
+
+## 3. Typography Pairing Rules
+
+- **Display / Reflections**: High-craft serif (`"Noto Serif TC"`, `"Iowan Old Style"`, `Georgia`, serif) with generous line-height (`1.45`–`1.65`) and slightly relaxed letter spacing.
+- **UI Metadata & Credits**: Clean humanist sans or subtle monospace (`ui-monospace`, `SFMono-Regular`) sized `0.78rem`–`0.85rem` for museum catalog numbers, years, and pigment hex codes.
+- **Restraint check**: Never stack more than two font families on one page. Keep headings calm rather than screaming `font-weight: 900` uppercase banners.
+
+## 4. Reference Checklist Before Shipping UI
+
+- [ ] No purple-to-cyan gradients, glowing neon rings, or stacked glassmorphism blur panels.
+- [ ] Primary surface, ink, and accent come from a verified PD artwork's mineral palette.
+- [ ] At least 35–45% of the viewport remains calm untouched space (*Ma*).
+- [ ] Every museum reference includes artist, years, title, collection, and source link.
