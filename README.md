@@ -4,7 +4,7 @@
 >
 > **用最安靜的當代 AI 技術，替人攔截 99% 的無謂選擇，只把帶著時間溫度與真實人味的最後 10% 留給生活。**
 
-`atelier` is an open-source, **anti-AI-slop art history and spoken inner-expression Agent Skill & Plugin (v1.2)**. Instead of dumping 500 style keywords (`8k, masterpiece, in the style of Van Gogh`) that flatten centuries of human craft into generic AI output, `atelier` teaches AI the **historical background, emotional tension, and transferable visual grammar** behind **36 curated bilingual (`zh-TW` & `en`) East Asian and Western public-domain masters**—balanced at **exact 3 East Asian + 3 Western masters inside every one of the 6 emotion groups**—while guarding against **2nd-order AI slop** (literal stock props, exhibition-grade over-polish, cream-plus-teal sameness, toxic positivity, visual orientalism) and the **Pretty Picture Trap** (Hard No-Beautification & tentative voice).
+`atelier` is an open-source, **anti-AI-slop art history and spoken inner-expression Agent Skill & Plugin (v1.3)**. Instead of dumping 500 style keywords (`8k, masterpiece, in the style of Van Gogh`) that flatten centuries of human craft into generic AI output, `atelier` teaches AI the **historical background, emotional tension, and transferable visual grammar** behind **36 curated bilingual (`zh-TW` & `en`) East Asian and Western public-domain masters**—balanced at **exact 3 East Asian + 3 Western masters inside every one of the 6 emotion groups**—while guarding against **2nd-order AI slop** (literal stock props, exhibition-grade over-polish, cream-plus-teal sameness, toxic positivity, visual orientalism) and the **Pretty Picture Trap** (Hard No-Beautification & tentative voice).
 
 ---
 
@@ -28,7 +28,7 @@ Speak or write a raw feeling, memory, or fragment of your day (in Traditional Ch
 `atelier` receives your exact emotional temperature without lecturing or sweetening, filters 99% of the canon, surfaces **1–2 resonant works** (e.g., 金正喜《歲寒圖》or 柯勒惠支《自畫像》), unpacks their **history × emotion × visual craft**, and closes with one gentle VTS question so the final 10% belongs to your own voice.
 
 ### Mode B — Anti-AI-Slop Visual Direction（開發與創作美學指導）
-Ask `atelier` to translate an emotional temperature (including stark, nocturnal, cool-fluorescent, or austere moods—not only warm beige) into concrete CSS tokens, editorial rhythm, natural-light photography setup, or prose craft:
+Ask `atelier` to translate an emotional temperature (including stark, nocturnal, cool-fluorescent, or austere moods—not only warm beige) into concrete CSS / W3C DTCG `2025.10` OKLCH / Tailwind v4 `@theme` tokens (with WCAG AA normative + APCA `|Lc|` informational contrast), editorial rhythm, natural-light photography setup, or prose craft:
 > *"Give me an austere, sleepless late-night editorial UI palette in CSS hex tokens—no warm beige or cream-plus-teal Wabi-Sabi sameness."*
 
 ---
@@ -51,7 +51,7 @@ Copy `skills/atelier/` into your agent's skills directory (e.g., `.agents/skills
 ### Optional Read-Only MCP Server, `.mcpb` Bundle & Official MCP Registry
 - **One-Click `.mcpb` Bundle (Zero External Dependencies)**: Download `atelier.mcpb` from GitHub Releases (or build locally with `python3 scripts/build_mcpb.py --verify`) and open it in any `.mcpb`-compatible desktop MCP client (pure Python 3.10+ stdlib, no `pydantic` or compiled wheels required).
 - **Official MCP Registry**: Published under `io.github.bynanci/atelier` (`server.json`, `2025-12-11` schema) via GitHub Actions OIDC + Sigstore-verified `mcp-publisher`.
-- **Manual JSON-RPC stdio Config**: Copy `mcp/mcp_config.example.json` (which sets `PYTHONUTF8=1` and `PYTHONUNBUFFERED=1`) into your MCP configuration—see [`mcp/README.md`](./mcp/README.md) for full details. The server supports dual-era **MCP `2026-07-28` (`server/discover`, `ttlMs`/`cacheScope`) + legacy `initialize`**, exposing **4 read-only tools** (hard-capped at 1–3 works; Tools-only clients remain fully supported), **5 static `atelier://` Resources + 3 RFC 6570 Resource Templates**, and **3 slash-command Prompts**, with optional `ATELIER_ROOT` path override.
+- **Manual JSON-RPC stdio Config**: Copy `mcp/mcp_config.example.json` (which sets `PYTHONUTF8=1` and `PYTHONUNBUFFERED=1`) into your MCP configuration—see [`mcp/README.md`](./mcp/README.md) for full details. The server supports dual-era **MCP `2026-07-28` (`server/discover`, `ttlMs`/`cacheScope`) + legacy `initialize`**, exposing **4 read-only tools** (hard-capped at 1–3 works; Tools-only clients remain fully supported), **5 static `atelier://` Resources + 4 RFC 6570 Resource Templates** (including `atelier://artwork/{id}/tokens.dtcg.json`), and **3 slash-command Prompts**, with optional `ATELIER_ROOT` path override.
 - **Windows users**: Use `"command": "python"` (instead of `python3`) and always wrap paths containing spaces in quotes—e.g., `"args": ["C:\\Users\\Your Name\\atelier\\mcp\\atelier_mcp.py"]` (or `"C:\Users\Your Name\atelier\mcp\atelier_mcp.py"` in PowerShell/CMD).
 
 ---
@@ -60,49 +60,49 @@ Copy `skills/atelier/` into your agent's skills directory (e.g., `.agents/skills
 
 ```text
 atelier/
-├── .claude-plugin/plugin.json         # Claude Code plugin manifest (v1.2.0)
+├── .claude-plugin/plugin.json         # Claude Code plugin manifest (v1.3.0)
 ├── plugin.json                        # Native Google Antigravity plugin manifest
 ├── server.json                        # Official MCP Registry manifest (io.github.bynanci/atelier)
 ├── .github/
 │   ├── ISSUE_TEMPLATE/
 │   │   └── curatorial-rfc.yml         # Community RFC template for proposing PD works
 │   └── workflows/
-│       ├── validate.yml               # Core 0-dep CI gate: canon, evals, MCP stdio purity, .mcpb & server.json sync
+│       ├── validate.yml               # Core 0-dep CI gate: canon, OKLCH/APCA/DTCG/IIIF, evals, MCP purity & .mcpb
 │       ├── validate-skill-spec.yml    # Isolated official skills-ref validate CI check (pinned commit SHA)
 │       ├── publish-mcp.yml            # Tag-triggered .mcpb release + Sigstore-verified OIDC MCP Registry publish
-│       └── link-health.yml            # Weekly non-blocking museum permalink audit
+│       └── link-health.yml            # Weekly non-blocking museum permalink, Met API & IIIF CORS/CORP audit
 ├── mcp/
 │   ├── atelier_mcp.py                 # Optional zero-dependency read-only dual-era stdio MCP server (2026-07-28 + legacy)
 │   ├── mcp_config.example.json        # Opt-in MCP configuration example (PYTHONUTF8 & PYTHONUNBUFFERED)
 │   └── README.md                      # MCP protocol, .mcpb bundle, Resources/Prompts, ATELIER_ROOT & Windows guide
 ├── skills/atelier/
-│   ├── SKILL.md                       # Thin curatorial router (v1.2 portable frontmatter + No-Shell fallback)
+│   ├── SKILL.md                       # Thin curatorial router (v1.3 portable frontmatter + No-Shell fallback)
 │   ├── references/
 │   │   ├── canon-index.md             # Fast-scan table of 36 masters (18 EA / 18 W; 3+3 per group)
-│   │   ├── canon.json                 # Bilingual (zh-TW & en) dataset with mineral palettes & permalinks
+│   │   ├── canon.json                 # Bilingual (zh-TW & en) dataset with mineral palettes, permalinks & opt-in IIIF
 │   │   ├── curatorial-pairings.md     # Quiet East–West diptych pairings across all 6 emotion groups
 │   │   ├── anti-slop-doctrine.md      # 1st- & 2nd-order anti-slop rules, Pretty Picture Trap & No-Beautification
-│   │   ├── rights-and-citations.md    # Default-deny PD rules & museum credit lines
+│   │   ├── rights-and-citations.md    # Default-deny PD rules, opt-in IIIF allowlist & museum credit lines
 │   │   ├── emotions/
 │   │   │   └── emotion-tensions.md    # 6 bilingual spoken emotional tensions -> 3 EA + 3 W each
 │   │   └── techniques/
 │   │       ├── visual-grammar.md      # 5 transferable visual dimensions + unvarnished friction
-│   │       ├── css-tokens-and-editorial.md # Mode B CSS custom properties, Fukinsei & non-beige palettes
+│   │       ├── css-tokens-and-editorial.md # Mode B CSS/OKLCH/DTCG/Tailwind v4 tokens & dual WCAG/APCA contrast
 │   │       └── photography-and-prose.md    # Mode B natural light, unpolished reality & tentative prose
 │   └── scripts/
-│       └── query_canon.py             # Deterministic backstage filter (--lang, --format css, cap 1-3)
+│       └── query_canon.py             # Deterministic backstage filter (--lang, --format css|dtcg|tailwind, cap 1-3)
 ├── gallery/
-│   ├── index.html                     # Zero-tracker, offline-capable Quiet Gallery viewer (CSS + citation copy)
+│   ├── index.html                     # Zero-tracker, offline-capable Quiet Gallery (CSS/Tailwind/DTCG + opt-in IIIF)
 │   └── canon-data.js                  # Generated from canon.json via scripts/sync_gallery_data.py
 ├── schemas/
-│   └── artwork.schema.json            # JSON Schema for bilingual artwork entries
+│   └── artwork.schema.json            # JSON Schema for bilingual artwork entries + optional IIIF fields
 ├── scripts/
-│   ├── validate_canon.py              # Zero-dependency full-repo CI validator (incl. server.json & 4-file parity)
+│   ├── validate_canon.py              # Zero-dependency full-repo CI validator (incl. OKLCH/APCA/IIIF & 4-file parity)
 │   ├── build_mcpb.py                  # Zero-dependency deterministic .mcpb packager & isolated verifier
 │   ├── sync_evals_json.py             # Syncs agentskills.io evals/evals.json from spoken-prompts.jsonl
 │   ├── run_evals.py                   # Deterministic eval runner (incl. 2nd-order checks) + judge exporter
 │   ├── benchmark_evals.py             # Multi-model benchmark comparison report & scorecard generator
-│   ├── check_links.py                 # Optional museum permalink health auditor
+│   ├── check_links.py                 # Optional museum permalink, Met API v1.1 & IIIF CORS/CORP auditor
 │   └── sync_gallery_data.py           # Syncs gallery/canon-data.js from canon.json
 ├── evals/
 │   ├── spoken-prompts.jsonl           # 22 bilingual, voice-note, multi-turn & 2nd-order guardrail prompts (canonical)
@@ -110,7 +110,7 @@ atelier/
 │   ├── fixtures/sample-responses.jsonl # 14 golden & negative-control self-test fixtures
 │   └── benchmarks/                    # Reference, live Gemini, adversarial control, judge rubrics & report
 ├── README.md
-├── ROADMAP.md                         # v0.2 → v1.2 shipped + v1.3–v2.0 blueprint & non-goals
+├── ROADMAP.md                         # v0.2 → v1.3 shipped + v1.5–v2.0 blueprint & non-goals
 ├── CONTRIBUTING.md
 └── LICENSE                            # Dual license: MIT + CC BY 4.0
 ```
@@ -125,10 +125,13 @@ Zero external Python dependencies required (Python 3.10+ stdlib only):
 # Filter 1–3 balanced East/West works in bilingual mode
 python3 skills/atelier/scripts/query_canon.py --emotion solitude_distance --limit 3 --lang both
 
-# Export luminance-sorted Mode B CSS custom properties (dark nocturne, WCAG AAA verified)
+# Export Mode B mineral palette tokens (CSS + APCA Lc, W3C DTCG 2025.10 OKLCH, SDv4 hex compat, Tailwind v4)
 python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format css
+python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format dtcg
+python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format dtcg --dtcg-compat hex
+python3 skills/atelier/scripts/query_canon.py --id caravaggio-calling-st-matthew-1600 --format tailwind
 
-# Validate canon, 3+3 symmetry, WCAG AA contrast, manifests, SKILL.md, server.json, evals.json & 4-file version parity
+# Validate canon, OKLCH/APCA/DTCG/Tailwind, opt-in IIIF allowlist, manifests, server.json, evals.json & 4-file parity
 python3 scripts/validate_canon.py
 
 # Build & verify deterministic zero-dependency .mcpb bundle in an isolated temp directory
@@ -151,14 +154,15 @@ python3 mcp/atelier_mcp.py --stdio-smoke-test
 # Export LLM-as-judge rubric prompts for subjective tone/Ma/2nd-order checks
 python3 scripts/run_evals.py --export-judge-prompts evals/benchmarks/judge-rubrics.jsonl
 
-# Audit museum catalog permalinks (non-blocking by default)
-python3 scripts/check_links.py
+# Audit museum catalog permalinks & optional IIIF CORS/CORP headers (non-blocking by default)
+python3 scripts/check_links.py --verify-met-api
+python3 scripts/check_links.py --check-iiif-cors
 
 # Regenerate offline gallery data after editing canon.json
 python3 scripts/sync_gallery_data.py
 ```
 
-Open `gallery/index.html` directly in any browser for the **Quiet Gallery**—zero trackers, zero external CDNs, zero bundled copyrighted images, with bilingual toggle, Quiet Mode (1–3 works), East–West diptych pairings, and one-click CSS variable & museum citation copy.
+Open `gallery/index.html` directly in any browser for the **Quiet Gallery**—zero trackers, zero external CDNs, zero bundled copyrighted images, **0 network requests by default**, with bilingual toggle, Quiet Mode (1–3 works), East–West diptych pairings, one-click CSS / Tailwind v4 / DTCG `2025.10` token & museum citation copy, and opt-in click-to-load `no-referrer` museum brushstroke detail crops for verified open-access IIIF works.
 
 ---
 

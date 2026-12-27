@@ -77,11 +77,11 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
-## v1.3 — Perceptual Color Tokens (DTCG 2025.10 / OKLCH) & Opt-In IIIF
+## v1.3 — Perceptual Color Tokens (DTCG 2025.10 / OKLCH) & Opt-In IIIF *(PR #6)*
 
-- [ ] **DTCG `2025.10` & Tailwind v4 Exports**: Extend `query_canon.py` with `--format dtcg` (`oklch` object `$value` + 6-digit `hex` fallback + `--dtcg-compat hex` for Style Dictionary v4) and `--format tailwind` (native `@theme` block).
-- [ ] **Dual Contrast Reporting**: Keep WCAG 2.1 AA as the normative CI gate; add informational APCA `|Lc|` contrast readouts for dark-ground nocturne palettes.
-- [ ] **Opt-In Zero-Tracker IIIF Brushstroke Crops**: Add verified `iiif_manifest` / `detail_crop_url` for NPM Taiwan (CC BY 4.0), Rijksmuseum (`iiif.micr.io` 3.0), NGA (`openaccess=1`), and AIC (with Cloudflare-safe click-to-load & `referrerpolicy="no-referrer"`). Keep Tate strictly permalink-only and migrate Met link checks to `/v1.1/search`.
+- [x] **DTCG `2025.10` & Tailwind v4 Exports**: Extended `skills/atelier/scripts/query_canon.py` (and `mcp/atelier_mcp.py` + `atelier://artwork/{id}/tokens.dtcg.json`) with pure-stdlib OKLCH, `--format dtcg` (`oklch` object `$value` + 6-digit `hex` fallback for Style Dictionary v5.3+ GA + `--dtcg-compat hex` with string dimensions for legacy Style Dictionary v4), and `--format tailwind` (top-level `@theme` + sibling `@supports` hex fallback).
+- [x] **Dual Contrast Reporting**: Kept WCAG 2.1 AA (`>= 4.5:1`) as the normative CI gate; added pure-stdlib informational APCA-W3 `0.0.98G-4g` `Lc` (`|Lc|`) readouts for ink and accent across CSS, DTCG, Tailwind, and `gallery/index.html`.
+- [x] **Opt-In Zero-Tracker IIIF Brushstroke Crops**: Added verified `iiif_manifest` / `detail_crop_url` (plus `object_id` backfills) for NPM Taiwan (CC BY 4.0, 5 verified crops + 1 fail-closed manifest-only), Rijksmuseum (`iiif.micr.io` 3.0), NGA (`openaccess=1`), and AIC (`is_public_domain=true`, allowlisted `800,` width + click-to-load & `referrerpolicy="no-referrer"`). Hard-denied Tate and 23 other permalink-only works in `validate_canon.py` and upgraded `check_links.py` with Met `/v1/objects/{id}` + `/v1.1/search`, Wikimedia-compliant UA/pacing, and `--check-iiif-cors`.
 
 ---
 

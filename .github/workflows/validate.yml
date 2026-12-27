@@ -93,6 +93,7 @@ jobs:
           assert [t["uriTemplate"] for t in r6["resourceTemplates"]] == [
               "atelier://artwork/{id}",
               "atelier://artwork/{id}/tokens.css",
+              "atelier://artwork/{id}/tokens.dtcg.json",
               "atelier://pairings/{emotion}",
           ]
           assert r6["ttlMs"] == 3600000 and r6["cacheScope"] == "public"
@@ -153,9 +154,19 @@ jobs:
           rm -f /tmp/atelier-build-1.mcpb /tmp/atelier-build-1.mcpb.sha256 /tmp/atelier-build-2.mcpb /tmp/atelier-build-2.mcpb.sha256
           echo "OK: deterministic .mcpb double-build verified (sha256=${sha1}, size=${size} bytes)."
 
-      - name: Smoke-test backstage query CLI (bilingual, dark-ground & WCAG CSS tokens)
+      - name: Smoke-test backstage query CLI (bilingual, CSS/APCA, DTCG 2025.10/SDv4, Tailwind v4)
         run: |
-          python3 skills/atelier/scripts/query_canon.py --emotion solitude_distance --limit 3 --lang both
+          set -euo pipefail
+          python3 skills/atelier/scripts/query_canon.py --emotion solitude_distance --limit 3 --lang both > /dev/null
           python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format css
-          python3 skills/atelier/scripts/query_canon.py --id caravaggio-calling-st-matthew-1600 --format css
+          python3 skills/atelier/scripts/query_canon.py --id caravaggio-calling-st-matthew-1600 --format css > /dev/null
+          python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format dtcg | python3 -m json.tool > /dev/null
+          python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format dtcg --dtcg-compat hex | python3 -m json.tool > /dev/null
+          python3 skills/atelier/scripts/query_canon.py --emotion solitude_distance --limit 3 --format dtcg | python3 -m json.tool > /dev/null
+          python3 skills/atelier/scripts/query_canon.py --id caravaggio-calling-st-matthew-1600 --format tailwind
           python3 skills/atelier/scripts/query_canon.py --id kim-jeong-hui-sehando-1844 --format citation
+          if python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format css --dtcg-compat hex >/dev/null 2>&1; then
+            echo "ERROR: expected --format css --dtcg-compat hex to exit non-zero" >&2
+            exit 1
+          fi
+          echo "OK: query_canon.py v1.3 CLI smoke tests passed."
