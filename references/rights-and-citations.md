@@ -12,7 +12,11 @@
   - May be discussed **conceptually** in `references/techniques/visual-grammar.md` (e.g., tonal restraint, architectural solitude) without bundling images or generating direct imitation prompts, until global 70-year PD clearance is reached.
 - **Living Artists**: Strictly out of scope for style imitation. Decline politely and redirect to public-domain visual grammar or abstract principles of light, color, and composition.
 
-## 2. Verified Open-Access Museum Sources
+## 2. Open-Access & Reference Museum Sources
+
+`atelier` never bundles third-party artwork image files in the repository. It distinguishes between **Open-Access (CC0 / CC BY)** institutional records and **Reference-Only** museum catalog links for public-domain works:
+
+### Verified Open-Access Collections (Image &/or Metadata Reuse)
 
 | Institution | Image License | Metadata / Text License | Courtesy Credit Line Format |
 | :--- | :--- | :--- | :--- |
@@ -23,6 +27,18 @@
 | **Rijksmuseum, Amsterdam** | Public Domain / **CC0** | Mostly **CC0** (verify per record) | `Rijksmuseum, Amsterdam (Public Domain / CC0)` |
 | **National Gallery of Art (NGA)** | Open Access: **CC0-1.0** | **CC0-1.0** | `National Gallery of Art, Washington (Open Access CC0)` |
 | **Japan ColBase (Tokyo/Kyoto/Nara/Kyushu National Museums)** | Expired-copyright works: Gov Standard Terms v2.0 (**CC BY**) | **CC BY** | `ColBase: Integrated Collections Database of the National Institutes for Cultural Heritage, Japan` |
+
+### Reference-Only Catalog Links (Underlying Artwork Is PD; Check Photo Terms Before Reuse)
+
+| Institution / Archive | Usage Note in `atelier` | Courtesy Credit Line Format |
+| :--- | :--- | :--- |
+| **Tate, London** | Catalog permalink reference; photographic reproduction rights vary—do not bundle images. | `Tate, London (Public Domain artwork; reference link)` |
+| **The National Gallery, London** | Catalog permalink reference; verify institutional image licensing before reproducing photos. | `The National Gallery, London (Public Domain artwork; reference link)` |
+| **Hamburger Kunsthalle** | Online collection permalink (`HK-5161`); verify photographic rights before republishing. | `Hamburger Kunsthalle, Hamburg (Public Domain artwork; reference link)` |
+| **Musée d'Orsay, Paris** | Referenced via Google Arts & Culture partner asset pages; do not bundle RMN-GP photography. | `Musée d'Orsay, Paris (Public Domain artwork; reference link)` |
+| **National Museum, Oslo (Nasjonalmuseet)** | Collection permalink (`NG.M.01914`); verify per-object download license before reuse. | `Nasjonalmuseet, Oslo (Public Domain artwork; reference link)` |
+| **Van Gogh Museum, Amsterdam** | Collection permalink (`s0176V1962`); verify museum download terms before republishing photos. | `Van Gogh Museum, Amsterdam (Public Domain artwork; reference link)` |
+| **Academia Sinica / Chen Cheng-po Cultural Foundation** | Digital archive record (`OCJ1-14-0001`) for 1927 *Outside Chiayi Street II* (private collection); underlying work is PD (`death_year=1947`), archival photography rights respected. | `Private Collection; digitized by Academia Sinica & Chen Cheng-po Cultural Foundation` |
 
 ## 3. Standard Citation Format in Responses
 

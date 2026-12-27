@@ -3,17 +3,29 @@
     "id": "fan-kuan-travelers-1000",
     "title": "谿山行旅圖 (Travelers among Mountains and Streams)",
     "artist": "范寬 (Fan Kuan)",
+    "artist_years": "c. 950–1032",
     "year": "c. 1000",
     "region": "east_asian",
     "tradition": "Northern Song Monumental Landscape",
+    "emotion_group": "awe_tension",
     "collection": "National Palace Museum, Taipei (國立故宮博物院)",
     "rights": {
       "status": "Public Domain (CC0 low-res / CC BY 4.0 text)",
       "death_year": 1032,
-      "source_url": "https://digitalarchive.npm.gov.tw/opendata/"
+      "object_id": "故畫000826N000000000",
+      "source_url": "https://digitalarchive.npm.gov.tw/opendata/Pub/DetailEng/1195?dep=P&mode=full"
     },
+    "palette": [
+      { "name": "Aged Silk", "hex": "#C8B898" },
+      { "name": "Mist Band", "hex": "#DFD5BE" },
+      { "name": "Raindrop Ink", "hex": "#3B372F" },
+      { "name": "Muted Ochre", "hex": "#7D6A4E" }
+    ],
     "historical_moment": "北宋初期戰亂初平，隱居終南山的范寬深感「與其師人，不若師造化」，用整幅巨碑式山體回應人對自然秩序的敬畏。",
-    "emotional_tensions": ["感到自己渺小卻因此獲得釋懷", "面對巨大現實時的安靜敬畏"],
+    "emotional_tensions": [
+      "感到自己渺小卻因此獲得釋懷",
+      "面對巨大現實時的安靜敬畏"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "山腳與中景之間留出一條清亮霧帶，把沉重巨石託浮在空氣裡",
       "brushwork_and_edge": "細密如雨點的「雨點皴」層層敲出花崗岩的真實重量與時間風化感",
@@ -27,17 +39,28 @@
     "id": "guo-xi-early-spring-1072",
     "title": "早春圖 (Early Spring)",
     "artist": "郭熙 (Guo Xi)",
+    "artist_years": "c. 1020–1090",
     "year": "1072",
     "region": "east_asian",
     "tradition": "Northern Song Landscape",
+    "emotion_group": "spaciousness_sanctuary",
     "collection": "National Palace Museum, Taipei (國立故宮博物院)",
     "rights": {
       "status": "Public Domain (CC0 low-res / CC BY 4.0 text)",
       "death_year": 1090,
-      "source_url": "https://digitalarchive.npm.gov.tw/opendata/"
+      "source_url": "https://digitalarchive.npm.gov.tw/opendata/Pub/DetailEng/47?dep=P&mode=full"
     },
+    "palette": [
+      { "name": "Warm Silk Ground", "hex": "#D2C4A6" },
+      { "name": "Spring Mist", "hex": "#E3DBC7" },
+      { "name": "Cloud-Scroll Ink", "hex": "#4A463E" },
+      { "name": "Faint Mineral Cyan", "hex": "#6E7971" }
+    ],
     "historical_moment": "北宋山水高峰，郭熙在《林泉高致》主張畫作不該只是遠觀的裝飾，而要讓心靈「可行、可望、可遊、可居」。",
-    "emotional_tensions": ["想在喧囂裡替心靈找一處可深呼吸的遠方", "寒冬過後對微弱生機的平靜期待"],
+    "emotional_tensions": [
+      "想在喧囂裡替心靈找一處可深呼吸的遠方",
+      "寒冬過後對微弱生機的平靜期待"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "大片留白化作流動晨霧，光感從紙絹底色自然呼吸出來",
       "brushwork_and_edge": "頓挫如蟹爪的枯枝與捲雲皴，保留濕潤與乾澀交錯的筆觸",
@@ -51,17 +74,29 @@
     "id": "ma-yuan-angler-1195",
     "title": "寒江獨釣圖 (Angler on a Wintry Lake)",
     "artist": "馬遠 (Ma Yuan)",
+    "artist_years": "c. 1160–1225",
     "year": "c. 1195",
     "region": "east_asian",
     "tradition": "Southern Song Academic Painting",
+    "emotion_group": "solitude_distance",
     "collection": "Tokyo National Museum (東京國立博物館)",
     "rights": {
       "status": "Public Domain (ColBase / CC BY)",
       "death_year": 1225,
-      "source_url": "https://colbase.nich.go.jp/"
+      "object_id": "TA-140",
+      "source_url": "https://colbase.nich.go.jp/collection_items/tnm/TA-140"
     },
+    "palette": [
+      { "name": "Unpainted Water Silk", "hex": "#C9BA9C" },
+      { "name": "Wintry Ripple Ink", "hex": "#666052" },
+      { "name": "Skiff Charcoal", "hex": "#2F2C27" },
+      { "name": "Cloak Ochre", "hex": "#8D7052" }
+    ],
     "historical_moment": "南宋偏安臨安，馬遠以極度克制的「馬一角」構圖，把整個湖面交給空白絹面，映照亂世文人的內斂孤守。",
-    "emotional_tensions": ["身處空曠中的清冷獨處", "不急著被理解的安靜專注"],
+    "emotional_tensions": [
+      "身處空曠中的清冷獨處",
+      "不急著被理解的安靜專注"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "幾乎整張畫都是未著色的微暗水面，僅靠幾筆細波暗示光影流動",
       "brushwork_and_edge": "小舟與釣客筆線極簡俐落，其餘全交給空氣",
@@ -75,17 +110,29 @@
     "id": "huang-gongwang-fuchun-1350",
     "title": "富春山居圖 (Dwelling in the Fuchun Mountains)",
     "artist": "黃公望 (Huang Gongwang)",
+    "artist_years": "1269–1354",
     "year": "1350",
     "region": "east_asian",
     "tradition": "Yuan Literati Landscape",
-    "collection": "National Palace Museum, Taipei (國立故宮博物院)",
+    "emotion_group": "spaciousness_sanctuary",
+    "collection": "National Palace Museum, Taipei (國立故宮博物院，無用師卷)",
     "rights": {
       "status": "Public Domain (CC0 low-res / CC BY 4.0 text)",
       "death_year": 1354,
-      "source_url": "https://digitalarchive.npm.gov.tw/opendata/"
+      "object_id": "故畫001016N000000000",
+      "source_url": "https://digitalarchive.npm.gov.tw/opendata/Pub/Detail/1194?dep=P&mode=full"
     },
+    "palette": [
+      { "name": "Hemp Scroll Paper", "hex": "#E2D7C0" },
+      { "name": "Dry Tea Wash", "hex": "#A89B81" },
+      { "name": "Moss Dot Ink", "hex": "#4D483F" },
+      { "name": "Charred Pine Soot", "hex": "#2B2925" }
+    ],
     "historical_moment": "年逾八十的黃公望歷時數年隨興提筆、倦則停筆，把晚年定居富春江的日常節奏寫成長卷。",
-    "emotional_tensions": ["不趕時間的長距離散步感", "歷盡世事後的從容與寬和"],
+    "emotional_tensions": [
+      "不趕時間的長距離散步感",
+      "歷盡世事後的從容與寬和"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "溫潤平緩的散光，沒有戲劇性強明暗",
       "brushwork_and_edge": "鬆弛綿長的披麻皴與濃淡點苔，如呼吸般自然重複",
@@ -99,17 +146,28 @@
     "id": "ni-zan-rongxi-studio-1372",
     "title": "容膝齋圖 (Rongxi Studio)",
     "artist": "倪瓚 (Ni Zan)",
+    "artist_years": "1301–1374",
     "year": "1372",
     "region": "east_asian",
     "tradition": "Yuan Literati Minimalism",
+    "emotion_group": "stillness_ma",
     "collection": "National Palace Museum, Taipei (國立故宮博物院)",
     "rights": {
       "status": "Public Domain (CC0 low-res / CC BY 4.0 text)",
       "death_year": 1374,
-      "source_url": "https://digitalarchive.npm.gov.tw/opendata/"
+      "source_url": "https://digitalarchive.npm.gov.tw/Collection/Detail/610?dep=P"
     },
+    "palette": [
+      { "name": "Quiet Xuan Paper", "hex": "#E7DFCE" },
+      { "name": "Pale River Mist", "hex": "#CBC2AF" },
+      { "name": "Dry Brush Slate", "hex": "#6E6A60" },
+      { "name": "Frugal Ink", "hex": "#3C3A35" }
+    ],
     "historical_moment": "元末動盪散盡家財、泛舟太湖的倪瓚，只畫「一河兩岸、幾棵枯樹、一座空亭」，名言「聊寫胸中逸氣耳」。",
-    "emotional_tensions": ["徹底放空、拒絕被俗事打擾的清淨", "淡淡疏離卻無怨的平靜"],
+    "emotional_tensions": [
+      "徹底放空、拒絕被俗事打擾的清淨",
+      "淡淡疏離卻無怨的平靜"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "清涼透明的空氣感，中景大片空白水面隔開近樹與遠山",
       "brushwork_and_edge": "乾筆折帶皴，墨惜如金，幾乎沒有濕重塗抹",
@@ -123,17 +181,29 @@
     "id": "sesshu-splashed-ink-1495",
     "title": "破墨山水圖 (Splashed-Ink Landscape)",
     "artist": "雪舟等楊 (Sesshū Tōyō)",
+    "artist_years": "1420–1506",
     "year": "1495",
     "region": "east_asian",
     "tradition": "Muromachi Zen Ink Painting",
+    "emotion_group": "vulnerability_dignity",
     "collection": "Tokyo National Museum (東京國立博物館)",
     "rights": {
       "status": "Public Domain (ColBase / CC BY)",
       "death_year": 1506,
-      "source_url": "https://colbase.nich.go.jp/"
+      "object_id": "A-282",
+      "source_url": "https://colbase.nich.go.jp/collection_items/tnm/A-282?locale=en"
     },
+    "palette": [
+      { "name": "Raw Paper Void", "hex": "#E3DAC8" },
+      { "name": "Diluted Rain Wash", "hex": "#9C9486" },
+      { "name": "Broken Ink Edge", "hex": "#545049" },
+      { "name": "Sumi Black", "hex": "#242320" }
+    ],
     "historical_moment": "室町禪僧雪舟七十六歲時送給弟子的道別作，用幾筆豪邁潑墨證明「不求工整、直見本心」。",
-    "emotional_tensions": ["放下完美主義的釋放感", "在混亂與不確定中相信直覺"],
+    "emotional_tensions": [
+      "放下完美主義的釋放感",
+      "在混亂與不確定中相信直覺"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "水氣與濃墨在紙上瞬間滲化，留出大片空白天空",
       "brushwork_and_edge": "毫不修飾的潑墨與飛白，保留意外暈染的真實痕跡",
@@ -147,17 +217,29 @@
     "id": "tohaku-pine-trees-1595",
     "title": "松林圖屏風 (Shōrin-zu byōbu / Pine Trees)",
     "artist": "長谷川等伯 (Hasegawa Tōhaku)",
+    "artist_years": "1539–1610",
     "year": "c. 1595",
     "region": "east_asian",
     "tradition": "Momoyama Japanese Ink Screen",
+    "emotion_group": "stillness_ma",
     "collection": "Tokyo National Museum (東京國立博物館)",
     "rights": {
       "status": "Public Domain (ColBase / CC BY)",
       "death_year": 1610,
-      "source_url": "https://colbase.nich.go.jp/"
+      "object_id": "A-10471",
+      "source_url": "https://colbase.nich.go.jp/collection_items/tnm/A-10471?locale=en"
     },
+    "palette": [
+      { "name": "Coarse Washi Mist", "hex": "#DDD6C8" },
+      { "name": "Receding Fog Grey", "hex": "#9E9B92" },
+      { "name": "Wet Pine Ash", "hex": "#5C5B55" },
+      { "name": "Foreground Needle Ink", "hex": "#2A2B28" }
+    ],
     "historical_moment": "安土桃山時代，等伯融合牧谿水墨與日本大和繪於六曲一雙屏風；學者亦推測不規則紙接縫顯示其原為草稿，反而成就極致侘寂。",
-    "emotional_tensions": ["在霧氣與停頓裡重新聽見呼吸", "接受未完成與無常的平靜"],
+    "emotional_tensions": [
+      "在霧氣與停頓裡重新聽見呼吸",
+      "接受未完成與無常的平靜"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "未著墨的粗紙本身就是潮濕晨霧，濃淡松影在霧裡若隱若現",
       "brushwork_and_edge": "粗獷稻草筆觸配多層墨色稀釋，毫無僵硬輪廓線",
@@ -169,43 +251,67 @@
   },
   {
     "id": "bada-shanren-lotus-bird-1695",
-    "title": "荷花水鳥圖 (Lotus and Waterfowl)",
+    "title": "蓮塘戲禽圖 (Birds in a Lotus Pond)",
     "artist": "八大山人 / 朱耷 (Bada Shanren)",
-    "year": "c. 1695",
+    "artist_years": "1626–1705",
+    "year": "c. 1690",
     "region": "east_asian",
     "tradition": "Early Qing Individualist Ink",
+    "emotion_group": "solitude_distance",
     "collection": "The Metropolitan Museum of Art, New York",
     "rights": {
       "status": "Public Domain (CC0)",
       "death_year": 1705,
-      "source_url": "https://metmuseum.github.io/"
+      "object_id": "1989.363.135",
+      "source_url": "https://www.metmuseum.org/art/collection/search/49143"
     },
-    "historical_moment": "明室遺民朱耷歷經家國劇變、一度裝啞拒言，在極度精簡的幾筆水墨裡畫出翻著白眼、單腳佇立的孤傲水鳥。",
-    "emotional_tensions": ["不想討好世界的倔強與孤獨", "用極少的話守住內心尊嚴"],
+    "palette": [
+      { "name": "Satin Ivory", "hex": "#E4DAC5" },
+      { "name": "Stone Wash", "hex": "#928B7D" },
+      { "name": "Lotus Stem Ink", "hex": "#46433D" },
+      { "name": "Defiant Jet Ink", "hex": "#1D1C19" }
+    ],
+    "historical_moment": "明室遺民朱耷歷經家國劇變、一度裝啞拒言，在極度精簡的幾筆水墨裡畫出姿態奇倔、眼神如人的水鳥與殘荷。",
+    "emotional_tensions": [
+      "不想討好世界的倔強與孤獨",
+      "用極少的話守住內心尊嚴"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "極高對比的簡潔素面，無多餘背景渲染",
       "brushwork_and_edge": "幾筆濃墨概括荷葉與怪石，鳥眼微斜充滿微妙人味",
       "space_and_composition": "大膽不對稱與危險平衡感，留下大量挑釁般空白",
       "color_restraint": "純墨與米白紙面"
     },
-    "vts_entry_question": "這隻單腳站著的小鳥眼神有點倔強——你覺得它此刻心裡正在對世界說什麼？",
+    "vts_entry_question": "看著這隻眼神倔強的小鳥——你覺得它此刻心裡正在對世界說什麼？",
     "anti_slop_note": "強調極致刪減與微帶幽默的孤傲張力，避免畫成可愛精緻工筆鳥。"
   },
   {
     "id": "shitao-landscape-album-1700",
-    "title": "山水冊頁 (Landscape Album Leaves)",
+    "title": "四季山水圖冊 (Landscapes of the Four Seasons)",
     "artist": "石濤 (Shitao)",
+    "artist_years": "1642–1707",
     "year": "c. 1700",
     "region": "east_asian",
     "tradition": "Early Qing Individualist Ink",
+    "emotion_group": "vulnerability_dignity",
     "collection": "The Metropolitan Museum of Art, New York",
     "rights": {
       "status": "Public Domain (CC0)",
       "death_year": 1707,
-      "source_url": "https://metmuseum.github.io/"
+      "object_id": "1989.363.155a–h",
+      "source_url": "https://www.metmuseum.org/art/collection/search/49180"
     },
+    "palette": [
+      { "name": "Album Paper Cream", "hex": "#E3D6BF" },
+      { "name": "Pale Huaging Blue", "hex": "#6E8285" },
+      { "name": "Warm Earth Ochre", "hex": "#9E7858" },
+      { "name": "Freehand Wet Ink", "hex": "#2E2C28" }
+    ],
     "historical_moment": "石濤寫下《苦瓜和尚畫語錄》，提出「筆墨當隨時代」與「一畫論」，反對僵化臨摹古人，主張每一筆都應長自當下真性情。",
-    "emotional_tensions": ["想掙脫制式模板、說出真正屬於自己的話", "在低谷裡重新長出生命力"],
+    "emotional_tensions": [
+      "想掙脫制式模板、說出真正屬於自己的話",
+      "在低谷裡重新長出生命力"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "濕潤墨點與淡彩交織出雨後微光",
       "brushwork_and_edge": "自由奔放的「一畫」墨線與密集點苔，毫不拘泥成法",
@@ -219,17 +325,29 @@
     "id": "hokusai-great-wave-1831",
     "title": "神奈川沖浪裏 (Under the Wave off Kanagawa)",
     "artist": "葛飾北齋 (Katsushika Hokusai)",
+    "artist_years": "1760–1849",
     "year": "c. 1831",
     "region": "east_asian",
     "tradition": "Edo Ukiyo-e Woodblock Print",
+    "emotion_group": "awe_tension",
     "collection": "The Metropolitan Museum of Art, New York",
     "rights": {
       "status": "Public Domain (CC0)",
       "death_year": 1849,
-      "source_url": "https://metmuseum.github.io/"
+      "object_id": "JP1847",
+      "source_url": "https://www.metmuseum.org/art/collection/search/45434"
     },
+    "palette": [
+      { "name": "Prussian Blue", "hex": "#1B3A5C" },
+      { "name": "Deep Indigo Crest", "hex": "#284B6E" },
+      { "name": "Foam Ivory", "hex": "#EAE3D2" },
+      { "name": "Warm Timber Sky", "hex": "#C8B89A" }
+    ],
     "historical_moment": "七十歲才自覺剛懂繪畫的北齋，引進當時新傳入日本的普魯士藍（柏林藍），把驚濤駭浪與遠方靜止的富士山框在同一瞬間。",
-    "emotional_tensions": ["外在風浪巨大，內心卻緊盯著一個不動的錨點", "對自然力量與生命韌性的敬畏"],
+    "emotional_tensions": [
+      "外在風浪巨大，內心卻緊盯著一個不動的錨點",
+      "對自然力量與生命韌性的敬畏"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "清晰的平塗明度與微暖天光，沒有西洋陰影卻極富動能",
       "brushwork_and_edge": "銳利版畫線條化作爪狀浪花，與遠山簡潔三角形成對比",
@@ -243,17 +361,29 @@
     "id": "hiroshige-sudden-shower-1857",
     "title": "名所江戶百景・大橋安宅驟雨 (Sudden Shower over Shin-Ōhashi Bridge)",
     "artist": "歌川廣重 (Utagawa Hiroshige)",
+    "artist_years": "1797–1858",
     "year": "1857",
     "region": "east_asian",
     "tradition": "Edo Ukiyo-e Woodblock Print",
+    "emotion_group": "transience_tenderness",
     "collection": "The Metropolitan Museum of Art, New York",
     "rights": {
       "status": "Public Domain (CC0)",
       "death_year": 1858,
-      "source_url": "https://metmuseum.github.io/"
+      "object_id": "JP2522",
+      "source_url": "https://www.metmuseum.org/art/collection/search/55433"
     },
+    "palette": [
+      { "name": "Bokashi Storm Grey", "hex": "#4A5560" },
+      { "name": "Sumida Rain Blue", "hex": "#6E808C" },
+      { "name": "Wet Bridge Timber", "hex": "#856B50" },
+      { "name": "Far Bank Moss", "hex": "#5E6B5D" }
+    ],
     "historical_moment": "廣重晚年記錄江戶庶民日常天氣變化，一場突如其來的午後陣雨讓橋上行人倉促低頭，展現對平凡生活的溫柔凝視。",
-    "emotional_tensions": ["生活突然下起一陣雨時的慌亂與真實感", "過客彼此擦肩卻共享同一場天氣的溫柔"],
+    "emotional_tensions": [
+      "生活突然下起一陣雨時的慌亂與真實感",
+      "過客彼此擦肩卻共享同一場天氣的溫柔"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "頂部濃墨漸層烏雲（ぼかし暈染）壓低光線，襯出斜織雨絲",
       "brushwork_and_edge": "雙層交錯的細密斜向雨線，賦予靜止畫面聲音與節奏",
@@ -265,19 +395,31 @@
   },
   {
     "id": "chen-cheng-po-chiayi-street-1926",
-    "title": "嘉義街外 (Outside Chiayi Street)",
+    "title": "嘉義街外（一／二）(Outside Chiayi Street I & II)",
     "artist": "陳澄波 (Chen Cheng-po)",
-    "year": "1926",
+    "artist_years": "1895–1947",
+    "year": "1926–1927",
     "region": "east_asian",
     "tradition": "Early Modern Taiwanese Oil Painting",
-    "collection": "Taiwan Public Domain Heritage (台灣公有領域典藏)",
+    "emotion_group": "transience_tenderness",
+    "collection": "Private Collection; digitized by Academia Sinica & Chen Cheng-po Cultural Foundation (私人收藏；中研院臺史所與陳澄波文化基金會數位典藏)",
     "rights": {
       "status": "Public Domain (Global 70+ years post-mortem; Taiwan moral rights respected)",
       "death_year": 1947,
-      "source_url": "https://digitalarchive.npm.gov.tw/opendata/"
+      "object_id": "OCJ1-14-0001",
+      "source_url": "https://tais.ith.sinica.edu.tw/browse-0000336415.html"
     },
-    "historical_moment": "第一位以油畫入選日本帝展的台灣畫家，陳澄波帶著對故鄉嘉義土地的深情，融合西洋油畫厚塗與東方書法線條律動，畫下熾熱卻溫潤的台灣街景。",
-    "emotional_tensions": ["對故鄉土地與日常煙火氣的深切眷戀", "不修飾的真誠與滾燙人味"],
+    "palette": [
+      { "name": "Chiayi Brick Ochre", "hex": "#A65E3F" },
+      { "name": "Afternoon Dust Gold", "hex": "#C8A46B" },
+      { "name": "Tropical Canopy Green", "hex": "#4B5D45" },
+      { "name": "Warm Overcast Sky", "hex": "#B7B4A8" }
+    ],
+    "historical_moment": "陳澄波於 1926 年以《嘉義街外（一）》入選第七回日本帝展，成為第一位以油畫入選帝展的台灣畫家；第一版原作在二二八事件後佚失，現存 1927 年冬作的第二版與同系列畫作延續了那條帶著書法筆勢與陽光溫度的嘉義街景。",
+    "emotional_tensions": [
+      "對故鄉土地與日常煙火氣的深切眷戀",
+      "不修飾的真誠與滾燙人味"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "台灣亞熱帶午後溫厚日光，照在紅磚、土牆與電線桿上",
       "brushwork_and_edge": "帶書法筆勢的跳動短筆觸，刻意保留樸拙真摯的手感",
@@ -291,17 +433,28 @@
     "id": "caravaggio-calling-st-matthew-1600",
     "title": "聖馬太蒙召 (The Calling of Saint Matthew)",
     "artist": "卡拉瓦喬 (Caravaggio)",
+    "artist_years": "1571–1610",
     "year": "1600",
     "region": "western",
     "tradition": "Italian Baroque Tenebrism",
+    "emotion_group": "vulnerability_dignity",
     "collection": "Contarelli Chapel, San Luigi dei Francesi, Rome",
     "rights": {
-      "status": "Public Domain",
+      "status": "Public Domain (in-situ church collection; Wikimedia PD-Art reference)",
       "death_year": 1610,
-      "source_url": "https://www.nga.gov/artworks/free-images-and-open-access"
+      "source_url": "https://commons.wikimedia.org/wiki/File:Caravaggio_%E2%80%94_The_Calling_of_Saint_Matthew.jpg"
     },
+    "palette": [
+      { "name": "Tenebrist Umber", "hex": "#1B1612" },
+      { "name": "Tavern Plaster", "hex": "#5E5242" },
+      { "name": "Diagonal Shaft Ochre", "hex": "#C59F6B" },
+      { "name": "Muted Cloak Crimson", "hex": "#6E352C" }
+    ],
     "historical_moment": "顛覆文藝復興理想化神聖人物，卡拉瓦喬直接把市井普通人請進畫室，讓一道斜光切進昏暗酒館般的稅關房間。",
-    "emotional_tensions": ["在平凡甚至混亂的日常裡，突然被某件事叫住的瞬間", "明暗交界處的猶豫與轉折"],
+    "emotional_tensions": [
+      "在平凡甚至混亂的日常裡，突然被某件事叫住的瞬間",
+      "明暗交界處的猶豫與轉折"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "強烈單一斜向光束（暗色主義 Tenebrism），直接指引情緒焦點",
       "brushwork_and_edge": "真實刻畫皺紋、手指與布料質感，不美化人的瑕疵",
@@ -315,17 +468,29 @@
     "id": "vermeer-milkmaid-1658",
     "title": "倒牛奶的女僕 (The Milkmaid)",
     "artist": "約翰尼斯・維梅爾 (Johannes Vermeer)",
+    "artist_years": "1632–1675",
     "year": "c. 1658",
     "region": "western",
     "tradition": "Dutch Golden Age Genre Painting",
+    "emotion_group": "stillness_ma",
     "collection": "Rijksmuseum, Amsterdam",
     "rights": {
       "status": "Public Domain (CC0)",
       "death_year": 1675,
-      "source_url": "https://data.rijksmuseum.nl/"
+      "object_id": "SK-A-2344",
+      "source_url": "https://www.rijksmuseum.nl/en/collection/object/The-Milkmaid--42dd0e658c2979aec8e144d2357c55c0"
     },
+    "palette": [
+      { "name": "Delft Plaster Wall", "hex": "#C9C0AC" },
+      { "name": "Natural Ultramarine", "hex": "#2B4666" },
+      { "name": "Lead-Tin Ochre", "hex": "#C49A45" },
+      { "name": "Stoneware Umber", "hex": "#66503B" }
+    ],
     "historical_moment": "17 世紀荷蘭共和國市民日常，維梅爾用近乎光學儀器般的耐心凝視一位倒牛奶的女僕，賦予微小家務永恆的寧靜尊嚴。",
-    "emotional_tensions": ["全心投入一件小事時的安靜幸福", "時間被溫柔凝固的日常神聖感"],
+    "emotional_tensions": [
+      "全心投入一件小事時的安靜幸福",
+      "時間被溫柔凝固的日常神聖感"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "左側高窗灑入的柔和北向散射光，在斑駁白牆上留下細微明暗過渡",
       "brushwork_and_edge": "前景麵包與陶罐上點綴微小的點狀光珠（pointillés），呈現真實景深焦散",
@@ -339,17 +504,29 @@
     "id": "rembrandt-jewish-bride-1667",
     "title": "猶太新娘 (The Jewish Bride)",
     "artist": "林布蘭 (Rembrandt van Rijn)",
+    "artist_years": "1606–1669",
     "year": "c. 1665–1669",
     "region": "western",
     "tradition": "Dutch Golden Age Portraiture",
+    "emotion_group": "vulnerability_dignity",
     "collection": "Rijksmuseum, Amsterdam",
     "rights": {
       "status": "Public Domain (CC0)",
       "death_year": 1669,
-      "source_url": "https://data.rijksmuseum.nl/"
+      "object_id": "SK-C-216",
+      "source_url": "https://www.rijksmuseum.nl/en/collection/object/Isaac-and-Rebecca-Known-as-The-Jewish-Bride--019c1265e6dbf108d4587ab2b7c02c66"
     },
+    "palette": [
+      { "name": "Warm Shadow Glaze", "hex": "#2A2018" },
+      { "name": "Aged Gold Impasto", "hex": "#B58E4B" },
+      { "name": "Madder Red Gown", "hex": "#823B2B" },
+      { "name": "Muted Linen", "hex": "#C8B89A" }
+    ],
     "historical_moment": "晚年歷經破產與喪親之痛的林布蘭，筆觸不再討好貴族平滑品味，而是用厚重如雕塑的顏料描繪一雙輕輕貼在胸口的深情之手。",
-    "emotional_tensions": ["歷經風霜後依然溫柔相待的真摯", "在暗影中緊緊握住彼此的脆弱與莊嚴"],
+    "emotional_tensions": [
+      "歷經風霜後依然溫柔相待的真摯",
+      "在暗影中緊緊握住彼此的脆弱與莊嚴"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "深沉暖暗背景把所有光線留給臉龐與相疊的雙手",
       "brushwork_and_edge": "薄透深褐陰影釉層與調色刀刮疊的厚塗（Impasto）並置，光從粗糙肌理浮現",
@@ -363,17 +540,29 @@
     "id": "friedrich-wanderer-1818",
     "title": "霧海上的旅人 (Wanderer above the Sea of Fog)",
     "artist": "卡斯帕・大衛・弗里德里希 (Caspar David Friedrich)",
+    "artist_years": "1774–1840",
     "year": "1818",
     "region": "western",
     "tradition": "German Romanticism",
+    "emotion_group": "solitude_distance",
     "collection": "Hamburger Kunsthalle, Hamburg",
     "rights": {
-      "status": "Public Domain",
+      "status": "Public Domain (Reference collection link)",
       "death_year": 1840,
-      "source_url": "https://www.nga.gov/artworks/free-images-and-open-access"
+      "object_id": "HK-5161",
+      "source_url": "https://online-sammlung.hamburger-kunsthalle.de/en/objekt/HK-5161"
     },
+    "palette": [
+      { "name": "Sea of Fog", "hex": "#BCC6C9" },
+      { "name": "Alpine Slate", "hex": "#6A767E" },
+      { "name": "Pine Frock Coat", "hex": "#2D3833" },
+      { "name": "Basalt Crag", "hex": "#433D36" }
+    ],
     "historical_moment": "拿破崙戰後與工業化前夕，弗里德里希把主角背對觀者（Rückenfigur），讓每個站在畫前的人都能親自站上那塊霧海前的岩石。",
-    "emotional_tensions": ["站在未知門檻前的茫然與清醒", "獨自面對龐大未來時的內在孤寂"],
+    "emotional_tensions": [
+      "站在未知門檻前的茫然與清醒",
+      "獨自面對龐大未來時的內在孤寂"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "柔和冷霧漫過山谷，微亮天光從遠方地平線滲出",
       "brushwork_and_edge": "近景岩石與風衣輪廓分明，遠方霧海則逐漸溶解成輕薄空氣",
@@ -387,17 +576,29 @@
     "id": "turner-rain-steam-speed-1844",
     "title": "雨、蒸汽與速度 (Rain, Steam and Speed — The Great Western Railway)",
     "artist": "威廉・透納 (J. M. W. Turner)",
+    "artist_years": "1775–1851",
     "year": "1844",
     "region": "western",
     "tradition": "British Romanticism",
+    "emotion_group": "awe_tension",
     "collection": "The National Gallery, London",
     "rights": {
-      "status": "Public Domain",
+      "status": "Public Domain (Reference collection link)",
       "death_year": 1851,
-      "source_url": "https://www.nga.gov/artworks/free-images-and-open-access"
+      "object_id": "NG538",
+      "source_url": "https://www.nationalgallery.org.uk/paintings/joseph-mallord-william-turner-rain-steam-and-speed-the-great-western-railway"
     },
+    "palette": [
+      { "name": "Vapor Gold", "hex": "#CBB687" },
+      { "name": "Raw Rain Ochre", "hex": "#9B7E4F" },
+      { "name": "Locomotive Soot", "hex": "#3B342C" },
+      { "name": "Thames Drizzle Grey", "hex": "#8D928E" }
+    ],
     "historical_moment": "工業革命火車剛切開英國鄉野，年近七十的透納據說把頭伸出暴雨中的車窗九分鐘，不畫零件細節，只畫速度、水氣與光線交融的震撼。",
-    "emotional_tensions": ["時代飛速前進時的暈眩與敬畏", "想在混亂加速的世界裡抓住一絲光感"],
+    "emotional_tensions": [
+      "時代飛速前進時的暈眩與敬畏",
+      "想在混亂加速的世界裡抓住一絲光感"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "金色陽光與灰雨霧氣在畫布中央融合，物體幾乎失去邊界",
       "brushwork_and_edge": "寬大刷痕與刮抹厚塗並存，用模糊本身傳遞速度與濕度",
@@ -411,17 +612,28 @@
     "id": "millet-angelus-1859",
     "title": "晚禱 (The Angelus)",
     "artist": "讓-弗朗索瓦・米勒 (Jean-François Millet)",
+    "artist_years": "1814–1875",
     "year": "1857–1859",
     "region": "western",
     "tradition": "French Barbizon Realism",
+    "emotion_group": "transience_tenderness",
     "collection": "Musée d'Orsay, Paris",
     "rights": {
-      "status": "Public Domain",
+      "status": "Public Domain (Google Arts & Culture reference link)",
       "death_year": 1875,
-      "source_url": "https://www.nga.gov/artworks/free-images-and-open-access"
+      "source_url": "https://artsandculture.google.com/asset/the-angelus/CgHjAgexUzNOOw"
     },
+    "palette": [
+      { "name": "Dusk Amber Haze", "hex": "#C8A97E" },
+      { "name": "Tilled Loam", "hex": "#7D6244" },
+      { "name": "Burnt Soil", "hex": "#4B3A2A" },
+      { "name": "Evening Slate", "hex": "#646158" }
+    ],
     "historical_moment": "米勒想起童年祖母在田間聽到遠方教堂暮鐘便停下手邊農活低頭默禱的記憶，在城市化浪潮下為平凡勞動留下一座安靜紀念碑。",
-    "emotional_tensions": ["忙碌一整天後終於停下來的片刻感恩", "平凡日子裡低調卻厚實的陪伴"],
+    "emotional_tensions": [
+      "忙碌一整天後終於停下來的片刻感恩",
+      "平凡日子裡低調卻厚實的陪伴"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "低角度黃昏逆光，讓兩道剪影在廣闊暮色田野中顯得溫厚",
       "brushwork_and_edge": "樸實厚重的泥土肌理，沒有任何炫技光澤",
@@ -435,17 +647,29 @@
     "id": "van-gogh-almond-blossom-1890",
     "title": "盛開的杏花 (Almond Blossom)",
     "artist": "文森・梵谷 (Vincent van Gogh)",
+    "artist_years": "1853–1890",
     "year": "1890",
     "region": "western",
     "tradition": "Post-Impressionism",
+    "emotion_group": "transience_tenderness",
     "collection": "Van Gogh Museum, Amsterdam",
     "rights": {
       "status": "Public Domain (CC0 / Public Domain)",
       "death_year": 1890,
+      "object_id": "s0176V1962",
       "source_url": "https://www.vangoghmuseum.nl/en/collection/s0176V1962"
     },
+    "palette": [
+      { "name": "Provence Sky Teal", "hex": "#6E9BA1" },
+      { "name": "Petal Ivory", "hex": "#ECE7DB" },
+      { "name": "Bud Blush", "hex": "#C9B0AC" },
+      { "name": "Branch Umber", "hex": "#5C4837" }
+    ],
     "historical_moment": "梵谷在聖雷米療養院得知弟弟西奧的孩子出生、並以自己的名字命名時，深受日本浮世繪啟發，親手畫下初春枝頭掛在新生命嬰兒床上方。",
-    "emotional_tensions": ["在自身低谷裡，依然真心祝福另一個新開始", "脆弱卻倔強盛開的溫柔希望"],
+    "emotional_tensions": [
+      "在自身低谷裡，依然真心祝福另一個新開始",
+      "脆弱卻倔強盛開的溫柔希望"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "均勻清澈的青藍色晴空平面，沒有沉重陰影",
       "brushwork_and_edge": "清晰有力的枝幹輪廓與柔軟短筆觸花瓣，飽含手寫般的溫度",
@@ -459,65 +683,100 @@
     "id": "redon-closed-eyes-1890",
     "title": "閉上雙眼 (Closed Eyes / Les Yeux clos)",
     "artist": "奧迪隆・雷東 (Odilon Redon)",
+    "artist_years": "1840–1916",
     "year": "1890",
     "region": "western",
     "tradition": "French Symbolism",
+    "emotion_group": "awe_tension",
     "collection": "Musée d'Orsay, Paris",
     "rights": {
-      "status": "Public Domain",
+      "status": "Public Domain (Google Arts & Culture reference link)",
       "death_year": 1916,
-      "source_url": "https://www.nga.gov/artworks/free-images-and-open-access"
+      "source_url": "https://artsandculture.google.com/asset/closed-eyes/YAFs-p47BIu9sw"
     },
-    "historical_moment": "雷東走過早期全黑炭筆畫時期後，開始用極輕薄的油彩與粉彩描繪向內凝視的夢境——閉上眼不是逃避，而是為了真正看見內在世界。",
-    "emotional_tensions": ["想暫時關掉外界訊號、回到內心安靜對話", "清醒與夢境交界的溫柔停泊"],
+    "palette": [
+      { "name": "Hushed Ochre Gold", "hex": "#C8B38B" },
+      { "name": "Dream Violet Grey", "hex": "#7E747B" },
+      { "name": "Water Veil Sage", "hex": "#7A8C84" },
+      { "name": "Matte Cardboard Umber", "hex": "#5E5245" }
+    ],
+    "historical_moment": "雷東走過早期全黑炭筆畫時期後，以裱於硬紙板上的霧面油彩畫出宛如粉彩般輕柔的向內凝視——閉上眼不是逃避，而是為了真正看見內在世界。",
+    "emotional_tensions": [
+      "想暫時關掉外界訊號、回到內心安靜對話",
+      "清醒與夢境交界的溫柔停泊"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "像透過薄霧或睡眠浮現的微弱暖光，沒有明確光源點",
-      "brushwork_and_edge": "極輕薄鬆柔的暈染邊緣，形體輕輕浮在光霧裡",
+      "brushwork_and_edge": "油彩薄塗於紙板呈現粉彩般的霧面鬆柔暈緣，形體輕輕浮在光霧裡",
       "space_and_composition": "簡潔正面微仰頭像，下方水面或雲霧模糊邊界",
       "color_restraint": "淡赭金、霧紫灰、柔和青綠"
     },
     "vts_entry_question": "畫裡的人閉著雙眼微微昂起頭——你覺得他此刻正在放下什麼，還是在等待什麼？",
-    "anti_slop_note": "保持霧面輕薄粉彩感與內斂安靜，避免畫成發光玄幻靈性海報。"
+    "anti_slop_note": "保持紙板油彩特有的霧面鬆柔感與內斂安靜，避免畫成發光玄幻靈性海報。"
   },
   {
-    "id": "munch-moonlight-1895",
+    "id": "munch-moonlight-1893",
     "title": "月光 (Moonlight)",
     "artist": "愛德華・孟克 (Edvard Munch)",
-    "year": "1895",
+    "artist_years": "1863–1944",
+    "year": "1893",
     "region": "western",
     "tradition": "Nordic Symbolism / Expressionism",
-    "collection": "National Museum, Oslo",
+    "emotion_group": "solitude_distance",
+    "collection": "National Museum of Art, Architecture and Design, Oslo (Nasjonalmuseet)",
     "rights": {
-      "status": "Public Domain",
+      "status": "Public Domain (Reference collection link)",
       "death_year": 1944,
-      "source_url": "https://www.nasjonalmuseet.no/en/collection/"
+      "object_id": "NG.M.01914",
+      "source_url": "https://www.nasjonalmuseet.no/en/collection/object/NG.M.01914"
     },
-    "historical_moment": "除了焦慮吶喊，孟克大量描繪北歐漫長夏夜裡的靜謐孤獨——月光打在木屋牆面上，把人的影子拉長成安靜卻難以忽視的內在存在。",
-    "emotional_tensions": ["深夜獨自清醒時的靜謐與微微不安", "與自己影子對話的誠實時刻"],
+    "palette": [
+      { "name": "Nordic Midnight", "hex": "#1E2B36" },
+      { "name": "Moonlit Timber Yellow", "hex": "#B9A86A" },
+      { "name": "Garden Shadow Pine", "hex": "#2F3D37" },
+      { "name": "Pale Fence White", "hex": "#D8D6CC" }
+    ],
+    "historical_moment": "除了焦慮吶喊，孟克也描繪北歐夏夜裡的靜謐孤獨——月光照在黃色木屋牆面與白色柵欄上，把站在屋前的深衣身影與長影襯得分外安靜。",
+    "emotional_tensions": [
+      "深夜獨自清醒時的靜謐與微微不安",
+      "與自己影子對話的誠實時刻"
+    ],
     "visual_grammar": {
-      "light_and_atmosphere": "冷冽月光在木牆上投下銳利卻安靜的深色影子",
+      "light_and_atmosphere": "冷冽月光在黃色木牆與白柵欄上切出安靜卻鮮明的明暗",
       "brushwork_and_edge": "簡化的大塊色面與略帶粗糙的木紋／畫布筆觸",
-      "space_and_composition": "建築線條穩住畫面，讓偏側站立的人物顯得既安靜又疏離",
-      "color_restraint": "午夜藍、冷松綠、暗木褐與微白月光"
+      "space_and_composition": "水平柵欄與垂直窗框穩住畫面，讓偏側佇立的人物顯得靜默疏離",
+      "color_restraint": "午夜藍、冷松綠、月光黃木牆與微白柵欄"
     },
-    "vts_entry_question": "夜晚的牆面把影子放得比本人還大——在安靜下來的深夜，你心裡哪份感受也常像這樣浮出來？",
+    "vts_entry_question": "夜晚的牆面和白柵欄靜靜襯著她的身影——在安靜下來的深夜，你心裡哪份感受也常像這樣浮出來？",
     "anti_slop_note": "聚焦北歐冷靜夜色與長影幾何，不要套用誇張扭曲的尖叫符號。"
   },
   {
-    "id": "hammershoi-interior-strandgade-1901",
-    "title": "史特蘭德街室內，地板上的陽光 (Interior in Strandgade, Sunlight on the Floor)",
+    "id": "hammershoi-interior-sunlight-1906",
+    "title": "室內，地板上的陽光 (Interior, Sunlight on the Floor)",
     "artist": "威爾漢・哈默肖伊 (Vilhelm Hammershøi)",
-    "year": "1901",
+    "artist_years": "1864–1916",
+    "year": "1906",
     "region": "western",
     "tradition": "Danish Quiet Realism",
-    "collection": "Tate / Statens Museum for Kunst (SMK)",
+    "emotion_group": "stillness_ma",
+    "collection": "Tate, London",
     "rights": {
-      "status": "Public Domain (CC0 / SMK Open)",
+      "status": "Public Domain (Reference collection link)",
       "death_year": 1916,
-      "source_url": "https://open.smk.dk/"
+      "object_id": "N04509",
+      "source_url": "https://www.tate.org.uk/art/artworks/hammershoi-interior-sunlight-on-the-floor-n04509"
     },
+    "palette": [
+      { "name": "Nordic Lime Grey", "hex": "#C8C5BC" },
+      { "name": "Sunlit Floor Cream", "hex": "#DDD4C1" },
+      { "name": "Threshold Taupe", "hex": "#8B8175" },
+      { "name": "Recessed Door Charcoal", "hex": "#34322F" }
+    ],
     "historical_moment": "哥本哈根公寓裡，哈默肖伊反覆畫著幾乎空無一物的房間、關著的門與斜照在舊木地板上的光塊，被譽為西方最接近東方侘寂靜觀的畫家。",
-    "emotional_tensions": ["在空房間裡聽見時間流動的極致安靜", "不需填滿、就這樣剛好的平靜"],
+    "emotional_tensions": [
+      "在空房間裡聽見時間流動的極致安靜",
+      "不需填滿、就這樣剛好的平靜"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "高冷北歐窗光斜切過木地板，成為整個空房間唯一的主角",
       "brushwork_and_edge": "細膩乾爽的霧面筆觸，邊緣微柔不刺眼",
@@ -531,17 +790,29 @@
     "id": "cezanne-mont-sainte-victoire-1904",
     "title": "聖維克多山 (Mont Sainte-Victoire)",
     "artist": "保羅・塞尚 (Paul Cézanne)",
-    "year": "1902–1904",
+    "artist_years": "1839–1906",
+    "year": "c. 1902–1906",
     "region": "western",
     "tradition": "Post-Impressionism",
-    "collection": "Philadelphia Museum of Art / The Met",
+    "emotion_group": "spaciousness_sanctuary",
+    "collection": "The Metropolitan Museum of Art, New York",
     "rights": {
       "status": "Public Domain (CC0 / Open Access)",
       "death_year": 1906,
-      "source_url": "https://metmuseum.github.io/"
+      "object_id": "1994.420",
+      "source_url": "https://www.metmuseum.org/art/collection/search/435878"
     },
+    "palette": [
+      { "name": "Limestone Sky Blue", "hex": "#8EA6B4" },
+      { "name": "Provence Ochre", "hex": "#B89361" },
+      { "name": "Olive Field Green", "hex": "#627355" },
+      { "name": "Raw Canvas Ground", "hex": "#DED7C6" }
+    ],
     "historical_moment": "塞尚晚年回到家鄉普羅旺斯，反覆畫了同一座山超過六十次——不是為了畫得更像照片，而是想透過反覆凝視，摸到萬物背後最安穩的結構。",
-    "emotional_tensions": ["願意把同一件重要的小事慢慢做好", "在反覆日常裡建立內在秩序"],
+    "emotional_tensions": [
+      "願意把同一件重要的小事慢慢做好",
+      "在反覆日常裡建立內在秩序"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "透過冷藍與暖赭色塊並置自然生成光線與深度",
       "brushwork_and_edge": "有節奏的方形短筆觸，甚至刻意露出未上色的空白畫布作為呼吸",
@@ -555,17 +826,28 @@
     "id": "monet-water-lilies-1906",
     "title": "睡蓮 (Water Lilies)",
     "artist": "克勞德・莫內 (Claude Monet)",
+    "artist_years": "1840–1926",
     "year": "1906",
     "region": "western",
     "tradition": "French Impressionism",
+    "emotion_group": "spaciousness_sanctuary",
     "collection": "Art Institute of Chicago",
     "rights": {
       "status": "Public Domain (CC0)",
       "death_year": 1926,
-      "source_url": "https://www.artic.edu/open-access/public-api"
+      "source_url": "https://www.artic.edu/artworks/16568/water-lilies"
     },
+    "palette": [
+      { "name": "Pond Sage", "hex": "#6D8279" },
+      { "name": "Reflected Lake Blue", "hex": "#5D7A8A" },
+      { "name": "Muted Lotus Blush", "hex": "#C7AEAB" },
+      { "name": "Deep Willow Shadow", "hex": "#3B4A48" }
+    ],
     "historical_moment": "莫內在吉維尼親手造了一座日本橋與睡蓮池，晚年刻意拿掉地平線與天空邊界，讓人只剩下漂浮的水面倒影，在動盪年代築起一座冥想庇護所。",
-    "emotional_tensions": ["想暫時放下方向感，讓思緒像水面一樣輕輕漂浮", "在光影變化裡接納時間流動"],
+    "emotional_tensions": [
+      "想暫時放下方向感，讓思緒像水面一樣輕輕漂浮",
+      "在光影變化裡接納時間流動"
+    ],
     "visual_grammar": {
       "light_and_atmosphere": "天光與雲影全倒映在水面，柔和無刺眼高光",
       "brushwork_and_edge": "層疊鬆柔的短筆觸，遠看融合、近看保有手作痕跡",

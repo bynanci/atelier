@@ -1,6 +1,6 @@
 # Curated 24-Master Canon Index (50/50 East–West Global Public Domain)
 
-All 24 core masters passed away in or before 1947 (`death_year <= 1947`), ensuring global public-domain clearance across Taiwan (life+50 + permanent moral rights), EU/UK (life+70), and US baselines. Full structured fields live in `references/canon.json`.
+All 24 core masters passed away in or before 1947 (`death_year <= 1947`), ensuring global public-domain clearance across Taiwan (life+50 + permanent moral rights), EU/UK (life+70), and US baselines. Full structured fields—including verified museum permalinks, accession numbers, `emotion_group`, and mineral `palette` hex swatches—live in `references/canon.json`.
 
 ## East Asian Canon (12 Masters)
 
@@ -9,15 +9,15 @@ All 24 core masters passed away in or before 1947 (`death_year <= 1947`), ensuri
 | `fan-kuan-travelers-1000` | 范寬 (c. 950–1032) | 谿山行旅圖 (c. 1000) | 敬畏與內在張力 | 高遠 monumental mountain mass, raindrop texture strokes (雨點皴), tiny human scale | 國立故宮博物院 |
 | `guo-xi-early-spring-1072` | 郭熙 (c. 1020–1090) | 早春圖 (1072) | 開闊與棲息 | 三遠法 (high/deep/level distances), crab-claw branches, mist-breathing whitespace | 國立故宮博物院 |
 | `ma-yuan-angler-1195` | 馬遠 (c. 1160–1225) | 寒江獨釣圖 (c. 1195) | 孤獨與距離 | One-corner composition (馬一角), vast untouched silk water, quiet solitary stillness | 東京國立博物館 |
-| `huang-gongwang-fuchun-1350` | 黃公望 (1269–1354) | 富春山居圖 (1350) | 開闊與棲息 | Unhurried horizontal scroll rhythm, dry hemp-fiber strokes (披麻皴), lived-in serenity | 國立故宮博物院 |
+| `huang-gongwang-fuchun-1350` | 黃公望 (1269–1354) | 富春山居圖 (1350) | 開闊與棲息 | Unhurried horizontal scroll rhythm, dry hemp-fiber strokes (披麻皴), lived-in serenity | 國立故宮博物院（無用師卷） |
 | `ni-zan-rongxi-studio-1372` | 倪瓚 (1301–1374) | 容膝齋圖 (1372) | 靜謐與留白 | Extreme ink economy, empty riverside pavilion, cool detached breathing room | 國立故宮博物院 |
 | `sesshu-splashed-ink-1495` | 雪舟等楊 (1420–1506) | 破墨山水圖 (1495) | 脆弱與微光 | Spontaneous splashed ink (破墨), raw unplanned gesture, honest imperfection | 東京國立博物館 |
 | `tohaku-pine-trees-1595` | 長谷川等伯 (1539–1610) | 松林圖屏風 (c. 1595) | 靜謐與留白 | Straw-brush ink dilution, untouched coarse paper as mist (*Ma*), atmospheric pause | 東京國立博物館 |
-| `bada-shanren-lotus-bird-1695` | 八大山人 (1626–1705) | 荷花水鳥圖 (c. 1695) | 孤獨與距離 | Radical subtraction, tilted defiant gaze, stark black ink against empty paper | 大都會藝術博物館 |
-| `shitao-landscape-album-1700` | 石濤 (1642–1707) | 山水冊頁 (c. 1700) | 脆弱與微光 | "One-stroke" (一畫論) personal authenticity, wet ink washes, refusing rigid formulas | 大都會藝術博物館 |
+| `bada-shanren-lotus-bird-1695` | 八大山人 (1626–1705) | 蓮塘戲禽圖 (c. 1690) | 孤獨與距離 | Radical subtraction, tilted defiant gaze, stark black ink against empty satin | 大都會藝術博物館 |
+| `shitao-landscape-album-1700` | 石濤 (1642–1707) | 四季山水圖冊 (c. 1700) | 脆弱與微光 | "One-stroke" (一畫論) personal authenticity, wet ink washes, refusing rigid formulas | 大都會藝術博物館 |
 | `hokusai-great-wave-1831` | 葛飾北齋 (1760–1849) | 神奈川沖浪裏 (c. 1831) | 敬畏與內在張力 | Dynamic framing tension, Prussian blue tonal layering, calm Mt. Fuji anchor | 大都會藝術博物館 |
-| `hiroshige-sudden-shower-1857` | 歌川廣重 (1797–1858) | 大橋安宅驟雨 (1857) | 無常與土地溫度 | Diagonal rain lines, fleeting weather mood (*bokashi* gradation), everyday empathy | 布魯克林 / 大都會 |
-| `chen-cheng-po-chiayi-street-1926` | 陳澄波 (1895–1947) | 嘉義街外 (1926) | 無常與土地溫度 | Warm sunlit Taiwanese earth tones, rhythmic oil brushwork fusing East-West gaze | 台灣公有領域典藏 |
+| `hiroshige-sudden-shower-1857` | 歌川廣重 (1797–1858) | 大橋安宅驟雨 (1857) | 無常與土地溫度 | Diagonal rain lines, fleeting weather mood (*bokashi* gradation), everyday empathy | 大都會藝術博物館 |
+| `chen-cheng-po-chiayi-street-1926` | 陳澄波 (1895–1947) | 嘉義街外（一／二）(1926–1927) | 無常與土地溫度 | Warm sunlit Taiwanese earth tones, rhythmic oil brushwork fusing East-West gaze | 私人收藏／中研院臺史所與陳澄波文化基金會數位典藏 |
 
 ## Western Canon (12 Masters)
 
@@ -30,8 +30,8 @@ All 24 core masters passed away in or before 1947 (`death_year <= 1947`), ensuri
 | `turner-rain-steam-speed-1844` | J. M. W. Turner (1775–1851) | Rain, Steam and Speed (1844) | 敬畏與內在張力 | Dissolved atmospheric edges, luminous ochre-mist wash, motion felt not outlined | National Gallery, London |
 | `millet-angelus-1859` | Jean-François Millet (1814–1875) | The Angelus (1857–1859) | 無常與土地溫度 | Dusk horizon silhouette, muted earth palette, quiet dignity of daily labor | Musée d'Orsay |
 | `van-gogh-almond-blossom-1890` | Vincent van Gogh (1853–1890) | Almond Blossom (1890) | 無常與土地溫度 | Japanese-inspired flat sky plane, tender directional brushwork, fragile new hope | Van Gogh Museum |
-| `redon-closed-eyes-1890` | Odilon Redon (1840–1916) | Closed Eyes (1890) | 敬畏與內在張力 | Soft matte pastel veil, inward gaze, quiet threshold between waking and dream | Musée d'Orsay |
-| `munch-moonlight-1895` | Edvard Munch (1863–1944) | Moonlight (1895) | 孤獨與距離 | Elongated shadow geometry, cool nocturnal blues, psychological stillness | National Museum, Oslo |
-| `hammershoi-interior-strandgade-1901` | Vilhelm Hammershøi (1864–1916) | Interior in Strandgade, Sunlight on the Floor (1901) | 靜謐與留白 | Nordic Wabi-Sabi grey-warm palette, empty architectural rooms, slanting window light | Tate / SMK |
-| `cezanne-mont-sainte-victoire-1904` | Paul Cézanne (1839–1906) | Mont Sainte-Victoire (1902–1904) | 開闊與棲息 | Constructive color patches, quiet structural patience, returning to one subject for years | Philadelphia / Met |
+| `redon-closed-eyes-1890` | Odilon Redon (1840–1916) | Closed Eyes (1890) | 敬畏與內在張力 | Matte oil-on-cardboard veil with pastel-like softness, inward gaze, waking/dream threshold | Musée d'Orsay |
+| `munch-moonlight-1893` | Edvard Munch (1863–1944) | Moonlight (1893) | 孤獨與距離 | Moonlit yellow timber wall, white picket fence, quiet nocturnal figure and shadow | National Museum, Oslo |
+| `hammershoi-interior-sunlight-1906` | Vilhelm Hammershøi (1864–1916) | Interior, Sunlight on the Floor (1906) | 靜謐與留白 | Nordic Wabi-Sabi grey-warm palette, empty architectural rooms, slanting window light | Tate, London |
+| `cezanne-mont-sainte-victoire-1904` | Paul Cézanne (1839–1906) | Mont Sainte-Victoire (c. 1902–1906) | 開闊與棲息 | Constructive color patches, quiet structural patience, returning to one subject for years | The Met, New York |
 | `monet-water-lilies-1906` | Claude Monet (1840–1926) | Water Lilies (1906) | 開闊與棲息 | Horizonless floating reflection, layered cool-warm dabs, meditative immersion | Art Institute of Chicago |
