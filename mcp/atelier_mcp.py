@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import math
 import os
 import re
 import subprocess
@@ -34,9 +35,10 @@ import warnings
 from pathlib import Path
 from typing import Any
 
+_raw_atelier_root = os.environ.get("ATELIER_ROOT", "").strip()
 ROOT = (
-    Path(os.environ["ATELIER_ROOT"]).expanduser().resolve()
-    if os.environ.get("ATELIER_ROOT")
+    Path(_raw_atelier_root).expanduser().resolve()
+    if _raw_atelier_root
     else Path(__file__).resolve().parent.parent
 )
 SKILL_ROOT = ROOT / "skills" / "atelier"
@@ -143,6 +145,10 @@ TOOLS: list[dict[str, Any]] = [
     },
 ]
 TOOL_NAMES = {tool["name"] for tool in TOOLS}
+TOOL_ALLOWED_ARGS: dict[str, frozenset[str]] = {
+    tool["name"]: frozenset(tool["inputSchema"]["properties"].keys())
+    for tool in TOOLS
+}
 
 STATIC_RESOURCES: list[dict[str, Any]] = [
     {
@@ -276,6 +282,33 @@ PROMPTS: list[dict[str, Any]] = [
     },
 ]
 PROMPT_BY_NAME = {prompt["name"]: prompt for prompt in PROMPTS}
+PROMPT_ALLOWED_ARGS: dict[str, frozenset[str]] = {
+    prompt["name"]: frozenset(arg["name"] for arg in prompt.get("arguments", []))
+    for prompt in PROMPTS
+}
+
+
+def _is_valid_request_id(msg_id: Any) -> bool:
+    return isinstance(msg_id, str) or (isinstance(msg_id, int) and not isinstance(msg_id, bool))
+
+
+def _reject_json_constant(value: str) -> Any:
+    raise ValueError(f"Invalid non-RFC-8259 JSON constant: {value}")
+
+
+def _parse_finite_float(value: str) -> float:
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError(f"Non-finite JSON number: {value}")
+    return parsed
+
+
+def _loads_strict_json(line: str) -> Any:
+    return json.loads(
+        line,
+        parse_constant=_reject_json_constant,
+        parse_float=_parse_finite_float,
+    )
 
 
 def _cache_meta(varies_by_client: bool = False) -> dict[str, Any]:
@@ -342,11 +375,23 @@ def _find_artwork(aid: str) -> dict[str, Any] | None:
 
 
 def handle_tool_call(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
-    args = arguments or {}
+    args = arguments if arguments is not None else {}
+    allowed_keys = TOOL_ALLOWED_ARGS.get(name)
+    if allowed_keys is None:
+        raise ValueError(f"Unknown tool: {name!r}")
+
+    unknown_keys = sorted(set(args) - allowed_keys)
+    if unknown_keys:
+        return _text_result(
+            f"Unknown argument(s) for {name}: {', '.join(unknown_keys)}. "
+            f"Allowed: {', '.join(sorted(allowed_keys))}.",
+            is_error=True,
+        )
+
     entries = qc.load_canon()
 
     if name == "atelier_query_canon":
-        raw_limit = args.get("limit", 2)
+        raw_limit = args["limit"] if "limit" in args else 2
         if isinstance(raw_limit, bool) or not isinstance(raw_limit, int) or raw_limit < 1:
             return _text_result("limit must be an integer >= 1.", is_error=True)
         capped = min(raw_limit, qc.HARD_LIMIT)
@@ -356,7 +401,7 @@ def handle_tool_call(name: str, arguments: dict[str, Any] | None) -> dict[str, A
             else ""
         )
 
-        lang = args.get("lang", "both")
+        lang = args["lang"] if "lang" in args else "both"
         if not isinstance(lang, str) or lang not in VALID_LANGS:
             return _text_result(
                 f"Invalid lang: {lang!r} (must be one of {', '.join(VALID_LANGS)}).",
@@ -364,20 +409,21 @@ def handle_tool_call(name: str, arguments: dict[str, Any] | None) -> dict[str, A
             )
 
         filtered = entries
-        emotion = args.get("emotion")
-        if emotion is not None:
+        if "emotion" in args:
+            emotion = args["emotion"]
             if not isinstance(emotion, str) or emotion not in qc.VALID_EMOTIONS:
                 return _text_result(f"Invalid emotion_group: {emotion!r}", is_error=True)
             filtered = [e for e in filtered if e["emotion_group"] == emotion]
 
-        region = args.get("region")
-        if region is not None:
+        region_specified = "region" in args
+        if region_specified:
+            region = args["region"]
             if not isinstance(region, str) or region not in VALID_REGIONS:
                 return _text_result(f"Invalid region: {region!r}", is_error=True)
             filtered = [e for e in filtered if e["region"] == region]
 
-        search = args.get("search")
-        if search is not None:
+        if "search" in args:
+            search = args["search"]
             if not isinstance(search, str):
                 return _text_result("search must be a string.", is_error=True)
             if search.strip():
@@ -386,20 +432,20 @@ def handle_tool_call(name: str, arguments: dict[str, Any] | None) -> dict[str, A
         if not filtered:
             return _text_result("No matching artworks found in references/canon.json.", is_error=True)
 
-        selected = filtered[:capped] if region is not None else qc.pick_balanced(filtered, capped)
+        selected = filtered[:capped] if region_specified else qc.pick_balanced(filtered, capped)
         return _text_result(note + qc.format_markdown(selected, lang))
 
     if name == "atelier_get_artwork":
         aid = args.get("id")
         if not isinstance(aid, str) or not aid.strip():
             return _text_result("Required string argument 'id' is missing.", is_error=True)
-        fmt = args.get("format", "markdown")
+        fmt = args["format"] if "format" in args else "markdown"
         if not isinstance(fmt, str) or fmt not in VALID_GET_FORMATS:
             return _text_result(
                 f"Invalid format: {fmt!r} (must be one of {', '.join(VALID_GET_FORMATS)}).",
                 is_error=True,
             )
-        lang = args.get("lang", "both")
+        lang = args["lang"] if "lang" in args else "both"
         if not isinstance(lang, str) or lang not in VALID_LANGS:
             return _text_result(
                 f"Invalid lang: {lang!r} (must be one of {', '.join(VALID_LANGS)}).",
@@ -424,9 +470,12 @@ def handle_tool_call(name: str, arguments: dict[str, Any] | None) -> dict[str, A
         return _text_result(qc.format_css(matches))
 
     if name == "atelier_list_pairings":
-        emotion = args.get("emotion")
-        if emotion is not None and (not isinstance(emotion, str) or emotion not in qc.VALID_EMOTIONS):
-            return _text_result(f"Invalid emotion_group: {emotion!r}", is_error=True)
+        emotion: str | None = None
+        if "emotion" in args:
+            raw_emotion = args["emotion"]
+            if not isinstance(raw_emotion, str) or raw_emotion not in qc.VALID_EMOTIONS:
+                return _text_result(f"Invalid emotion_group: {raw_emotion!r}", is_error=True)
+            emotion = raw_emotion
         text = _read_pairings(emotion)
         if text is None:
             return _text_result(f"No pairings section found for emotion_group={emotion!r}.", is_error=True)
@@ -471,12 +520,28 @@ def _read_resource(uri: str) -> tuple[str, str] | None:
 
 def _build_prompt(name: str, p_args: dict[str, Any]) -> tuple[str | None, str | None]:
     """Return (prompt_text, error_message) for a known prompt."""
+    allowed_args = PROMPT_ALLOWED_ARGS.get(name)
+    if allowed_args is None:
+        return None, f"Unknown prompt: {name!r}"
+
+    unknown_args = sorted(set(p_args) - allowed_args)
+    if unknown_args:
+        return (
+            None,
+            f"Unknown argument(s) for prompt {name!r}: {', '.join(unknown_args)} "
+            f"(allowed: {', '.join(sorted(allowed_args))}).",
+        )
+
+    for arg_key, arg_val in p_args.items():
+        if not isinstance(arg_val, str):
+            return None, f"Argument {arg_key!r} must be a string, got {type(arg_val).__name__}."
+
     if name == "atelier_spoken_mirror":
         feeling = p_args.get("feeling")
         if not isinstance(feeling, str) or not feeling.strip():
             return None, "Missing or empty required string argument 'feeling'."
-        lang = p_args.get("lang", "both")
-        if not isinstance(lang, str) or lang not in VALID_LANGS:
+        lang = p_args["lang"] if "lang" in p_args else "both"
+        if lang not in VALID_LANGS:
             return None, f"Invalid optional argument 'lang': {lang!r} (expected one of {', '.join(VALID_LANGS)})."
         text = (
             "Run Atelier Mode A (Spoken Inner Expression) for the user's reflection below.\n\n"
@@ -499,9 +564,12 @@ def _build_prompt(name: str, p_args: dict[str, Any]) -> tuple[str | None, str | 
         brief = p_args.get("brief")
         if not isinstance(brief, str) or not brief.strip():
             return None, "Missing or empty required string argument 'brief'."
-        emotion = p_args.get("emotion")
-        if emotion is not None and (not isinstance(emotion, str) or emotion not in qc.VALID_EMOTIONS):
-            return None, f"Invalid optional argument 'emotion': {emotion!r}."
+        emotion: str | None = None
+        if "emotion" in p_args:
+            raw_emotion = p_args["emotion"]
+            if raw_emotion not in qc.VALID_EMOTIONS:
+                return None, f"Invalid optional argument 'emotion': {raw_emotion!r}."
+            emotion = raw_emotion
         emotion_line = (
             f"Anchor emotion_group: `{emotion}` (consult `atelier://pairings/{emotion}` or "
             f"`atelier_query_canon` with `emotion={emotion!r}`).\n"
@@ -549,51 +617,57 @@ def _build_prompt(name: str, p_args: dict[str, Any]) -> tuple[str | None, str | 
 
 
 def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
+    if message.get("jsonrpc") != "2.0":
+        return _rpc_error(None, -32600, "Invalid Request: 'jsonrpc' must be '2.0'.")
+
+    has_id = "id" in message
     msg_id = message.get("id")
-    if "jsonrpc" in message and message.get("jsonrpc") != "2.0":
-        return _rpc_error(msg_id, -32600, "Invalid Request: 'jsonrpc' must be '2.0'.")
+    if has_id and not _is_valid_request_id(msg_id):
+        return _rpc_error(
+            None,
+            -32600,
+            "Invalid Request: 'id' must be a string or integer (must not be null).",
+        )
 
     method = message.get("method")
     if not isinstance(method, str) or not method:
-        return _rpc_error(msg_id, -32600, "Invalid Request: 'method' must be a non-empty string.")
+        return _rpc_error(
+            msg_id if has_id else None,
+            -32600,
+            "Invalid Request: 'method' must be a non-empty string.",
+        )
 
-    # Notifications never emit responses on stdout.
-    if method in ("notifications/initialized", "notifications/cancelled"):
+    # Genuine JSON-RPC 2.0 notifications omit "id" and never emit stdout responses.
+    if not has_id:
         return None
 
-    raw_params = message.get("params")
-    if raw_params is None:
-        params: dict[str, Any] = {}
-    elif isinstance(raw_params, dict):
-        params = raw_params
+    if "params" in message:
+        raw_params = message["params"]
+        if not isinstance(raw_params, dict):
+            return _rpc_error(msg_id, -32602, "Invalid params: expected an object.")
+        params: dict[str, Any] = raw_params
     else:
-        if msg_id is None:
-            return None
-        return _rpc_error(msg_id, -32602, "Invalid params: expected an object.")
+        params = {}
 
-    raw_meta = params.get("_meta")
-    if raw_meta is None:
-        meta: dict[str, Any] = {}
-    elif isinstance(raw_meta, dict):
-        meta = raw_meta
+    if "_meta" in params:
+        raw_meta = params["_meta"]
+        if not isinstance(raw_meta, dict):
+            return _rpc_error(msg_id, -32602, "Invalid params._meta: expected an object.")
+        meta: dict[str, Any] = raw_meta
     else:
-        if msg_id is None:
-            return None
-        return _rpc_error(msg_id, -32602, "Invalid params._meta: expected an object.")
+        meta = {}
 
-    raw_client_caps = meta.get("io.modelcontextprotocol/clientCapabilities")
-    if raw_client_caps is None:
-        client_capabilities: dict[str, Any] = {}
-    elif isinstance(raw_client_caps, dict):
-        client_capabilities = raw_client_caps
+    if "io.modelcontextprotocol/clientCapabilities" in meta:
+        raw_client_caps = meta["io.modelcontextprotocol/clientCapabilities"]
+        if not isinstance(raw_client_caps, dict):
+            return _rpc_error(
+                msg_id,
+                -32602,
+                "Invalid params._meta['io.modelcontextprotocol/clientCapabilities']: expected an object.",
+            )
+        client_capabilities: dict[str, Any] = raw_client_caps
     else:
-        if msg_id is None:
-            return None
-        return _rpc_error(
-            msg_id,
-            -32602,
-            "Invalid params._meta['io.modelcontextprotocol/clientCapabilities']: expected an object.",
-        )
+        client_capabilities = {}
 
     # Prepared for v2.0 MCP Apps; v1.1 responses are text-only and public-cacheable.
     _ = _extract_ui_extension_capability(client_capabilities)
@@ -601,25 +675,18 @@ def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
     if "io.modelcontextprotocol/protocolVersion" in meta:
         req_ver = meta["io.modelcontextprotocol/protocolVersion"]
         if not isinstance(req_ver, str):
-            if msg_id is None:
-                return None
             return _rpc_error(
                 msg_id,
                 -32602,
                 "Invalid params._meta['io.modelcontextprotocol/protocolVersion']: expected a string.",
             )
         if req_ver not in SUPPORTED_MODERN_VERSIONS:
-            if msg_id is None:
-                return None
             return _rpc_error(
                 msg_id,
                 -32022,
                 f"Unsupported protocol version: {req_ver}",
                 data={"supported": list(SUPPORTED_MODERN_VERSIONS), "requested": req_ver},
             )
-
-    if msg_id is None:
-        return None
 
     if method == "server/discover":
         result: dict[str, Any] = {
@@ -666,9 +733,12 @@ def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
         tool_name = params.get("name")
         if not isinstance(tool_name, str) or tool_name not in TOOL_NAMES:
             return _rpc_error(msg_id, -32602, f"Invalid params: unknown tool {tool_name!r}.")
-        tool_args = params.get("arguments")
-        if tool_args is not None and not isinstance(tool_args, dict):
-            return _rpc_error(msg_id, -32602, "Invalid params: 'arguments' must be an object.")
+        if "arguments" in params:
+            tool_args = params["arguments"]
+            if not isinstance(tool_args, dict):
+                return _rpc_error(msg_id, -32602, "Invalid params: 'arguments' must be an object.")
+        else:
+            tool_args = {}
         return {"jsonrpc": "2.0", "id": msg_id, "result": handle_tool_call(tool_name, tool_args)}
 
     if method == "resources/list":
@@ -698,11 +768,12 @@ def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
     if method == "resources/read":
         uri = params.get("uri")
         if not isinstance(uri, str) or not uri:
+            uri_data = str(uri) if isinstance(uri, float) and not math.isfinite(uri) else uri
             return _rpc_error(
                 msg_id,
                 -32602,
                 "Invalid params: 'uri' must be a non-empty string.",
-                data={"uri": uri},
+                data={"uri": uri_data},
             )
         loaded = _read_resource(uri)
         if loaded is None:
@@ -740,13 +811,13 @@ def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
         prompt_name = params.get("name")
         if not isinstance(prompt_name, str) or prompt_name not in PROMPT_BY_NAME:
             return _rpc_error(msg_id, -32602, f"Invalid params: unknown prompt {prompt_name!r}.")
-        raw_p_args = params.get("arguments")
-        if raw_p_args is None:
-            p_args: dict[str, Any] = {}
-        elif isinstance(raw_p_args, dict):
-            p_args = raw_p_args
+        if "arguments" in params:
+            raw_p_args = params["arguments"]
+            if not isinstance(raw_p_args, dict):
+                return _rpc_error(msg_id, -32602, "Invalid params: 'arguments' must be an object.")
+            p_args: dict[str, Any] = raw_p_args
         else:
-            return _rpc_error(msg_id, -32602, "Invalid params: 'arguments' must be an object.")
+            p_args = {}
         prompt_text, err_msg = _build_prompt(prompt_name, p_args)
         if err_msg is not None or prompt_text is None:
             return _rpc_error(msg_id, -32602, f"Invalid params: {err_msg}")
@@ -1120,10 +1191,144 @@ def run_self_test() -> int:
     unk_method = handle_request({"jsonrpc": "2.0", "id": 30, "method": "no/such_method"})
     assert unk_method and unk_method["error"]["code"] == -32601, unk_method
 
+    # 9. Hardening regressions: strict JSON-RPC 2.0, null vs omission, RFC 8259 JSON, strict tool/prompt args
+    for bad_envelope in (
+        {"id": 1, "method": "ping"},
+        {"jsonrpc": "1.0", "id": 1, "method": "ping"},
+        {"jsonrpc": "2.0", "id": None, "method": "tools/list"},
+        {"jsonrpc": "2.0", "id": True, "method": "ping"},
+        {"jsonrpc": "2.0", "id": False, "method": "ping"},
+        {"jsonrpc": "2.0", "id": 1.5, "method": "ping"},
+        {"jsonrpc": "2.0", "id": [1], "method": "ping"},
+        {"jsonrpc": "2.0", "id": {"a": 1}, "method": "ping"},
+    ):
+        env_err = handle_request(bad_envelope)
+        assert env_err and env_err["error"]["code"] == -32600, (bad_envelope, env_err)
+
+    assert handle_request({"jsonrpc": "2.0", "id": "", "method": "ping"}) == {
+        "jsonrpc": "2.0",
+        "id": "",
+        "result": {},
+    }
+
+    # Genuine notifications omit "id" and stay silent even on invalid params/_meta.
+    assert handle_request({"jsonrpc": "2.0", "method": "notifications/initialized", "params": None}) is None
+    assert (
+        handle_request(
+            {
+                "jsonrpc": "2.0",
+                "method": "tools/list",
+                "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2099-01-01"}},
+            }
+        )
+        is None
+    )
+    # Notification methods sent WITH a valid id are requests and must not hang silently.
+    for notif_method in ("notifications/initialized", "notifications/cancelled"):
+        notif_req = handle_request({"jsonrpc": "2.0", "id": 31, "method": notif_method})
+        assert notif_req and notif_req["error"]["code"] == -32601, (notif_method, notif_req)
+
+    # Explicit null vs omitted key must return -32602.
+    for null_req in (
+        {"jsonrpc": "2.0", "id": 32, "method": "tools/list", "params": None},
+        {"jsonrpc": "2.0", "id": 33, "method": "tools/list", "params": {"_meta": None}},
+        {
+            "jsonrpc": "2.0",
+            "id": 34,
+            "method": "tools/list",
+            "params": {
+                "_meta": {
+                    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                    "io.modelcontextprotocol/clientCapabilities": None,
+                }
+            },
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 35,
+            "method": "tools/call",
+            "params": {"name": "atelier_list_pairings", "arguments": None},
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 36,
+            "method": "prompts/get",
+            "params": {"name": "atelier_spoken_mirror", "arguments": None},
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 37,
+            "method": "prompts/get",
+            "params": {"name": "atelier_visual_direction", "arguments": {"brief": "ok", "emotion": None}},
+        },
+    ):
+        null_err = handle_request(null_req)
+        assert null_err and null_err["error"]["code"] == -32602, (null_req, null_err)
+
+    # Strict tool additionalProperties=False and explicit null on optional non-nullable tool args.
+    for bad_tool_call in (
+        {"name": "atelier_query_canon", "arguments": {"limt": 1}},
+        {"name": "atelier_query_canon", "arguments": {"emotion": None}},
+        {"name": "atelier_query_canon", "arguments": {"region": None}},
+        {"name": "atelier_query_canon", "arguments": {"search": None}},
+        {"name": "atelier_get_artwork", "arguments": {"id": "kim-jeong-hui-sehando-1844", "extra": 1}},
+        {"name": "atelier_get_artwork", "arguments": {"id": "kim-jeong-hui-sehando-1844", "lang": None}},
+        {"name": "atelier_get_artwork", "arguments": {"id": "kim-jeong-hui-sehando-1844", "format": None}},
+        {"name": "atelier_export_css_tokens", "arguments": {"id": "kim-jeong-hui-sehando-1844", "unexpected": 1}},
+        {"name": "atelier_list_pairings", "arguments": {"extra": "x"}},
+        {"name": "atelier_list_pairings", "arguments": {"emotion": None}},
+    ):
+        tool_err = handle_request({"jsonrpc": "2.0", "id": 38, "method": "tools/call", "params": bad_tool_call})
+        assert tool_err and tool_err["result"].get("isError") is True, (bad_tool_call, tool_err)
+        assert tool_err["result"].get("resultType") == "complete", (bad_tool_call, tool_err)
+
+    # Strict prompt arguments: reject unknown keys and non-string values with -32602.
+    for bad_prompt_extra in (
+        {"name": "atelier_spoken_mirror", "arguments": {"feeling": "ok", "extra": 123}},
+        {"name": "atelier_spoken_mirror", "arguments": {"feeling": "ok", "extra": "unexpected"}},
+        {"name": "atelier_spoken_mirror", "arguments": {"feeling": 123}},
+        {"name": "atelier_spoken_mirror", "arguments": {"feeling": "ok", "lang": None}},
+        {"name": "atelier_anti_slop_audit", "arguments": {"draft": "ok", "unknown": "1"}},
+    ):
+        pe_err = handle_request({"jsonrpc": "2.0", "id": 39, "method": "prompts/get", "params": bad_prompt_extra})
+        assert pe_err and pe_err["error"]["code"] == -32602, (bad_prompt_extra, pe_err)
+
+    # Strict RFC 8259 JSON parsing & allow_nan=False serialization checks.
+    for bad_json in (
+        '{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":NaN}}',
+        '{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":Infinity}}',
+        '{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":-Infinity}}',
+        '{"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":1e500}}',
+        '{"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":-1e500}}',
+        '{"jsonrpc":"2.0","id":1,"params":{"n":' + ("9" * 5000) + "}}",
+        ("[" * 10000) + ("]" * 10000),
+    ):
+        rejected = False
+        try:
+            _loads_strict_json(bad_json)
+        except (json.JSONDecodeError, ValueError, RecursionError):
+            rejected = True
+        assert rejected, f"Expected strict JSON rejection for {bad_json[:80]!r}"
+
+    class _NullSink:
+        def write(self, data: str) -> int:
+            return len(data)
+
+        def flush(self) -> None:
+            pass
+
+    for bad_float in (float("inf"), float("-inf"), float("nan")):
+        nan_rejected = False
+        try:
+            _write_rpc(_NullSink(), {"jsonrpc": "2.0", "id": 1, "bad": bad_float})
+        except ValueError:
+            nan_rejected = True
+        assert nan_rejected, f"Expected allow_nan=False rejection for {bad_float!r}"
+
     print(
         "OK: Atelier MCP server self-test passed "
         "(MCP 2026-07-28 server/discover, legacy initialize, 4 tools, 5 resources, "
-        "3 templates, 3 prompts, 6 cacheable methods, -32022/-32602/-32601 error handling)."
+        "3 templates, 3 prompts, 6 cacheable methods, -32700/-32600/-32022/-32602/-32601 error handling)."
     )
     return 0
 
@@ -1235,13 +1440,13 @@ def run_stdio_smoke_test() -> int:
     )
     assert proc.returncode == 0, f"Expected exit 0, got {proc.returncode}; stderr={proc.stderr!r}"
     assert proc.stdout.endswith("\n"), "stdout must end with newline"
-    raw_lines = proc.stdout.splitlines()
+    raw_lines = proc.stdout[:-1].split("\n")
     assert len(raw_lines) == 11, f"Expected 11 response lines for 12 frames (1 notification), got {len(raw_lines)}"
 
     responses: list[dict[str, Any]] = []
     for idx, line in enumerate(raw_lines, start=1):
         assert line == line.strip() and line, f"Line {idx} has unexpected whitespace or is empty: {line!r}"
-        parsed = json.loads(line)
+        parsed = _loads_strict_json(line)
         assert isinstance(parsed, dict) and parsed.get("jsonrpc") == "2.0", parsed
         responses.append(parsed)
 
@@ -1330,7 +1535,7 @@ def _configure_stdio_streams() -> Any:
 
 
 def _write_rpc(rpc_out: Any, payload: dict[str, Any]) -> None:
-    rpc_out.write(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n")
+    rpc_out.write(json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n")
     rpc_out.flush()
 
 
@@ -1341,8 +1546,8 @@ def serve_stdio() -> int:
         if not line:
             continue
         try:
-            message = json.loads(line)
-        except json.JSONDecodeError as exc:
+            message = _loads_strict_json(line)
+        except (json.JSONDecodeError, ValueError, RecursionError) as exc:
             _write_rpc(rpc_out, _rpc_error(None, -32700, f"Parse error: {exc}"))
             continue
 
@@ -1352,17 +1557,21 @@ def serve_stdio() -> int:
 
         try:
             response = handle_request(message)
-        except (OSError, ValueError, TypeError, KeyError, LookupError, RuntimeError) as exc:
+            if response is not None:
+                _write_rpc(rpc_out, response)
+        except Exception as exc:  # noqa: BLE001
             sys.stderr.write(f"[atelier-mcp] Internal error: {exc}\n")
             traceback.print_exc(file=sys.stderr)
             sys.stderr.flush()
+            has_id = "id" in message
             msg_id = message.get("id")
-            if msg_id is not None:
-                _write_rpc(rpc_out, _rpc_error(msg_id, -32603, "Internal server error."))
+            if has_id and _is_valid_request_id(msg_id):
+                try:
+                    _write_rpc(rpc_out, _rpc_error(msg_id, -32603, "Internal server error."))
+                except Exception as write_exc:  # noqa: BLE001
+                    sys.stderr.write(f"[atelier-mcp] Failed to write error response: {write_exc}\n")
+                    sys.stderr.flush()
             continue
-
-        if response is not None:
-            _write_rpc(rpc_out, response)
     return 0
 
 

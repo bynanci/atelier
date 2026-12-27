@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -393,8 +394,8 @@ def _parse_strict_yaml_scalar(raw: str, *, strict_metadata_string: bool = False)
     val = raw.strip()
     if not val:
         return None, "empty or null value is not allowed"
-    if val.startswith(("{", "[", "&", "*")) or val in ("{", "}", "[", "]"):
-        return None, f"flow syntax or YAML anchor/alias is not allowed: {val!r}"
+    if val.startswith(("{", "[", "&", "*", "!", ">", "|")) or val in ("{", "}", "[", "]"):
+        return None, f"flow syntax, YAML tag, anchor/alias, or block indicator is not allowed: {val!r}"
     if val.startswith("- ") or val == "-":
         return None, f"YAML list value is not allowed: {val!r}"
 
@@ -415,19 +416,49 @@ def _parse_strict_yaml_scalar(raw: str, *, strict_metadata_string: bool = False)
     if any(ch in val for ch in ("{", "}", "[", "]")):
         return None, f"flow collection characters ({{}}/[]) are not allowed in unquoted scalar: {val!r}"
 
-    if strict_metadata_string:
-        if val.lower() in YAML_BOOL_OR_NULL:
-            return None, f"unquoted boolean/null literal is not allowed in metadata: {val!r}"
-        if YAML_NUMERIC_RE.fullmatch(val):
-            return None, f"unquoted numeric literal is not allowed in metadata: {val!r}"
+    if val.startswith("#") or re.search(r"\s+#", val):
+        return None, f"unquoted inline YAML comment '#' is not allowed: {val!r}"
+
+    if ": " in val or val.endswith(":"):
+        return None, f"unquoted mapping colon (': ' or trailing ':') is not allowed in plain scalar: {val!r}"
+
+    if val.lower() in YAML_BOOL_OR_NULL:
+        return None, f"unquoted boolean/null YAML literal is not allowed: {val!r}"
+
+    if strict_metadata_string and YAML_NUMERIC_RE.fullmatch(val):
+        return None, f"unquoted numeric literal is not allowed in metadata: {val!r}"
 
     return val, None
 
 
-def _fold_yaml_block(block_lines: list[str], indicator: str) -> str:
-    non_empty_indents = [len(ln) - len(ln.lstrip(" ")) for ln in block_lines if ln.strip()]
-    min_indent = min(non_empty_indents)
-    stripped = [ln[min_indent:] if ln.strip() else "" for ln in block_lines]
+def _fold_yaml_block(
+    block_lines: list[str],
+    indicator: str,
+    errors: list[str] | None = None,
+    *,
+    key: str = "",
+    start_lineno: int = 0,
+) -> str:
+    first_indent: int | None = None
+    for offset, ln in enumerate(block_lines):
+        if not ln.strip():
+            continue
+        indent = len(ln) - len(ln.lstrip(" "))
+        if first_indent is None:
+            first_indent = indent
+        elif indent < first_indent and errors is not None:
+            lineno_hint = f":{start_lineno + offset}" if start_lineno else ""
+            key_hint = f" for key {key!r}" if key else ""
+            errors.append(
+                f"[SKILL.md{lineno_hint}] Invalid block scalar indentation{key_hint}: "
+                f"line indented {indent} spaces < block indent {first_indent}: {ln!r}."
+            )
+
+    base_indent = first_indent if first_indent is not None else 0
+    stripped = [
+        ln[min(base_indent, len(ln) - len(ln.lstrip(" "))) :] if ln.strip() else ""
+        for ln in block_lines
+    ]
     chomp_strip = indicator.endswith("-")
     while stripped and stripped[-1] == "":
         stripped.pop()
@@ -476,7 +507,7 @@ def _parse_skill_frontmatter(fm_lines: list[str], errors: list[str]) -> dict[str
             i += 1
             continue
 
-        m = re.match(r"^([A-Za-z0-9_-]+):(?:\s*(.*))?$", raw)
+        m = re.match(r"^([A-Za-z0-9_-]+):(?:[ ]+(.*)|[ ]*)$", raw)
         if not m:
             errors.append(f"[SKILL.md:{i + 2}] Invalid frontmatter line: {raw!r}")
             i += 1
@@ -524,7 +555,7 @@ def _parse_skill_frontmatter(fm_lines: list[str], errors: list[str]) -> dict[str
                     errors.append(f"[SKILL.md:{i + 2}] List items are not allowed in metadata: {ml!r}")
                     i += 1
                     continue
-                mm = re.match(r"^([A-Za-z0-9_.-]+):(?:\s*(.*))?$", ms)
+                mm = re.match(r"^([A-Za-z0-9_.-]+):(?:[ ]+(.*)|[ ]*)$", ms)
                 if not mm:
                     errors.append(f"[SKILL.md:{i + 2}] Invalid metadata entry: {ml!r}")
                     i += 1
@@ -545,6 +576,7 @@ def _parse_skill_frontmatter(fm_lines: list[str], errors: list[str]) -> dict[str
         if rest in (">-", ">", "|-", "|"):
             indicator = rest
             i += 1
+            block_start_lineno = i + 2
             block_lines: list[str] = []
             while i < n:
                 bl = fm_lines[i]
@@ -557,7 +589,13 @@ def _parse_skill_frontmatter(fm_lines: list[str], errors: list[str]) -> dict[str
                 errors.append(f"[SKILL.md:{i + 1}] Empty block scalar for frontmatter key {key!r}.")
                 data[key] = ""
             else:
-                data[key] = _fold_yaml_block(block_lines, indicator)
+                data[key] = _fold_yaml_block(
+                    block_lines,
+                    indicator,
+                    errors,
+                    key=key,
+                    start_lineno=block_start_lineno,
+                )
             continue
 
         parsed_scalar, err = _parse_strict_yaml_scalar(rest, strict_metadata_string=False)
@@ -638,7 +676,11 @@ def validate_skill_md(errors: list[str]) -> str | None:
                 errors.append(f"[SKILL.md] Frontmatter metadata missing non-empty string {req_k!r}.")
         ver = metadata.get("version")
         if isinstance(ver, str) and ver.strip():
-            skill_version = ver.strip()
+            skill_version = ver
+            if ver != ver.strip():
+                errors.append(
+                    f"[SKILL.md] Frontmatter metadata 'version' must not have leading or trailing whitespace: {ver!r}."
+                )
 
     fallback_match = re.search(
         r"^## No-Shell / Cloud-Sandbox Fallback\s*$(.*?)(?=^## |\Z)",
@@ -809,7 +851,7 @@ def validate_version_parity(errors: list[str], skill_version: str | None) -> str
         try:
             pdata = json.loads(CLAUDE_PLUGIN_PATH.read_text(encoding="utf-8"))
             if isinstance(pdata, dict) and isinstance(pdata.get("version"), str):
-                plugin_version = pdata["version"].strip()
+                plugin_version = pdata["version"]
         except json.JSONDecodeError:
             pass
 
@@ -819,11 +861,21 @@ def validate_version_parity(errors: list[str], skill_version: str | None) -> str
         if spec is None or spec.loader is None:
             errors.append("Unable to load mcp/atelier_mcp.py for version parity check.")
         else:
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-            server_info = getattr(mod, "SERVER_INFO", None)
-            if isinstance(server_info, dict) and isinstance(server_info.get("version"), str):
-                mcp_version = server_info["version"].strip()
+            prev_atelier_root = os.environ.get("ATELIER_ROOT")
+            prev_sys_path = list(sys.path)
+            os.environ["ATELIER_ROOT"] = str(ROOT)
+            try:
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                server_info = getattr(mod, "SERVER_INFO", None)
+                if isinstance(server_info, dict) and isinstance(server_info.get("version"), str):
+                    mcp_version = server_info["version"]
+            finally:
+                if prev_atelier_root is None:
+                    os.environ.pop("ATELIER_ROOT", None)
+                else:
+                    os.environ["ATELIER_ROOT"] = prev_atelier_root
+                sys.path[:] = prev_sys_path
 
     for label, ver in (
         (".claude-plugin/plugin.json:version", plugin_version),
