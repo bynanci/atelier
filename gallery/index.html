@@ -485,7 +485,7 @@
     </section>
 
     <footer>
-      <span>Zero trackers · Zero external CDNs · Zero bundled copyrighted images</span>
+      <span>Zero trackers · Zero external CDNs · 0 network requests by default (opt-in zero-referrer IIIF)</span>
       <span>MIT (code) / CC BY 4.0 (curated commentary) · Global PD (death_year &lt;= 1949)</span>
     </footer>
   </div>
@@ -877,10 +877,17 @@
         `).join("");
       }
 
+      let iiifReqSeq = 0;
+
       function attachIiifCropLoader(btn, item, isZh) {
         const slot = btn.parentElement.querySelector(".iiif-slot");
         if (!slot) return;
+        if (slot._iiifTimer) {
+          clearTimeout(slot._iiifTimer);
+          slot._iiifTimer = null;
+        }
         if (slot.dataset.open === "1") {
+          slot.dataset.reqId = String(++iiifReqSeq);
           slot.innerHTML = "";
           slot.dataset.open = "0";
           btn.textContent = isZh
@@ -889,14 +896,17 @@
           return;
         }
 
+        const reqId = String(++iiifReqSeq);
+        slot.dataset.reqId = reqId;
         slot.dataset.open = "1";
         slot.innerHTML = `<div class="iiif-note">${isZh ? "正在向館方 IIIF 伺服器載入筆觸細節…" : "Loading museum IIIF detail crop…"}</div>`;
         btn.textContent = isZh ? "收起筆觸細節" : "Hide detail crop";
 
         let settled = false;
         const showFallback = () => {
-          if (settled) return;
+          if (settled || slot.dataset.reqId !== reqId) return;
           settled = true;
+          slot._iiifTimer = null;
           const manifestLink = item.rights.iiif_manifest
             ? ` · <a href="${escapeHtml(item.rights.iiif_manifest)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">IIIF Manifest ↗</a>`
             : "";
@@ -908,6 +918,7 @@
         };
 
         const timer = setTimeout(showFallback, 8000);
+        slot._iiifTimer = timer;
         const img = document.createElement("img");
         img.referrerPolicy = "no-referrer";
         img.loading = "lazy";
@@ -915,9 +926,10 @@
         img.alt = item.rights.detail_crop_alt || item.title;
 
         img.addEventListener("load", () => {
-          if (settled) return;
+          if (settled || slot.dataset.reqId !== reqId) return;
           settled = true;
           clearTimeout(timer);
+          slot._iiifTimer = null;
           slot.innerHTML = "";
           const fig = document.createElement("figure");
           fig.className = "iiif-figure";
