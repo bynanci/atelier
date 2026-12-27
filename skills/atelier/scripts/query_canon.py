@@ -3,13 +3,19 @@
 
 Filters references/canon.json deterministically so agents and creators can
 retrieve 1-3 resonant public-domain artworks in Traditional Chinese, English,
-or bilingual mode, and export Mode B mineral palette CSS custom properties.
+or bilingual mode, and export Mode B mineral palette tokens in:
+- CSS custom properties (`--format css`, WCAG 2.1 AA normative + APCA Lc informational)
+- W3C Design Tokens 2025.10 (`--format dtcg`, native OKLCH + hex fallback, or
+  `--dtcg-compat hex` for legacy Style Dictionary v4)
+- Tailwind CSS v4 (`--format tailwind`, top-level `@theme` with `oklch(...)`
+  and sibling `@supports not (color: oklch(0 0 0))` hex fallback)
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -33,14 +39,117 @@ def load_canon() -> list[dict[str, Any]]:
     return json.loads(CANON_PATH.read_text(encoding="utf-8"))
 
 
-def hex_to_luminance(hex_color: str) -> float:
+def _cbrt(x: float) -> float:
+    """Python 3.10-compatible real cube root (avoids 3.11-only math.cbrt)."""
+    return math.copysign(abs(x) ** (1.0 / 3.0), x)
+
+
+def _hex_to_srgb_unit(hex_color: str) -> tuple[float, float, float]:
     hx = hex_color.lstrip("#")
-    r, g, b = (int(hx[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
+    return (
+        int(hx[0:2], 16) / 255.0,
+        int(hx[2:4], 16) / 255.0,
+        int(hx[4:6], 16) / 255.0,
+    )
+
+
+def hex_to_luminance(hex_color: str) -> float:
+    r, g, b = _hex_to_srgb_unit(hex_color)
 
     def linear(c: float) -> float:
         return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
 
     return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+
+
+def hex_to_oklch(hex_color: str) -> tuple[float, float, float | None]:
+    """Convert 6-digit sRGB hex to OKLCH (L in [0, 1], C >= 0, H in [0, 360) or None).
+
+    Uses Björn Ottosson's exact sRGB -> linear sRGB (IEC 61966-2-1 0.04045) ->
+    LMS -> OKLab -> OKLCH transformation in pure Python 3.10+ stdlib.
+    Returns H=None for achromatic colors (C < 1e-6) per W3C DTCG 2025.10 §4.1.1.
+    """
+    r, g, b = _hex_to_srgb_unit(hex_color)
+
+    def srgb_to_linear(c: float) -> float:
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    lr, lg, lb = srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b)
+
+    l_lms = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb
+    m_lms = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb
+    s_lms = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb
+
+    l_, m_, s_ = _cbrt(l_lms), _cbrt(m_lms), _cbrt(s_lms)
+
+    L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_
+    a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_
+    b_lab = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
+
+    L = round(max(0.0, min(1.0, L)), 4)
+    C = math.hypot(a, b_lab)
+    if C < 1e-6:
+        return (L, 0.0, None)
+    H = round(math.degrees(math.atan2(b_lab, a)) % 360.0, 2)
+    if H >= 360.0:
+        H = 0.0
+    return (L, round(C, 4), H)
+
+
+def format_oklch_css(hex_color: str) -> str:
+    L, C, H = hex_to_oklch(hex_color)
+    hue = 0.0 if H is None else H
+    return f"oklch({L:.4f} {C:.4f} {hue:.2f})"
+
+
+def apca_contrast(text_hex: str, bg_hex: str) -> float:
+    """Compute informational APCA-W3 0.0.98G-4g polarity-aware Lc value.
+
+    Positive Lc indicates dark text on a light background (BoW); negative Lc
+    indicates light text on a dark background (WoB). WCAG 2.1 AA remains the
+    normative CI gate.
+    """
+    tr, tg, tb = _hex_to_srgb_unit(text_hex)
+    br, bg, bb = _hex_to_srgb_unit(bg_hex)
+
+    def y_apca(r: float, g: float, b: float) -> float:
+        y = (
+            0.2126729 * (r**2.4)
+            + 0.7151522 * (g**2.4)
+            + 0.0721750 * (b**2.4)
+        )
+        if y < 0.022:
+            y += (0.022 - y) ** 1.414
+        return y
+
+    yt = y_apca(tr, tg, tb)
+    yb = y_apca(br, bg, bb)
+
+    if abs(yb - yt) < 0.0005:
+        return 0.0
+
+    if yb > yt:
+        sapc = ((yb**0.56) - (yt**0.57)) * 1.14
+        if sapc < 0.1:
+            return 0.0
+        return round((sapc - 0.027) * 100.0, 2)
+
+    sapc = ((yb**0.65) - (yt**0.62)) * 1.14
+    if sapc > -0.1:
+        return 0.0
+    return round((sapc + 0.027) * 100.0, 2)
+
+
+def apca_band(abs_lc: float) -> str:
+    if abs_lc >= 90.0:
+        return "fluent body text"
+    if abs_lc >= 75.0:
+        return "body text"
+    if abs_lc >= 60.0:
+        return "large/content text"
+    if abs_lc >= 45.0:
+        return "headings/UI only"
+    return "decorative/non-text"
 
 
 def mix_hex(hex_a: str, hex_b: str, weight_a: float) -> str:
@@ -72,6 +181,57 @@ def ensure_contrast(surface: str, ink: str, min_ratio: float = 4.5) -> str:
     return target
 
 
+def resolve_palette_tokens(item: dict[str, Any]) -> dict[str, Any]:
+    """Derive Mode B mineral palette semantic tokens and dual WCAG/APCA contrast metrics."""
+    ordered = sorted(item["palette"], key=lambda s: hex_to_luminance(s["hex"]), reverse=True)
+    second_lum = hex_to_luminance(ordered[1]["hex"]) if len(ordered) > 1 else 0.0
+    is_dark = hex_to_luminance(ordered[0]["hex"]) < 0.25 or second_lum < 0.16
+
+    if is_dark:
+        surface = ordered[-1]["hex"]
+        muted = ordered[-2]["hex"] if len(ordered) > 1 else surface
+        accent = ordered[0]["hex"]
+        ink = ensure_contrast(surface, "#EAE5DA", 4.5)
+        hairline = mix_hex(surface, ink, 0.78)
+        ground_note = "/* Dark chiaroscuro/nocturne mineral ground (no neon/SaaS gradients) */"
+    else:
+        surface = ordered[0]["hex"]
+        muted = ordered[1]["hex"] if len(ordered) > 1 else surface
+        accent = ordered[-2]["hex"] if len(ordered) > 2 else muted
+        ink = ensure_contrast(surface, ordered[-1]["hex"], 4.5)
+        hairline = mix_hex(surface, ink, 0.80)
+        ground_note = "/* Matte mineral light ground (no glaring #FFFFFF / SaaS gradients) */"
+
+    cr = contrast_ratio(surface, ink)
+    wcag_tier = "WCAG AAA" if cr >= 7.0 else "WCAG AA"
+    ink_lc = apca_contrast(ink, surface)
+    accent_lc = apca_contrast(accent, surface)
+    ink_abs_lc = round(abs(ink_lc), 1)
+    accent_abs_lc = round(abs(accent_lc), 1)
+    return {
+        "surface": surface,
+        "muted": muted,
+        "accent": accent,
+        "ink": ink,
+        "hairline": hairline,
+        "is_dark": is_dark,
+        "ground_note": ground_note,
+        "wcag_contrast": cr,
+        "wcag_tier": wcag_tier,
+        "apca_lc": ink_lc,
+        "apca_ink_lc": ink_lc,
+        "apca_ink_abs_lc": ink_abs_lc,
+        "apca_ink_band": apca_band(ink_abs_lc),
+        "apca_accent_lc": accent_lc,
+        "apca_accent_abs_lc": accent_abs_lc,
+        "apca_accent_band": apca_band(accent_abs_lc),
+        "palette": item["palette"],
+    }
+
+
+resolve_tokens = resolve_palette_tokens
+
+
 def format_citation(item: dict[str, Any]) -> str:
     obj_id = item["rights"].get("object_id")
     obj_suffix = f" ({obj_id})" if obj_id else ""
@@ -85,46 +245,227 @@ def format_citation(item: dict[str, Any]) -> str:
 def format_css(items: list[dict[str, Any]]) -> str:
     blocks: list[str] = []
     for item in items:
-        ordered = sorted(item["palette"], key=lambda s: hex_to_luminance(s["hex"]), reverse=True)
-        second_lum = hex_to_luminance(ordered[1]["hex"]) if len(ordered) > 1 else 0.0
-        is_dark = hex_to_luminance(ordered[0]["hex"]) < 0.25 or second_lum < 0.16
-
-        if is_dark:
-            surface = ordered[-1]["hex"]
-            muted = ordered[-2]["hex"] if len(ordered) > 1 else surface
-            accent = ordered[0]["hex"]
-            ink = ensure_contrast(surface, "#EAE5DA", 4.5)
-            hairline = mix_hex(surface, ink, 0.78)
-            ground_note = "/* Dark chiaroscuro/nocturne mineral ground (no neon/SaaS gradients) */"
-        else:
-            surface = ordered[0]["hex"]
-            muted = ordered[1]["hex"] if len(ordered) > 1 else surface
-            accent = ordered[-2]["hex"] if len(ordered) > 2 else muted
-            ink = ensure_contrast(surface, ordered[-1]["hex"], 4.5)
-            hairline = mix_hex(surface, ink, 0.80)
-            ground_note = "/* Matte mineral light ground (no glaring #FFFFFF / SaaS gradients) */"
-
-        cr = contrast_ratio(surface, ink)
-        wcag_tier = "WCAG AAA" if cr >= 7.0 else "WCAG AA"
+        t = resolve_palette_tokens(item)
         swatch_comments = "\n".join(
-            f"  /* {p['name']}: {p['hex']} */" for p in item["palette"]
+            f"  /* {p['name']}: {p['hex']} ({format_oklch_css(p['hex'])}) */"
+            for p in item["palette"]
         )
         blocks.append(
             "\n".join(
                 [
                     f"/* atelier Mode B tokens — {item['artist']} ({item['artist_years']}), {item['title']} ({item['year']}) */",
                     f"/* Collection: {item['collection']} | {item['rights']['source_url']} */",
-                    ground_note,
-                    f"/* Verified surface/ink contrast: {cr:.2f}:1 ({wcag_tier}) */",
+                    t["ground_note"],
+                    (
+                        f"/* Verified surface/ink contrast: {t['wcag_contrast']:.2f}:1 ({t['wcag_tier']}) "
+                        f"| APCA ink Lc {t['apca_ink_lc']:+.1f} (|Lc| {t['apca_ink_abs_lc']:.1f}, {t['apca_ink_band']}), "
+                        f"accent Lc {t['apca_accent_lc']:+.1f} ({t['apca_accent_band']}) [informational] */"
+                    ),
                     ":root {",
                     swatch_comments,
-                    f"  --atelier-surface: {surface};",
-                    f"  --atelier-muted: {muted};",
-                    f"  --atelier-accent: {accent};",
-                    f"  --atelier-ink: {ink};",
-                    f"  --atelier-hairline: {hairline};",
+                    f"  --atelier-surface: {t['surface']}; /* {format_oklch_css(t['surface'])} */",
+                    f"  --atelier-muted: {t['muted']}; /* {format_oklch_css(t['muted'])} */",
+                    f"  --atelier-accent: {t['accent']}; /* {format_oklch_css(t['accent'])} */",
+                    f"  --atelier-ink: {t['ink']}; /* {format_oklch_css(t['ink'])} */",
+                    f"  --atelier-hairline: {t['hairline']}; /* {format_oklch_css(t['hairline'])} */",
                     "  --atelier-ma-section: clamp(4rem, 9vw, 7rem);",
                     "  --atelier-ma-gutter: clamp(1.5rem, 4vw, 3.5rem);",
+                    "}",
+                ]
+            )
+        )
+    return "\n\n".join(blocks)
+
+
+def _dtcg_color_token(hex_color: str, description: str, compat: str) -> dict[str, Any]:
+    L, C, H = hex_to_oklch(hex_color)
+    dtcg_components: list[float | str] = [L, C, "none" if H is None else H]
+    if compat == "hex":
+        return {
+            "$type": "color",
+            "$value": hex_color,
+            "$description": description,
+            "$extensions": {
+                "dev.bynanci.atelier": {
+                    "oklch": {"colorSpace": "oklch", "components": dtcg_components},
+                    "css": format_oklch_css(hex_color),
+                }
+            },
+        }
+    return {
+        "$type": "color",
+        "$value": {
+            "colorSpace": "oklch",
+            "components": dtcg_components,
+            "hex": hex_color.lower(),
+        },
+        "$description": description,
+    }
+
+
+def _dtcg_dimension_token(value: float | int, unit: str, fluid: str, description: str, compat: str) -> dict[str, Any]:
+    dim_value: Any = f"{value}{unit}" if compat == "hex" else {"value": value, "unit": unit}
+    return {
+        "$type": "dimension",
+        "$value": dim_value,
+        "$description": description,
+        "$extensions": {
+            "dev.bynanci.atelier": {"fluid": fluid},
+        },
+    }
+
+
+def _build_dtcg_artwork(item: dict[str, Any], compat: str) -> dict[str, Any]:
+    t = resolve_palette_tokens(item)
+    palette_group: dict[str, Any] = {}
+    for idx, swatch in enumerate(item["palette"], start=1):
+        palette_group[f"swatch-{idx}"] = _dtcg_color_token(
+            swatch["hex"],
+            f"Mineral swatch: {swatch['name']}",
+            compat,
+        )
+
+    ext_meta: dict[str, Any] = {
+        "spec": "dtcg-2025.10" if compat == "2025.10" else "dtcg-compat-hex",
+        "mediaType": "application/design-tokens+json",
+        "compat": compat,
+        "id": item["id"],
+        "artist": item["artist"],
+        "title": item["title"],
+        "year": item["year"],
+        "region": item["region"],
+        "emotion_group": item["emotion_group"],
+        "collection": item["collection"],
+        "rights_status": item["rights"]["status"],
+        "source_url": item["rights"]["source_url"],
+        "ground": "dark" if t["is_dark"] else "light",
+        "contrast": {
+            "wcag_ratio": round(t["wcag_contrast"], 2),
+            "wcag_tier": t["wcag_tier"],
+            "apca_ink_lc": round(t["apca_ink_lc"], 1),
+            "apca_ink_abs_lc": t["apca_ink_abs_lc"],
+            "apca_ink_band": t["apca_ink_band"],
+            "apca_accent_lc": round(t["apca_accent_lc"], 1),
+            "apca_accent_abs_lc": t["apca_accent_abs_lc"],
+            "apca_accent_band": t["apca_accent_band"],
+            "apca_polarity": "WoB" if t["apca_ink_lc"] < 0 else "BoW",
+            "normative": "WCAG 2.1 AA (>= 4.5:1); APCA-W3 0.0.98G-4g Lc is informational",
+        },
+    }
+    if item["rights"].get("iiif_manifest"):
+        ext_meta["iiif_manifest"] = item["rights"]["iiif_manifest"]
+    if item["rights"].get("detail_crop_url"):
+        ext_meta["detail_crop_url"] = item["rights"]["detail_crop_url"]
+
+    return {
+        "$description": (
+            f"Atelier Mode B tokens — {item['artist']} ({item['artist_years']}), "
+            f"{item['title']} ({item['year']}). {item['collection']}. "
+            f"{item['rights']['status']} ({item['rights']['source_url']})"
+        ),
+        "$extensions": {
+            "dev.bynanci.atelier": ext_meta,
+        },
+        "color": {
+            "$type": "color",
+            "atelier": {
+                "surface": _dtcg_color_token(t["surface"], "Primary matte mineral ground", compat),
+                "muted": _dtcg_color_token(t["muted"], "Secondary quiet mineral surface", compat),
+                "accent": _dtcg_color_token(t["accent"], "Restrained focal mineral accent", compat),
+                "ink": _dtcg_color_token(
+                    t["ink"],
+                    (
+                        f"Verified primary ink ({t['wcag_contrast']:.2f}:1 {t['wcag_tier']}, "
+                        f"APCA Lc {t['apca_ink_lc']:+.1f} / {t['apca_ink_band']})"
+                    ),
+                    compat,
+                ),
+                "hairline": _dtcg_color_token(t["hairline"], "Quiet 1px structural divider", compat),
+            },
+            "palette": palette_group,
+        },
+        "spacing": {
+            "atelier": {
+                "ma-section": _dtcg_dimension_token(
+                    4,
+                    "rem",
+                    "clamp(4rem, 9vw, 7rem)",
+                    "Minimum breathing space between sections (fluid: clamp(4rem, 9vw, 7rem))",
+                    compat,
+                ),
+                "ma-gutter": _dtcg_dimension_token(
+                    1.5,
+                    "rem",
+                    "clamp(1.5rem, 4vw, 3.5rem)",
+                    "Minimum horizontal gutter (fluid: clamp(1.5rem, 4vw, 3.5rem))",
+                    compat,
+                ),
+            }
+        },
+    }
+
+
+def format_dtcg(items: list[dict[str, Any]], compat: str = "2025.10") -> str:
+    """Export W3C Design Tokens 2025.10 JSON (application/design-tokens+json)."""
+    if len(items) == 1:
+        payload = _build_dtcg_artwork(items[0], compat)
+    else:
+        payload = {
+            "$description": "Atelier Mode B multi-artwork W3C DTCG 2025.10 token bundle",
+            "$extensions": {
+                "dev.bynanci.atelier": {
+                    "spec": "dtcg-2025.10" if compat == "2025.10" else "dtcg-compat-hex",
+                    "mediaType": "application/design-tokens+json",
+                    "compat": compat,
+                    "count": len(items),
+                }
+            },
+            "artworks": {item["id"]: _build_dtcg_artwork(item, compat) for item in items},
+        }
+    return json.dumps(payload, indent=2, ensure_ascii=False)
+
+
+def format_tailwind(items: list[dict[str, Any]]) -> str:
+    """Export Tailwind CSS v4 top-level @theme blocks with OKLCH + sibling hex fallback."""
+    multi = len(items) > 1
+    blocks: list[str] = []
+    for item in items:
+        t = resolve_palette_tokens(item)
+        prefix = f"atelier-{item['id']}" if multi else "atelier"
+        swatch_comments = "\n".join(
+            f"  /* {p['name']}: {p['hex']} ({format_oklch_css(p['hex'])}) */"
+            for p in item["palette"]
+        )
+        blocks.append(
+            "\n".join(
+                [
+                    f"/* atelier Tailwind v4 @theme — {item['artist']} ({item['artist_years']}), {item['title']} ({item['year']}) */",
+                    f"/* Collection: {item['collection']} | {item['rights']['source_url']} */",
+                    t["ground_note"],
+                    (
+                        f"/* Verified surface/ink contrast: {t['wcag_contrast']:.2f}:1 ({t['wcag_tier']}) "
+                        f"| APCA ink Lc {t['apca_ink_lc']:+.1f} (|Lc| {t['apca_ink_abs_lc']:.1f}, {t['apca_ink_band']}), "
+                        f"accent Lc {t['apca_accent_lc']:+.1f} ({t['apca_accent_band']}) [informational] */"
+                    ),
+                    "@theme {",
+                    swatch_comments,
+                    f"  --color-{prefix}-surface: {format_oklch_css(t['surface'])}; /* {t['surface']} */",
+                    f"  --color-{prefix}-muted: {format_oklch_css(t['muted'])}; /* {t['muted']} */",
+                    f"  --color-{prefix}-accent: {format_oklch_css(t['accent'])}; /* {t['accent']} */",
+                    f"  --color-{prefix}-ink: {format_oklch_css(t['ink'])}; /* {t['ink']} */",
+                    f"  --color-{prefix}-hairline: {format_oklch_css(t['hairline'])}; /* {t['hairline']} */",
+                    f"  --spacing-{prefix}-ma-section: clamp(4rem, 9vw, 7rem);",
+                    f"  --spacing-{prefix}-ma-gutter: clamp(1.5rem, 4vw, 3.5rem);",
+                    "}",
+                    "",
+                    "@supports not (color: oklch(0 0 0)) {",
+                    "  :root {",
+                    f"    --color-{prefix}-surface: {t['surface']};",
+                    f"    --color-{prefix}-muted: {t['muted']};",
+                    f"    --color-{prefix}-accent: {t['accent']};",
+                    f"    --color-{prefix}-ink: {t['ink']};",
+                    f"    --color-{prefix}-hairline: {t['hairline']};",
+                    "  }",
                     "}",
                 ]
             )
@@ -250,15 +591,29 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--format",
         dest="output_format",
-        choices=("markdown", "json", "citation", "css"),
+        choices=("markdown", "json", "citation", "css", "dtcg", "tailwind"),
         default="markdown",
         help="Output format (default: markdown).",
+    )
+    parser.add_argument(
+        "--dtcg-compat",
+        choices=("2025.10", "hex"),
+        default="2025.10",
+        help=(
+            "Color/dimension encoding for --format dtcg: native 2025.10 OKLCH object + {value,unit} "
+            "(Style Dictionary v5.3+ GA) or hex/string compat for legacy Style Dictionary v4 (default: 2025.10)."
+        ),
     )
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
+
+    if args.dtcg_compat != "2025.10" and args.output_format != "dtcg":
+        print("ERROR: --dtcg-compat can only be used with --format dtcg.", file=sys.stderr)
+        return 2
+
     entries = load_canon()
 
     if args.limit < 1:
@@ -298,6 +653,10 @@ def main() -> int:
         print("\n".join(format_citation(item) for item in selected))
     elif args.output_format == "css":
         print(format_css(selected))
+    elif args.output_format == "dtcg":
+        print(format_dtcg(selected, compat=args.dtcg_compat))
+    elif args.output_format == "tailwind":
+        print(format_tailwind(selected))
     else:
         print(format_markdown(selected, args.lang))
     return 0

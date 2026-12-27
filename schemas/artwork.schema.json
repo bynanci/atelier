@@ -48,7 +48,19 @@
         "status": { "type": "string", "minLength": 4 },
         "death_year": { "type": "integer", "maximum": 1955 },
         "object_id": { "type": "string", "minLength": 1 },
-        "source_url": { "type": "string", "pattern": "^https?://" }
+        "source_url": { "type": "string", "pattern": "^https?://" },
+        "iiif_manifest": { "type": "string", "pattern": "^https://" },
+        "detail_crop_url": {
+          "type": "string",
+          "pattern": "^https://.+/.+/.+/(?:0|90|180|270)/(?:default|color|gray)\\.(?:jpg|png|webp)$"
+        },
+        "detail_crop_alt": { "type": "string", "minLength": 8 },
+        "iiif_license": { "type": "string", "enum": ["CC0", "CC BY 4.0"] },
+        "iiif_attribution": { "type": "string", "minLength": 8 }
+      },
+      "dependentRequired": {
+        "detail_crop_url": ["detail_crop_alt", "iiif_license", "iiif_attribution"],
+        "iiif_manifest": ["iiif_license", "iiif_attribution"]
       }
     },
     "palette": {

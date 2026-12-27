@@ -995,23 +995,247 @@ def validate_version_parity(
     return "unknown"
 
 
+IIIF_KEYS = ("iiif_manifest", "detail_crop_url", "detail_crop_alt", "iiif_license", "iiif_attribution")
+IIIF_ELIGIBLE_SOURCE_HOSTS: dict[str, dict[str, object]] = {
+    "digitalarchive.npm.gov.tw": {
+        "crop_hosts": {"iiifod.npm.gov.tw"},
+        "manifest_hosts": {"digitalarchive.npm.gov.tw", "iiifod.npm.gov.tw"},
+        "license": "CC BY 4.0",
+    },
+    "www.rijksmuseum.nl": {
+        "crop_hosts": {"iiif.micr.io"},
+        "manifest_hosts": {"iiif.micr.io", "data.rijksmuseum.nl", "id.rijksmuseum.nl"},
+        "license": "CC0",
+    },
+    "www.nga.gov": {
+        "crop_hosts": {"api.nga.gov"},
+        "manifest_hosts": {"api.nga.gov", "media.nga.gov"},
+        "license": "CC0",
+    },
+    "www.artic.edu": {
+        "crop_hosts": {"www.artic.edu"},
+        "manifest_hosts": {"api.artic.edu"},
+        "license": "CC0",
+    },
+}
+IIIF_SIZE_RE = re.compile(r"^(!)?(?:(\d+),(\d*)|,(\d+))$")
+IIIF_QUALITY_FMT_RE = re.compile(r"^(?:default|color|gray)\.(?:jpg|png|webp)$")
+MAX_IIIF_CROP_DIM = 1200
+
+
+def validate_iiif_fields(errors: list[str]) -> tuple[int, int]:
+    """Enforce default-deny IIIF host allowlist, Tate hard-deny, license/attribution, and <=1200px crop bounds."""
+    if not CANON_PATH.exists():
+        return (0, 0)
+    entries = json.loads(CANON_PATH.read_text(encoding="utf-8"))
+    crop_count = 0
+    manifest_count = 0
+
+    for item in entries:
+        aid = item.get("id", "<unknown>")
+        rights = item.get("rights", {})
+        present_iiif = [k for k in IIIF_KEYS if k in rights]
+        if not present_iiif:
+            continue
+
+        src_host = (urlparse(rights.get("source_url", "")).hostname or "").lower()
+        policy = IIIF_ELIGIBLE_SOURCE_HOSTS.get(src_host)
+        if policy is None:
+            errors.append(
+                f"[{aid}] IIIF fields {present_iiif} are hard-denied for source host {src_host!r} (permalink-only)."
+            )
+            continue
+
+        if "detail_crop_url" in rights:
+            for req in ("detail_crop_alt", "iiif_license", "iiif_attribution"):
+                if not isinstance(rights.get(req), str) or len(rights[req].strip()) < 3:
+                    errors.append(f"[{aid}] rights.detail_crop_url requires non-empty rights.{req}.")
+        if "iiif_manifest" in rights:
+            for req in ("iiif_license", "iiif_attribution"):
+                if not isinstance(rights.get(req), str) or len(rights[req].strip()) < 3:
+                    errors.append(f"[{aid}] rights.iiif_manifest requires non-empty rights.{req}.")
+
+        expected_license = policy["license"]
+        if rights.get("iiif_license") != expected_license:
+            errors.append(
+                f"[{aid}] rights.iiif_license must be {expected_license!r} for {src_host}, got {rights.get('iiif_license')!r}."
+            )
+        if src_host == "digitalarchive.npm.gov.tw":
+            attr = rights.get("iiif_attribution", "")
+            if "CC BY 4.0" not in attr or "www.npm.gov.tw" not in attr:
+                errors.append(
+                    f"[{aid}] NPM Taiwan rights.iiif_attribution must include 'CC BY 4.0' and 'www.npm.gov.tw'."
+                )
+
+        if "iiif_manifest" in rights:
+            manifest_count += 1
+            m_url = rights["iiif_manifest"]
+            parsed_m = urlparse(m_url)
+            m_host = (parsed_m.hostname or "").lower()
+            if parsed_m.scheme != "https" or m_host not in policy["manifest_hosts"]:
+                errors.append(
+                    f"[{aid}] rights.iiif_manifest host {m_host!r} not in allowlist {sorted(policy['manifest_hosts'])}."
+                )
+
+        if "detail_crop_url" in rights:
+            crop_count += 1
+            c_url = rights["detail_crop_url"]
+            parsed_c = urlparse(c_url)
+            c_host = (parsed_c.hostname or "").lower()
+            if parsed_c.scheme != "https" or c_host not in policy["crop_hosts"]:
+                errors.append(
+                    f"[{aid}] rights.detail_crop_url host {c_host!r} not in allowlist {sorted(policy['crop_hosts'])}."
+                )
+            segs = [s for s in parsed_c.path.split("/") if s]
+            if len(segs) < 4:
+                errors.append(f"[{aid}] rights.detail_crop_url lacks 4 trailing IIIF path segments: {c_url}")
+            else:
+                region_seg, size_seg, rot_seg, qfmt_seg = segs[-4:]
+                if size_seg.startswith("^") or size_seg in ("full", "max") or size_seg.startswith("pct:"):
+                    errors.append(
+                        f"[{aid}] rights.detail_crop_url size {size_seg!r} forbidden (must be bounded <= {MAX_IIIF_CROP_DIM}px)."
+                    )
+                else:
+                    sm = IIIF_SIZE_RE.fullmatch(size_seg)
+                    if not sm:
+                        errors.append(f"[{aid}] rights.detail_crop_url size {size_seg!r} invalid (expected w,, ,h, w,h, or !w,h).")
+                    else:
+                        dims = [int(d) for d in sm.groups()[1:] if d]
+                        if not dims or any(d < 1 or d > MAX_IIIF_CROP_DIM for d in dims):
+                            errors.append(
+                                f"[{aid}] rights.detail_crop_url size {size_seg!r} out of 1..{MAX_IIIF_CROP_DIM}px bounds."
+                            )
+                if rot_seg not in ("0", "90", "180", "270"):
+                    errors.append(f"[{aid}] rights.detail_crop_url invalid IIIF rotation {rot_seg!r}.")
+                if not IIIF_QUALITY_FMT_RE.fullmatch(qfmt_seg):
+                    errors.append(f"[{aid}] rights.detail_crop_url invalid IIIF quality.format {qfmt_seg!r}.")
+                if region_seg == "full" and c_host != "www.artic.edu":
+                    # Non-AIC endpoints support cropped pct:/pixel regions; AIC edge WAF allows bounded full/w, only
+                    pass
+
+            if "detail_crop_alt" in rights:
+                validate_min_str(errors, aid, "rights.detail_crop_alt", rights["detail_crop_alt"], 8)
+
+    return (crop_count, manifest_count)
+
+
+def validate_gallery_offline_purity(errors: list[str]) -> None:
+    gallery_html = ROOT / "gallery" / "index.html"
+    if not gallery_html.is_file():
+        errors.append("Missing gallery/index.html")
+        return
+    html = gallery_html.read_text(encoding="utf-8")
+    for label, pattern in (
+        ("static external <img>", r"<img\b[^>]*\bsrc\s*=\s*[\"']https?://"),
+        ("external <script>", r"<script\b[^>]*\bsrc\s*=\s*[\"']https?://"),
+        ("external <link>", r"<link\b[^>]*\bhref\s*=\s*[\"']https?://"),
+        ("external CSS @import", r"@import\s+url\(\s*[\"']?https?://"),
+        ("auto fetch() call", r"\bfetch\s*\("),
+    ):
+        if re.search(pattern, html, re.IGNORECASE):
+            errors.append(f"[gallery/index.html] Offline-purity violation: found {label}.")
+    if 'referrerPolicy = "no-referrer"' not in html and 'referrerpolicy="no-referrer"' not in html:
+        errors.append("[gallery/index.html] Missing no-referrer enforcement on dynamic IIIF image loader.")
+    if "crossOrigin" in html or "crossorigin=" in html.lower():
+        errors.append("[gallery/index.html] Must NOT set crossOrigin on opt-in IIIF <img> (breaks file:// opaque origin).")
+
+
 def validate_css_contrast(errors: list[str]) -> None:
     if not CANON_PATH.exists():
         return
-    sys.path.insert(0, str(SKILL_ROOT / "scripts"))
+    scripts_path = str(SKILL_ROOT / "scripts")
+    if scripts_path not in sys.path:
+        sys.path.insert(0, scripts_path)
     import query_canon as qc
 
+    # 1. Verify OKLCH reference vectors (pure stdlib math)
+    oklch_vectors = [
+        ("#000000", (0.0, 0.0, None)),
+        ("#FFFFFF", (1.0, 0.0, None)),
+        ("#FF0000", (0.6280, 0.2577, 29.23)),
+        ("#00FF00", (0.8664, 0.2948, 142.50)),
+        ("#0000FF", (0.4520, 0.3132, 264.05)),
+        ("#FFFF00", (0.9680, 0.2110, 109.77)),
+    ]
+    for hx, (exp_L, exp_C, exp_H) in oklch_vectors:
+        L, C, H = qc.hex_to_oklch(hx)
+        if abs(L - exp_L) > 0.0005 or abs(C - exp_C) > 0.0005:
+            errors.append(f"[oklch] Vector {hx} mismatch: got ({L}, {C}, {H}), expected ({exp_L}, {exp_C}, {exp_H}).")
+        if exp_H is None:
+            if H is not None:
+                errors.append(f"[oklch] Achromatic {hx} must return H=None, got {H!r}.")
+        elif H is None or abs(H - exp_H) > 0.05:
+            errors.append(f"[oklch] Hue mismatch for {hx}: got {H!r}, expected {exp_H}.")
+
+    # 2. Verify APCA-W3 0.0.98G-4g keystones
+    apca_vectors = [
+        ("#000000", "#FFFFFF", 106.04),
+        ("#FFFFFF", "#000000", -107.88),
+        ("#888888", "#FFFFFF", 63.06),
+        ("#FFFFFF", "#888888", -68.54),
+    ]
+    for txt_hex, bg_hex, exp_lc in apca_vectors:
+        got_lc = qc.apca_contrast(txt_hex, bg_hex)
+        if abs(got_lc - exp_lc) > 0.05:
+            errors.append(f"[apca] Keystone {txt_hex}/{bg_hex} mismatch: got {got_lc}, expected {exp_lc}.")
+
+    # 3. Validate all 36 works across CSS, DTCG 2025.10, DTCG hex (SDv4), and Tailwind v4
     entries = json.loads(CANON_PATH.read_text(encoding="utf-8"))
     for item in entries:
+        aid = item["id"]
         css = qc.format_css([item])
         m_surf = re.search(r"--atelier-surface:\s*(#[0-9A-Fa-f]{6});", css)
         m_ink = re.search(r"--atelier-ink:\s*(#[0-9A-Fa-f]{6});", css)
         if not m_surf or not m_ink:
-            errors.append(f"[{item['id']}] Failed to emit --atelier-surface/--atelier-ink tokens.")
+            errors.append(f"[{aid}] Failed to emit --atelier-surface/--atelier-ink tokens.")
             continue
         cr = qc.contrast_ratio(m_surf.group(1), m_ink.group(1))
         if cr < 4.5:
-            errors.append(f"[{item['id']}] CSS token contrast below WCAG AA 4.5:1 ({cr:.2f}:1).")
+            errors.append(f"[{aid}] CSS token contrast below WCAG AA 4.5:1 ({cr:.2f}:1).")
+        if "oklch(" not in css or "APCA ink Lc" not in css:
+            errors.append(f"[{aid}] CSS export missing OKLCH comment or informational APCA Lc readout.")
+
+        # DTCG 2025.10
+        dtcg_2025 = json.loads(qc.format_dtcg([item], compat="2025.10"))
+        surf_val = dtcg_2025["color"]["atelier"]["surface"]["$value"]
+        if (
+            not isinstance(surf_val, dict)
+            or surf_val.get("colorSpace") != "oklch"
+            or not isinstance(surf_val.get("components"), list)
+            or len(surf_val["components"]) != 3
+            or not HEX_COLOR_RE.fullmatch(surf_val.get("hex", ""))
+        ):
+            errors.append(f"[{aid}] Invalid DTCG 2025.10 color $value: {surf_val!r}")
+        dim_2025 = dtcg_2025["spacing"]["atelier"]["ma-section"]["$value"]
+        if dim_2025 != {"value": 4, "unit": "rem"}:
+            errors.append(f"[{aid}] Invalid DTCG 2025.10 dimension $value: {dim_2025!r}")
+
+        # DTCG hex (Style Dictionary v4 compat)
+        dtcg_hex = json.loads(qc.format_dtcg([item], compat="hex"))
+        surf_hex = dtcg_hex["color"]["atelier"]["surface"]["$value"]
+        if not isinstance(surf_hex, str) or not HEX_COLOR_RE.fullmatch(surf_hex):
+            errors.append(f"[{aid}] Invalid DTCG hex compat color $value: {surf_hex!r}")
+        dim_hex = dtcg_hex["spacing"]["atelier"]["ma-section"]["$value"]
+        if dim_hex != "4rem":
+            errors.append(f"[{aid}] Invalid DTCG hex compat SDv4 dimension $value: {dim_hex!r}")
+
+        # Tailwind v4 @theme + sibling @supports fallback
+        tw = qc.format_tailwind([item])
+        theme_idx = tw.find("@theme {")
+        supports_idx = tw.find("@supports not (color: oklch(0 0 0))")
+        if theme_idx == -1 or supports_idx == -1 or supports_idx < theme_idx:
+            errors.append(f"[{aid}] Tailwind v4 export missing top-level @theme or sibling @supports fallback.")
+        else:
+            theme_block = tw[theme_idx:supports_idx]
+            if "}" not in theme_block:
+                errors.append(f"[{aid}] Tailwind v4 @supports appears nested inside @theme block.")
+
+    # Multi-work Tailwind slug prefix check
+    if len(entries) >= 2:
+        tw_multi = qc.format_tailwind(entries[:2])
+        for item in entries[:2]:
+            if f"--color-atelier-{item['id']}-surface:" not in tw_multi:
+                errors.append(f"[{item['id']}] Multi-work Tailwind export missing collision-free slug prefix.")
 
 
 def main() -> int:
@@ -1022,10 +1246,12 @@ def main() -> int:
     group_status = validate_canon_group_balance(errors)
     if canon_ids:
         validate_cross_references(errors, canon_ids)
+    iiif_crops, iiif_manifests = validate_iiif_fields(errors)
     skill_version = validate_skill_md(errors)
     eval_count = validate_evals(errors)
     validate_evals_json_sync(errors)
     validate_gallery_sync(errors)
+    validate_gallery_offline_purity(errors)
     validate_v1_artifacts(errors)
     validate_mcp_config(errors)
     server_version = validate_server_json(errors, skill_version)
@@ -1041,10 +1267,11 @@ def main() -> int:
     print(
         f"OK: {len(canon_ids)} bilingual public-domain masterworks validated "
         f"(east_asian={region_counts['east_asian']}, western={region_counts['western']}, {group_status}, "
-        f"max death_year <= {MAX_DEATH_YEAR}, 0 banned AI-slop keywords, WCAG AA CSS contrast OK, "
+        f"max death_year <= {MAX_DEATH_YEAR}, 0 banned AI-slop keywords, "
+        f"WCAG AA + OKLCH/APCA/DTCG/Tailwind OK, opt-in IIIF crops={iiif_crops}/manifests={iiif_manifests} OK, "
         f"plugin manifests OK, provenance & cross-refs synced, SKILL.md & No-Shell fallback OK, "
         f"MCP config/server.json/.mcpb SHA-256 & 4-file version parity v{verified_version} OK, "
-        f"doctrine/MCP/RFC/benchmarks OK, gallery & evals.json synced, {eval_count} evals OK)."
+        f"doctrine/MCP/RFC/benchmarks OK, gallery offline-pure & synced, evals.json synced, {eval_count} evals OK)."
     )
     return 0
 

@@ -6,20 +6,30 @@ Translate `references/canon.json` mineral palettes into calm, honest web and edi
 
 ## 1. Generating Tokens Directly from `canon.json`
 
-Use the deterministic helper instead of inventing random hex values:
+Use the deterministic helper instead of inventing random hex values (100% Python 3.10+ stdlib):
 
 ```bash
+# CSS custom properties (hex + OKLCH comments + WCAG AA normative + APCA Lc informational)
 python3 skills/atelier/scripts/query_canon.py --id tohaku-pine-trees-1595 --format css
+
+# W3C Design Tokens 2025.10 JSON (native OKLCH + hex fallback; Style Dictionary v5.3+ GA)
+python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format dtcg
+
+# Legacy Style Dictionary v4 compat (6-digit hex color strings + string dimensions)
+python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format dtcg --dtcg-compat hex
+
+# Tailwind CSS v4 native @theme block (OKLCH + sibling @supports hex fallback)
+python3 skills/atelier/scripts/query_canon.py --id caravaggio-calling-st-matthew-1600 --format tailwind
 ```
 
-Each generated `:root` block sorts the artwork's authentic pigments by luminance so ground surfaces stay quiet and text stays readable:
+Each export sorts the artwork's authentic pigments by luminance, enforces **WCAG 2.1 AA (`>= 4.5:1`)** as the normative contrast gate, and reports informational **APCA-W3 `0.0.98G-4g` `Lc` (`|Lc|`)** polarity-aware readability bands (especially useful on dark nocturne/chiaroscuro grounds like Whistler, Caravaggio, Millet, and Hiroshige where WCAG 2.1 ratios can overestimate small-text accent legibility):
 
 | Token | Role | Anti-Slop Rule |
 | :--- | :--- | :--- |
 | `--atelier-surface` | Primary matte paper/mineral background | Never pure glaring `#FFFFFF` or pitch `#000000`. |
 | `--atelier-muted` | Subtle wash for alternating sections or quotes | Use sparingly; prefer whitespace over tinted boxes. |
-| `--atelier-accent` | Single restrained earth/mineral accent | At most one accent per screen region (links, focus ring, rule). |
-| `--atelier-ink` | Primary body copy ink | High contrast (`>= 4.5:1`), organic soot/umber undertone. |
+| `--atelier-accent` | Single restrained earth/mineral accent | At most one accent per screen region (links, focus ring, rule); check APCA `|Lc|` before using as small text. |
+| `--atelier-ink` | Primary body copy ink | High contrast (`>= 4.5:1` WCAG AA verified), organic soot/umber undertone. |
 | `--atelier-hairline` | `1px solid` structural rule | Replaces heavy drop shadows and glassmorphic borders. |
 | `--atelier-ma-section` | Vertical section breath (`clamp(4rem, 9vw, 7rem)`) | Empty vertical space *is* content (*Ma*). |
 
