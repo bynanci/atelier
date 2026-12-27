@@ -32,6 +32,108 @@ jobs:
       - name: Self-test optional read-only MCP server
         run: python3 mcp/atelier_mcp.py --self-test
 
+      - name: Smoke-test optional read-only MCP server over stdio
+        run: python3 mcp/atelier_mcp.py --stdio-smoke-test
+
+      - name: Verify 12-frame MCP stdio stdout purity (2>/dev/null)
+        run: |
+          set -euo pipefail
+          PYTHONUTF8=1 PYTHONUNBUFFERED=1 python3 mcp/atelier_mcp.py 2>/dev/null <<'EOF' | python3 -c '
+          import json, sys
+
+          raw = sys.stdin.read()
+          assert raw.endswith("\n"), "stdout must end with a newline"
+          lines = raw.splitlines()
+          assert len(lines) == 11, f"Expected exact 11 JSON-RPC stdout lines for 12 frames, got {len(lines)}"
+          msgs = []
+          for idx, line in enumerate(lines, 1):
+              assert line == line.strip() and line, f"Line {idx} has stray whitespace/empty content: {line!r}"
+              obj = json.loads(line)
+              assert isinstance(obj, dict) and obj.get("jsonrpc") == "2.0", f"Line {idx} not JSON-RPC 2.0: {obj!r}"
+              msgs.append(obj)
+
+          assert [m["id"] for m in msgs] == list(range(1, 12)), [m.get("id") for m in msgs]
+
+          r1 = msgs[0]["result"]
+          assert r1["resultType"] == "complete" and r1["supportedVersions"] == ["2026-07-28"]
+          assert r1["ttlMs"] == 3600000 and r1["cacheScope"] == "public"
+          assert r1["_meta"]["io.modelcontextprotocol/serverInfo"]["version"] == "1.1.0"
+
+          r2 = msgs[1]["result"]
+          assert r2["protocolVersion"] == "2025-11-25" and r2["serverInfo"]["version"] == "1.1.0"
+
+          r3 = msgs[2]["result"]
+          assert [t["name"] for t in r3["tools"]] == [
+              "atelier_query_canon",
+              "atelier_get_artwork",
+              "atelier_export_css_tokens",
+              "atelier_list_pairings",
+          ]
+          assert r3["ttlMs"] == 3600000 and r3["cacheScope"] == "public"
+
+          r4 = msgs[3]["result"]
+          assert r4["resultType"] == "complete"
+          r4_text = r4["content"][0]["text"]
+          assert "capped from 10 to 3" in r4_text
+          assert sum(1 for ln in r4_text.splitlines() if ln.startswith("### ")) == 3
+
+          r5 = msgs[4]["result"]
+          assert [r["uri"] for r in r5["resources"]] == [
+              "atelier://canon/index",
+              "atelier://canon/pairings",
+              "atelier://canon/emotions",
+              "atelier://doctrine/anti-slop",
+              "atelier://rights/citations",
+          ]
+          assert r5["ttlMs"] == 3600000 and r5["cacheScope"] == "public"
+
+          r6 = msgs[5]["result"]
+          assert [t["uriTemplate"] for t in r6["resourceTemplates"]] == [
+              "atelier://artwork/{id}",
+              "atelier://artwork/{id}/tokens.css",
+              "atelier://pairings/{emotion}",
+          ]
+          assert r6["ttlMs"] == 3600000 and r6["cacheScope"] == "public"
+
+          r7 = msgs[6]["result"]
+          assert r7["contents"][0]["mimeType"] == "text/css" and ":root {" in r7["contents"][0]["text"]
+          assert r7["ttlMs"] == 3600000 and r7["cacheScope"] == "public"
+
+          r8 = msgs[7]["error"]
+          assert r8["code"] == -32602 and r8["data"] == {"uri": "atelier://artwork/../../etc/passwd"}
+
+          r9 = msgs[8]["result"]
+          assert [p["name"] for p in r9["prompts"]] == [
+              "atelier_spoken_mirror",
+              "atelier_visual_direction",
+              "atelier_anti_slop_audit",
+          ]
+          assert r9["ttlMs"] == 3600000 and r9["cacheScope"] == "public"
+
+          r10 = msgs[9]["result"]
+          assert r10["resultType"] == "complete" and len(r10["messages"]) == 1
+          assert "今天開會很累，不想被灌雞湯" in r10["messages"][0]["content"]["text"]
+
+          r11 = msgs[10]["error"]
+          assert r11["code"] == -32022
+          assert "2026-07-28" in r11["data"]["supported"] and r11["data"]["requested"] == "2099-01-01"
+
+          print("OK: 12-frame MCP stdio 2>/dev/null stdout-purity pipe check passed (11 pure JSON-RPC 2.0 lines).")
+          '
+          {"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+          {"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}
+          {"jsonrpc":"2.0","method":"notifications/initialized"}
+          {"jsonrpc":"2.0","id":3,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}
+          {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"atelier_query_canon","arguments":{"emotion":"solitude_distance","limit":10},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}
+          {"jsonrpc":"2.0","id":5,"method":"resources/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}
+          {"jsonrpc":"2.0","id":6,"method":"resources/templates/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}
+          {"jsonrpc":"2.0","id":7,"method":"resources/read","params":{"uri":"atelier://artwork/kim-jeong-hui-sehando-1844/tokens.css","_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}
+          {"jsonrpc":"2.0","id":8,"method":"resources/read","params":{"uri":"atelier://artwork/../../etc/passwd","_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}
+          {"jsonrpc":"2.0","id":9,"method":"prompts/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}
+          {"jsonrpc":"2.0","id":10,"method":"prompts/get","params":{"name":"atelier_spoken_mirror","arguments":{"feeling":"今天開會很累，不想被灌雞湯"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}
+          {"jsonrpc":"2.0","id":11,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2099-01-01"}}}
+          EOF
+
       - name: Smoke-test backstage query CLI (bilingual, dark-ground & WCAG CSS tokens)
         run: |
           python3 skills/atelier/scripts/query_canon.py --emotion solitude_distance --limit 3 --lang both

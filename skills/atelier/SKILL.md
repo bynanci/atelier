@@ -1,7 +1,7 @@
 ---
 name: atelier
 description: >-
-  Anti-AI-slop art history and spoken inner-expression skill (v1.0). Filters 99%
+  Anti-AI-slop art history and spoken inner-expression skill (v1.1). Filters 99%
   of art history noise in the backstage to surface 1–3 resonant public-domain
   East Asian or Western masterworks with historical context, emotional tension,
   and transferable visual grammar (light, brushwork, Ma/negative space, color
@@ -12,6 +12,16 @@ description: >-
   history/emotion/technique behind famous paintings, or apply authentic
   Wabi-Sabi visual direction without generic AI clichés. Do not use for
   imitating living artists or generating bulk style-keyword lists.
+license: MIT AND CC-BY-4.0
+compatibility: >-
+  Zero-dependency reference skill that works in any environment with file
+  reading, including no-shell cloud sandboxes. Optional deterministic backstage
+  filtering (scripts/query_canon.py) and optional dual-era stdio MCP server
+  (mcp/atelier_mcp.py) require only Python 3.10+ standard library.
+metadata:
+  version: "1.1.0"
+  author: "bynanci"
+  repository: "https://github.com/bynanci/atelier"
 ---
 
 # Atelier — Quiet Art History & Spoken Inner Expression
@@ -83,7 +93,19 @@ Load reference files **only when needed** for the current turn:
 | 1st-order & 2nd-order anti-slop rules, Pretty Picture Trap, No-Beautification & pre-flight checklist | `references/anti-slop-doctrine.md` |
 | Public-domain cutoffs, Taiwan moral rights & museum citation rules | `references/rights-and-citations.md` |
 
-> **Optional Read-Only MCP Server**: For agents that prefer structured JSON-RPC tool calls over shell scripts, this repository also includes a zero-dependency stdio MCP server at `mcp/atelier_mcp.py` (config example at `mcp/mcp_config.example.json`) exposing `atelier_query_canon`, `atelier_get_artwork`, `atelier_export_css_tokens`, and `atelier_list_pairings`.
+> **Optional Read-Only MCP Server (Dual-Era `2026-07-28` + Legacy)**: For agents that prefer structured JSON-RPC 2.0 over shell scripts, this repository includes a zero-dependency stateless stdio MCP server at `mcp/atelier_mcp.py` (config at `mcp/mcp_config.example.json`, guide at `mcp/README.md`) supporting MCP `2026-07-28` (`server/discover`, `ttlMs`/`cacheScope` cache hints) alongside legacy `initialize`. It exposes **4 lean read-only tools** (`atelier_query_canon`, `atelier_get_artwork`, `atelier_export_css_tokens`, `atelier_list_pairings`), **5 static `atelier://` Resources + 3 RFC 6570 Resource Templates**, and **3 slash-command Prompts** (`atelier_spoken_mirror`, `atelier_visual_direction`, `atelier_anti_slop_audit`). **Tools-only MCP clients remain fully supported** through the 4 read-only tools.
+
+---
+
+## No-Shell / Cloud-Sandbox Fallback
+
+When running inside a cloud sandbox, web IDE, or restricted agent runtime where shell execution (`scripts/query_canon.py`) and optional MCP servers are unavailable, switch automatically to **Direct-Read Backstage Mode** without asking the user to run local commands:
+
+1. **Map Emotional Temperature**: Read `references/emotions/emotion-tensions.md` to match the user's spoken state (`zh-TW` or `en`) to one `emotion_group` slug (never list all 36 works).
+2. **Shortlist 1–3 Works Max**: Scan `references/canon-index.md` or `references/curatorial-pairings.md` to pick **1 primary masterwork** (plus at most 1–2 contrasting East–West companions if helpful).
+3. **Read Verified Metadata Directly**: Open `references/canon.json` and read only the matching artwork entry (or entries) for `historical_moment`, `emotional_tensions`, `visual_grammar`, `palette` hex swatches, `vts_entry_question`, and full `rights` credit line.
+4. **Derive Mode B CSS Tokens Manually**: When CSS custom properties are requested without `scripts/query_canon.py`, sort the matched artwork's `palette` hex swatches by relative luminance and verify `>= 4.5:1` WCAG AA surface/ink contrast (including dark chiaroscuro/nocturne grounds) following `references/techniques/css-tokens-and-editorial.md`.
+5. **Preserve Every Guardrail**: Keep all 1st-/2nd-order anti-slop checks (`references/anti-slop-doctrine.md`) and public-domain moral-rights attributions (`references/rights-and-citations.md`) identical to shell-backed mode.
 
 ---
 

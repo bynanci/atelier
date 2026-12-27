@@ -61,6 +61,46 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
+## v1.1 — Cloud-Sandbox Resilience & Stateless MCP (2026-07-28)
+
+- [x] **No-Shell Fallback Contract**: Update `skills/atelier/SKILL.md` with explicit fallback rules for cloud sandboxes where shell execution is restricted (read `references/canon.json` & `curatorial-pairings.md` directly) and restrict frontmatter to the 6 portable `agentskills.io` base fields.
+- [x] **MCP `2026-07-28` Stateless Support**: Add `server/discover` plus `ttlMs`/`cacheScope` metadata to `mcp/atelier_mcp.py` while retaining backward-compatible `initialize` handling, `atelier://` read-only Resources, and slash-command Prompts.
+- [x] **Stdio Protocol Hygiene**: Add CI smoke test asserting zero non-JSON-RPC output on `stdout` (`stderr`-only logging).
+
+---
+
+## v1.2 — Zero-Friction Distribution & Official Registry
+
+- [ ] **Official MCP Registry**: Add `server.json` + GitHub Actions OIDC publish workflow via `mcp-publisher` (`io.github.bynanci/atelier`), auto-syncing to GitHub MCP Registry.
+- [ ] **One-Click `.mcpb` Bundle**: Package zero-dependency stdlib `atelier.mcpb` (avoiding compiled `pydantic` portability issues in desktop MCP clients).
+- [ ] **Standardized Skill Evals**: Add `skills-ref validate` to CI and align `evals/evals.json` for isolated with-skill vs. baseline regression runs.
+
+---
+
+## v1.3 — Perceptual Color Tokens (DTCG 2025.10 / OKLCH) & Opt-In IIIF
+
+- [ ] **DTCG `2025.10` & Tailwind v4 Exports**: Extend `query_canon.py` with `--format dtcg` (`oklch` object `$value` + 6-digit `hex` fallback + `--dtcg-compat hex` for Style Dictionary v4) and `--format tailwind` (native `@theme` block).
+- [ ] **Dual Contrast Reporting**: Keep WCAG 2.1 AA as the normative CI gate; add informational APCA `|Lc|` contrast readouts for dark-ground nocturne palettes.
+- [ ] **Opt-In Zero-Tracker IIIF Brushstroke Crops**: Add verified `iiif_manifest` / `detail_crop_url` for NPM Taiwan (CC BY 4.0), Rijksmuseum (`iiif.micr.io` 3.0), NGA (`openaccess=1`), and AIC (with Cloudflare-safe click-to-load & `referrerpolicy="no-referrer"`). Keep Tate strictly permalink-only and migrate Met link checks to `/v1.1/search`.
+
+---
+
+## v1.5 — Visual No-Beautification & Cross-Family 2AFC Evals
+
+- [ ] **Programmatic No-Beautification Audit** *(opt-in eval suite)*: Add region-decoupled SSIM/LPIPS (`Ω_non`) and high-frequency residual (`I - G_σ * I`, `Ω_edit`) checks paired with instruction-following gates to catch covert smoothing on user-uploaded sketches/photos.
+- [ ] **Cross-Family Blind 2AFC Harness**: Add position-swapped pairwise evaluation with Bradley-Terry / Elo 1,000-bootstrap CIs and `Decide-Only` judging—strictly forbidding same-family self-grading.
+- [ ] **Community Benchmarks**: Populate Claude and GPT clean-room slots in `evals/benchmarks/BENCHMARK_REPORT.md`.
+
+---
+
+## v2.0 — Local-First Midnight Voice & C2PA 2.5 Provenance *(Opt-In Modules)*
+
+- [ ] **Local-First Taiwan Voice Companion** *(separate opt-in module)*: Zero-cloud spoken inner expression using LiteRT-LM + Gemma 4 E2B (with 30s VAD chunking) or local Breeze-ASR-25 / Breeze-ASR-26 (zh-TW & Taigi), always preserving editable raw transcripts. Keep cloud Gemini Live API strictly opt-in with explicit privacy/cost notice.
+- [ ] **C2PA 2.5 Provisional Draft Provenance**: Tag provisional AI atmospheric mirrors via `c2pa.ingredient.v3` + `c2pa.ai-disclosure` (pinning SDKs post-APSB26-163: `c2pa-rs >= 0.91.1`), stripping EXIF/GPS before signing.
+- [ ] **Optional MCP Apps (`ext-apps`) Quiet Card**: Expose opt-in `ui://` mineral-palette & diptych preview with mandatory text-only fallback.
+
+---
+
 ## Non-Goals (Permanent Guardrails)
 
 `atelier` intentionally refuses to become:
