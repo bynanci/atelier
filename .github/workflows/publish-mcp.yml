@@ -44,19 +44,27 @@ jobs:
       - name: Resolve release version and publish mode
         id: meta
         shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_PUBLISH_REGISTRY: ${{ inputs.publish_registry }}
         run: |
           set -euo pipefail
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
-            VERSION="${{ inputs.version }}"
-            DRY_RUN="${{ inputs.dry_run }}"
+            VERSION="${INPUT_VERSION}"
+            DRY_RUN="${INPUT_DRY_RUN}"
             DO_PUBLISH="false"
-            if [[ "${DRY_RUN}" != "true" && "${{ inputs.publish_registry }}" == "true" ]]; then
+            if [[ "${DRY_RUN}" != "true" && "${INPUT_PUBLISH_REGISTRY}" == "true" ]]; then
               DO_PUBLISH="true"
             fi
           else
             VERSION="${GITHUB_REF_NAME#v}"
             DRY_RUN="false"
             DO_PUBLISH="true"
+          fi
+          if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: release version must match X.Y.Z semver, got '${VERSION}'." >&2
+            exit 1
           fi
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "dry_run=${DRY_RUN}" >> "$GITHUB_OUTPUT"
@@ -82,12 +90,14 @@ jobs:
           RELEASE_VERSION: ${{ steps.meta.outputs.version }}
 
       - name: Build and verify deterministic zero-dependency atelier.mcpb
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
         run: |
           python3 scripts/build_mcpb.py \
-            --version "${{ steps.meta.outputs.version }}" \
+            --version "${RELEASE_VERSION}" \
             --update-server-json \
             --verify
-          python3 scripts/build_mcpb.py --version "${{ steps.meta.outputs.version }}" --check-server-json
+          python3 scripts/build_mcpb.py --version "${RELEASE_VERSION}" --check-server-json
 
       - name: Upload .mcpb build artifact
         uses: actions/upload-artifact@v4

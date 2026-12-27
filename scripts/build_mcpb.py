@@ -374,10 +374,21 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _validate_semver(version: str) -> None:
+    parts = version.split(".")
+    if len(parts) != 3 or not all(p.isdigit() for p in parts):
+        raise ValueError(f"Version must be strict X.Y.Z semver, got {version!r}")
+
+
 def main() -> int:
     args = parse_args()
     repo_root = args.repo_root.resolve()
     version = args.version or _default_version(repo_root)
+    try:
+        _validate_semver(version)
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
 
     if args.check_server_json:
         errors = check_server_json(repo_root, version)
@@ -401,7 +412,7 @@ def main() -> int:
     output_path = (args.output or (repo_root / "dist" / "atelier.mcpb")).resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_bytes(archive_bytes)
-    sha_file = output_path.with_suffix(".mcpb.sha256")
+    sha_file = output_path.parent / f"{output_path.name}.sha256"
     sha_file.write_text(f"{sha256}  {output_path.name}\n", encoding="utf-8")
 
     if args.update_server_json:

@@ -14,8 +14,10 @@ Checks:
    string-only metadata, No-Shell / Cloud-Sandbox Fallback section, and all referenced paths exist.
 8. evals/spoken-prompts.jsonl lines are valid JSON with unique IDs, valid modes, and valid optional lang/turns.
 9. gallery/canon-data.js is in sync with canon.json.
-10. mcp/mcp_config.example.json validity (PYTHONUTF8=1, PYTHONUNBUFFERED=1) and 3-file version parity
-    (.claude-plugin/plugin.json == SKILL.md metadata.version == atelier_mcp.SERVER_INFO["version"]).
+10. mcp/mcp_config.example.json validity (PYTHONUTF8=1, PYTHONUNBUFFERED=1), server.json
+    (2025-12-11 MCP Registry schema + deterministic .mcpb SHA-256 sync), evals/evals.json
+    sync with spoken-prompts.jsonl, and 4-file version parity
+    (.claude-plugin/plugin.json == SKILL.md metadata.version == atelier_mcp.SERVER_INFO["version"] == server.json["version"]).
 """
 
 from __future__ import annotations
