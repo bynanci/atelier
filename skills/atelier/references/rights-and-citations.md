@@ -39,6 +39,9 @@
 | **National Museum, Oslo (Nasjonalmuseet)** | Collection permalink (`NG.M.01914`); verify per-object download license before reuse. | `Nasjonalmuseet, Oslo (Public Domain artwork; reference link)` |
 | **Van Gogh Museum, Amsterdam** | Collection permalink (`s0176V1962`); verify museum download terms before republishing photos. | `Van Gogh Museum, Amsterdam (Public Domain artwork; reference link)` |
 | **Academia Sinica / Chen Cheng-po Cultural Foundation** | Digital archive record (`OCJ1-14-0001`) for 1927 *Outside Chiayi Street II* (private collection); underlying work is PD (`death_year=1947`), archival photography rights respected. | `Private Collection; digitized by Academia Sinica & Chen Cheng-po Cultural Foundation` |
+| **National Museum of Korea, Seoul (국립중앙박물관)** | Referenced via Wikimedia Commons PD-Art record for National Treasure No. 216 (`Inwangjesaekdo`, `death_year=1759`); check museum media terms before reproducing photos. | `National Museum of Korea, Seoul (Public Domain artwork; reference link)` |
+| **The National Museum of Modern Art, Tokyo (東京国立近代美術館)** | Cultural Heritage Online permalink (`Bunka-89756`) for Uemura Shōen's *Mother and Child* (`death_year=1949`); do not bundle images. | `The National Museum of Modern Art, Tokyo (Public Domain artwork; reference link)` |
+| **Hilma af Klint Foundation, Stockholm** | Referenced via Wikimedia Commons PD-Art record (`The Swan, No. 17`, `death_year=1944`); verify foundation photographic rights before republishing. | `Hilma af Klint Foundation, Stockholm (Public Domain artwork; reference link)` |
 
 ## 3. Standard Citation Format in Responses
 

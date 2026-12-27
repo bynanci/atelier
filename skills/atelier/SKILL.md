@@ -63,11 +63,14 @@ Load reference files **only when needed** for the current turn:
 
 | Need | File to Load |
 | :--- | :--- |
-| Fast lookup of the 24 curated East/West global PD masters | `references/canon-index.md` |
-| Structured machine-readable canon metadata (with verified `palette` hex swatches & `artist_years`) | `references/canon.json` |
-| Deterministic backstage filtering (hard-capped at 1–3 works + formatted citations) | `scripts/query_canon.py` |
-| Mapping spoken everyday feelings to 1–3 resonant artworks | `references/emotions/emotion-tensions.md` |
+| Fast lookup of the 30 curated East/West global PD masters (15 EA / 15 W) | `references/canon-index.md` |
+| Structured bilingual (`zh-TW` & `en`) canon metadata (with verified `palette` hex swatches & `artist_years`) | `references/canon.json` |
+| Deterministic backstage filtering (`--lang zh|en|both`, `--format markdown|json|citation|css`, hard-capped at 1–3 works) | `scripts/query_canon.py` |
+| Mapping spoken everyday feelings (`zh-TW` & `en`) to 1–3 resonant artworks | `references/emotions/emotion-tensions.md` |
+| Curated quiet East–West diptych pairings across all 6 emotion groups | `references/curatorial-pairings.md` |
 | Translating painting craft into light, space, color, CSS, or photo grammar | `references/techniques/visual-grammar.md` |
+| Mode B CSS custom-property tokens, asymmetric `Fukinsei` layout & typography | `references/techniques/css-tokens-and-editorial.md` |
+| Mode B natural-light photography setups & anti-slop prose rhythm rules | `references/techniques/photography-and-prose.md` |
 | Banned AI-slop clichés & pre-flight self-audit checklist | `references/anti-slop-doctrine.md` |
 | Public-domain cutoffs, Taiwan moral rights & museum citation rules | `references/rights-and-citations.md` |
 
