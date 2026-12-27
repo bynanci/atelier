@@ -120,6 +120,34 @@ def _verify_met_api(item: dict[str, Any], timeout: float) -> dict[str, Any] | No
     return None
 
 
+AIC_OBJECT_URL_RE = re.compile(r"https?://www\.artic\.edu/artworks/(\d+)")
+AIC_API_OBJECT_TEMPLATE = "https://api.artic.edu/api/v1/artworks/{obj_id}?fields=id,is_public_domain"
+
+
+def _verify_aic_api(item: dict[str, Any], timeout: float) -> dict[str, Any] | None:
+    url = item["rights"]["source_url"]
+    m = AIC_OBJECT_URL_RE.match(url)
+    if not m:
+        return None
+    obj_id = m.group(1)
+    api_url = AIC_API_OBJECT_TEMPLATE.format(obj_id=obj_id)
+    _pace_host(api_url)
+    req = urllib.request.Request(api_url, method="GET", headers=_build_headers(api_url))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+            data = payload.get("data", {})
+            if data.get("id") == int(obj_id):
+                return {
+                    "aic_api_status": resp.getcode(),
+                    "aic_api_public_domain": bool(data.get("is_public_domain")),
+                    "aic_api_url": api_url,
+                }
+    except Exception:
+        return None
+    return None
+
+
 def check_one(item: dict[str, Any], timeout: float, verify_met_api: bool = False) -> dict[str, Any]:
     url = item["rights"]["source_url"]
     artwork_id = item["id"]
@@ -141,9 +169,9 @@ def check_one(item: dict[str, Any], timeout: float, verify_met_api: bool = False
                 return out
         except urllib.error.HTTPError as exc:
             code = exc.code
-            if method == "HEAD" and code in (403, 405, 429):
+            if method == "HEAD" and code in (302, 403, 405, 429):
                 continue
-            if code in (403, 405, 429):
+            if code in (302, 403, 405, 429):
                 out = {"id": artwork_id, "url": url, "status": code, "state": "warn_bot_or_gate"}
                 if host == "www.metmuseum.org":
                     met_info = _verify_met_api(item, timeout)
@@ -151,6 +179,12 @@ def check_one(item: dict[str, Any], timeout: float, verify_met_api: bool = False
                         out.update(met_info)
                         out["state"] = "ok"
                         out["note"] = "HTML bot-gated; verified via Met Collection API"
+                elif host == "www.artic.edu":
+                    aic_info = _verify_aic_api(item, timeout)
+                    if aic_info:
+                        out.update(aic_info)
+                        out["state"] = "ok"
+                        out["note"] = "HTML bot-gated; verified via AIC Public API"
                 return out
             if code in (404, 410) or code >= 500:
                 return {"id": artwork_id, "url": url, "status": code, "state": "broken"}

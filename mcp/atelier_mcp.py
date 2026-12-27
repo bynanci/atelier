@@ -12,7 +12,7 @@ Dual-era stateless server supporting:
 Primitives exposed (read-only, zero external dependencies, Python 3.10+ stdlib only):
 - 4 Tools (deterministic order): atelier_query_canon, atelier_get_artwork,
   atelier_export_css_tokens, atelier_list_pairings
-- 5 Static `atelier://` Resources + 3 RFC 6570 Resource Templates
+- 5 Static `atelier://` Resources + 4 RFC 6570 Resource Templates
 - 3 Slash-Command Prompts: atelier_spoken_mirror, atelier_visual_direction,
   atelier_anti_slop_audit
 
@@ -1075,7 +1075,7 @@ def run_self_test() -> int:
     )
     assert pair_res and "whistler-nocturne-battersea-1872" in pair_res["result"]["content"][0]["text"]
 
-    # 6. Resources (5 static + 3 templates + reads + traversal/missing -32602)
+    # 6. Resources (5 static + 4 templates + reads + traversal/missing -32602)
     r_list = handle_request({"jsonrpc": "2.0", "id": 16, "method": "resources/list", "params": {"_meta": modern_meta}})
     assert r_list and "result" in r_list, r_list
     _assert_cache_meta(r_list["result"], "resources/list")
@@ -1441,7 +1441,7 @@ def run_self_test() -> int:
     print(
         "OK: Atelier MCP server self-test passed "
         "(MCP 2026-07-28 server/discover, legacy initialize, 4 tools, 5 resources, "
-        "3 templates, 3 prompts, 6 cacheable methods, -32700/-32600/-32022/-32602/-32601 error handling)."
+        "4 templates, 3 prompts, 6 cacheable methods, -32700/-32600/-32022/-32602/-32601 error handling)."
     )
     return 0
 

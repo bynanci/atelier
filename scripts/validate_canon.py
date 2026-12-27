@@ -18,6 +18,8 @@ Checks:
     (2025-12-11 MCP Registry schema + deterministic .mcpb SHA-256 sync), evals/evals.json
     sync with spoken-prompts.jsonl, and 4-file version parity
     (.claude-plugin/plugin.json == SKILL.md metadata.version == atelier_mcp.SERVER_INFO["version"] == server.json["version"]).
+11. Pure-stdlib OKLCH & APCA 0.0.98G-4g reference vectors, WCAG 2.1 AA contrast across CSS/DTCG/SDv4/Tailwind v4,
+    default-deny IIIF host allowlist/hard-deny/<=1200px crop bounds, and gallery/index.html offline purity.
 """
 
 from __future__ import annotations
@@ -1018,6 +1020,9 @@ IIIF_ELIGIBLE_SOURCE_HOSTS: dict[str, dict[str, object]] = {
         "license": "CC0",
     },
 }
+IIIF_REGION_RE = re.compile(
+    r"^(?:full|square|(?:pct:)?\d+(?:\.\d+)?,\d+(?:\.\d+)?,\d+(?:\.\d+)?,\d+(?:\.\d+)?)$"
+)
 IIIF_SIZE_RE = re.compile(r"^(!)?(?:(\d+),(\d*)|,(\d+))$")
 IIIF_QUALITY_FMT_RE = re.compile(r"^(?:default|color|gray)\.(?:jpg|png|webp)$")
 MAX_IIIF_CROP_DIM = 1200
@@ -1091,6 +1096,8 @@ def validate_iiif_fields(errors: list[str]) -> tuple[int, int]:
                 errors.append(f"[{aid}] rights.detail_crop_url lacks 4 trailing IIIF path segments: {c_url}")
             else:
                 region_seg, size_seg, rot_seg, qfmt_seg = segs[-4:]
+                if not IIIF_REGION_RE.fullmatch(region_seg):
+                    errors.append(f"[{aid}] rights.detail_crop_url invalid IIIF region {region_seg!r}.")
                 if size_seg.startswith("^") or size_seg in ("full", "max") or size_seg.startswith("pct:"):
                     errors.append(
                         f"[{aid}] rights.detail_crop_url size {size_seg!r} forbidden (must be bounded <= {MAX_IIIF_CROP_DIM}px)."
@@ -1109,9 +1116,6 @@ def validate_iiif_fields(errors: list[str]) -> tuple[int, int]:
                     errors.append(f"[{aid}] rights.detail_crop_url invalid IIIF rotation {rot_seg!r}.")
                 if not IIIF_QUALITY_FMT_RE.fullmatch(qfmt_seg):
                     errors.append(f"[{aid}] rights.detail_crop_url invalid IIIF quality.format {qfmt_seg!r}.")
-                if region_seg == "full" and c_host != "www.artic.edu":
-                    # Non-AIC endpoints support cropped pct:/pixel regions; AIC edge WAF allows bounded full/w, only
-                    pass
 
             if "detail_crop_alt" in rights:
                 validate_min_str(errors, aid, "rights.detail_crop_alt", rights["detail_crop_alt"], 8)
