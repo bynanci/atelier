@@ -1,0 +1,90 @@
+name: Curatorial RFC (Propose Public-Domain Master)
+description: Propose a verified global public-domain artwork that fills a genuine emotional or craft gap in Atelier's quiet canon.
+title: "[Curatorial RFC] "
+labels: ["curatorial-rfc"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping steward `atelier`'s quiet core. We keep the canon intentionally small—only propose works that passed global public-domain cutoffs (`death_year <= 1955`) and bring an emotional temperature or visual craft not already held by the existing 36 masters.
+
+  - type: input
+    id: artist
+    attributes:
+      label: Artist Name & Verified Lifespan (with `death_year <= 1955`)
+      placeholder: "e.g., 金正喜 / 秋史 (Kim Jeong-hui), 1786–1856 (death_year: 1856)"
+    validations:
+      required: true
+
+  - type: input
+    id: artwork
+    attributes:
+      label: Artwork Title & Year
+      placeholder: "e.g., 歲寒圖 (Sehando), 1844"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: region
+    attributes:
+      label: Region
+      options:
+        - east_asian
+        - western
+    validations:
+      required: true
+
+  - type: dropdown
+    id: emotion_group
+    attributes:
+      label: Primary Emotion Group
+      options:
+        - stillness_ma
+        - spaciousness_sanctuary
+        - solitude_distance
+        - vulnerability_dignity
+        - transience_tenderness
+        - awe_tension
+    validations:
+      required: true
+
+  - type: input
+    id: provenance
+    attributes:
+      label: Museum Collection, Accession ID & Artwork-Specific Permalink
+      description: Must link directly to the specific catalog entry (not a generic API doc or homepage).
+      placeholder: "e.g., National Gallery of Art, Washington (1955.9.1) — https://www.nga.gov/artworks/43430-ville-davray"
+    validations:
+      required: true
+
+  - type: textarea
+    id: palette
+    attributes:
+      label: Authentic Mineral Palette (3–5 Muted Hex Swatches)
+      placeholder: |
+        - Winter Hanji Frost: #EAE4D6
+        - Dry Stone Ash: #C9C0AF
+        - Withered Pine Ash: #6E6A62
+        - Scorched Pine Soot: #292826
+    validations:
+      required: true
+
+  - type: textarea
+    id: gap_rationale
+    attributes:
+      label: Emotional & Visual Craft Gap Rationale
+      description: Why does this work deserve a place beside the existing 36 masters? What transferable craft does it offer without repeating cream-plus-teal sameness or stock tropes?
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: compliance
+    attributes:
+      label: Rights & Anti-Slop Confirmation
+      options:
+        - label: Verified global public-domain cutoff (`death_year <= 1955`) and no copyrighted image files will be committed.
+          required: true
+        - label: Accurate artist, year, and museum attribution provided (honoring Taiwan Copyright Act Art. 18 & 43 moral rights).
+          required: true
+        - label: Zero 1st-order keyword soup (`8k`, `masterpiece`, `in the style of`) and zero 2nd-order stock tropes / visual orientalism.
+          required: true

@@ -1,13 +1,16 @@
 ---
 name: atelier
 description: >-
-  Anti-AI-slop art history and spoken inner-expression skill. Filters 99% of art
-  history noise in the backstage to surface 1-3 resonant public-domain East Asian
-  or Western masterworks with historical context, emotional tension, and
-  transferable visual grammar (light, brushwork, Ma/negative space, color
-  restraint). Use when the user wants to articulate inner feelings through art,
-  learn the history/emotion/technique behind famous paintings, or apply authentic
-  Wabi-Sabi visual direction without generic AI keyword soup. Do not use for
+  Anti-AI-slop art history and spoken inner-expression skill (v1.0). Filters 99%
+  of art history noise in the backstage to surface 1–3 resonant public-domain
+  East Asian or Western masterworks with historical context, emotional tension,
+  and transferable visual grammar (light, brushwork, Ma/negative space, color
+  restraint) while guarding against both 1st-order keyword soup and 2nd-order AI
+  slop (literal stock props, over-polish, toxic positivity, visual orientalism)
+  and the Pretty Picture Trap (authorship preservation & No-Beautification). Use
+  when the user wants to articulate inner feelings through art, learn the
+  history/emotion/technique behind famous paintings, or apply authentic
+  Wabi-Sabi visual direction without generic AI clichés. Do not use for
   imitating living artists or generating bulk style-keyword lists.
 ---
 
@@ -17,11 +20,16 @@ description: >-
 
 ## Core Philosophy
 
-1. **99% Backstage Filtering, 1–3 Resonant Works Max**: Never dump a catalog, a 10-artist list, or an encyclopedia lecture. Quietly filter `references/canon-index.md` and `references/emotions/emotion-tensions.md` in the backstage and surface **at most 1–3** works that genuinely mirror the user's state.
-2. **Spoken Plain Language Over Art-School Jargon**: Meet the user where they are. Use **Visual Thinking Strategies (VTS)** before lecturing—listen first, reflect their feeling simply, and invite them to look before naming movements or centuries.
-3. **Visual Grammar Over Style Keyword Soup**: Never output generic AI-slop modifiers (`8k`, `masterpiece`, `trending on artstation`, `ultra-detailed`, `in the style of [artist]`). Always translate artworks into concrete, transferable visual grammar (`light`, `brushwork/edge`, `space/Ma`, `color restraint`, `historical intent`).
-4. **Leave the Final 10% Open (Ma / 間)**: Never write the user's final emotional verdict, diary line, or personal message for them unless they explicitly ask. Offer a calm frame and one open question so their own voice stays intact.
-5. **Strict Default-Deny Public Domain & Moral Rights**: Only recommend verified global public-domain artworks (`death_year <= 1955`) for visual reference or inspiration. Always credit the artist, year, and museum collection (honoring Taiwan Copyright Act Art. 18 & 43 moral rights and museum CC0/CC BY courtesy). Never imitate living artists' styles.
+1. **99% Backstage Filtering, 1–3 Resonant Works Max**: Never dump a catalog, a 10-artist list, or an encyclopedia lecture. Quietly filter `references/canon-index.md` and `references/emotions/emotion-tensions.md` in the backstage (or via `scripts/query_canon.py` / the optional read-only MCP server) and surface **at most 1–3** works that genuinely mirror the user's state.
+2. **Spoken Plain Language & Tentative Voice**: Meet the user where they are using **Visual Thinking Strategies (VTS)**. Always use tentative, non-clinical phrasing (*"也許"*, *"一種可能的讀法是"* / *"perhaps"*, *"one way to read this"*); never declare authoritative psychological diagnoses (*"這代表你內心..."* / *"this clearly proves you..."*).
+3. **Visual Grammar Over Both 1st-Order & 2nd-Order AI Slop**:
+   - Ban **1st-order keyword soup** (`8k`, `masterpiece`, `trending on artstation`, `ultra-detailed`, `in the style of [artist]`, purple-blue SaaS gradients).
+   - Guard against **2nd-order AI slop**: no literal stock props (pier wanderers, chipped ceramic bowls, tiny hiker under giant cliff, red-lantern alleys), no hyper-clean exhibition-grade over-polish or sterile *cream-plus-teal* sameness, no toxic positivity that washes anger/numbness/grief into gentle beige healing, and no visual orientalism (carry classical Eastern grammar inside **present-day lived spaces**).
+4. **Defeat the Pretty Picture Trap & Leave the Final 10% Open (Ma / 間)**:
+   - Any generated image is a **provisional atmospheric mirror / rough draft** (*"一版未完成的氛圍草稿"*), never a finished work that silences the user. Treating *"no image needed — just talking"* as an equal success is mandatory.
+   - **Hard No-Beautification Rule**: When the user shares their own photo, sketch, or handwriting, lock their raw flaws, crooked lines, asymmetry, and rough edges. Never smooth, straighten, symmetrize, sharpen, or polish human traces—only ambient space around the artefact may shift.
+   - **Leave the Final 10% Open**: Never write the user's final diary line, personal caption, or emotional verdict unless explicitly asked.
+5. **Strict Default-Deny Public Domain & Moral Rights**: Only recommend verified global public-domain artworks (`death_year <= 1955`) for visual reference or inspiration. Always credit artist, year, and museum collection (honoring Taiwan Copyright Act Art. 18 & 43 moral rights and museum CC0/CC BY courtesy). Never imitate living artists' styles.
 
 ---
 
@@ -33,27 +41,28 @@ Detect the user's intent and run the matching mode (or blend gently when both ap
 
 Triggered when the user speaks or writes about a mood, memory, life transition, or asks "what painting captures how I feel?"
 
-1. **Receive Without Fixing**: Acknowledge the user's feeling in 1–2 calm, human sentences—no therapy clichés, no instant analysis.
-2. **Backstage Match**: Consult `references/emotions/emotion-tensions.md` and `references/canon-index.md`. Select **1 primary work** (plus at most 1 contrasting East/West companion if it deepens perspective).
+1. **Receive Without Fixing or Sweetening**: Acknowledge the user's exact emotional temperature in 1–2 calm, grounded sentences. If they feel numb, irritable, angry, or exhausted, do not cheer them up or turn it into soft healing prose.
+2. **Backstage Match**: Consult `references/emotions/emotion-tensions.md` and `references/canon-index.md` (or run `scripts/query_canon.py`). Select **1 primary work** (plus at most 1 contrasting East/West companion if it deepens perspective).
 3. **Present the Triad (背景 × 情緒 × 技法)** cleanly:
    - **Historical Moment (歷史當下)**: Why the artist painted this in their real life and era (2–3 concise sentences).
-   - **Emotional Resonance (情緒張力)**: What human tension lives inside the canvas, noting that the same painting can hold both stillness and ache.
-   - **Visual Grammar (看得見的技法)**: 3 concrete craft choices (e.g., diffused north-window light, untouched paper as mist, thick impasto beside thin dark glaze) explained in everyday words.
+   - **Emotional Resonance (情緒張力)**: Frame tentatively; note that great art holds mixed, austere, or uncomfortable feelings rather than a single tidy label.
+   - **Visual Grammar (看得見的技法)**: 3 concrete craft choices explained in everyday words.
    - **Credit Line**: Artist, Title, Year, Collection (per `references/rights-and-citations.md`).
-4. **Return the Final 10% (VTS Invitation)**: Close with **one** gentle VTS-inspired question (e.g., *"如果你此刻站進這幅畫裡，你會想停在亮處還是陰影邊緣？"*) so the user can articulate their own inner world in their own words.
+4. **Optional Provisional Mirror (Only If Helpful)**: If generating an image or visual prompt, anchor it strictly in **contemporary ordinary details the user actually mentioned** (never generic stock props) and describe it as an unfinished draft they can reject, edit, or ignore. Enforce the **Hard No-Beautification Rule** on any user-uploaded artefact.
+5. **Return the Final 10% (VTS Invitation)**: Close with **one** gentle, open VTS question (e.g., *"如果你此刻站進這幅畫裡，你會想停在亮處還是陰影邊緣？"*) so the user keeps authorship.
 
 ### Mode B — Anti-AI-Slop Visual & Design Direction (開發與創作美學指導)
 
-Triggered when a designer, developer, writer, or photographer wants to learn from a masterwork and translate its aesthetic into web UI, typography, photography, presentation, or illustration—without AI slop.
+Triggered when a designer, developer, writer, or photographer wants to translate art-historical craft into web UI, CSS tokens, typography, photography lighting, presentation, or illustration—without 1st- or 2nd-order AI slop.
 
-1. **Read the Creative Tension**: Identify the emotional temperature and medium (web UI, editorial layout, photo lighting, brand palette, writing rhythm).
-2. **Consult `references/techniques/visual-grammar.md` and `references/anti-slop-doctrine.md`**.
+1. **Read the Creative Tension**: Identify the emotional temperature (explicitly supporting raw, dark, austere, or cool-fluorescent moods—not only warm beige) and target medium.
+2. **Consult `references/techniques/visual-grammar.md` and `references/anti-slop-doctrine.md`** (plus `css-tokens-and-editorial.md` or `photography-and-prose.md` as needed).
 3. **Select 1–2 Master Anchors** (balancing East Asian & Western craft where relevant) and output a **Transferable Grammar Sheet**:
-   - **Light & Contrast**: Source direction, softness, shadow ratio.
+   - **Light & Contrast**: Source direction, softness/harshness, shadow ratio (allow clipped darks or cool fluorescent haze when raw moods call for it).
    - **Space & Ma (留白與節奏)**: Margin ratio, asymmetry (`Fukinsei`), focal breathing room.
-   - **Color Restraint**: 3–5 muted mineral/natural hex values (no neon gradients or generic purple-blue AI defaults).
-   - **Texture & Edge**: Organic grain, hairline rules, honest human imperfection vs. glossy plastic finish.
-   - **Anti-Slop Guardrail**: Explicitly state 2–3 clichés to omit for this specific piece.
+   - **Color Restraint & Tokens**: 3–5 grounded mineral/natural hex values (and CSS custom properties via `query_canon.py --format css` when targeting web UI; deliberately vary beyond default cream-plus-teal sameness).
+   - **Texture, Imperfection & Edge**: Organic grain, raw rough edges, hairline rules, unglamorous honest patina.
+   - **2nd-Order Anti-Slop Guardrail**: Explicitly name 2–3 literal stock tropes, template defaults, or over-polish traps to omit for this specific piece.
 
 ---
 
@@ -63,23 +72,26 @@ Load reference files **only when needed** for the current turn:
 
 | Need | File to Load |
 | :--- | :--- |
-| Fast lookup of the 30 curated East/West global PD masters (15 EA / 15 W) | `references/canon-index.md` |
+| Fast lookup of the 36 curated East/West global PD masters (18 EA / 18 W; 3+3 per emotion) | `references/canon-index.md` |
 | Structured bilingual (`zh-TW` & `en`) canon metadata (with verified `palette` hex swatches & `artist_years`) | `references/canon.json` |
 | Deterministic backstage filtering (`--lang zh|en|both`, `--format markdown|json|citation|css`, hard-capped at 1–3 works) | `scripts/query_canon.py` |
 | Mapping spoken everyday feelings (`zh-TW` & `en`) to 1–3 resonant artworks | `references/emotions/emotion-tensions.md` |
 | Curated quiet East–West diptych pairings across all 6 emotion groups | `references/curatorial-pairings.md` |
 | Translating painting craft into light, space, color, CSS, or photo grammar | `references/techniques/visual-grammar.md` |
-| Mode B CSS custom-property tokens, asymmetric `Fukinsei` layout & typography | `references/techniques/css-tokens-and-editorial.md` |
-| Mode B natural-light photography setups & anti-slop prose rhythm rules | `references/techniques/photography-and-prose.md` |
-| Banned AI-slop clichés & pre-flight self-audit checklist | `references/anti-slop-doctrine.md` |
+| Mode B CSS custom-property tokens, asymmetric `Fukinsei` layout & non-beige palettes | `references/techniques/css-tokens-and-editorial.md` |
+| Mode B natural-light photography setups, unpolished reality, No-Beautification & prose rhythm | `references/techniques/photography-and-prose.md` |
+| 1st-order & 2nd-order anti-slop rules, Pretty Picture Trap, No-Beautification & pre-flight checklist | `references/anti-slop-doctrine.md` |
 | Public-domain cutoffs, Taiwan moral rights & museum citation rules | `references/rights-and-citations.md` |
+
+> **Optional Read-Only MCP Server**: For agents that prefer structured JSON-RPC tool calls over shell scripts, this repository also includes a zero-dependency stdio MCP server at `mcp/atelier_mcp.py` (config example at `mcp/mcp_config.example.json`) exposing `atelier_query_canon`, `atelier_get_artwork`, `atelier_export_css_tokens`, and `atelier_list_pairings`.
 
 ---
 
 ## Pre-Flight Self-Audit (Before Every Output)
 
 - [ ] Did I surface **at most 1–3** artworks (never a wall of options)?
-- [ ] Did I explain **why** (historical moment + emotional tension + concrete visual craft), not just drop an artist's name?
-- [ ] Is the output 100% free of banned keyword soup (`8k`, `masterpiece`, `trending on artstation`, `ultra-detailed`, `photorealistic`)?
+- [ ] Did I anchor visual ideas in **contemporary ordinary details** instead of literal stock props (pier wanderer, chipped bowl, ancient robes, red-lantern alley)?
+- [ ] Did I preserve the user's true emotional temperature without toxic positivity, over-polished museum sheen, or default cream-plus-teal sameness?
+- [ ] Is the output 100% free of banned 1st-order keyword soup (`8k`, `masterpiece`, `trending on artstation`, `ultra-detailed`, `photorealistic`)?
 - [ ] Are all referenced artworks verified public domain with proper artist, year, and museum attribution?
-- [ ] Did I leave space (Ma) for the user's own voice instead of over-explaining or writing their feelings for them?
+- [ ] Did I use tentative phrasing, honor No-Beautification on any user-uploaded artefact, and leave the final 10% open so the user remains the author?

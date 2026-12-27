@@ -449,16 +449,81 @@ def validate_gallery_sync(errors: list[str]) -> None:
         errors.append("gallery/canon-data.js is out of sync with canon.json. Run: python3 scripts/sync_gallery_data.py")
 
 
+def validate_canon_group_balance(errors: list[str]) -> str:
+    if not CANON_PATH.exists():
+        return ""
+    entries = json.loads(CANON_PATH.read_text(encoding="utf-8"))
+    by_group: dict[str, dict[str, int]] = {
+        g: {"east_asian": 0, "western": 0} for g in sorted(VALID_EMOTION_GROUPS)
+    }
+    for item in entries:
+        g = item.get("emotion_group")
+        r = item.get("region")
+        if g in by_group and r in ("east_asian", "western"):
+            by_group[g][r] += 1
+    for g, counts in by_group.items():
+        if counts["east_asian"] < 1 or counts["western"] < 1:
+            errors.append(
+                f"[canon.json] Emotion group {g!r} lacks East-West representation: {counts}."
+            )
+    symmetric = all(c["east_asian"] == c["western"] for c in by_group.values())
+    return "per-group 3+3 symmetric" if symmetric else "per-group EA/W covered"
+
+
+def validate_v1_artifacts(errors: list[str]) -> None:
+    doctrine_path = SKILL_ROOT / "references" / "anti-slop-doctrine.md"
+    if not doctrine_path.exists():
+        errors.append("Missing skills/atelier/references/anti-slop-doctrine.md")
+    else:
+        doc_text = doctrine_path.read_text(encoding="utf-8")
+        for heading in ("First-Order Banned Keyword Soup", "Second-Order AI Slop Guardrails", "Pretty Picture Trap"):
+            if heading not in doc_text:
+                errors.append(f"[anti-slop-doctrine.md] Missing required section: {heading!r}")
+
+    for rel in (
+        "mcp/atelier_mcp.py",
+        ".github/ISSUE_TEMPLATE/curatorial-rfc.yml",
+        "scripts/benchmark_evals.py",
+        "evals/benchmarks/README.md",
+        "evals/benchmarks/BENCHMARK_REPORT.md",
+        "evals/benchmarks/judge-rubrics.jsonl",
+    ):
+        if not (ROOT / rel).exists():
+            errors.append(f"Missing expected v1.0 artifact: {rel}")
+
+
+def validate_css_contrast(errors: list[str]) -> None:
+    if not CANON_PATH.exists():
+        return
+    sys.path.insert(0, str(SKILL_ROOT / "scripts"))
+    import query_canon as qc
+
+    entries = json.loads(CANON_PATH.read_text(encoding="utf-8"))
+    for item in entries:
+        css = qc.format_css([item])
+        m_surf = re.search(r"--atelier-surface:\s*(#[0-9A-Fa-f]{6});", css)
+        m_ink = re.search(r"--atelier-ink:\s*(#[0-9A-Fa-f]{6});", css)
+        if not m_surf or not m_ink:
+            errors.append(f"[{item['id']}] Failed to emit --atelier-surface/--atelier-ink tokens.")
+            continue
+        cr = qc.contrast_ratio(m_surf.group(1), m_ink.group(1))
+        if cr < 4.5:
+            errors.append(f"[{item['id']}] CSS token contrast below WCAG AA 4.5:1 ({cr:.2f}:1).")
+
+
 def main() -> int:
     errors: list[str] = []
 
     validate_plugins(errors)
     canon_ids, region_counts = validate_canon(errors)
+    group_status = validate_canon_group_balance(errors)
     if canon_ids:
         validate_cross_references(errors, canon_ids)
     validate_skill_md(errors)
     eval_count = validate_evals(errors)
     validate_gallery_sync(errors)
+    validate_v1_artifacts(errors)
+    validate_css_contrast(errors)
 
     if errors:
         print("VALIDATION FAILED:", file=sys.stderr)
@@ -468,9 +533,10 @@ def main() -> int:
 
     print(
         f"OK: {len(canon_ids)} bilingual public-domain masterworks validated "
-        f"(east_asian={region_counts['east_asian']}, western={region_counts['western']}, "
-        f"max death_year <= {MAX_DEATH_YEAR}, 0 banned AI-slop keywords, "
-        f"plugin manifests OK, provenance & cross-refs synced, SKILL.md OK, gallery synced, {eval_count} evals OK)."
+        f"(east_asian={region_counts['east_asian']}, western={region_counts['western']}, {group_status}, "
+        f"max death_year <= {MAX_DEATH_YEAR}, 0 banned AI-slop keywords, WCAG AA CSS contrast OK, "
+        f"plugin manifests OK, provenance & cross-refs synced, SKILL.md OK, "
+        f"doctrine/MCP/RFC/benchmarks OK, gallery synced, {eval_count} evals OK)."
     )
     return 0
 

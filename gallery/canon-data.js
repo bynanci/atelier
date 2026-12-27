@@ -1882,5 +1882,395 @@ window.ATELIER_CANON = [
       "vts_entry_question": "Two opposite halves sit side by side inside the same circle—are there two conflicting feelings in your week that are slowly learning to coexist?",
       "anti_slop_note": "Keep hand-painted matte pigment and subtle asymmetry; avoid glowing vector-mandala clichés."
     }
+  },
+  {
+    "id": "kim-jeong-hui-sehando-1844",
+    "title": "歲寒圖 (Sehando / 세한도)",
+    "artist": "金正喜 / 秋史 (Kim Jeong-hui)",
+    "artist_years": "1786–1856",
+    "year": "1844",
+    "region": "east_asian",
+    "tradition": "Joseon Literati Ink Painting",
+    "emotion_group": "solitude_distance",
+    "collection": "National Museum of Korea, Seoul",
+    "rights": {
+      "status": "Public Domain (National Treasure No. 180)",
+      "death_year": 1856,
+      "object_id": "National Treasure No. 180",
+      "source_url": "https://commons.wikimedia.org/wiki/File:SehandoLarge.jpg"
+    },
+    "palette": [
+      {
+        "name": "冬日韓紙白 (Winter Hanji Frost)",
+        "hex": "#EAE4D6"
+      },
+      {
+        "name": "乾石灰 (Dry Stone Ash)",
+        "hex": "#C9C0AF"
+      },
+      {
+        "name": "枯松灰 (Withered Pine Ash)",
+        "hex": "#6E6A62"
+      },
+      {
+        "name": "焦墨炭 (Scorched Pine Soot)",
+        "hex": "#292826"
+      }
+    ],
+    "historical_moment": "流放濟州島期間，秋史金正喜感謝弟子李尚迪在眾人避諱時仍寄來書籍，於 1844 年以極度乾澀的枯筆畫下孤屋與老松，記錄寒冬裡不動聲色的情義。",
+    "emotional_tensions": [
+      "嚴寒孤寂中的清醒節制",
+      "不需要熱鬧安慰的長久陪伴",
+      "在荒蕪裡保留內在骨氣"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "幾乎沒有漸層渲染，整張微黃韓紙直接化作凜冽冬日空氣，冷硬而澄澈。",
+      "brushwork_and_edge": "刻意使用乾筆渴墨（dry brush）摩擦紙面，保留飛白與不流暢的停頓感，拒絕圓潤討喜的筆勢。",
+      "space_and_composition": "一間極簡的圓窗小屋被左右四株歪斜老松包圍，四周大面積留白形成安靜而堅韌的距離。",
+      "color_restraint": "徹底捨棄設色與暖赭裝飾，只留下陳紙、淡灰墨與乾炭焦黑三種層次。"
+    },
+    "vts_entry_question": "如果把這張畫放進一個安靜的冬天下午，你覺得那扇圓圓的小窗背後是在休息，還是在清醒地等著誰？",
+    "anti_slop_note": "拒絕過度裝飾的古風書卷與柔焦濾鏡；若轉譯到現代介面或攝影，可借用這種乾脆的灰黑對比與大量不加修飾的留白。",
+    "en": {
+      "historical_moment": "While exiled on Jeju Island in 1844, Kim Jeong-hui painted a stark house and weathered pines with dry, parched ink to thank his disciple Yi Sang-jeok for continuing to send books when others turned away.",
+      "emotional_tensions": [
+        "Lucid austerity inside winter solitude",
+        "Quiet loyalty that asks for no loud reassurance",
+        "Keeping inner backbone intact amid bareness"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "Almost no wet wash gradation; raw off-white hanji paper serves directly as crisp, bracing winter air.",
+        "brushwork_and_edge": "Deliberately parched dry-brush strokes drag across textured fibers, preserving hesitant breaks and raw abrasion rather than polished fluency.",
+        "space_and_composition": "A stripped-down hut with one round window sits between four leaning pines, held by wide quiet margins on every side.",
+        "color_restraint": "Zero decorative pigment—only aged paper frost, dry stone ash, and scorched pine soot."
+      },
+      "vts_entry_question": "Placed in the quiet of a winter afternoon, does that single round window feel like resting—or staying quietly awake?",
+      "anti_slop_note": "Skip ornate calligraphic scroll clichés and soft beige warmth; carry this austere ash-and-soot contrast into stark modern reading layouts or unpolished winter light."
+    }
+  },
+  {
+    "id": "sakai-hoitsu-summer-autumn-grasses-1821",
+    "title": "夏秋草圖屏風 (Flowering Plants of Summer and Autumn)",
+    "artist": "酒井抱一 (Sakai Hōitsu)",
+    "artist_years": "1761–1828",
+    "year": "c. 1821",
+    "region": "east_asian",
+    "tradition": "Edo Rinpa Painting",
+    "emotion_group": "vulnerability_dignity",
+    "collection": "Tokyo National Museum",
+    "rights": {
+      "status": "Public Domain (ColBase / CC BY)",
+      "death_year": 1828,
+      "object_id": "A-11189-2",
+      "source_url": "https://colbase.nich.go.jp/collection_items/tnm/A-11189-2?locale=ja"
+    },
+    "palette": [
+      {
+        "name": "氧化銀箔灰 (Oxidized Silver Foil)",
+        "hex": "#CFCBC1"
+      },
+      {
+        "name": "雨後苔綠 (Rain-Bent Moss)",
+        "hex": "#7A8268"
+      },
+      {
+        "name": "枯秋土赭 (Autumn Stalk Ochre)",
+        "hex": "#A37951"
+      },
+      {
+        "name": "墨莖深褐 (Wet Ink Stem)",
+        "hex": "#32302B"
+      }
+    ],
+    "historical_moment": "酒井抱一於 1821 年在尾形光琳《風神雷神圖》屏風背面繪製此作，不畫高高在上的神祇，而是將暴雨與秋風中低垂卻未折斷的野草放上氧化銀箔，讓柔弱成為真正的主角。",
+    "emotional_tensions": [
+      "被現實風雨壓彎卻依然安住的尊嚴",
+      "華麗退場後，銀箔上的微涼沉默",
+      "脆弱不需要硬撐成筆直的樣子"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "微暗氧化銀箔吸收而非反射刺眼光線，彷彿雨後陰天緩慢轉涼的空氣。",
+      "brushwork_and_edge": "運用沒骨暈染（tarashikomi）讓濕潤顏料在葉面自然交融，允許邊緣保留微妙的水痕與不均勻。",
+      "space_and_composition": "右扇傾盆夏雨斜壓百合，左扇秋風吹拂枯草與蔦葉；大片空銀背景使每一根彎折的草莖都清晰可見。",
+      "color_restraint": "以低彩度銀灰為基底，只點出潮濕青苔、淡枯赭與沉墨，毫無艷俗炫麗之感。"
+    },
+    "vts_entry_question": "看著這些被雨和風壓彎卻還站著的草，此刻你比較像哪一株——剛淋過雨的，還是已經準備過秋的？",
+    "anti_slop_note": "不要套用金光閃閃的和風屏風或觀光浮世繪裝飾；學習它在陰鬱金屬底色上保留水漬與彎折姿態的誠實節制。",
+    "en": {
+      "historical_moment": "Painted around 1821 on the reverse of Ogata Kōrin's Wind and Thunder Gods screens, Sakai Hōitsu answered booming deities with ordinary rain-soaked grasses and wind-bent autumn stalks on matte silver foil.",
+      "emotional_tensions": [
+        "Dignity kept while bending under hard weather",
+        "Quiet cool silver stillness after the storm passes",
+        "Vulnerability that refuses to pretend to stand rigid"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "Oxidized matte silver foil absorbs glare instead of shining brightly, evoking cool overcast light right after heavy rain.",
+        "brushwork_and_edge": "Wet-into-wet tarashikomi pooling lets moss, rust, and ink settle organically with honest tide-marks and uneven edges.",
+        "space_and_composition": "One panel leans under summer downpour while its twin yields to autumn wind; wide bare silver ground isolates each fragile stem.",
+        "color_restraint": "Muted oxidized silver anchors sparse damp moss, dry autumn ochre, and deep ink-brown stems."
+      },
+      "vts_entry_question": "Watching these grasses bend without snapping in rain and wind, which feels closer to your week—freshly drenched, or settling quietly into autumn?",
+      "anti_slop_note": "Avoid glossy gilded-screen decoration or souvenir floral motifs; translate the matte silver ground and honest pooled edge marks into calm, resilient layouts."
+    }
+  },
+  {
+    "id": "li-tang-whispering-pines-1124",
+    "title": "萬壑松風圖 (Whispering Pines in Myriad Valleys)",
+    "artist": "李唐 (Li Tang)",
+    "artist_years": "c. 1050–1130",
+    "year": "1124",
+    "region": "east_asian",
+    "tradition": "Song Monumental Landscape",
+    "emotion_group": "awe_tension",
+    "collection": "National Palace Museum, Taipei",
+    "rights": {
+      "status": "Public Domain (CC0 low-res / CC BY 4.0 text)",
+      "death_year": 1130,
+      "object_id": "故畫000896N000000000",
+      "source_url": "https://digitalarchive.npm.gov.tw/Painting/Content?pid=33&Dept=P"
+    },
+    "palette": [
+      {
+        "name": "古絹谷霧 (Aged Silk Valley Mist)",
+        "hex": "#D6CBB8"
+      },
+      {
+        "name": "石青苔岩 (Mineral Blue-Green Rock)",
+        "hex": "#6E7B6D"
+      },
+      {
+        "name": "松煙岩影 (Pine-Soot Shadow)",
+        "hex": "#48534B"
+      },
+      {
+        "name": "絕壁深炭 (Cliff Crevice Charcoal)",
+        "hex": "#252724"
+      }
+    ],
+    "historical_moment": "北宋宣和六年（1124），高齡七十餘的李唐仍以剛健筆意寫下巨峰、松濤與溪流，在政局動盪的前夜，以石刻般的山骨記下內心無法被動搖的重量。",
+    "emotional_tensions": [
+      "萬籟松風與內心沉靜之間的巨大張力",
+      "面對歲月與動盪時依然矗立的堅硬感",
+      "無須多言的莊嚴與微涼壓迫"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "微黃古絹化作橫切山腰的濕霧，讓厚重峭壁在冷峻之中仍留有呼吸通道。",
+      "brushwork_and_edge": "以側鋒「大斧劈皴」削出剛硬如刀的岩面，與下方細碎流動的泉水形成鮮明觸感對比。",
+      "space_and_composition": "峭壁自下而上緊密堆疊形成極強的高遠壓迫感，唯靠一條淡白霧帶切分前後層次。",
+      "color_restraint": "冷灰石青與濃重松煙墨層層積疊，僅借絹本溫灰承托，絕無刺目飽和色。"
+    },
+    "vts_entry_question": "如果此刻你聽得到畫裡的聲音，你覺得比較大聲的是高處的松風，還是腳邊流過石頭的溪水？",
+    "anti_slop_note": "不要簡化成奇幻仙俠巨峰或微小旅人剪影；專注於剛硬岩面與一條狹窄水平霧帶之間的張力平衡。",
+    "en": {
+      "historical_moment": "In 1124, past seventy and on the eve of the Northern Song's fall, Li Tang carved towering cliffs, wind-bent pines, and rushing water in bold rock-hard ink—holding steady weight against approaching upheaval.",
+      "emotional_tensions": [
+        "Immense friction between roaring mountain wind and inner stillness",
+        "Granite steadiness built late in life amid uncertain times",
+        "Cool, unsentimental gravity that demands no speech"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "Aged silk acts as a cool horizontal band of valley mist, carving breathing room through massive dark rock walls.",
+        "brushwork_and_edge": "Angled side-brush 'axe-cut' strokes (fupi cun) chisel flinty rock facets against brisk, fluid brook lines below.",
+        "space_and_composition": "Steep layered crags push upward under high-distance tension, kept legible solely by one narrow pale corridor of mist.",
+        "color_restraint": "Restrained mineral blue-green and deep pine-soot ink stack densely over muted warm silk."
+      },
+      "vts_entry_question": "If you could hear this scene right now, would the wind tearing through high pines feel louder—or the water sliding over stones near your feet?",
+      "anti_slop_note": "Skip fantasy-cliff drama and lone-hiker clichés; borrow the tight tension between chiselled dark facets and one narrow quiet band of light."
+    }
+  },
+  {
+    "id": "corot-ville-davray-1865",
+    "title": "阿夫賴城 (Ville-d'Avray)",
+    "artist": "卡米耶・柯洛 (Jean-Baptiste-Camille Corot)",
+    "artist_years": "1796–1875",
+    "year": "c. 1865",
+    "region": "western",
+    "tradition": "French Barbizon Landscape",
+    "emotion_group": "spaciousness_sanctuary",
+    "collection": "National Gallery of Art, Washington",
+    "rights": {
+      "status": "Public Domain (CC0 / Open Access)",
+      "death_year": 1875,
+      "object_id": "1955.9.1",
+      "source_url": "https://www.nga.gov/artworks/43430-ville-davray"
+    },
+    "palette": [
+      {
+        "name": "晨霧珍珠灰 (Pearl Morning Mist)",
+        "hex": "#DCE0DF"
+      },
+      {
+        "name": "銀樺霧綠 (Silver Birch Haze)",
+        "hex": "#9FA9A3"
+      },
+      {
+        "name": "池畔鼠尾草 (Pondside Sage)",
+        "hex": "#687166"
+      },
+      {
+        "name": "濕岸褐影 (Damp Bank Umber)",
+        "hex": "#383B35"
+      }
+    ],
+    "historical_moment": "柯洛晚年反覆回到巴黎郊外熟悉的池塘與白樺林，不再急著記錄強烈戲劇光線，而是以幾乎低語的銀灰綠調，畫出記憶裡能夠安放疲憊呼吸的所在。",
+    "emotional_tensions": [
+      "不喧鬧、不刻意的棲息與寬敞感",
+      "晨霧還沒散去時的溫柔曖昧",
+      "反覆回到熟悉地方得到的平靜"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "整幅畫面浸在珍珠灰的均勻散射晨光裡，沒有刺眼的陽光焦點，也沒有劇烈黑影。",
+      "brushwork_and_edge": "樹葉與遠方房屋邊緣以輕柔羽狀筆觸融進天空，像隔著微濕玻璃看見的記憶。",
+      "space_and_composition": "平緩低平的水岸線打開橫向視野，微光池面在畫面中央自然留出安靜的棲息地。",
+      "color_restraint": "銀灰、鼠尾草綠與濕土褐構成幾乎同明度的低彩度和弦，讓人眼睛徹底放鬆。"
+    },
+    "vts_entry_question": "如果能在這片還沒完全清醒的池塘邊停五分鐘，你會想把今天哪一件急著處理的事先放在這裡？",
+    "anti_slop_note": "拒絕高飽和度田園明信片與過份銳利的 HDR 樹葉；借用這種低對比珍珠灰霧感，替過度吵雜的畫面留出緩慢呼吸。",
+    "en": {
+      "historical_moment": "In his later years, Corot returned again and again to the quiet ponds and birches of Ville-d'Avray outside Paris, replacing dramatic light with hushed pearl-grey memories built for unhurried rest.",
+      "emotional_tensions": [
+        "Unforced spaciousness and ordinary sanctuary",
+        "Soft ambiguity while morning fog has not yet lifted",
+        "Relief found in revisiting a familiar, unremarkable place"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "Even pearl-grey overcast daylight diffuses softly across sky and water with zero harsh glare or theatrical contrast.",
+        "brushwork_and_edge": "Feathered, hesitant brushwork lets foliage and distant walls dissolve gently into mist, like memory seen through damp glass.",
+        "space_and_composition": "A low calm shoreline opens horizontally while the quiet pond holds a broad, unobstructed pocket of stillness.",
+        "color_restraint": "Close-value silver mist, birch haze, pond sage, and damp bank umber settle the eye effortlessly."
+      },
+      "vts_entry_question": "If you could sit by this half-awake pond for five quiet minutes, which urgent errand would you set down at the bank?",
+      "anti_slop_note": "Reject saturated postcard landscapes and crisp HDR foliage; translate this gentle close-value pearl haze into low-fatigue visual breathing room."
+    }
+  },
+  {
+    "id": "whistler-nocturne-battersea-1872",
+    "title": "藍與金的夜曲：舊巴特西橋 (Nocturne: Blue and Gold — Old Battersea Bridge)",
+    "artist": "詹姆斯・惠斯勒 (James McNeill Whistler)",
+    "artist_years": "1834–1903",
+    "year": "c. 1872–1875",
+    "region": "western",
+    "tradition": "Aesthetic Movement / Tonalism",
+    "emotion_group": "solitude_distance",
+    "collection": "Tate, London",
+    "rights": {
+      "status": "Public Domain (Reference collection link)",
+      "death_year": 1903,
+      "object_id": "N01959",
+      "source_url": "https://www.tate.org.uk/art/artworks/whistler-nocturne-blue-and-gold-old-battersea-bridge-n01959"
+    },
+    "palette": [
+      {
+        "name": "河霧群青 (River-Mist Indigo)",
+        "hex": "#4B6378"
+      },
+      {
+        "name": "暮潮青灰 (Twilight Slate Blue)",
+        "hex": "#2C3E4F"
+      },
+      {
+        "name": "橋柱夜影 (Bridge-Timber Umbra)",
+        "hex": "#1B2632"
+      },
+      {
+        "name": "遠燈舊金 (Distant Spark Gold)",
+        "hex": "#C7A86B"
+      }
+    ],
+    "historical_moment": "惠斯勒深受江戶浮世繪構圖啟發，刻意捨棄維多利亞時代繁複的寫實細節，把泰晤士河的夜晚抹成薄透的藍灰薄釉，讓這幅幾乎靜止的夜曲像深夜失眠時聽見的一首鋼琴低音。",
+    "emotional_tensions": [
+      "不悲情、也不討好的冷調夜間獨處",
+      "城市喧囂退去後，空氣裡最後一點微弱光點",
+      "與自己安靜保持距離的清醒"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "整片泰晤士河與夜空融成均勻的濕藍暮靄，只有遠岸微弱的舊金光點破開寂靜。",
+      "brushwork_and_edge": "極薄的油彩平塗層層疊蓋，幾乎藏起筆觸痕跡，橋墩與霧氣在邊界處安靜暈開。",
+      "space_and_composition": "借鑒廣重木版畫的高大木橋垂直切面，下方大片平靜藍水留出無聲而孤立的夜間距離。",
+      "color_restraint": "完全摒棄紫紅霓虹與廉價暖光，以三層冷藍靛灰搭配一點不張揚的舊金燈火。"
+    },
+    "vts_entry_question": "看著那幾點散落在河面遠處的微弱燈光，對此刻的你來說，它們讓你覺得自己被陪著，還是反而更安靜？",
+    "anti_slop_note": "不要套用賽博龐克紫藍漸層或發光霓虹邊框；惠斯勒的藍是潮濕、霧啞、會吸收雜訊的夜間石青色。",
+    "en": {
+      "historical_moment": "Drawing directly on Edo woodblock framing, Whistler stripped away Victorian detail in the mid-1870s to glaze the Thames at night in hushed blue-slate washes—a quiet visual nocturne for waking hours after the city hushes.",
+      "emotional_tensions": [
+        "Cool, unsentimental night solitude free of melodrama",
+        "One faint point of light lingering after urban noise subsides",
+        "Lucid comfort in keeping a slight distance from the crowd"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "Damp twilight washes fuse river and sky into a single matte blue haze punctuated only by tiny muted sparks of distant gold.",
+        "brushwork_and_edge": "Thinned oil glazes veil visible brush noise so wooden piers soften seamlessly into damp evening fog.",
+        "space_and_composition": "A bold vertical wooden pier borrowed from Hiroshige frames vast uninterrupted blue water across the lower field.",
+        "color_restraint": "Strictly matte indigo, twilight slate, and deep shadow umbra—with one tiny aged-gold accent instead of bright neon."
+      },
+      "vts_entry_question": "Looking at those faint lights scattered far across the water, do they feel like quiet company tonight—or do they make the silence feel wider?",
+      "anti_slop_note": "Reject glowing cyberpunk purple-blue gradients and neon rims; Whistler's indigo is damp, matte, and absorbs noise instead of shouting."
+    }
+  },
+  {
+    "id": "mary-cassatt-childs-bath-1893",
+    "title": "沐浴中的孩子 (The Child's Bath)",
+    "artist": "瑪麗・卡薩特 (Mary Cassatt)",
+    "artist_years": "1844–1926",
+    "year": "1893",
+    "region": "western",
+    "tradition": "American / French Impressionism",
+    "emotion_group": "transience_tenderness",
+    "collection": "Art Institute of Chicago",
+    "rights": {
+      "status": "Public Domain (CC0)",
+      "death_year": 1926,
+      "object_id": "1910.2",
+      "source_url": "https://www.artic.edu/artworks/111442/the-child-s-bath"
+    },
+    "palette": [
+      {
+        "name": "瓷盆暖白 (Porcelain Basin Ivory)",
+        "hex": "#E8E1D5"
+      },
+      {
+        "name": "條紋舊玫 (Muted Rose Stripe)",
+        "hex": "#B4847A"
+      },
+      {
+        "name": "木地暖赭 (Warm Floor Ochre)",
+        "hex": "#9B7456"
+      },
+      {
+        "name": "胡桃深影 (Walnut Umber Shadow)",
+        "hex": "#3F322B"
+      }
+    ],
+    "historical_moment": "1893 年，受浮世繪平視生活場景啟發的瑪麗・卡薩特沒有美化母職的聖潔光環，而是俯身記錄下傍晚幫孩子洗腳這個再平凡不過、卻轉瞬即逝的日常動作。",
+    "emotional_tensions": [
+      "微不足道的重複日常裡藏著真實重量",
+      "無需擺拍與表演的親密專注",
+      "溫熱水盆旁悄悄流走的時間"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "微暖的室內散射日光均勻落在瓷盆與手臂上，保留樸素的日常明暗，沒有戲劇追光。",
+      "brushwork_and_edge": "堅定平順的輪廓線框出俯身姿態，條紋布料與手寫般的筆觸帶著真實觸感與節奏。",
+      "space_and_composition": "略微由上往下的俯視視角拉近距離，整幅畫面只容納兩個人、一隻瓷盆與一段安靜地板。",
+      "color_restraint": "素雅瓷白、微褪玫瑰條紋、木地板暖赭與深胡桃影交織出紮實的生活溫度。"
+    },
+    "vts_entry_question": "回想自己記憶裡被好好照顧的某個日常瞬間，你最先想到的是哪一個微小的動作，而不是什麼大事？",
+    "anti_slop_note": "拒絕聖潔光暈與柔焦母嬰廣告濾鏡；保留微亂日常地板與低頭專注的樸實姿態。",
+    "en": {
+      "historical_moment": "Inspired by Japanese woodblock framing of domestic life, Mary Cassatt painted this 1893 scene without sentimental halos—looking down gently at the plain, passing ritual of washing a child's feet in a porcelain basin.",
+      "emotional_tensions": [
+        "Real emotional weight resting inside small repetitive chores",
+        "Unperformed intimacy shaped by full quiet attention",
+        "Time slipping gently past warm soapy water and bare wooden floors"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "Warm everyday interior daylight falls evenly across porcelain, cotton, and skin without theatrical spotlights.",
+        "brushwork_and_edge": "Confident contour lines anchor the stooping posture while brisk directional stripes keep the cloth lively and handmade.",
+        "space_and_composition": "A slightly elevated viewpoint trims away background clutter so only two bodies, one basin, and bare floor remain.",
+        "color_restraint": "Porcelain ivory, faded dusty rose, floorboard ochre, and walnut umber carry grounded domestic warmth."
+      },
+      "vts_entry_question": "Thinking back on a moment when you felt quietly cared for, what tiny ordinary gesture comes to mind first rather than any big event?",
+      "anti_slop_note": "Skip glowing greeting-card tenderness and over-smoothed portrait sheen; preserve unglamorous everyday clutter and attentive bent posture."
+    }
   }
 ];

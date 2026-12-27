@@ -465,12 +465,28 @@
           enNote: "Jeong Seon captures wet post-rain relief on Mount Inwang; Cézanne arranges cool blues and warm ochres into patient structure."
         },
         {
+          group: "spaciousness_sanctuary",
+          zhTitle: "晨霧裡的低對比棲息地",
+          enTitle: "Pearl-grey mist over familiar ground",
+          pair: "jeong-seon-inwang-jesaekdo-1751 × corot-ville-davray-1865",
+          zhNote: "鄭敾以濃濕墨掃過雨後花崗岩；柯洛以珍珠灰霧氣讓白樺與池水融進呼吸。",
+          enNote: "Jeong Seon sweeps wet black ink across granite peaks; Corot dissolves birches and pond water into pearl-grey calm."
+        },
+        {
           group: "solitude_distance",
           zhTitle: "獨處是一道門檻還是庇護",
           enTitle: "Solitude as sanctuary vs. threshold",
           pair: "ma-yuan-angler-1195 × friedrich-wanderer-1818",
           zhNote: "馬遠退到一角守著平靜空白；弗里德里希站在霧海懸崖前，把未知的遠方留給觀者投射。",
           enNote: "Ma Yuan settles into a quiet off-center skiff; Friedrich places a turned back at the edge of an uncertain sea of fog."
+        },
+        {
+          group: "solitude_distance",
+          zhTitle: "拒絕討好的冷調清醒獨處",
+          enTitle: "Unsentimental winter & night solitude",
+          pair: "kim-jeong-hui-sehando-1844 × whistler-nocturne-battersea-1872",
+          zhNote: "跳脫暖米色模板：金正喜以乾筆渴墨刻畫冬日韓紙上的骨氣；惠斯勒以霧啞靛藍薄釉安放深夜微光。",
+          enNote: "Beyond warm beige defaults: Kim Jeong-hui drags dry pine soot across winter hanji; Whistler glazes the Thames in damp indigo and tiny gold sparks."
         },
         {
           group: "vulnerability_dignity",
@@ -481,12 +497,28 @@
           enNote: "Sesshū releases perfectionism in spilled ink; Kollwitz meets grief directly in raw lithographic charcoal."
         },
         {
+          group: "vulnerability_dignity",
+          zhTitle: "風雨裡彎腰卻未折斷的柔韌",
+          enTitle: "Bending under weather without breaking",
+          pair: "sakai-hoitsu-summer-autumn-grasses-1821 × kathe-kollwitz-self-portrait-1915",
+          zhNote: "酒井抱一在氧化銀箔上讓雨打野草成為主角；柯勒惠支在粗糙紙紋裡安靜承接失落。",
+          enNote: "Sakai Hōitsu centers rain-bent grasses on matte oxidized silver; Kollwitz faces grief without cosmetic smoothing."
+        },
+        {
           group: "transience_tenderness",
-          zhTitle: "日常記憶的安靜紀念碑",
-          enTitle: "Quiet monuments to ordinary warmth",
-          pair: "uemura-shoen-mother-child-1934 × millet-angelus-1859",
-          zhNote: "上村松園把對母親的思念寫進竹簾後的清涼線條；米勒把黃昏停下的農活畫成厚實禱告。",
-          enNote: "Uemura Shōen turns longing into lucid summer silk lines; Millet turns a dusk pause in the fields into quiet gratitude."
+          zhTitle: "日常照顧的安靜儀式",
+          enTitle: "Small domestic rituals without halos",
+          pair: "uemura-shoen-mother-child-1934 × mary-cassatt-childs-bath-1893",
+          zhNote: "兩位女性畫家不歌頌聖潔光環：上村松園在夏簾後留白呼吸；卡薩特俯身記下瓷盆洗腳的日常溫度。",
+          enNote: "Neither adds sentimental halos: Uemura Shōen breathes cool stillness on summer silk; Cassatt lowers her gaze to warm ochre floorboards and a porcelain basin."
+        },
+        {
+          group: "awe_tension",
+          zhTitle: "把風聲與岩骨安放在同一個框裡",
+          enTitle: "Weather & rock as audible weight",
+          pair: "li-tang-whispering-pines-1124 × turner-rain-steam-speed-1844",
+          zhNote: "李唐以大斧劈皴與一條狹窄白霧對比松濤；透納讓大雨與鐵橋融進赭黃霧光之中。",
+          enNote: "Li Tang chisels flinty rock walls behind a narrow mist band; Turner dissolves iron bridge and storm into luminous ochre rain."
         },
         {
           group: "awe_tension",
@@ -517,16 +549,44 @@
         }).join("");
       }
 
+      function contrastRatio(a, b) {
+        const la = lum(a), lb = lum(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+      }
+
+      function ensureContrast(surface, ink, minRatio = 4.5) {
+        if (contrastRatio(surface, ink) >= minRatio) return ink;
+        const target = lum(surface) >= 0.25 ? "#1C1B19" : "#F2EFE8";
+        for (let step = 1; step <= 20; step++) {
+          const cand = mixHex(target, ink, step / 20);
+          if (contrastRatio(surface, cand) >= minRatio) return cand;
+        }
+        return target;
+      }
+
       function buildCssSnippet(item) {
         const ordered = [...item.palette].sort((a, b) => lum(b.hex) - lum(a.hex));
-        const surface = ordered[0].hex;
-        const muted = (ordered[1] || ordered[0]).hex;
-        let ink = ordered[ordered.length - 1].hex;
-        const accent = (ordered[ordered.length - 2] || ordered[1] || ordered[0]).hex;
-        if (lum(surface) < 0.25) ink = "#EAE5DA";
-        const hairline = mixHex(surface, ink, 0.8);
+        const secondLum = ordered[1] ? lum(ordered[1].hex) : 0;
+        const isDark = lum(ordered[0].hex) < 0.25 || secondLum < 0.16;
+        let surface, muted, accent, ink, hairline;
+        if (isDark) {
+          surface = ordered[ordered.length - 1].hex;
+          muted = (ordered[ordered.length - 2] || ordered[0]).hex;
+          accent = ordered[0].hex;
+          ink = ensureContrast(surface, "#EAE5DA", 4.5);
+          hairline = mixHex(surface, ink, 0.78);
+        } else {
+          surface = ordered[0].hex;
+          muted = (ordered[1] || ordered[0]).hex;
+          accent = (ordered[ordered.length - 2] || muted).hex;
+          ink = ensureContrast(surface, ordered[ordered.length - 1].hex, 4.5);
+          hairline = mixHex(surface, ink, 0.8);
+        }
+        const cr = contrastRatio(surface, ink);
+        const tier = cr >= 7 ? "WCAG AAA" : "WCAG AA";
         return [
           `/* ${item.artist} (${item.artist_years}), ${item.title} (${item.year}) */`,
+          `/* Verified surface/ink contrast: ${cr.toFixed(2)}:1 (${tier}) */`,
           `:root {`,
           `  --atelier-surface: ${surface};`,
           `  --atelier-muted: ${muted};`,
@@ -536,6 +596,11 @@
           `  --atelier-ma-section: clamp(4rem, 9vw, 7rem);`,
           `}`
         ].join("\n");
+      }
+
+      function buildCitation(item) {
+        const objSuffix = item.rights.object_id ? ` (${item.rights.object_id})` : "";
+        return `**${item.artist} (${item.artist_years})**, *${item.title}* (${item.year}). ${item.collection}${objSuffix}. ${item.rights.status}. Source: ${item.rights.source_url}`;
       }
 
       function escapeHtml(str) {
@@ -587,8 +652,8 @@
           state.lang === "zh" ? "東西靜謐對照（Quiet Diptychs）" : "Quiet East–West Pairings";
         document.getElementById("pairings-sub").textContent =
           state.lang === "zh"
-            ? "六組跨文化雙聯對話——看見同樣的人類張力如何用不同筆墨與光線呼吸。"
-            : "Six gentle cross-cultural diptychs showing how shared human tensions breathe through different pigments and space.";
+            ? "十組跨文化雙聯對話——看見同樣的人類張力如何用不同筆墨、冷暖與光線呼吸。"
+            : "Ten gentle cross-cultural diptychs showing how shared human tensions breathe through different pigments, temperatures, and space.";
 
         const grid = document.getElementById("pairing-grid");
         grid.innerHTML = PAIRINGS.map((p) => `
@@ -658,8 +723,8 @@
           const swatchLegend = item.palette.map((p) => `<div>${escapeHtml(p.name)} · ${p.hex}</div>`).join("");
           const objSuffix = item.rights.object_id ? ` (${escapeHtml(item.rights.object_id)})` : "";
           const labels = isZh
-            ? { light: "光線與空氣", brush: "筆觸與邊界", space: "空間與留白", color: "色調克制", anti: "反 AI 味提醒", vts: "VTS 留白提問", copy: "複製 CSS 色票變數", catalog: "前往館藏頁面" }
-            : { light: "Light & Atmosphere", brush: "Brushwork & Edge", space: "Space & Ma", color: "Color Restraint", anti: "Anti-Slop Guardrail", vts: "VTS Reflection", copy: "Copy CSS Tokens", catalog: "Museum Catalog" };
+            ? { light: "光線與空氣", brush: "筆觸與邊界", space: "空間與留白", color: "色調克制", anti: "反 AI 味提醒", vts: "VTS 留白提問", copy: "複製 CSS 色票變數", cite: "複製館藏引註", catalog: "前往館藏頁面" }
+            : { light: "Light & Atmosphere", brush: "Brushwork & Edge", space: "Space & Ma", color: "Color Restraint", anti: "Anti-Slop Guardrail", vts: "VTS Reflection", copy: "Copy CSS Tokens", cite: "Copy Citation", catalog: "Museum Catalog" };
 
           return `
             <article class="work">
@@ -683,7 +748,10 @@
                 <div>
                   <div class="swatch-bar">${swatchesBar}</div>
                   <div class="swatch-legend">${swatchLegend}</div>
-                  <button type="button" class="copy-css-btn" data-id="${escapeHtml(item.id)}">${labels.copy}</button>
+                  <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+                    <button type="button" class="copy-css-btn" data-id="${escapeHtml(item.id)}">${labels.copy}</button>
+                    <button type="button" class="copy-css-btn copy-cite-btn" data-id="${escapeHtml(item.id)}">${labels.cite}</button>
+                  </div>
                 </div>
                 <div class="vts-box">
                   <span class="vts-label">${labels.vts}</span>
@@ -699,7 +767,7 @@
           `;
         }).join("");
 
-        entriesEl.querySelectorAll(".copy-css-btn").forEach((btn) => {
+        entriesEl.querySelectorAll(".copy-css-btn:not(.copy-cite-btn)").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const target = DATA.find((x) => x.id === btn.dataset.id);
             if (!target) return;
@@ -710,6 +778,22 @@
               toast.textContent = isZh ? `已複製 ${target.id} CSS 變數` : `Copied CSS tokens for ${target.id}`;
             } catch {
               toast.textContent = css.replace(/\n/g, " ");
+            }
+            setTimeout(() => { toast.textContent = ""; }, 2600);
+          });
+        });
+
+        entriesEl.querySelectorAll(".copy-cite-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const target = DATA.find((x) => x.id === btn.dataset.id);
+            if (!target) return;
+            const cite = buildCitation(target);
+            const toast = document.getElementById("copy-toast");
+            try {
+              await navigator.clipboard.writeText(cite);
+              toast.textContent = isZh ? `已複製 ${target.id} 館藏引註` : `Copied museum citation for ${target.id}`;
+            } catch {
+              toast.textContent = cite;
             }
             setTimeout(() => { toast.textContent = ""; }, 2600);
           });

@@ -18,7 +18,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 CANON_PATH = ROOT / "skills" / "atelier" / "references" / "canon.json"
-USER_AGENT = "atelier-link-audit/0.6 (+https://github.com/bynanci/atelier)"
+USER_AGENT = "atelier-link-audit/1.0 (+https://github.com/bynanci/atelier)"
 
 
 def check_one(item: dict[str, Any], timeout: float) -> dict[str, Any]:

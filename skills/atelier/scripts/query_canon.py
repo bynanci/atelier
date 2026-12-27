@@ -54,6 +54,24 @@ def mix_hex(hex_a: str, hex_b: str, weight_a: float) -> str:
     return f"#{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X}"
 
 
+def contrast_ratio(hex_a: str, hex_b: str) -> float:
+    la = hex_to_luminance(hex_a)
+    lb = hex_to_luminance(hex_b)
+    hi, lo = (la, lb) if la >= lb else (lb, la)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def ensure_contrast(surface: str, ink: str, min_ratio: float = 4.5) -> str:
+    if contrast_ratio(surface, ink) >= min_ratio:
+        return ink
+    target = "#1C1B19" if hex_to_luminance(surface) >= 0.25 else "#F2EFE8"
+    for step in range(1, 21):
+        candidate = mix_hex(target, ink, step / 20.0)
+        if contrast_ratio(surface, candidate) >= min_ratio:
+            return candidate
+    return target
+
+
 def format_citation(item: dict[str, Any]) -> str:
     obj_id = item["rights"].get("object_id")
     obj_suffix = f" ({obj_id})" if obj_id else ""
@@ -68,20 +86,26 @@ def format_css(items: list[dict[str, Any]]) -> str:
     blocks: list[str] = []
     for item in items:
         ordered = sorted(item["palette"], key=lambda s: hex_to_luminance(s["hex"]), reverse=True)
-        surface = ordered[0]["hex"]
-        muted = ordered[1]["hex"] if len(ordered) > 1 else surface
-        ink = ordered[-1]["hex"]
-        accent = ordered[-2]["hex"] if len(ordered) > 2 else muted
-        hairline = mix_hex(surface, ink, 0.80)
-        # Guarantee readable light surface / dark ink contrast if palette runs dark
-        if hex_to_luminance(surface) < 0.25:
-            surface_note = "/* Dark ground anchor: verify light ink contrast (>= 4.5:1) */"
-            text_ink = "#EAE5DA"
-            hairline = mix_hex(surface, text_ink, 0.80)
-            ink = text_ink
-        else:
-            surface_note = "/* Matte mineral light ground (no glaring #FFFFFF / SaaS gradients) */"
+        second_lum = hex_to_luminance(ordered[1]["hex"]) if len(ordered) > 1 else 0.0
+        is_dark = hex_to_luminance(ordered[0]["hex"]) < 0.25 or second_lum < 0.16
 
+        if is_dark:
+            surface = ordered[-1]["hex"]
+            muted = ordered[-2]["hex"] if len(ordered) > 1 else surface
+            accent = ordered[0]["hex"]
+            ink = ensure_contrast(surface, "#EAE5DA", 4.5)
+            hairline = mix_hex(surface, ink, 0.78)
+            ground_note = "/* Dark chiaroscuro/nocturne mineral ground (no neon/SaaS gradients) */"
+        else:
+            surface = ordered[0]["hex"]
+            muted = ordered[1]["hex"] if len(ordered) > 1 else surface
+            accent = ordered[-2]["hex"] if len(ordered) > 2 else muted
+            ink = ensure_contrast(surface, ordered[-1]["hex"], 4.5)
+            hairline = mix_hex(surface, ink, 0.80)
+            ground_note = "/* Matte mineral light ground (no glaring #FFFFFF / SaaS gradients) */"
+
+        cr = contrast_ratio(surface, ink)
+        wcag_tier = "WCAG AAA" if cr >= 7.0 else "WCAG AA"
         swatch_comments = "\n".join(
             f"  /* {p['name']}: {p['hex']} */" for p in item["palette"]
         )
@@ -90,7 +114,8 @@ def format_css(items: list[dict[str, Any]]) -> str:
                 [
                     f"/* atelier Mode B tokens — {item['artist']} ({item['artist_years']}), {item['title']} ({item['year']}) */",
                     f"/* Collection: {item['collection']} | {item['rights']['source_url']} */",
-                    surface_note,
+                    ground_note,
+                    f"/* Verified surface/ink contrast: {cr:.2f}:1 ({wcag_tier}) */",
                     ":root {",
                     swatch_comments,
                     f"  --atelier-surface: {surface};",
