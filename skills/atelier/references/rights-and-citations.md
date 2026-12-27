@@ -47,3 +47,17 @@
 
 Always append a concise credit line whenever presenting an artwork:
 > **Artist (Years)**, *Title* (Year). Collection. Public Domain / Open Access.
+
+## 4. Opt-In Zero-Tracker IIIF Brushstroke Crops (v1.3)
+
+`atelier` remains **offline-first with zero network requests by default**. Optional `rights.iiif_manifest` and `rights.detail_crop_url` fields in `canon.json` are strictly default-deny and allowed only for verified open-access IIIF collections:
+
+| Institution | IIIF Policy in `atelier` | Mandatory License & Attribution |
+| :--- | :--- | :--- |
+| **National Palace Museum, Taipei (6 works)** | Verified `iiifod.npm.gov.tw/iiif/2/` crops (bounded `<= 1200px`) & `GetJson` manifests (5/6 verified; `guan-daosheng-bamboo-rock-1310` manifest-only pending residential `imageName` verification). | **`CC BY 4.0`** — must render `國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw` beneath every loaded crop. |
+| **Rijksmuseum, Amsterdam (2 works)** | IIIF Image 3.0 & Presentation 3.0 via `iiif.micr.io` (`QkOGy`, `uRWXq`). Catalog `rights.source_url` stays `www.rijksmuseum.nl/...`. | **`CC0`** — `Rijksmuseum, Amsterdam (...) · Public Domain / CC0`. |
+| **National Gallery of Art, Washington (1 work)** | `api.nga.gov/iiif/` crop verified `openaccess=1` (`corot-ville-davray-1865`). | **`CC0`** — `National Gallery of Art, Washington (1955.9.1) · Open Access CC0`. |
+| **Art Institute of Chicago (2 works)** | Verified `is_public_domain=true` (`16568`, `111442`), bounded allowlisted `full/800,/0/default.jpg` + `api.artic.edu` manifest; click-to-load only with graceful fallback for Cloudflare challenges. | **`CC0`** — `Art Institute of Chicago (...) · Public Domain CC0`. |
+| **Tate, London & 23 other reference-only works (25 total)** | **Hard-denied** from IIIF fields in `scripts/validate_canon.py`; strictly permalink-only. | Catalog permalink credit line only. |
+
+In `gallery/index.html`, no `<img>` or `fetch()` executes on load; clicking a detail button sends **1 request** with `referrerpolicy="no-referrer"` (and no `crossorigin` attribute so `file://` works cleanly), displays the verbatim attribution and license, and falls back calmly to the museum permalink when offline or WAF-challenged.

@@ -12,7 +12,7 @@ Dual-era stateless server supporting:
 Primitives exposed (read-only, zero external dependencies, Python 3.10+ stdlib only):
 - 4 Tools (deterministic order): atelier_query_canon, atelier_get_artwork,
   atelier_export_css_tokens, atelier_list_pairings
-- 5 Static `atelier://` Resources + 3 RFC 6570 Resource Templates
+- 5 Static `atelier://` Resources + 4 RFC 6570 Resource Templates
 - 3 Slash-Command Prompts: atelier_spoken_mirror, atelier_visual_direction,
   atelier_anti_slop_audit
 
@@ -56,7 +56,7 @@ qc.CANON_PATH = REFS_DIR / "canon.json"
 
 SUPPORTED_MODERN_VERSIONS = ["2026-07-28"]
 SUPPORTED_LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-SERVER_INFO = {"name": "atelier-canon", "version": "1.2.0"}
+SERVER_INFO = {"name": "atelier-canon", "version": "1.3.0"}
 SERVER_CAPABILITIES: dict[str, Any] = {"tools": {}, "resources": {}, "prompts": {}}
 SERVER_INSTRUCTIONS = (
     "Atelier read-only public-domain art history canon (36 East Asian & Western masters, "
@@ -71,6 +71,8 @@ CACHE_TTL_MS = 3600000
 VALID_LANGS = ("zh", "en", "both")
 VALID_REGIONS = ("east_asian", "western")
 VALID_GET_FORMATS = ("markdown", "json", "citation")
+VALID_TOKEN_FORMATS = ("css", "dtcg", "tailwind")
+VALID_DTCG_COMPATS = ("2025.10", "hex")
 
 READ_ONLY_TOOL_ANNOTATIONS: dict[str, Any] = {
     "readOnlyHint": True,
@@ -118,13 +120,29 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "atelier_export_css_tokens",
-        "title": "Export Atelier CSS Tokens",
-        "description": "Export luminance-sorted :root CSS custom properties from an artwork's mineral palette.",
+        "title": "Export Atelier Design Tokens",
+        "description": (
+            "Export luminance-sorted mineral palette tokens from an artwork as CSS custom properties "
+            "(WCAG AA + APCA Lc), W3C DTCG 2025.10 OKLCH JSON (or Style Dictionary v4 hex compat), "
+            "or Tailwind CSS v4 @theme."
+        ),
         "annotations": dict(READ_ONLY_TOOL_ANNOTATIONS),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "id": {"type": "string", "description": "Exact canon artwork ID."},
+                "format": {
+                    "type": "string",
+                    "enum": list(VALID_TOKEN_FORMATS),
+                    "default": "css",
+                    "description": "Token output format: css (default), dtcg, or tailwind.",
+                },
+                "dtcg_compat": {
+                    "type": "string",
+                    "enum": list(VALID_DTCG_COMPATS),
+                    "default": "2025.10",
+                    "description": "DTCG color/dimension encoding (only for format='dtcg'): '2025.10' or 'hex'.",
+                },
             },
             "required": ["id"],
             "additionalProperties": False,
@@ -212,6 +230,13 @@ RESOURCE_TEMPLATES: list[dict[str, Any]] = [
         "mimeType": "text/css",
     },
     {
+        "uriTemplate": "atelier://artwork/{id}/tokens.dtcg.json",
+        "name": "artwork-dtcg-tokens",
+        "title": "Canon Artwork W3C DTCG 2025.10 Tokens",
+        "description": "W3C Design Tokens 2025.10 OKLCH + hex fallback JSON (application/design-tokens+json) with WCAG/APCA contrast metadata.",
+        "mimeType": "application/design-tokens+json",
+    },
+    {
         "uriTemplate": "atelier://pairings/{emotion}",
         "name": "emotion-pairings",
         "title": "Curatorial Pairings by Emotion Group",
@@ -222,6 +247,7 @@ RESOURCE_TEMPLATES: list[dict[str, Any]] = [
 
 ARTWORK_JSON_URI_RE = re.compile(r"\Aatelier://artwork/([a-z0-9-]+)\Z")
 ARTWORK_CSS_URI_RE = re.compile(r"\Aatelier://artwork/([a-z0-9-]+)/tokens\.css\Z")
+ARTWORK_DTCG_URI_RE = re.compile(r"\Aatelier://artwork/([a-z0-9-]+)/tokens\.dtcg\.json\Z")
 PAIRINGS_URI_RE = re.compile(r"\Aatelier://pairings/([a-z_]+)\Z")
 
 PROMPTS: list[dict[str, Any]] = [
@@ -464,9 +490,30 @@ def handle_tool_call(name: str, arguments: dict[str, Any] | None) -> dict[str, A
         aid = args.get("id")
         if not isinstance(aid, str) or not aid.strip():
             return _text_result("Required string argument 'id' is missing.", is_error=True)
+        fmt = args["format"] if "format" in args else "css"
+        if not isinstance(fmt, str) or fmt not in VALID_TOKEN_FORMATS:
+            return _text_result(
+                f"Invalid format: {fmt!r} (must be one of {', '.join(VALID_TOKEN_FORMATS)}).",
+                is_error=True,
+            )
+        dtcg_compat = args["dtcg_compat"] if "dtcg_compat" in args else "2025.10"
+        if not isinstance(dtcg_compat, str) or dtcg_compat not in VALID_DTCG_COMPATS:
+            return _text_result(
+                f"Invalid dtcg_compat: {dtcg_compat!r} (must be one of {', '.join(VALID_DTCG_COMPATS)}).",
+                is_error=True,
+            )
+        if dtcg_compat != "2025.10" and fmt != "dtcg":
+            return _text_result(
+                "Argument 'dtcg_compat' can only be set to 'hex' when format='dtcg'.",
+                is_error=True,
+            )
         matches = [e for e in entries if e["id"] == aid]
         if not matches:
             return _text_result(f"Unknown artwork id: {aid!r}", is_error=True)
+        if fmt == "dtcg":
+            return _text_result(qc.format_dtcg(matches, compat=dtcg_compat))
+        if fmt == "tailwind":
+            return _text_result(qc.format_tailwind(matches))
         return _text_result(qc.format_css(matches))
 
     if name == "atelier_list_pairings":
@@ -504,6 +551,13 @@ def _read_resource(uri: str) -> tuple[str, str] | None:
         if item is None:
             return None
         return qc.format_css([item]), "text/css"
+
+    match_dtcg = ARTWORK_DTCG_URI_RE.fullmatch(uri)
+    if match_dtcg:
+        item = _find_artwork(match_dtcg.group(1))
+        if item is None:
+            return None
+        return qc.format_dtcg([item], compat="2025.10"), "application/design-tokens+json"
 
     match_pairings = PAIRINGS_URI_RE.fullmatch(uri)
     if match_pairings:
@@ -1021,7 +1075,7 @@ def run_self_test() -> int:
     )
     assert pair_res and "whistler-nocturne-battersea-1872" in pair_res["result"]["content"][0]["text"]
 
-    # 6. Resources (5 static + 3 templates + reads + traversal/missing -32602)
+    # 6. Resources (5 static + 4 templates + reads + traversal/missing -32602)
     r_list = handle_request({"jsonrpc": "2.0", "id": 16, "method": "resources/list", "params": {"_meta": modern_meta}})
     assert r_list and "result" in r_list, r_list
     _assert_cache_meta(r_list["result"], "resources/list")
@@ -1050,6 +1104,7 @@ def run_self_test() -> int:
     assert t_uris == [
         "atelier://artwork/{id}",
         "atelier://artwork/{id}/tokens.css",
+        "atelier://artwork/{id}/tokens.dtcg.json",
         "atelier://pairings/{emotion}",
     ], t_uris
 
@@ -1075,7 +1130,65 @@ def run_self_test() -> int:
     )
     assert rr_css and rr_css["result"]["contents"][0]["mimeType"] == "text/css"
     assert ":root {" in rr_css["result"]["contents"][0]["text"]
+    assert "APCA ink Lc" in rr_css["result"]["contents"][0]["text"]
     _assert_cache_meta(rr_css["result"], "resources/read(artwork css)")
+
+    rr_dtcg = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 191,
+            "method": "resources/read",
+            "params": {"uri": "atelier://artwork/whistler-nocturne-battersea-1872/tokens.dtcg.json"},
+        }
+    )
+    assert rr_dtcg and rr_dtcg["result"]["contents"][0]["mimeType"] == "application/design-tokens+json"
+    dtcg_obj = json.loads(rr_dtcg["result"]["contents"][0]["text"])
+    assert dtcg_obj["color"]["atelier"]["surface"]["$value"]["colorSpace"] == "oklch"
+    _assert_cache_meta(rr_dtcg["result"], "resources/read(artwork dtcg)")
+
+    tool_dtcg = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 192,
+            "method": "tools/call",
+            "params": {
+                "name": "atelier_export_css_tokens",
+                "arguments": {"id": "whistler-nocturne-battersea-1872", "format": "dtcg", "dtcg_compat": "hex"},
+            },
+        }
+    )
+    assert tool_dtcg and not tool_dtcg["result"].get("isError")
+    dtcg_hex_obj = json.loads(tool_dtcg["result"]["content"][0]["text"])
+    assert isinstance(dtcg_hex_obj["color"]["atelier"]["surface"]["$value"], str)
+    assert dtcg_hex_obj["spacing"]["atelier"]["ma-section"]["$value"] == "4rem"
+
+    tool_tw = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 193,
+            "method": "tools/call",
+            "params": {
+                "name": "atelier_export_css_tokens",
+                "arguments": {"id": "whistler-nocturne-battersea-1872", "format": "tailwind"},
+            },
+        }
+    )
+    assert tool_tw and not tool_tw["result"].get("isError")
+    tw_txt = tool_tw["result"]["content"][0]["text"]
+    assert "@theme {" in tw_txt and "@supports not (color: oklch(0 0 0))" in tw_txt
+
+    tool_bad_compat = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 194,
+            "method": "tools/call",
+            "params": {
+                "name": "atelier_export_css_tokens",
+                "arguments": {"id": "whistler-nocturne-battersea-1872", "format": "css", "dtcg_compat": "hex"},
+            },
+        }
+    )
+    assert tool_bad_compat and tool_bad_compat["result"]["isError"] is True
 
     rr_pair = handle_request(
         {
@@ -1328,7 +1441,7 @@ def run_self_test() -> int:
     print(
         "OK: Atelier MCP server self-test passed "
         "(MCP 2026-07-28 server/discover, legacy initialize, 4 tools, 5 resources, "
-        "3 templates, 3 prompts, 6 cacheable methods, -32700/-32600/-32022/-32602/-32601 error handling)."
+        "4 templates, 3 prompts, 6 cacheable methods, -32700/-32600/-32022/-32602/-32601 error handling)."
     )
     return 0
 
@@ -1478,7 +1591,7 @@ def run_stdio_smoke_test() -> int:
     assert len(r5["resources"]) == 5 and r5["ttlMs"] == CACHE_TTL_MS and r5["cacheScope"] == "public"
 
     r6 = responses[5]["result"]
-    assert len(r6["resourceTemplates"]) == 3 and r6["ttlMs"] == CACHE_TTL_MS and r6["cacheScope"] == "public"
+    assert len(r6["resourceTemplates"]) == 4 and r6["ttlMs"] == CACHE_TTL_MS and r6["cacheScope"] == "public"
 
     r7 = responses[6]["result"]
     assert r7["contents"][0]["mimeType"] == "text/css" and ":root {" in r7["contents"][0]["text"]

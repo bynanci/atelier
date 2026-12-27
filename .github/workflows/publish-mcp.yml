@@ -70,9 +70,13 @@ jobs:
           echo "dry_run=${DRY_RUN}" >> "$GITHUB_OUTPUT"
           echo "do_publish=${DO_PUBLISH}" >> "$GITHUB_OUTPUT"
 
-      - name: Verify canon, MCP server, and version parity
+      - name: Verify canon, design token exports, MCP server, and version parity
         run: |
           python3 scripts/validate_canon.py
+          python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format css > /dev/null
+          python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format dtcg | python3 -m json.tool > /dev/null
+          python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format dtcg --dtcg-compat hex | python3 -m json.tool > /dev/null
+          python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format tailwind > /dev/null
           python3 mcp/atelier_mcp.py --self-test
           python3 mcp/atelier_mcp.py --stdio-smoke-test
           python3 -c '

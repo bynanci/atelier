@@ -1,4 +1,4 @@
-# Atelier Read-Only MCP Server (`atelier-canon` v1.2.0)
+# Atelier Read-Only MCP Server (`atelier-canon` v1.3.0)
 
 `mcp/atelier_mcp.py` is an optional, **zero-dependency** (Python 3.10+ standard library only), stateless, read-only JSON-RPC 2.0 stdio MCP server backed by `skills/atelier/references/` and `skills/atelier/scripts/query_canon.py`.
 
@@ -30,10 +30,10 @@ All 4 tools declare a top-level `title` and explicit read-only annotations (`rea
 | :--- | :--- |
 | `atelier_query_canon` | Filter the 36-master public-domain canon with East/West interleaving (hard-capped at `1–3` works). |
 | `atelier_get_artwork` | Retrieve bilingual metadata (`markdown`, `json`, or `citation`) for one artwork by exact ID. |
-| `atelier_export_css_tokens` | Export luminance-sorted WCAG AA/AAA `:root` CSS custom properties for one artwork. |
+| `atelier_export_css_tokens` | Export luminance-sorted Mode B mineral palette tokens as `css` (WCAG AA + APCA `Lc`), `dtcg` (`2025.10` OKLCH or `dtcg_compat: "hex"`), or `tailwind` (`@theme` + `@supports` fallback). |
 | `atelier_list_pairings` | Return curated quiet East–West diptych pairings (all or filtered by `emotion_group`). |
 
-### 5 Static `atelier://` Resources & 3 RFC 6570 Resource Templates
+### 5 Static `atelier://` Resources & 4 RFC 6570 Resource Templates
 
 Invalid, unknown, or path-traversal URIs always return JSON-RPC **`-32602`** with `data: {"uri": ...}` (never deprecated `-32002` and never empty `contents: []`).
 
@@ -44,8 +44,9 @@ Invalid, unknown, or path-traversal URIs always return JSON-RPC **`-32602`** wit
 | `atelier://canon/emotions` | `text/markdown` | `skills/atelier/references/emotions/emotion-tensions.md` |
 | `atelier://doctrine/anti-slop` | `text/markdown` | `skills/atelier/references/anti-slop-doctrine.md` |
 | `atelier://rights/citations` | `text/markdown` | `skills/atelier/references/rights-and-citations.md` |
-| `atelier://artwork/{id}` | `application/json` | Exact artwork entry from `skills/atelier/references/canon.json` |
+| `atelier://artwork/{id}` | `application/json` | Exact artwork entry from `skills/atelier/references/canon.json` (incl. opt-in IIIF metadata) |
 | `atelier://artwork/{id}/tokens.css` | `text/css` | Luminance-sorted Mode B CSS tokens via `query_canon.format_css()` |
+| `atelier://artwork/{id}/tokens.dtcg.json` | `application/design-tokens+json` | W3C DTCG `2025.10` OKLCH + hex fallback JSON via `query_canon.format_dtcg()` |
 | `atelier://pairings/{emotion}` | `text/markdown` | Filtered section of `curatorial-pairings.md` for a valid `emotion_group` |
 
 ### 3 Slash-Command Prompts

@@ -1,4 +1,4 @@
-name: Audit Museum Permalinks
+name: Audit Museum Permalinks & IIIF
 
 on:
   schedule:
@@ -20,5 +20,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run non-blocking permalink audit
-        run: python3 scripts/check_links.py
+      - name: Run non-blocking permalink audit (with Met API verification)
+        run: python3 scripts/check_links.py --verify-met-api
+
+      - name: Run non-blocking IIIF CORS/CORP pre-flight audit
+        run: python3 scripts/check_links.py --check-iiif-cors

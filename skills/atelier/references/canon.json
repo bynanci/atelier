@@ -13,7 +13,12 @@
       "status": "Public Domain (CC0 low-res / CC BY 4.0 text)",
       "death_year": 1032,
       "object_id": "故畫000826N000000000",
-      "source_url": "https://digitalarchive.npm.gov.tw/opendata/Pub/DetailEng/1195?dep=P&mode=full"
+      "source_url": "https://digitalarchive.npm.gov.tw/opendata/Pub/DetailEng/1195?dep=P&mode=full",
+      "iiif_manifest": "https://digitalarchive.npm.gov.tw/opendata/Integrate/GetJson?cid=1195&dept=P&imageName=",
+      "detail_crop_url": "https://iiifod.npm.gov.tw/iiif/2/K2A%2FK2A000826N000000000PAA/pct:18,16,64,44/800,/0/default.jpg",
+      "detail_crop_alt": "Raindrop texture strokes (yudian cun) across the central granite peak in Fan Kuan's Travelers among Mountains and Streams",
+      "iiif_license": "CC BY 4.0",
+      "iiif_attribution": "國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw"
     },
     "palette": [
       {
@@ -75,7 +80,13 @@
     "rights": {
       "status": "Public Domain (CC0 low-res / CC BY 4.0 text)",
       "death_year": 1090,
-      "source_url": "https://digitalarchive.npm.gov.tw/opendata/Pub/DetailEng/47?dep=P&mode=full"
+      "object_id": "故畫000053N000000000",
+      "source_url": "https://digitalarchive.npm.gov.tw/opendata/Pub/DetailEng/47?dep=P&mode=full",
+      "iiif_manifest": "https://digitalarchive.npm.gov.tw/opendata/Integrate/GetJson?cid=47&dept=P&imageName=",
+      "detail_crop_url": "https://iiifod.npm.gov.tw/iiif/2/K2A%2FK2A000053N000000000PAA/pct:16,24,68,46/800,/0/default.jpg",
+      "detail_crop_alt": "Cloud-head ink strokes and rising mist around gnarled pines in Guo Xi's Early Spring",
+      "iiif_license": "CC BY 4.0",
+      "iiif_attribution": "國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw"
     },
     "palette": [
       {
@@ -201,7 +212,12 @@
       "status": "Public Domain (CC0 low-res / CC BY 4.0 text)",
       "death_year": 1354,
       "object_id": "故畫001016N000000000",
-      "source_url": "https://digitalarchive.npm.gov.tw/opendata/Pub/Detail/1194?dep=P&mode=full"
+      "source_url": "https://digitalarchive.npm.gov.tw/opendata/Pub/Detail/1194?dep=P&mode=full",
+      "iiif_manifest": "https://digitalarchive.npm.gov.tw/opendata/Integrate/GetJson?cid=1194&dept=P&imageName=",
+      "detail_crop_url": "https://iiifod.npm.gov.tw/iiif/2/K2A%2FK2A001016N000000000SDAAA/pct:10,12,80,76/800,/0/default.jpg",
+      "detail_crop_alt": "Layered hemp-fiber brushwork (pima cun) and dry ink moss dots along the river ridge in Dwelling in the Fuchun Mountains",
+      "iiif_license": "CC BY 4.0",
+      "iiif_attribution": "國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw"
     },
     "palette": [
       {
@@ -263,7 +279,13 @@
     "rights": {
       "status": "Public Domain (CC0 low-res / CC BY 4.0 text)",
       "death_year": 1374,
-      "source_url": "https://digitalarchive.npm.gov.tw/Collection/Detail/610?dep=P"
+      "object_id": "故畫000299N000000000",
+      "source_url": "https://digitalarchive.npm.gov.tw/Collection/Detail/610?dep=P",
+      "iiif_manifest": "https://digitalarchive.npm.gov.tw/opendata/Integrate/GetJson?cid=610&dept=P&imageName=",
+      "detail_crop_url": "https://iiifod.npm.gov.tw/iiif/2/K2A%2FK2A000299N000000000PAA/pct:12,48,76,42/800,/0/default.jpg",
+      "detail_crop_alt": "Sparse dry-brush folded-belt rock contours and bare trees beside the empty pavilion in Ni Zan's Rongxi Studio",
+      "iiif_license": "CC BY 4.0",
+      "iiif_attribution": "國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw"
     },
     "palette": [
       {
@@ -829,7 +851,12 @@
       "status": "Public Domain (CC0)",
       "death_year": 1675,
       "object_id": "SK-A-2344",
-      "source_url": "https://www.rijksmuseum.nl/en/collection/object/The-Milkmaid--42dd0e658c2979aec8e144d2357c55c0"
+      "source_url": "https://www.rijksmuseum.nl/en/collection/object/The-Milkmaid--42dd0e658c2979aec8e144d2357c55c0",
+      "iiif_manifest": "https://iiif.micr.io/QkOGy/manifest",
+      "detail_crop_url": "https://iiif.micr.io/QkOGy/pct:24,42,42,36/800,/0/default.jpg",
+      "detail_crop_alt": "Pointille highlights on bread crusts, earthenware pitcher, and poured milk stream in Vermeer's The Milkmaid",
+      "iiif_license": "CC0",
+      "iiif_attribution": "Rijksmuseum, Amsterdam (SK-A-2344) · Public Domain / CC0"
     },
     "palette": [
       {
@@ -892,7 +919,12 @@
       "status": "Public Domain (CC0)",
       "death_year": 1669,
       "object_id": "SK-C-216",
-      "source_url": "https://www.rijksmuseum.nl/en/collection/object/Isaac-and-Rebecca-Known-as-The-Jewish-Bride--019c1265e6dbf108d4587ab2b7c02c66"
+      "source_url": "https://www.rijksmuseum.nl/en/collection/object/Isaac-and-Rebecca-Known-as-The-Jewish-Bride--019c1265e6dbf108d4587ab2b7c02c66",
+      "iiif_manifest": "https://iiif.micr.io/uRWXq/manifest",
+      "detail_crop_url": "https://iiif.micr.io/uRWXq/pct:36,46,34,30/800,/0/default.jpg",
+      "detail_crop_alt": "Sculptural gold impasto sleeve and resting hand over deep crimson glaze in Rembrandt's The Jewish Bride",
+      "iiif_license": "CC0",
+      "iiif_attribution": "Rijksmuseum, Amsterdam (SK-C-216) · Public Domain / CC0"
     },
     "palette": [
       {
@@ -1456,7 +1488,13 @@
     "rights": {
       "status": "Public Domain (CC0)",
       "death_year": 1926,
-      "source_url": "https://www.artic.edu/artworks/16568/water-lilies"
+      "object_id": "1933.1157",
+      "source_url": "https://www.artic.edu/artworks/16568/water-lilies",
+      "iiif_manifest": "https://api.artic.edu/api/v1/artworks/16568/manifest.json",
+      "detail_crop_url": "https://www.artic.edu/iiif/2/3c27b499-af56-f0d5-93b5-a7f2f1ad5813/full/800,/0/default.jpg",
+      "detail_crop_alt": "Horizontal broken brushwork of water lilies and reflected clouds in Monet's Water Lilies (1906)",
+      "iiif_license": "CC0",
+      "iiif_attribution": "Art Institute of Chicago (1933.1157) · Public Domain CC0"
     },
     "palette": [
       {
@@ -1519,7 +1557,10 @@
       "status": "Public Domain (CC0 low-res / CC BY 4.0 text)",
       "death_year": 1319,
       "object_id": "贈畫000141N000000000",
-      "source_url": "https://digitalarchive.npm.gov.tw/opendata/Pub/DetailEng/33853?dep=P&mode=full"
+      "source_url": "https://digitalarchive.npm.gov.tw/opendata/Pub/DetailEng/33853?dep=P&mode=full",
+      "iiif_manifest": "https://digitalarchive.npm.gov.tw/opendata/Integrate/GetJson?cid=33853&dept=P&imageName=",
+      "iiif_license": "CC BY 4.0",
+      "iiif_attribution": "國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw"
     },
     "palette": [
       {
@@ -2025,7 +2066,12 @@
       "status": "Public Domain (CC0 low-res / CC BY 4.0 text)",
       "death_year": 1130,
       "object_id": "故畫000896N000000000",
-      "source_url": "https://digitalarchive.npm.gov.tw/Painting/Content?pid=33&Dept=P"
+      "source_url": "https://digitalarchive.npm.gov.tw/Painting/Content?pid=33&Dept=P",
+      "iiif_manifest": "https://digitalarchive.npm.gov.tw/opendata/Integrate/GetJson?cid=33&dept=P&imageName=",
+      "detail_crop_url": "https://iiifod.npm.gov.tw/iiif/2/K2A%2FK2A000896N000000000PGA/pct:14,22,72,48/800,/0/default.jpg",
+      "detail_crop_alt": "Crisp axe-cut rock facets (fupi cun) and pale mist band in Li Tang's Whispering Pines in Myriad Valleys",
+      "iiif_license": "CC BY 4.0",
+      "iiif_attribution": "國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw"
     },
     "palette": [
       {
@@ -2090,7 +2136,11 @@
       "status": "Public Domain (CC0 / Open Access)",
       "death_year": 1875,
       "object_id": "1955.9.1",
-      "source_url": "https://www.nga.gov/artworks/43430-ville-davray"
+      "source_url": "https://www.nga.gov/artworks/43430-ville-davray",
+      "detail_crop_url": "https://api.nga.gov/iiif/924bd29d-5c19-4627-8a56-89d9f7cd9a95/pct:15,18,45,45/800,/0/default.jpg",
+      "detail_crop_alt": "Feathery silver-green birch foliage dissolving into cool morning mist in Corot's Ville-d'Avray",
+      "iiif_license": "CC0",
+      "iiif_attribution": "National Gallery of Art, Washington (1955.9.1) · Open Access CC0"
     },
     "palette": [
       {
@@ -2220,7 +2270,12 @@
       "status": "Public Domain (CC0)",
       "death_year": 1926,
       "object_id": "1910.2",
-      "source_url": "https://www.artic.edu/artworks/111442/the-child-s-bath"
+      "source_url": "https://www.artic.edu/artworks/111442/the-child-s-bath",
+      "iiif_manifest": "https://api.artic.edu/api/v1/artworks/111442/manifest.json",
+      "detail_crop_url": "https://www.artic.edu/iiif/2/3b885ae0-4d46-5fe4-d70a-00474827f02c/full/800,/0/default.jpg",
+      "detail_crop_alt": "Flat ukiyo-e-inspired patterned gown, warm ochre floorboards, and quiet washbasin gesture in Mary Cassatt's The Child's Bath",
+      "iiif_license": "CC0",
+      "iiif_attribution": "Art Institute of Chicago (1910.2) · Public Domain CC0"
     },
     "palette": [
       {

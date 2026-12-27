@@ -276,8 +276,29 @@
       margin-top: 0.6rem;
     }
 
-    .copy-css-btn {
+    .token-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
       margin-top: 0.75rem;
+      align-items: center;
+    }
+
+    .token-format-select {
+      border: 1px solid var(--atelier-hairline);
+      background: transparent;
+      color: var(--atelier-ink);
+      padding: 0.34rem 0.5rem;
+      font-family: var(--atelier-mono);
+      font-size: 0.73rem;
+      cursor: pointer;
+    }
+    .token-format-select:focus {
+      outline: 1px solid var(--atelier-accent);
+      border-color: var(--atelier-accent);
+    }
+
+    .copy-css-btn {
       border: 1px solid var(--atelier-hairline);
       background: transparent;
       color: var(--atelier-ink);
@@ -289,6 +310,49 @@
     .copy-css-btn:hover {
       border-color: var(--atelier-accent);
       color: var(--atelier-accent);
+    }
+
+    .iiif-box {
+      padding-top: 1rem;
+      border-top: 1px solid var(--atelier-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .iiif-note {
+      font-family: var(--atelier-mono);
+      font-size: 0.71rem;
+      color: var(--atelier-ink-soft);
+    }
+    .iiif-figure {
+      margin: 0.35rem 0 0;
+    }
+    .iiif-figure img {
+      display: block;
+      width: 100%;
+      max-height: 320px;
+      object-fit: cover;
+      border: 1px solid var(--atelier-hairline);
+      background: var(--atelier-muted);
+    }
+    .iiif-caption {
+      margin-top: 0.4rem;
+      font-family: var(--atelier-mono);
+      font-size: 0.71rem;
+      color: var(--atelier-ink-soft);
+      line-height: 1.45;
+    }
+    .iiif-fallback {
+      padding: 0.65rem 0.75rem;
+      border: 1px solid var(--atelier-hairline);
+      background: var(--atelier-muted);
+      font-size: 0.79rem;
+      color: var(--atelier-ink-soft);
+    }
+    .iiif-fallback a {
+      color: var(--atelier-accent);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(45, 90, 71, 0.35);
     }
 
     .vts-box {
@@ -421,7 +485,7 @@
     </section>
 
     <footer>
-      <span>Zero trackers · Zero external CDNs · Zero bundled copyrighted images</span>
+      <span>Zero trackers · Zero external CDNs · 0 network requests by default (opt-in zero-referrer IIIF)</span>
       <span>MIT (code) / CC BY 4.0 (curated commentary) · Global PD (death_year &lt;= 1949)</span>
     </footer>
   </div>
@@ -530,15 +594,66 @@
         }
       ];
 
-      let state = { lang: "zh", emotion: "all", region: "all", search: "", quiet: true };
+      let state = { lang: "zh", emotion: "all", region: "all", search: "", quiet: true, tokenFormat: "css" };
+
+      function hexToSrgb(hex) {
+        const h = hex.replace("#", "");
+        return [
+          parseInt(h.slice(0, 2), 16) / 255,
+          parseInt(h.slice(2, 4), 16) / 255,
+          parseInt(h.slice(4, 6), 16) / 255
+        ];
+      }
 
       function lum(hex) {
-        const h = hex.replace("#", "");
-        const rgb = [0, 2, 4].map((i) => {
-          const c = parseInt(h.slice(i, i + 2), 16) / 255;
-          return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-        });
+        const rgb = hexToSrgb(hex).map((c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
         return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+      }
+
+      function hexToOklch(hex) {
+        const [r, g, b] = hexToSrgb(hex).map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+        const l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
+        const m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
+        const s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
+        const l_ = Math.cbrt(l), m_ = Math.cbrt(m), s_ = Math.cbrt(s);
+        const L = Math.round(Math.max(0, Math.min(1, 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_)) * 10000) / 10000;
+        const a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+        const bLab = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+        const C = Math.hypot(a, bLab);
+        if (C < 1e-6) return [L, 0, null];
+        let H = Math.round((((Math.atan2(bLab, a) * 180) / Math.PI) % 360 + 360) % 360 * 100) / 100;
+        if (H >= 360) H = 0;
+        return [L, Math.round(C * 10000) / 10000, H];
+      }
+
+      function formatOklchCss(hex) {
+        const [L, C, H] = hexToOklch(hex);
+        return `oklch(${L.toFixed(4)} ${C.toFixed(4)} ${(H === null ? 0 : H).toFixed(2)})`;
+      }
+
+      function apcaContrast(textHex, bgHex) {
+        const yApca = (hex) => {
+          const [r, g, b] = hexToSrgb(hex);
+          let y = 0.2126729 * Math.pow(r, 2.4) + 0.7151522 * Math.pow(g, 2.4) + 0.0721750 * Math.pow(b, 2.4);
+          if (y < 0.022) y += Math.pow(0.022 - y, 1.414);
+          return y;
+        };
+        const yt = yApca(textHex), yb = yApca(bgHex);
+        if (Math.abs(yb - yt) < 0.0005) return 0;
+        if (yb > yt) {
+          const sapc = (Math.pow(yb, 0.56) - Math.pow(yt, 0.57)) * 1.14;
+          return sapc < 0.1 ? 0 : Math.round((sapc - 0.027) * 10000) / 100;
+        }
+        const sapc = (Math.pow(yb, 0.65) - Math.pow(yt, 0.62)) * 1.14;
+        return sapc > -0.1 ? 0 : Math.round((sapc + 0.027) * 10000) / 100;
+      }
+
+      function apcaBand(absLc) {
+        if (absLc >= 90) return "fluent body text";
+        if (absLc >= 75) return "body text";
+        if (absLc >= 60) return "large/content text";
+        if (absLc >= 45) return "headings/UI only";
+        return "decorative/non-text";
       }
 
       function mixHex(a, b, w) {
@@ -564,7 +679,7 @@
         return target;
       }
 
-      function buildCssSnippet(item) {
+      function resolveTokens(item) {
         const ordered = [...item.palette].sort((a, b) => lum(b.hex) - lum(a.hex));
         const secondLum = ordered[1] ? lum(ordered[1].hex) : 0;
         const isDark = lum(ordered[0].hex) < 0.25 || secondLum < 0.16;
@@ -584,18 +699,115 @@
         }
         const cr = contrastRatio(surface, ink);
         const tier = cr >= 7 ? "WCAG AAA" : "WCAG AA";
+        const inkLc = apcaContrast(ink, surface);
+        const accentLc = apcaContrast(accent, surface);
+        return {
+          surface, muted, accent, ink, hairline, isDark, cr, tier,
+          inkLc, inkAbsLc: Math.abs(inkLc), inkBand: apcaBand(Math.abs(inkLc)),
+          accentLc, accentAbsLc: Math.abs(accentLc), accentBand: apcaBand(Math.abs(accentLc))
+        };
+      }
+
+      function buildCssSnippet(item) {
+        const t = resolveTokens(item);
+        const sign = (v) => (v >= 0 ? `+${v.toFixed(1)}` : v.toFixed(1));
         return [
           `/* ${item.artist} (${item.artist_years}), ${item.title} (${item.year}) */`,
-          `/* Verified surface/ink contrast: ${cr.toFixed(2)}:1 (${tier}) */`,
+          `/* Verified surface/ink contrast: ${t.cr.toFixed(2)}:1 (${t.tier}) | APCA ink Lc ${sign(t.inkLc)} (|Lc| ${t.inkAbsLc.toFixed(1)}, ${t.inkBand}), accent Lc ${sign(t.accentLc)} (${t.accentBand}) [informational] */`,
           `:root {`,
-          `  --atelier-surface: ${surface};`,
-          `  --atelier-muted: ${muted};`,
-          `  --atelier-accent: ${accent};`,
-          `  --atelier-ink: ${ink};`,
-          `  --atelier-hairline: ${hairline};`,
+          `  --atelier-surface: ${t.surface}; /* ${formatOklchCss(t.surface)} */`,
+          `  --atelier-muted: ${t.muted}; /* ${formatOklchCss(t.muted)} */`,
+          `  --atelier-accent: ${t.accent}; /* ${formatOklchCss(t.accent)} */`,
+          `  --atelier-ink: ${t.ink}; /* ${formatOklchCss(t.ink)} */`,
+          `  --atelier-hairline: ${t.hairline}; /* ${formatOklchCss(t.hairline)} */`,
           `  --atelier-ma-section: clamp(4rem, 9vw, 7rem);`,
+          `  --atelier-ma-gutter: clamp(1.5rem, 4vw, 3.5rem);`,
           `}`
         ].join("\n");
+      }
+
+      function buildTailwindSnippet(item) {
+        const t = resolveTokens(item);
+        const sign = (v) => (v >= 0 ? `+${v.toFixed(1)}` : v.toFixed(1));
+        return [
+          `/* atelier Tailwind v4 @theme — ${item.artist} (${item.artist_years}), ${item.title} (${item.year}) */`,
+          `/* Verified surface/ink contrast: ${t.cr.toFixed(2)}:1 (${t.tier}) | APCA ink Lc ${sign(t.inkLc)} (|Lc| ${t.inkAbsLc.toFixed(1)}, ${t.inkBand}) [informational] */`,
+          `@theme {`,
+          `  --color-atelier-surface: ${formatOklchCss(t.surface)}; /* ${t.surface} */`,
+          `  --color-atelier-muted: ${formatOklchCss(t.muted)}; /* ${t.muted} */`,
+          `  --color-atelier-accent: ${formatOklchCss(t.accent)}; /* ${t.accent} */`,
+          `  --color-atelier-ink: ${formatOklchCss(t.ink)}; /* ${t.ink} */`,
+          `  --color-atelier-hairline: ${formatOklchCss(t.hairline)}; /* ${t.hairline} */`,
+          `  --spacing-atelier-ma-section: clamp(4rem, 9vw, 7rem);`,
+          `  --spacing-atelier-ma-gutter: clamp(1.5rem, 4vw, 3.5rem);`,
+          `}`,
+          ``,
+          `@supports not (color: oklch(0 0 0)) {`,
+          `  :root {`,
+          `    --color-atelier-surface: ${t.surface};`,
+          `    --color-atelier-muted: ${t.muted};`,
+          `    --color-atelier-accent: ${t.accent};`,
+          `    --color-atelier-ink: ${t.ink};`,
+          `    --color-atelier-hairline: ${t.hairline};`,
+          `  }`,
+          `}`
+        ].join("\n");
+      }
+
+      function buildDtcgSnippet(item) {
+        const t = resolveTokens(item);
+        const dtcgColor = (hex, desc) => {
+          const [L, C, H] = hexToOklch(hex);
+          return {
+            $type: "color",
+            $value: { colorSpace: "oklch", components: [L, C, H === null ? "none" : H], hex: hex.toLowerCase() },
+            $description: desc
+          };
+        };
+        const paletteObj = {};
+        item.palette.forEach((p, idx) => {
+          paletteObj[`swatch-${idx + 1}`] = dtcgColor(p.hex, `Mineral swatch: ${p.name}`);
+        });
+        return JSON.stringify({
+          $description: `Atelier Mode B tokens — ${item.artist} (${item.artist_years}), ${item.title} (${item.year}). ${item.collection}. ${item.rights.status} (${item.rights.source_url})`,
+          $extensions: {
+            "dev.bynanci.atelier": {
+              spec: "dtcg-2025.10",
+              mediaType: "application/design-tokens+json",
+              id: item.id,
+              ground: t.isDark ? "dark" : "light",
+              contrast: {
+                wcag_ratio: Number(t.cr.toFixed(2)),
+                wcag_tier: t.tier,
+                apca_ink_lc: Number(t.inkLc.toFixed(1)),
+                apca_accent_lc: Number(t.accentLc.toFixed(1))
+              }
+            }
+          },
+          color: {
+            $type: "color",
+            atelier: {
+              surface: dtcgColor(t.surface, "Primary matte mineral ground"),
+              muted: dtcgColor(t.muted, "Secondary quiet mineral surface"),
+              accent: dtcgColor(t.accent, "Restrained focal mineral accent"),
+              ink: dtcgColor(t.ink, `Verified primary ink (${t.cr.toFixed(2)}:1 ${t.tier})`),
+              hairline: dtcgColor(t.hairline, "Quiet 1px structural divider")
+            },
+            palette: paletteObj
+          },
+          spacing: {
+            atelier: {
+              "ma-section": { $type: "dimension", $value: { value: 4, unit: "rem" }, $extensions: { "dev.bynanci.atelier": { fluid: "clamp(4rem, 9vw, 7rem)" } } },
+              "ma-gutter": { $type: "dimension", $value: { value: 1.5, unit: "rem" }, $extensions: { "dev.bynanci.atelier": { fluid: "clamp(1.5rem, 4vw, 3.5rem)" } } }
+            }
+          }
+        }, null, 2);
+      }
+
+      function buildTokenSnippet(item, fmt) {
+        if (fmt === "tailwind") return buildTailwindSnippet(item);
+        if (fmt === "dtcg") return buildDtcgSnippet(item);
+        return buildCssSnippet(item);
       }
 
       function buildCitation(item) {
@@ -665,6 +877,76 @@
         `).join("");
       }
 
+      let iiifReqSeq = 0;
+
+      function attachIiifCropLoader(btn, item, isZh) {
+        const slot = btn.parentElement.querySelector(".iiif-slot");
+        if (!slot) return;
+        if (slot._iiifTimer) {
+          clearTimeout(slot._iiifTimer);
+          slot._iiifTimer = null;
+        }
+        if (slot.dataset.open === "1") {
+          slot.dataset.reqId = String(++iiifReqSeq);
+          slot.innerHTML = "";
+          slot.dataset.open = "0";
+          btn.textContent = isZh
+            ? "檢視館方筆觸細節（點擊將向館方伺服器發送 1 次請求）"
+            : "Load museum brushstroke detail (1 external request)";
+          return;
+        }
+
+        const reqId = String(++iiifReqSeq);
+        slot.dataset.reqId = reqId;
+        slot.dataset.open = "1";
+        slot.innerHTML = `<div class="iiif-note">${isZh ? "正在向館方 IIIF 伺服器載入筆觸細節…" : "Loading museum IIIF detail crop…"}</div>`;
+        btn.textContent = isZh ? "收起筆觸細節" : "Hide detail crop";
+
+        let settled = false;
+        const showFallback = () => {
+          if (settled || slot.dataset.reqId !== reqId) return;
+          settled = true;
+          slot._iiifTimer = null;
+          const manifestLink = item.rights.iiif_manifest
+            ? ` · <a href="${escapeHtml(item.rights.iiif_manifest)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">IIIF Manifest ↗</a>`
+            : "";
+          slot.innerHTML = `<div class="iiif-fallback">${
+            isZh
+              ? "無法直接載入館方裁切圖（可能處於離線模式，或館方 WAF／Cloudflare 阻擋跨站圖片請求）。請直接開啟原館藏頁："
+              : "Could not load the museum detail crop (offline mode or institutional WAF/Cloudflare challenge). Open the official museum record directly:"
+          } <a href="${escapeHtml(item.rights.source_url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${isZh ? "前往館藏頁面 ↗" : "Museum Catalog ↗"}</a>${manifestLink}</div>`;
+        };
+
+        const timer = setTimeout(showFallback, 8000);
+        slot._iiifTimer = timer;
+        const img = document.createElement("img");
+        img.referrerPolicy = "no-referrer";
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.alt = item.rights.detail_crop_alt || item.title;
+
+        img.addEventListener("load", () => {
+          if (settled || slot.dataset.reqId !== reqId) return;
+          settled = true;
+          clearTimeout(timer);
+          slot._iiifTimer = null;
+          slot.innerHTML = "";
+          const fig = document.createElement("figure");
+          fig.className = "iiif-figure";
+          fig.appendChild(img);
+          const cap = document.createElement("figcaption");
+          cap.className = "iiif-caption";
+          cap.textContent = `${item.rights.iiif_attribution} (${item.rights.iiif_license})`;
+          fig.appendChild(cap);
+          slot.appendChild(fig);
+        });
+        img.addEventListener("error", () => {
+          clearTimeout(timer);
+          showFallback();
+        });
+        img.src = item.rights.detail_crop_url;
+      }
+
       function render() {
         const isZh = state.lang === "zh";
         document.documentElement.lang = isZh ? "zh-Hant" : "en";
@@ -723,8 +1005,18 @@
           const swatchLegend = item.palette.map((p) => `<div>${escapeHtml(p.name)} · ${p.hex}</div>`).join("");
           const objSuffix = item.rights.object_id ? ` (${escapeHtml(item.rights.object_id)})` : "";
           const labels = isZh
-            ? { light: "光線與空氣", brush: "筆觸與邊界", space: "空間與留白", color: "色調克制", anti: "反 AI 味提醒", vts: "VTS 留白提問", copy: "複製 CSS 色票變數", cite: "複製館藏引註", catalog: "前往館藏頁面" }
-            : { light: "Light & Atmosphere", brush: "Brushwork & Edge", space: "Space & Ma", color: "Color Restraint", anti: "Anti-Slop Guardrail", vts: "VTS Reflection", copy: "Copy CSS Tokens", cite: "Copy Citation", catalog: "Museum Catalog" };
+            ? { light: "光線與空氣", brush: "筆觸與邊界", space: "空間與留白", color: "色調克制", anti: "反 AI 味提醒", vts: "VTS 留白提問", copy: "複製色票", cite: "複製館藏引註", catalog: "前往館藏頁面", iiifBtn: "檢視館方筆觸細節（點擊將向館方伺服器發送 1 次請求）", iiifNote: "預設 0 網路請求 · Zero-referrer" }
+            : { light: "Light & Atmosphere", brush: "Brushwork & Edge", space: "Space & Ma", color: "Color Restraint", anti: "Anti-Slop Guardrail", vts: "VTS Reflection", copy: "Copy Tokens", cite: "Copy Citation", catalog: "Museum Catalog", iiifBtn: "Load museum brushstroke detail (1 external request)", iiifNote: "0 requests by default · Zero-referrer" };
+
+          const hasCrop = Boolean(item.rights.detail_crop_url);
+          const hasManifest = Boolean(item.rights.iiif_manifest);
+          const iiifBlock = (hasCrop || hasManifest) ? `
+            <div class="iiif-box">
+              ${hasCrop ? `<button type="button" class="copy-css-btn iiif-load-btn" data-id="${escapeHtml(item.id)}">${labels.iiifBtn}</button>` : ""}
+              <div class="iiif-note">${labels.iiifNote}${hasManifest ? ` · <a href="${escapeHtml(item.rights.iiif_manifest)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" style="color:var(--atelier-accent);text-decoration:none;border-bottom:1px solid rgba(45,90,71,0.35);">IIIF Manifest ↗</a>` : ""}</div>
+              <div class="iiif-slot" data-open="0"></div>
+            </div>
+          ` : "";
 
           return `
             <article class="work">
@@ -748,8 +1040,13 @@
                 <div>
                   <div class="swatch-bar">${swatchesBar}</div>
                   <div class="swatch-legend">${swatchLegend}</div>
-                  <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
-                    <button type="button" class="copy-css-btn" data-id="${escapeHtml(item.id)}">${labels.copy}</button>
+                  <div class="token-actions">
+                    <select class="token-format-select" aria-label="Token format">
+                      <option value="css" ${state.tokenFormat === "css" ? "selected" : ""}>CSS</option>
+                      <option value="tailwind" ${state.tokenFormat === "tailwind" ? "selected" : ""}>Tailwind v4</option>
+                      <option value="dtcg" ${state.tokenFormat === "dtcg" ? "selected" : ""}>DTCG 2025.10</option>
+                    </select>
+                    <button type="button" class="copy-css-btn copy-token-btn" data-id="${escapeHtml(item.id)}">${labels.copy}</button>
                     <button type="button" class="copy-css-btn copy-cite-btn" data-id="${escapeHtml(item.id)}">${labels.cite}</button>
                   </div>
                 </div>
@@ -757,27 +1054,36 @@
                   <span class="vts-label">${labels.vts}</span>
                   ${escapeHtml(langData.vts_entry_question)}
                 </div>
+                ${iiifBlock}
                 <div class="credit">
                   ${escapeHtml(item.collection)}${objSuffix}<br />
                   ${escapeHtml(item.rights.status)}<br />
-                  <a href="${escapeHtml(item.rights.source_url)}" target="_blank" rel="noopener noreferrer">${labels.catalog} ↗</a>
+                  <a href="${escapeHtml(item.rights.source_url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${labels.catalog} ↗</a>
                 </div>
               </aside>
             </article>
           `;
         }).join("");
 
-        entriesEl.querySelectorAll(".copy-css-btn:not(.copy-cite-btn)").forEach((btn) => {
+        entriesEl.querySelectorAll(".token-format-select").forEach((sel) => {
+          sel.addEventListener("change", () => {
+            state.tokenFormat = sel.value;
+            entriesEl.querySelectorAll(".token-format-select").forEach((other) => { other.value = state.tokenFormat; });
+          });
+        });
+
+        entriesEl.querySelectorAll(".copy-token-btn").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const target = DATA.find((x) => x.id === btn.dataset.id);
             if (!target) return;
-            const css = buildCssSnippet(target);
+            const snippet = buildTokenSnippet(target, state.tokenFormat);
             const toast = document.getElementById("copy-toast");
+            const fmtLabel = state.tokenFormat.toUpperCase();
             try {
-              await navigator.clipboard.writeText(css);
-              toast.textContent = isZh ? `已複製 ${target.id} CSS 變數` : `Copied CSS tokens for ${target.id}`;
+              await navigator.clipboard.writeText(snippet);
+              toast.textContent = isZh ? `已複製 ${target.id} ${fmtLabel} 色票` : `Copied ${fmtLabel} tokens for ${target.id}`;
             } catch {
-              toast.textContent = css.replace(/\n/g, " ");
+              toast.textContent = snippet.replace(/\s+/g, " ").slice(0, 140) + "…";
             }
             setTimeout(() => { toast.textContent = ""; }, 2600);
           });
@@ -796,6 +1102,13 @@
               toast.textContent = cite;
             }
             setTimeout(() => { toast.textContent = ""; }, 2600);
+          });
+        });
+
+        entriesEl.querySelectorAll(".iiif-load-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const target = DATA.find((x) => x.id === btn.dataset.id);
+            if (target) attachIiifCropLoader(btn, target, isZh);
           });
         });
 
