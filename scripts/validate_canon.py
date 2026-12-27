@@ -14,8 +14,10 @@ Checks:
    string-only metadata, No-Shell / Cloud-Sandbox Fallback section, and all referenced paths exist.
 8. evals/spoken-prompts.jsonl lines are valid JSON with unique IDs, valid modes, and valid optional lang/turns.
 9. gallery/canon-data.js is in sync with canon.json.
-10. mcp/mcp_config.example.json validity (PYTHONUTF8=1, PYTHONUNBUFFERED=1) and 3-file version parity
-    (.claude-plugin/plugin.json == SKILL.md metadata.version == atelier_mcp.SERVER_INFO["version"]).
+10. mcp/mcp_config.example.json validity (PYTHONUTF8=1, PYTHONUNBUFFERED=1), server.json
+    (2025-12-11 MCP Registry schema + deterministic .mcpb SHA-256 sync), evals/evals.json
+    sync with spoken-prompts.jsonl, and 4-file version parity
+    (.claude-plugin/plugin.json == SKILL.md metadata.version == atelier_mcp.SERVER_INFO["version"] == server.json["version"]).
 """
 
 from __future__ import annotations
@@ -36,11 +38,13 @@ EMOTION_TENSIONS_PATH = SKILL_ROOT / "references" / "emotions" / "emotion-tensio
 PAIRINGS_PATH = SKILL_ROOT / "references" / "curatorial-pairings.md"
 SKILL_PATH = SKILL_ROOT / "SKILL.md"
 EVALS_PATH = ROOT / "evals" / "spoken-prompts.jsonl"
+EVALS_JSON_PATH = ROOT / "evals" / "evals.json"
 AGY_PLUGIN_PATH = ROOT / "plugin.json"
 CLAUDE_PLUGIN_PATH = ROOT / ".claude-plugin" / "plugin.json"
 GALLERY_DATA_PATH = ROOT / "gallery" / "canon-data.js"
 MCP_CONFIG_PATH = ROOT / "mcp" / "mcp_config.example.json"
 MCP_SERVER_PATH = ROOT / "mcp" / "atelier_mcp.py"
+SERVER_JSON_PATH = ROOT / "server.json"
 
 MAX_DEATH_YEAR = 1955  # 70+ years post-mortem as of 2026 (global PD safe)
 MAX_SKILL_LINES = 500
@@ -803,7 +807,13 @@ def validate_v1_artifacts(errors: list[str]) -> None:
         "mcp/atelier_mcp.py",
         "mcp/mcp_config.example.json",
         "mcp/README.md",
+        "server.json",
+        "scripts/build_mcpb.py",
+        "scripts/sync_evals_json.py",
+        "evals/evals.json",
         ".github/ISSUE_TEMPLATE/curatorial-rfc.yml",
+        ".github/workflows/publish-mcp.yml",
+        ".github/workflows/validate-skill-spec.yml",
         "scripts/benchmark_evals.py",
         "evals/benchmarks/README.md",
         "evals/benchmarks/BENCHMARK_REPORT.md",
@@ -811,6 +821,87 @@ def validate_v1_artifacts(errors: list[str]) -> None:
     ):
         if not (ROOT / rel).exists():
             errors.append(f"Missing expected artifact: {rel}")
+
+
+def validate_evals_json_sync(errors: list[str]) -> None:
+    if not EVALS_PATH.exists():
+        return
+    if not EVALS_JSON_PATH.exists():
+        errors.append("Missing evals/evals.json. Run: python3 scripts/sync_evals_json.py")
+        return
+    scripts_dir = str(ROOT / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import sync_evals_json as sej
+
+    expected = sej.render_evals_json(EVALS_PATH)
+    actual = EVALS_JSON_PATH.read_text(encoding="utf-8")
+    if actual != expected:
+        errors.append("evals/evals.json is out of sync with evals/spoken-prompts.jsonl. Run: python3 scripts/sync_evals_json.py")
+
+
+def validate_server_json(errors: list[str], expected_version: str | None) -> str | None:
+    if not SERVER_JSON_PATH.exists():
+        errors.append("Missing server.json.")
+        return None
+    try:
+        data = json.loads(SERVER_JSON_PATH.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        errors.append(f"[server.json] Invalid JSON: {exc}")
+        return None
+    if not isinstance(data, dict):
+        errors.append("[server.json] Root must be a JSON object.")
+        return None
+
+    schema_url = data.get("$schema")
+    if schema_url != "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json":
+        errors.append(
+            "[server.json] '$schema' must be 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json'."
+        )
+    if data.get("name") != "io.github.bynanci/atelier":
+        errors.append(f"[server.json] 'name' must be 'io.github.bynanci/atelier', got {data.get('name')!r}.")
+
+    desc = data.get("description")
+    if not isinstance(desc, str) or not (1 <= len(desc) <= 100):
+        errors.append(
+            f"[server.json] 'description' must be 1..100 chars per 2025-12-11 schema, got len={len(desc) if isinstance(desc, str) else 'N/A'}."
+        )
+
+    repo = data.get("repository")
+    if not isinstance(repo, dict) or repo.get("url") != "https://github.com/bynanci/atelier" or repo.get("source") != "github" or repo.get("id") != "1513249984":
+        errors.append("[server.json] 'repository' must match {url: github.com/bynanci/atelier, source: 'github', id: '1513249984'}.")
+
+    pkgs = data.get("packages")
+    if not isinstance(pkgs, list) or not pkgs or not isinstance(pkgs[0], dict):
+        errors.append("[server.json] 'packages' must be a non-empty list of package objects.")
+    else:
+        pkg = pkgs[0]
+        if pkg.get("registryType") != "mcpb":
+            errors.append(f"[server.json] packages[0].registryType must be 'mcpb', got {pkg.get('registryType')!r}.")
+        if "registryBaseUrl" in pkg:
+            errors.append("[server.json] packages[0] must NOT include 'registryBaseUrl' (rejected by MCP Registry mcpb validator).")
+        ident = pkg.get("identifier")
+        if not isinstance(ident, str) or not ident.startswith("https://github.com/bynanci/atelier/releases/download/") or "mcp" not in ident.lower():
+            errors.append(f"[server.json] packages[0].identifier must be an HTTPS GitHub Release URL containing 'mcp', got {ident!r}.")
+        sha = pkg.get("fileSha256")
+        if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha):
+            errors.append(f"[server.json] packages[0].fileSha256 must be 64-char lowercase hex, got {sha!r}.")
+        transport = pkg.get("transport")
+        if not isinstance(transport, dict) or transport.get("type") != "stdio":
+            errors.append("[server.json] packages[0].transport must be {'type': 'stdio'}.")
+
+    server_version = data.get("version") if isinstance(data.get("version"), str) else None
+    check_ver = expected_version or server_version
+    if check_ver:
+        scripts_dir = str(ROOT / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        import build_mcpb as bm
+
+        for drift_err in bm.check_server_json(ROOT, check_ver):
+            errors.append(f"[server.json] {drift_err}")
+
+    return server_version
 
 
 def validate_mcp_config(errors: list[str]) -> None:
@@ -845,7 +936,11 @@ def validate_mcp_config(errors: list[str]) -> None:
         errors.append("[mcp/mcp_config.example.json] 'mcpServers.atelier.env.PYTHONUNBUFFERED' must equal '1'.")
 
 
-def validate_version_parity(errors: list[str], skill_version: str | None) -> str:
+def validate_version_parity(
+    errors: list[str],
+    skill_version: str | None,
+    server_version: str | None = None,
+) -> str:
     plugin_version: str | None = None
     if CLAUDE_PLUGIN_PATH.exists():
         try:
@@ -881,17 +976,19 @@ def validate_version_parity(errors: list[str], skill_version: str | None) -> str
         (".claude-plugin/plugin.json:version", plugin_version),
         ("skills/atelier/SKILL.md:metadata.version", skill_version),
         ("mcp/atelier_mcp.py:SERVER_INFO['version']", mcp_version),
+        ("server.json:version", server_version),
     ):
         if not isinstance(ver, str) or not SEMVER_RE.fullmatch(ver):
             errors.append(f"[version-parity] {label} must be a valid semver string (X.Y.Z), got {ver!r}.")
 
-    if plugin_version and skill_version and mcp_version:
-        if not (plugin_version == skill_version == mcp_version):
+    if plugin_version and skill_version and mcp_version and server_version:
+        if not (plugin_version == skill_version == mcp_version == server_version):
             errors.append(
-                "[version-parity] Mismatch across manifests: "
+                "[version-parity] Mismatch across 4 manifests: "
                 f".claude-plugin/plugin.json={plugin_version!r}, "
                 f"SKILL.md metadata.version={skill_version!r}, "
-                f"atelier_mcp.SERVER_INFO['version']={mcp_version!r}."
+                f"atelier_mcp.SERVER_INFO['version']={mcp_version!r}, "
+                f"server.json={server_version!r}."
             )
             return "mismatch"
         return plugin_version
@@ -927,10 +1024,12 @@ def main() -> int:
         validate_cross_references(errors, canon_ids)
     skill_version = validate_skill_md(errors)
     eval_count = validate_evals(errors)
+    validate_evals_json_sync(errors)
     validate_gallery_sync(errors)
     validate_v1_artifacts(errors)
     validate_mcp_config(errors)
-    verified_version = validate_version_parity(errors, skill_version)
+    server_version = validate_server_json(errors, skill_version)
+    verified_version = validate_version_parity(errors, skill_version, server_version)
     validate_css_contrast(errors)
 
     if errors:
@@ -944,8 +1043,8 @@ def main() -> int:
         f"(east_asian={region_counts['east_asian']}, western={region_counts['western']}, {group_status}, "
         f"max death_year <= {MAX_DEATH_YEAR}, 0 banned AI-slop keywords, WCAG AA CSS contrast OK, "
         f"plugin manifests OK, provenance & cross-refs synced, SKILL.md & No-Shell fallback OK, "
-        f"MCP config & version parity v{verified_version} OK, doctrine/MCP/RFC/benchmarks OK, "
-        f"gallery synced, {eval_count} evals OK)."
+        f"MCP config/server.json/.mcpb SHA-256 & 4-file version parity v{verified_version} OK, "
+        f"doctrine/MCP/RFC/benchmarks OK, gallery & evals.json synced, {eval_count} evals OK)."
     )
     return 0
 

@@ -56,7 +56,7 @@ qc.CANON_PATH = REFS_DIR / "canon.json"
 
 SUPPORTED_MODERN_VERSIONS = ["2026-07-28"]
 SUPPORTED_LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-SERVER_INFO = {"name": "atelier-canon", "version": "1.1.0"}
+SERVER_INFO = {"name": "atelier-canon", "version": "1.2.0"}
 SERVER_CAPABILITIES: dict[str, Any] = {"tools": {}, "resources": {}, "prompts": {}}
 SERVER_INSTRUCTIONS = (
     "Atelier read-only public-domain art history canon (36 East Asian & Western masters, "
@@ -1455,10 +1455,10 @@ def run_stdio_smoke_test() -> int:
     # Verify all 11 frames semantically
     r1 = responses[0]["result"]
     assert r1["supportedVersions"] == ["2026-07-28"] and r1["ttlMs"] == CACHE_TTL_MS and r1["cacheScope"] == "public"
-    assert r1["resultType"] == "complete" and r1["_meta"]["io.modelcontextprotocol/serverInfo"]["version"] == "1.1.0"
+    assert r1["resultType"] == "complete" and r1["_meta"]["io.modelcontextprotocol/serverInfo"]["version"] == SERVER_INFO["version"]
 
     r2 = responses[1]["result"]
-    assert r2["protocolVersion"] == "2025-11-25" and r2["serverInfo"]["version"] == "1.1.0"
+    assert r2["protocolVersion"] == "2025-11-25" and r2["serverInfo"]["version"] == SERVER_INFO["version"]
 
     r3 = responses[2]["result"]
     assert [t["name"] for t in r3["tools"]] == [

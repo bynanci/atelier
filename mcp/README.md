@@ -1,4 +1,4 @@
-# Atelier Read-Only MCP Server (`atelier-canon` v1.1.0)
+# Atelier Read-Only MCP Server (`atelier-canon` v1.2.0)
 
 `mcp/atelier_mcp.py` is an optional, **zero-dependency** (Python 3.10+ standard library only), stateless, read-only JSON-RPC 2.0 stdio MCP server backed by `skills/atelier/references/` and `skills/atelier/scripts/query_canon.py`.
 
@@ -116,7 +116,7 @@ python "C:\Users\Your Name\atelier\mcp\atelier_mcp.py" --stdio-smoke-test
 
 ---
 
-## Local Verification
+## Local Verification & `.mcpb` Packaging
 
 ```bash
 # In-process unit self-test (all modern + legacy methods, tools, resources, prompts, errors)
@@ -124,4 +124,10 @@ python3 mcp/atelier_mcp.py --self-test
 
 # Subprocess 12-frame stdio smoke test (real stdin/stdout pipe & purity check)
 python3 mcp/atelier_mcp.py --stdio-smoke-test
+
+# Build deterministic zero-dependency atelier.mcpb and verify in an isolated temp directory
+python3 scripts/build_mcpb.py --verify
+
+# Verify server.json (Official MCP Registry io.github.bynanci/atelier) matches deterministic .mcpb SHA-256
+python3 scripts/build_mcpb.py --check-server-json
 ```

@@ -1,0 +1,154 @@
+name: Publish Atelier MCP Bundle & Registry
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release semver (without leading v, e.g. 1.2.0)"
+        required: true
+        type: string
+      dry_run:
+        description: "Build, verify .mcpb, and validate server.json without publishing"
+        required: false
+        default: true
+        type: boolean
+      publish_registry:
+        description: "Publish server.json to official MCP Registry via GitHub OIDC (ignored when dry_run is true)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  id-token: write
+
+env:
+  # Live-verified mcp-publisher release tag + Sigstore Cosign bundle
+  MCP_PUBLISHER_VERSION: "v1.8.45"
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Resolve release version and publish mode
+        id: meta
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_PUBLISH_REGISTRY: ${{ inputs.publish_registry }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            VERSION="${INPUT_VERSION}"
+            DRY_RUN="${INPUT_DRY_RUN}"
+            DO_PUBLISH="false"
+            if [[ "${DRY_RUN}" != "true" && "${INPUT_PUBLISH_REGISTRY}" == "true" ]]; then
+              DO_PUBLISH="true"
+            fi
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+            DRY_RUN="false"
+            DO_PUBLISH="true"
+          fi
+          if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: release version must match X.Y.Z semver, got '${VERSION}'." >&2
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "dry_run=${DRY_RUN}" >> "$GITHUB_OUTPUT"
+          echo "do_publish=${DO_PUBLISH}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify canon, MCP server, and version parity
+        run: |
+          python3 scripts/validate_canon.py
+          python3 mcp/atelier_mcp.py --self-test
+          python3 mcp/atelier_mcp.py --stdio-smoke-test
+          python3 -c '
+          import json, os
+          from pathlib import Path
+          expected = os.environ["RELEASE_VERSION"]
+          plugin_ver = json.loads(Path(".claude-plugin/plugin.json").read_text())["version"]
+          server_ver = json.loads(Path("server.json").read_text())["version"]
+          assert plugin_ver == expected and server_ver == expected, (
+              f"Release version {expected!r} must match plugin.json ({plugin_ver!r}) and server.json ({server_ver!r})"
+          )
+          print(f"OK: release version v{expected} matches repository manifests.")
+          '
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+
+      - name: Build and verify deterministic zero-dependency atelier.mcpb
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          python3 scripts/build_mcpb.py \
+            --version "${RELEASE_VERSION}" \
+            --update-server-json \
+            --verify
+          python3 scripts/build_mcpb.py --version "${RELEASE_VERSION}" --check-server-json
+
+      - name: Upload .mcpb build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: atelier-mcpb-${{ steps.meta.outputs.version }}
+          path: |
+            dist/atelier.mcpb
+            dist/atelier.mcpb.sha256
+            server.json
+
+      - name: Install Cosign (pinned commit SHA)
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Download and Sigstore-verify pinned mcp-publisher CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          chmod +x mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+          ./mcp-publisher --version
+
+      - name: Validate server.json with mcp-publisher
+        run: ./mcp-publisher validate server.json
+
+      - name: Attach atelier.mcpb to GitHub Release BEFORE Registry publish (on tag push)
+        if: startsWith(github.ref, 'refs/tags/v') && steps.meta.outputs.dry_run != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" dist/atelier.mcpb dist/atelier.mcpb.sha256 --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" dist/atelier.mcpb dist/atelier.mcpb.sha256 \
+              --title "Atelier ${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi
+
+      - name: Publish to official MCP Registry (GitHub OIDC, idempotent)
+        if: steps.meta.outputs.do_publish == 'true'
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish --skip-existing

@@ -4,7 +4,7 @@
 >
 > **用最安靜的當代 AI 技術，替人攔截 99% 的無謂選擇，只把帶著時間溫度與真實人味的最後 10% 留給生活。**
 
-`atelier` is an open-source, **anti-AI-slop art history and spoken inner-expression Agent Skill & Plugin (v1.1)**. Instead of dumping 500 style keywords (`8k, masterpiece, in the style of Van Gogh`) that flatten centuries of human craft into generic AI output, `atelier` teaches AI the **historical background, emotional tension, and transferable visual grammar** behind **36 curated bilingual (`zh-TW` & `en`) East Asian and Western public-domain masters**—balanced at **exact 3 East Asian + 3 Western masters inside every one of the 6 emotion groups**—while guarding against **2nd-order AI slop** (literal stock props, exhibition-grade over-polish, cream-plus-teal sameness, toxic positivity, visual orientalism) and the **Pretty Picture Trap** (Hard No-Beautification & tentative voice).
+`atelier` is an open-source, **anti-AI-slop art history and spoken inner-expression Agent Skill & Plugin (v1.2)**. Instead of dumping 500 style keywords (`8k, masterpiece, in the style of Van Gogh`) that flatten centuries of human craft into generic AI output, `atelier` teaches AI the **historical background, emotional tension, and transferable visual grammar** behind **36 curated bilingual (`zh-TW` & `en`) East Asian and Western public-domain masters**—balanced at **exact 3 East Asian + 3 Western masters inside every one of the 6 emotion groups**—while guarding against **2nd-order AI slop** (literal stock props, exhibition-grade over-polish, cream-plus-teal sameness, toxic positivity, visual orientalism) and the **Pretty Picture Trap** (Hard No-Beautification & tentative voice).
 
 ---
 
@@ -48,8 +48,10 @@ npx skills add bynanci/atelier
 ### Manual / Local Use
 Copy `skills/atelier/` into your agent's skills directory (e.g., `.agents/skills/atelier/` or `~/.claude/skills/atelier/`). Works directly even in **no-shell cloud sandboxes** via the built-in Direct-Read Backstage fallback in `skills/atelier/SKILL.md`.
 
-### Optional Read-Only MCP Server (Opt-In)
-For agents that prefer structured JSON-RPC 2.0 over shell scripts, copy `mcp/mcp_config.example.json` (which sets `PYTHONUTF8=1` and `PYTHONUNBUFFERED=1`) into your MCP configuration—see [`mcp/README.md`](./mcp/README.md) for full details. The zero-dependency stdio server supports dual-era **MCP `2026-07-28` (`server/discover`, `ttlMs`/`cacheScope`) + legacy `initialize`**, exposing **4 read-only tools** (hard-capped at 1–3 works; Tools-only clients remain fully supported), **5 static `atelier://` Resources + 3 RFC 6570 Resource Templates**, and **3 slash-command Prompts**, with optional `ATELIER_ROOT` path override.
+### Optional Read-Only MCP Server, `.mcpb` Bundle & Official MCP Registry
+- **One-Click `.mcpb` Bundle (Zero External Dependencies)**: Download `atelier.mcpb` from GitHub Releases (or build locally with `python3 scripts/build_mcpb.py --verify`) and open it in any `.mcpb`-compatible desktop MCP client (pure Python 3.10+ stdlib, no `pydantic` or compiled wheels required).
+- **Official MCP Registry**: Published under `io.github.bynanci/atelier` (`server.json`, `2025-12-11` schema) via GitHub Actions OIDC + Sigstore-verified `mcp-publisher`.
+- **Manual JSON-RPC stdio Config**: Copy `mcp/mcp_config.example.json` (which sets `PYTHONUTF8=1` and `PYTHONUNBUFFERED=1`) into your MCP configuration—see [`mcp/README.md`](./mcp/README.md) for full details. The server supports dual-era **MCP `2026-07-28` (`server/discover`, `ttlMs`/`cacheScope`) + legacy `initialize`**, exposing **4 read-only tools** (hard-capped at 1–3 works; Tools-only clients remain fully supported), **5 static `atelier://` Resources + 3 RFC 6570 Resource Templates**, and **3 slash-command Prompts**, with optional `ATELIER_ROOT` path override.
 - **Windows users**: Use `"command": "python"` (instead of `python3`) and always wrap paths containing spaces in quotes—e.g., `"args": ["C:\\Users\\Your Name\\atelier\\mcp\\atelier_mcp.py"]` (or `"C:\Users\Your Name\atelier\mcp\atelier_mcp.py"` in PowerShell/CMD).
 
 ---
@@ -58,20 +60,23 @@ For agents that prefer structured JSON-RPC 2.0 over shell scripts, copy `mcp/mcp
 
 ```text
 atelier/
-├── .claude-plugin/plugin.json         # Claude Code plugin manifest (v1.1.0)
+├── .claude-plugin/plugin.json         # Claude Code plugin manifest (v1.2.0)
 ├── plugin.json                        # Native Google Antigravity plugin manifest
+├── server.json                        # Official MCP Registry manifest (io.github.bynanci/atelier)
 ├── .github/
 │   ├── ISSUE_TEMPLATE/
 │   │   └── curatorial-rfc.yml         # Community RFC template for proposing PD works
 │   └── workflows/
-│       ├── validate.yml               # CI gate: canon, 3+3 symmetry, evals, MCP stdio purity & CLI (actions@v7 / SHA-256)
+│       ├── validate.yml               # Core 0-dep CI gate: canon, evals, MCP stdio purity, .mcpb & server.json sync
+│       ├── validate-skill-spec.yml    # Isolated official skills-ref validate CI check (pinned commit SHA)
+│       ├── publish-mcp.yml            # Tag-triggered .mcpb release + Sigstore-verified OIDC MCP Registry publish
 │       └── link-health.yml            # Weekly non-blocking museum permalink audit
 ├── mcp/
 │   ├── atelier_mcp.py                 # Optional zero-dependency read-only dual-era stdio MCP server (2026-07-28 + legacy)
 │   ├── mcp_config.example.json        # Opt-in MCP configuration example (PYTHONUTF8 & PYTHONUNBUFFERED)
-│   └── README.md                      # MCP protocol, Resources/Prompts, ATELIER_ROOT & Windows setup guide
+│   └── README.md                      # MCP protocol, .mcpb bundle, Resources/Prompts, ATELIER_ROOT & Windows guide
 ├── skills/atelier/
-│   ├── SKILL.md                       # Thin curatorial router (v1.1 portable frontmatter + No-Shell fallback)
+│   ├── SKILL.md                       # Thin curatorial router (v1.2 portable frontmatter + No-Shell fallback)
 │   ├── references/
 │   │   ├── canon-index.md             # Fast-scan table of 36 masters (18 EA / 18 W; 3+3 per group)
 │   │   ├── canon.json                 # Bilingual (zh-TW & en) dataset with mineral palettes & permalinks
@@ -92,24 +97,27 @@ atelier/
 ├── schemas/
 │   └── artwork.schema.json            # JSON Schema for bilingual artwork entries
 ├── scripts/
-│   ├── validate_canon.py              # Zero-dependency full-repo CI validator (incl. WCAG AA contrast & version parity)
+│   ├── validate_canon.py              # Zero-dependency full-repo CI validator (incl. server.json & 4-file parity)
+│   ├── build_mcpb.py                  # Zero-dependency deterministic .mcpb packager & isolated verifier
+│   ├── sync_evals_json.py             # Syncs agentskills.io evals/evals.json from spoken-prompts.jsonl
 │   ├── run_evals.py                   # Deterministic eval runner (incl. 2nd-order checks) + judge exporter
 │   ├── benchmark_evals.py             # Multi-model benchmark comparison report & scorecard generator
 │   ├── check_links.py                 # Optional museum permalink health auditor
 │   └── sync_gallery_data.py           # Syncs gallery/canon-data.js from canon.json
 ├── evals/
-│   ├── spoken-prompts.jsonl           # 22 bilingual, voice-note, multi-turn & 2nd-order guardrail prompts
+│   ├── spoken-prompts.jsonl           # 22 bilingual, voice-note, multi-turn & 2nd-order guardrail prompts (canonical)
+│   ├── evals.json                     # Standardized agentskills.io eval suite (synced from spoken-prompts.jsonl)
 │   ├── fixtures/sample-responses.jsonl # 14 golden & negative-control self-test fixtures
 │   └── benchmarks/                    # Reference, live Gemini, adversarial control, judge rubrics & report
 ├── README.md
-├── ROADMAP.md                         # v0.2 → v1.1 shipped + v1.2–v2.0 blueprint & non-goals
+├── ROADMAP.md                         # v0.2 → v1.2 shipped + v1.3–v2.0 blueprint & non-goals
 ├── CONTRIBUTING.md
 └── LICENSE                            # Dual license: MIT + CC BY 4.0
 ```
 
 ---
 
-## Backstage Helper, MCP Server, Gallery, Evals & Local Validation
+## Backstage Helper, MCP Server, `.mcpb`, Gallery, Evals & Local Validation
 
 Zero external Python dependencies required (Python 3.10+ stdlib only):
 
@@ -120,8 +128,15 @@ python3 skills/atelier/scripts/query_canon.py --emotion solitude_distance --limi
 # Export luminance-sorted Mode B CSS custom properties (dark nocturne, WCAG AAA verified)
 python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format css
 
-# Validate canon, 3+3 symmetry, WCAG AA contrast, manifests, SKILL.md portability, version parity, gallery & evals
+# Validate canon, 3+3 symmetry, WCAG AA contrast, manifests, SKILL.md, server.json, evals.json & 4-file version parity
 python3 scripts/validate_canon.py
+
+# Build & verify deterministic zero-dependency .mcpb bundle in an isolated temp directory
+python3 scripts/build_mcpb.py --verify
+python3 scripts/build_mcpb.py --check-server-json
+
+# Sync & verify standardized agentskills.io evals/evals.json
+python3 scripts/sync_evals_json.py --check
 
 # Self-test deterministic evaluation checks (1st- & 2nd-order) against 14 fixtures
 python3 scripts/run_evals.py --self-test

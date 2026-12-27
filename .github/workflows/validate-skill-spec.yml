@@ -1,0 +1,42 @@
+name: Validate Skill Spec (skills-ref)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "skills/atelier/**"
+      - ".github/workflows/validate-skill-spec.yml"
+  pull_request:
+    paths:
+      - "skills/atelier/**"
+      - ".github/workflows/validate-skill-spec.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Pinned official agentskills/agentskills commit SHA (do NOT use unofficial PyPI skills-ref==0.1.1)
+  AGENTSKILLS_COMMIT: "83021e2be457a9b6679148719c1f6074f0ad975e"
+
+jobs:
+  validate-skill-spec:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned official skills-ref into isolated venv
+        run: |
+          python3 -m venv .venv-skills-ref
+          .venv-skills-ref/bin/pip install --upgrade pip
+          .venv-skills-ref/bin/pip install "git+https://github.com/agentskills/agentskills.git@${AGENTSKILLS_COMMIT}#subdirectory=skills-ref"
+
+      - name: Validate skills/atelier against agentskills.io specification
+        run: |
+          .venv-skills-ref/bin/skills-ref validate skills/atelier

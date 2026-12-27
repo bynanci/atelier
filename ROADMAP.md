@@ -61,7 +61,7 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
-## v1.1 — Cloud-Sandbox Resilience & Stateless MCP (2026-07-28)
+## v1.1 — Cloud-Sandbox Resilience & Stateless MCP (2026-07-28) *(Merged in PR #4)*
 
 - [x] **No-Shell Fallback Contract**: Update `skills/atelier/SKILL.md` with explicit fallback rules for cloud sandboxes where shell execution is restricted (read `references/canon.json` & `curatorial-pairings.md` directly) and restrict frontmatter to the 6 portable `agentskills.io` base fields.
 - [x] **MCP `2026-07-28` Stateless Support**: Add `server/discover` plus `ttlMs`/`cacheScope` metadata to `mcp/atelier_mcp.py` while retaining backward-compatible `initialize` handling, `atelier://` read-only Resources, and slash-command Prompts.
@@ -69,11 +69,11 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
-## v1.2 — Zero-Friction Distribution & Official Registry
+## v1.2 — Zero-Friction Distribution & Official Registry *(PR #5)*
 
-- [ ] **Official MCP Registry**: Add `server.json` + GitHub Actions OIDC publish workflow via `mcp-publisher` (`io.github.bynanci/atelier`), auto-syncing to GitHub MCP Registry.
-- [ ] **One-Click `.mcpb` Bundle**: Package zero-dependency stdlib `atelier.mcpb` (avoiding compiled `pydantic` portability issues in desktop MCP clients).
-- [ ] **Standardized Skill Evals**: Add `skills-ref validate` to CI and align `evals/evals.json` for isolated with-skill vs. baseline regression runs.
+- [x] **Official MCP Registry**: Add `server.json` (`2025-12-11` schema, `io.github.bynanci/atelier`) + GitHub Actions OIDC publish workflow (`.github/workflows/publish-mcp.yml`) via Sigstore-verified pinned `mcp-publisher` (`v1.8.45`), auto-syncing to GitHub MCP Registry.
+- [x] **One-Click `.mcpb` Bundle**: Add deterministic zero-dependency stdlib packager `scripts/build_mcpb.py` (`atelier.mcpb`, `manifest_version: "0.3"`, isolated `--verify`, `--check-server-json`), avoiding compiled `pydantic` portability issues in desktop MCP clients.
+- [x] **Standardized Skill Evals**: Add dedicated `.github/workflows/validate-skill-spec.yml` running pinned official `skills-ref validate skills/atelier` and `scripts/sync_evals_json.py` keeping `evals/evals.json` drift-free for isolated with-skill vs. baseline regression runs.
 
 ---
 

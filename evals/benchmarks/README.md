@@ -33,3 +33,17 @@ This directory holds reproducible clean-room evaluation artifacts for comparing 
      --out-json evals/benchmarks/scorecard.json
    ```
 4. **Score subjective rubrics**: Feed `evals/benchmarks/judge-rubrics.jsonl` paired with each response to an independent judge model to review *Ma* (final 10% open), warm non-preachy tone, contemporary anchoring, and non-beige tonal restraint.
+
+## Standardized `agentskills.io` Evals (`evals/evals.json`) & With-Skill vs. Baseline Runs
+
+`evals/evals.json` is auto-generated from `evals/spoken-prompts.jsonl` via `scripts/sync_evals_json.py` (enforced drift-free in CI via `python3 scripts/sync_evals_json.py --check`) for interoperability with `agentskills.io` skill-evaluation harnesses.
+
+To measure skill lift on any model, run two isolated clean-room sessions—one with `skills/atelier/` loaded (`with-skill.jsonl`) and one without (`without-skill.jsonl`)—and compare them side-by-side:
+
+```bash
+python3 scripts/benchmark_evals.py \
+  --run "With Skill=evals/benchmarks/with-skill.jsonl" \
+  --run "Without Skill=evals/benchmarks/without-skill.jsonl" \
+  --out-md /tmp/skill-lift-report.md \
+  --out-json /tmp/skill-lift-scorecard.json
+```
