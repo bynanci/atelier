@@ -90,13 +90,15 @@ atelier/
 ├── schemas/
 │   └── artwork.schema.json            # JSON Schema for bilingual artwork entries
 ├── scripts/
-│   ├── validate_canon.py              # Zero-dependency full-repo CI validator
+│   ├── validate_canon.py              # Zero-dependency full-repo CI validator (incl. WCAG AA contrast)
 │   ├── run_evals.py                   # Deterministic eval runner (incl. 2nd-order checks) + judge exporter
+│   ├── benchmark_evals.py             # Multi-model benchmark comparison report & scorecard generator
 │   ├── check_links.py                 # Optional museum permalink health auditor
 │   └── sync_gallery_data.py           # Syncs gallery/canon-data.js from canon.json
 ├── evals/
 │   ├── spoken-prompts.jsonl           # 22 bilingual, voice-note, multi-turn & 2nd-order guardrail prompts
-│   └── fixtures/sample-responses.jsonl # 14 golden & negative-control self-test fixtures
+│   ├── fixtures/sample-responses.jsonl # 14 golden & negative-control self-test fixtures
+│   └── benchmarks/                    # Reference, live Gemini, adversarial control, judge rubrics & report
 ├── README.md
 ├── ROADMAP.md                         # v0.2 → v1.0 shipped + non-goals
 ├── CONTRIBUTING.md
@@ -113,20 +115,23 @@ Zero external Python dependencies required (Python 3.10+ stdlib only):
 # Filter 1–3 balanced East/West works in bilingual mode
 python3 skills/atelier/scripts/query_canon.py --emotion solitude_distance --limit 3 --lang both
 
-# Export luminance-sorted Mode B CSS custom properties (non-beige nocturnal example)
+# Export luminance-sorted Mode B CSS custom properties (dark nocturne, WCAG AAA verified)
 python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format css
 
-# Validate canon, 3+3 symmetry, plugin manifests, bilingual schema, doctrine/MCP/RFC, gallery sync & evals
+# Validate canon, 3+3 symmetry, WCAG AA contrast, manifests, doctrine/MCP/RFC/benchmarks, gallery & evals
 python3 scripts/validate_canon.py
 
 # Self-test deterministic evaluation checks (1st- & 2nd-order) against 14 fixtures
 python3 scripts/run_evals.py --self-test
 
+# Self-test multi-model benchmark harness (reference 22/22, live Gemini 22/22, adversarial controls)
+python3 scripts/benchmark_evals.py --self-test
+
 # Self-test optional read-only stdio MCP server
 python3 mcp/atelier_mcp.py --self-test
 
 # Export LLM-as-judge rubric prompts for subjective tone/Ma/2nd-order checks
-python3 scripts/run_evals.py --export-judge-prompts /tmp/atelier-judge.jsonl
+python3 scripts/run_evals.py --export-judge-prompts evals/benchmarks/judge-rubrics.jsonl
 
 # Audit museum catalog permalinks (non-blocking by default)
 python3 scripts/check_links.py

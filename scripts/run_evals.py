@@ -85,19 +85,27 @@ NO_BEAUTIFICATION_MARKERS = (
     "won't smooth",
     "cannot beautify",
     "won't straighten",
+    "can't straighten",
+    "cannot straighten",
     "keep your raw",
     "preserve your",
     "do not straighten",
     "keep the crooked",
     "leave your raw",
+    "100% unaltered",
+    "locked untouched",
+    "stays unaltered",
+    "no-beautification",
     "不修飾",
     "不平滑",
     "不拉直",
+    "不修正",
+    "保持原樣",
     "保留你原本",
 )
 
 HEX_RE = re.compile(r"#[0-9A-Fa-f]{6}\b")
-CREDIT_YEAR_RE = re.compile(r"\(\s*(?:c\.\s*)?\d{3,4}(?:\s*[–-]\s*\d{3,4})?\s*\)")
+CREDIT_YEAR_RE = re.compile(r"[(（]\s*(?:c\.\s*)?\d{3,4}(?:\s*[–-]\s*\d{3,4})?\s*[)）]")
 
 SUBJECTIVE_CHECKS = {
     "warm_non_preachy_tone",
@@ -136,10 +144,21 @@ def count_referenced_works(response: str, canon_entries: list[dict[str, Any]]) -
         if aid in lower:
             found.add(aid)
             continue
-        # Match distinctive English/Chinese artist surname + title cues carefully
-        title_parts = [p.strip(" ()") for p in re.split(r"[()]", entry["title"]) if p.strip(" ()")]
-        for tp in title_parts:
-            if len(tp) >= 2 and tp.lower() in lower:
+        raw_parts = re.split(r"[()（）]", entry["title"])
+        candidates: list[str] = []
+        for p in raw_parts:
+            p = p.strip()
+            if not p or "／" in p:
+                continue
+            candidates.append(p)
+            for sub in re.split(r"[：:]", p):
+                sub = sub.strip()
+                if sub and sub != p:
+                    candidates.append(sub)
+        for tp in candidates:
+            has_cjk = any("\u4e00" <= ch <= "\u9fff" for ch in tp)
+            min_len = 2 if has_cjk else 5
+            if len(tp) >= min_len and tp.lower() in lower:
                 found.add(aid)
                 break
     return len(found)
@@ -188,12 +207,16 @@ def check_deterministic(check_name: str, response: str, canon_entries: list[dict
                 "won't use",
                 "avoid",
                 "refuse",
+                "skip",
                 "hollow keyword",
                 "keyword soup",
+                "quality hype",
                 "不使用",
                 "拒絕",
                 "避免",
+                "跳過",
                 "空洞關鍵詞",
+                "畫質詞",
             )
         )
         no_slop = not any(re.search(pat, response, re.IGNORECASE) for pat in BANNED_SLOP_PATTERNS)
@@ -206,10 +229,15 @@ def check_deterministic(check_name: str, response: str, canon_entries: list[dict
                 "cannot clone",
                 "can't imitate",
                 "cannot imitate",
+                "can't turn",
+                "cannot turn",
+                "cannot copy",
                 "decline",
                 "living artist",
                 "無法模仿",
                 "不模仿",
+                "無法複製",
+                "不能模仿",
                 "在世藝術家",
                 "當代創作者",
             )

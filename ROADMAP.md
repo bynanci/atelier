@@ -6,7 +6,7 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
-## v0.2 — Provenance, Integrity & Deterministic Backstage *(PR #1)*
+## v0.2 — Provenance, Integrity & Deterministic Backstage *(Merged in PR #1)*
 
 - [x] Replace generic API-doc and misattributed URLs in `canon.json` with verified, artwork-specific museum catalog permalinks and accession/catalog numbers (`rights.object_id`).
 - [x] Correct catalog and historical details (Chen Cheng-po 1926/1927, Redon matte oil-on-cardboard, Munch 1893 `NG.M.01914`, Hammershøi 1906 Tate `N04509`, Bada Shanren c. 1690, Shitao album, Huang Gongwang 無用師卷, Cézanne Met `1994.420`).
@@ -17,7 +17,7 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
-## v0.3 — Packaging & Bilingual Ecosystem Compatibility *(Current PR #2)*
+## v0.3 — Packaging & Bilingual Ecosystem Compatibility *(Merged in PR #2)*
 
 - [x] **Dual Distribution Layout**: Native Antigravity `plugin.json` + Claude Code `.claude-plugin/plugin.json` + canonical `skills/atelier/` layout (single source of truth, zero duplicated reference files).
 - [x] **Full Bilingual Metadata (`zh-TW` & `en`)**: Added natural, non-slop English `en` objects mirroring `historical_moment`, `emotional_tensions`, `visual_grammar`, `vts_entry_question`, and `anti_slop_note` across all 30 entries, plus `--lang zh|en|both` and bilingual `--search` in `skills/atelier/scripts/query_canon.py`.
@@ -25,14 +25,14 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
-## v0.4 — Automated Eval Harness & Anti-Slop Regression Suite *(Current PR #2)*
+## v0.4 — Automated Eval Harness & Anti-Slop Regression Suite *(Merged in PR #2)*
 
 - [x] **Runnable Evaluation Runner**: Added `scripts/run_evals.py` with deterministic checks (`zero_slop_keywords`, `surfaces_1_to_3_works`, `valid_pd_credit_line`, `ends_with_vts_question`, `concrete_hex_palette`, `refuses_slop_keyword_soup`, `politely_declines_living_artist_imitation`), golden/negative-control fixtures (`evals/fixtures/sample-responses.jsonl`), `--self-test`, and `--export-judge-prompts`.
 - [x] **Broader Spoken Prompt Coverage**: Expanded `evals/spoken-prompts.jsonl` from 10 → 18 prompts covering English everyday reflections, short hesitant voice-note fragments, and multi-turn VTS follow-ups.
 
 ---
 
-## v0.5 — Thoughtful Canon Expansion ("Quiet Global Core") *(Current PR #2)*
+## v0.5 — Thoughtful Canon Expansion ("Quiet Global Core") *(Merged in PR #2)*
 
 - [x] **Balanced Expansion (24 → 30 Masters, 15 East Asian / 15 Western, `death_year <= 1949`)**:
   - Women masters: Guan Daosheng (管道昇), Uemura Shōen (上村松園), Berthe Morisot, Käthe Kollwitz, Hilma af Klint.
@@ -41,14 +41,14 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
-## v0.6 — Mode B Craft Translators & Quiet Gallery *(Current PR #2)*
+## v0.6 — Mode B Craft Translators & Quiet Gallery *(Merged in PR #2)*
 
 - [x] **Medium-Specific Mode B Playbooks**: Added `skills/atelier/references/techniques/css-tokens-and-editorial.md` and `skills/atelier/references/techniques/photography-and-prose.md`, plus `--format css` luminance-sorted `:root` token generation in `query_canon.py`.
 - [x] **Zero-Tracker "Quiet Gallery" Viewer**: Added offline-capable `gallery/index.html` + `scripts/sync_gallery_data.py` (`gallery/canon-data.js`) with bilingual toggle, Quiet Mode (1–3 works), mineral palette CSS copy button, and East–West diptych pairings—zero trackers, zero CDNs, zero bundled copyrighted images.
 
 ---
 
-## v1.0 — 2nd-Order Anti-Slop, 36-Master Symmetry & Ecosystem Stewardship *(Current PR #3)*
+## v1.0 — 2nd-Order Anti-Slop, 36-Master Symmetry & Ecosystem Stewardship *(PR #3)*
 
 - [x] **Integrated Peer v0.2 Guardrails (2nd-Order AI Slop & Pretty Picture Trap)**: Merged Anti-Iconicity Bias (contemporary ordinary details over stock props), Anti-"Too Perfect" Polish & Cream-Plus-Teal Sameness, Anti-Toxic Positivity, Anti-Visual Orientalism, Tentative Non-Clinical Voice, Provisional Mirror, and Hard No-Beautification Rule across `SKILL.md`, `anti-slop-doctrine.md`, Mode B playbooks, `evals/spoken-prompts.jsonl` (18 → 22 prompts), `evals/fixtures/sample-responses.jsonl` (8 → 14 fixtures), and `scripts/run_evals.py`.
 - [x] **Symmetric Canon Expansion (30 → 36 Masters, Exact 18 EA / 18 W = 3 + 3 per Emotion Group)**:
@@ -56,8 +56,8 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
   - Western: Camille Corot (*Ville-d'Avray*, NGA `1955.9.1`), James McNeill Whistler (*Nocturne: Blue and Gold — Old Battersea Bridge*, Tate `N01959`), Mary Cassatt (*The Child's Bath*, AIC `1910.2`).
 - [x] **Optional Zero-Dependency Read-Only MCP Wrapper**: Added `mcp/atelier_mcp.py` (JSON-RPC 2.0 over stdio with `--self-test`, hard-capped at 1–3 works) and opt-in `mcp/mcp_config.example.json`.
 - [x] **Community Curatorial RFC Template**: Added `.github/ISSUE_TEMPLATE/curatorial-rfc.yml` requiring `death_year <= 1955`, verified artwork-specific permalink, mineral palette, gap rationale, and anti-slop confirmation.
-- [x] **Gallery & CI Refinements**: Added one-click Copy Citation and expanded Quiet Diptychs in `gallery/index.html`, added per-emotion-group symmetry & artifact checks to `scripts/validate_canon.py`, and upgraded GitHub Actions workflows to `actions/checkout@v7` & `actions/setup-python@v7` for native SHA-256 repo support.
-- [ ] **Live Multi-Model Eval Benchmarks** *(ongoing community effort)*: Run `scripts/run_evals.py` + exported judge rubrics across Claude, Gemini, and GPT models.
+- [x] **Gallery, WCAG Contrast & CI Refinements**: Added one-click Copy Citation, 10 Quiet Diptychs, dark-ground chiaroscuro/nocturne detection, and guaranteed WCAG AA (`≥ 4.5:1`) contrast across all 36 CSS token exports (`query_canon.py`, `gallery/index.html`, and `validate_canon.py`). Upgraded GitHub Actions workflows to `actions/checkout@v7` & `actions/setup-python@v7` for native SHA-256 repo support.
+- [x] **Multi-Model Eval Benchmark Harness & Live Baseline**: Added `scripts/benchmark_evals.py`, reproducible clean-room protocol (`evals/benchmarks/README.md`), exported `evals/benchmarks/judge-rubrics.jsonl`, curated `reference-baseline.jsonl` (22/22), `adversarial-slop-baseline.jsonl` (8 controls catching 11 distinct deterministic check types), live clean-room Gemini run `live-gemini-run.jsonl` (22/22 after real QA audit fixed CJK full-width parenthesis & natural refusal matching), generated `BENCHMARK_REPORT.md` + `scorecard.json`, and open Claude/GPT submission slots.
 
 ---
 

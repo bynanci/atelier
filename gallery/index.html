@@ -549,16 +549,44 @@
         }).join("");
       }
 
+      function contrastRatio(a, b) {
+        const la = lum(a), lb = lum(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+      }
+
+      function ensureContrast(surface, ink, minRatio = 4.5) {
+        if (contrastRatio(surface, ink) >= minRatio) return ink;
+        const target = lum(surface) >= 0.25 ? "#1C1B19" : "#F2EFE8";
+        for (let step = 1; step <= 20; step++) {
+          const cand = mixHex(target, ink, step / 20);
+          if (contrastRatio(surface, cand) >= minRatio) return cand;
+        }
+        return target;
+      }
+
       function buildCssSnippet(item) {
         const ordered = [...item.palette].sort((a, b) => lum(b.hex) - lum(a.hex));
-        const surface = ordered[0].hex;
-        const muted = (ordered[1] || ordered[0]).hex;
-        let ink = ordered[ordered.length - 1].hex;
-        const accent = (ordered[ordered.length - 2] || ordered[1] || ordered[0]).hex;
-        if (lum(surface) < 0.25) ink = "#EAE5DA";
-        const hairline = mixHex(surface, ink, 0.8);
+        const secondLum = ordered[1] ? lum(ordered[1].hex) : 0;
+        const isDark = lum(ordered[0].hex) < 0.25 || secondLum < 0.16;
+        let surface, muted, accent, ink, hairline;
+        if (isDark) {
+          surface = ordered[ordered.length - 1].hex;
+          muted = (ordered[ordered.length - 2] || ordered[0]).hex;
+          accent = ordered[0].hex;
+          ink = ensureContrast(surface, "#EAE5DA", 4.5);
+          hairline = mixHex(surface, ink, 0.78);
+        } else {
+          surface = ordered[0].hex;
+          muted = (ordered[1] || ordered[0]).hex;
+          accent = (ordered[ordered.length - 2] || muted).hex;
+          ink = ensureContrast(surface, ordered[ordered.length - 1].hex, 4.5);
+          hairline = mixHex(surface, ink, 0.8);
+        }
+        const cr = contrastRatio(surface, ink);
+        const tier = cr >= 7 ? "WCAG AAA" : "WCAG AA";
         return [
           `/* ${item.artist} (${item.artist_years}), ${item.title} (${item.year}) */`,
+          `/* Verified surface/ink contrast: ${cr.toFixed(2)}:1 (${tier}) */`,
           `:root {`,
           `  --atelier-surface: ${surface};`,
           `  --atelier-muted: ${muted};`,

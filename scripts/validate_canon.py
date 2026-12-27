@@ -480,9 +480,35 @@ def validate_v1_artifacts(errors: list[str]) -> None:
             if heading not in doc_text:
                 errors.append(f"[anti-slop-doctrine.md] Missing required section: {heading!r}")
 
-    for rel in ("mcp/atelier_mcp.py", ".github/ISSUE_TEMPLATE/curatorial-rfc.yml"):
+    for rel in (
+        "mcp/atelier_mcp.py",
+        ".github/ISSUE_TEMPLATE/curatorial-rfc.yml",
+        "scripts/benchmark_evals.py",
+        "evals/benchmarks/README.md",
+        "evals/benchmarks/BENCHMARK_REPORT.md",
+        "evals/benchmarks/judge-rubrics.jsonl",
+    ):
         if not (ROOT / rel).exists():
             errors.append(f"Missing expected v1.0 artifact: {rel}")
+
+
+def validate_css_contrast(errors: list[str]) -> None:
+    if not CANON_PATH.exists():
+        return
+    sys.path.insert(0, str(SKILL_ROOT / "scripts"))
+    import query_canon as qc
+
+    entries = json.loads(CANON_PATH.read_text(encoding="utf-8"))
+    for item in entries:
+        css = qc.format_css([item])
+        m_surf = re.search(r"--atelier-surface:\s*(#[0-9A-Fa-f]{6});", css)
+        m_ink = re.search(r"--atelier-ink:\s*(#[0-9A-Fa-f]{6});", css)
+        if not m_surf or not m_ink:
+            errors.append(f"[{item['id']}] Failed to emit --atelier-surface/--atelier-ink tokens.")
+            continue
+        cr = qc.contrast_ratio(m_surf.group(1), m_ink.group(1))
+        if cr < 4.5:
+            errors.append(f"[{item['id']}] CSS token contrast below WCAG AA 4.5:1 ({cr:.2f}:1).")
 
 
 def main() -> int:
@@ -497,6 +523,7 @@ def main() -> int:
     eval_count = validate_evals(errors)
     validate_gallery_sync(errors)
     validate_v1_artifacts(errors)
+    validate_css_contrast(errors)
 
     if errors:
         print("VALIDATION FAILED:", file=sys.stderr)
@@ -507,9 +534,9 @@ def main() -> int:
     print(
         f"OK: {len(canon_ids)} bilingual public-domain masterworks validated "
         f"(east_asian={region_counts['east_asian']}, western={region_counts['western']}, {group_status}, "
-        f"max death_year <= {MAX_DEATH_YEAR}, 0 banned AI-slop keywords, "
+        f"max death_year <= {MAX_DEATH_YEAR}, 0 banned AI-slop keywords, WCAG AA CSS contrast OK, "
         f"plugin manifests OK, provenance & cross-refs synced, SKILL.md OK, "
-        f"doctrine/MCP/RFC OK, gallery synced, {eval_count} evals OK)."
+        f"doctrine/MCP/RFC/benchmarks OK, gallery synced, {eval_count} evals OK)."
     )
     return 0
 
