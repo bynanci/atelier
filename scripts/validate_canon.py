@@ -10,14 +10,19 @@ Checks:
 4. East Asian / Western balance stays within 40%..60%.
 5. Zero banned AI-slop keyword soup appears inside canon.json (both zh-TW and en fields).
 6. Cross-file referential integrity across canon-index.md, emotion-tensions.md, and curatorial-pairings.md.
-7. skills/atelier/SKILL.md YAML frontmatter has name + description and all referenced paths exist.
+7. skills/atelier/SKILL.md <= 500 lines, strict portable agentskills.io block-YAML frontmatter,
+   string-only metadata, No-Shell / Cloud-Sandbox Fallback section, and all referenced paths exist.
 8. evals/spoken-prompts.jsonl lines are valid JSON with unique IDs, valid modes, and valid optional lang/turns.
 9. gallery/canon-data.js is in sync with canon.json.
+10. mcp/mcp_config.example.json validity (PYTHONUTF8=1, PYTHONUNBUFFERED=1) and 3-file version parity
+    (.claude-plugin/plugin.json == SKILL.md metadata.version == atelier_mcp.SERVER_INFO["version"]).
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -34,8 +39,32 @@ EVALS_PATH = ROOT / "evals" / "spoken-prompts.jsonl"
 AGY_PLUGIN_PATH = ROOT / "plugin.json"
 CLAUDE_PLUGIN_PATH = ROOT / ".claude-plugin" / "plugin.json"
 GALLERY_DATA_PATH = ROOT / "gallery" / "canon-data.js"
+MCP_CONFIG_PATH = ROOT / "mcp" / "mcp_config.example.json"
+MCP_SERVER_PATH = ROOT / "mcp" / "atelier_mcp.py"
 
 MAX_DEATH_YEAR = 1955  # 70+ years post-mortem as of 2026 (global PD safe)
+MAX_SKILL_LINES = 500
+ALLOWED_SKILL_FRONTMATTER_KEYS = {
+    "name",
+    "description",
+    "license",
+    "compatibility",
+    "metadata",
+    "allowed-tools",
+}
+REQUIRED_SKILL_METADATA_KEYS = ("version", "author", "repository")
+REQUIRED_NO_SHELL_FALLBACK_REFS = (
+    "references/emotions/emotion-tensions.md",
+    "references/canon-index.md",
+    "references/curatorial-pairings.md",
+    "references/canon.json",
+    "references/techniques/css-tokens-and-editorial.md",
+)
+YAML_BOOL_OR_NULL = {"true", "false", "yes", "no", "on", "off", "null", "~", ".inf", "+.inf", "-.inf", ".nan"}
+YAML_NUMERIC_RE = re.compile(
+    r"^(?:[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|0[xX][0-9A-Fa-f]+|0[oO][0-7]+|0[bB][01]+)$"
+)
+SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
 
 REQUIRED_TOP_KEYS = {
     "id",
@@ -361,30 +390,320 @@ def validate_cross_references(errors: list[str], canon_ids: set[str]) -> None:
         errors.append(f"Missing {PAIRINGS_PATH}")
 
 
-def validate_skill_md(errors: list[str]) -> None:
+def _parse_strict_yaml_scalar(raw: str, *, strict_metadata_string: bool = False) -> tuple[str | None, str | None]:
+    val = raw.strip()
+    if not val:
+        return None, "empty or null value is not allowed"
+    if val.startswith(("{", "[", "&", "*", "!", ">", "|")) or val in ("{", "}", "[", "]"):
+        return None, f"flow syntax, YAML tag, anchor/alias, or block indicator is not allowed: {val!r}"
+    if val.startswith("- ") or val == "-":
+        return None, f"YAML list value is not allowed: {val!r}"
+
+    if val.startswith('"'):
+        try:
+            parsed = json.loads(val)
+        except json.JSONDecodeError as exc:
+            return None, f"invalid double-quoted string {val!r}: {exc}"
+        if not isinstance(parsed, str):
+            return None, f"expected string, got {type(parsed).__name__}"
+        return parsed, None
+
+    if val.startswith("'"):
+        if not re.fullmatch(r"'(?:[^']|'')*'", val):
+            return None, f"invalid single-quoted string {val!r}"
+        return val[1:-1].replace("''", "'"), None
+
+    if any(ch in val for ch in ("{", "}", "[", "]")):
+        return None, f"flow collection characters ({{}}/[]) are not allowed in unquoted scalar: {val!r}"
+
+    if val.startswith("#") or re.search(r"\s+#", val):
+        return None, f"unquoted inline YAML comment '#' is not allowed: {val!r}"
+
+    if ": " in val or val.endswith(":"):
+        return None, f"unquoted mapping colon (': ' or trailing ':') is not allowed in plain scalar: {val!r}"
+
+    if val.lower() in YAML_BOOL_OR_NULL:
+        return None, f"unquoted boolean/null YAML literal is not allowed: {val!r}"
+
+    if strict_metadata_string and YAML_NUMERIC_RE.fullmatch(val):
+        return None, f"unquoted numeric literal is not allowed in metadata: {val!r}"
+
+    return val, None
+
+
+def _fold_yaml_block(
+    block_lines: list[str],
+    indicator: str,
+    errors: list[str] | None = None,
+    *,
+    key: str = "",
+    start_lineno: int = 0,
+) -> str:
+    first_indent: int | None = None
+    for offset, ln in enumerate(block_lines):
+        if not ln.strip():
+            continue
+        indent = len(ln) - len(ln.lstrip(" "))
+        if first_indent is None:
+            first_indent = indent
+        elif indent < first_indent and errors is not None:
+            lineno_hint = f":{start_lineno + offset}" if start_lineno else ""
+            key_hint = f" for key {key!r}" if key else ""
+            errors.append(
+                f"[SKILL.md{lineno_hint}] Invalid block scalar indentation{key_hint}: "
+                f"line indented {indent} spaces < block indent {first_indent}: {ln!r}."
+            )
+
+    base_indent = first_indent if first_indent is not None else 0
+    stripped = [
+        ln[min(base_indent, len(ln) - len(ln.lstrip(" "))) :] if ln.strip() else ""
+        for ln in block_lines
+    ]
+    chomp_strip = indicator.endswith("-")
+    while stripped and stripped[-1] == "":
+        stripped.pop()
+
+    if indicator.startswith("|"):
+        text = "\n".join(stripped)
+    else:
+        paragraphs: list[str] = []
+        current: list[str] = []
+        for ln in stripped:
+            if ln == "":
+                if current:
+                    paragraphs.append(" ".join(current))
+                    current = []
+                else:
+                    paragraphs.append("")
+            else:
+                current.append(ln)
+        if current:
+            paragraphs.append(" ".join(current))
+        text = "\n".join(paragraphs)
+
+    if not chomp_strip:
+        text += "\n"
+    return text
+
+
+def _parse_skill_frontmatter(fm_lines: list[str], errors: list[str]) -> dict[str, object]:
+    data: dict[str, object] = {}
+    for lineno, line in enumerate(fm_lines, start=2):
+        if "\t" in line:
+            errors.append(f"[SKILL.md:{lineno}] Tab indentation is not allowed in YAML frontmatter.")
+        if "---" in line:
+            errors.append(f"[SKILL.md:{lineno}] '---' is not allowed inside YAML frontmatter.")
+
+    i = 0
+    n = len(fm_lines)
+    while i < n:
+        raw = fm_lines[i]
+        stripped = raw.strip()
+        if not stripped or stripped.startswith("#"):
+            i += 1
+            continue
+        if raw.startswith(" "):
+            errors.append(f"[SKILL.md:{i + 2}] Unexpected indented line outside block/mapping: {raw!r}")
+            i += 1
+            continue
+
+        m = re.match(r"^([A-Za-z0-9_-]+):(?:[ ]+(.*)|[ ]*)$", raw)
+        if not m:
+            errors.append(f"[SKILL.md:{i + 2}] Invalid frontmatter line: {raw!r}")
+            i += 1
+            continue
+
+        key = m.group(1)
+        rest = (m.group(2) or "").strip()
+
+        if key not in ALLOWED_SKILL_FRONTMATTER_KEYS:
+            errors.append(
+                f"[SKILL.md:{i + 2}] Unknown frontmatter key {key!r} "
+                f"(allowed portable agentskills.io keys: {sorted(ALLOWED_SKILL_FRONTMATTER_KEYS)})."
+            )
+        if key in data:
+            errors.append(f"[SKILL.md:{i + 2}] Duplicate frontmatter key: {key!r}.")
+
+        if key == "metadata":
+            if rest:
+                errors.append(
+                    f"[SKILL.md:{i + 2}] 'metadata' must be a block mapping (no inline/flow value {rest!r})."
+                )
+                i += 1
+                continue
+            i += 1
+            meta_map: dict[str, str] = {}
+            meta_indent: int | None = None
+            while i < n:
+                ml = fm_lines[i]
+                ms = ml.strip()
+                if not ms or ms.startswith("#"):
+                    i += 1
+                    continue
+                indent = len(ml) - len(ml.lstrip(" "))
+                if indent == 0:
+                    break
+                if meta_indent is None:
+                    meta_indent = indent
+                elif indent != meta_indent:
+                    errors.append(
+                        f"[SKILL.md:{i + 2}] Invalid metadata indentation (nested dicts/blocks not allowed): {ml!r}"
+                    )
+                    i += 1
+                    continue
+                if ms.startswith("- ") or ms == "-":
+                    errors.append(f"[SKILL.md:{i + 2}] List items are not allowed in metadata: {ml!r}")
+                    i += 1
+                    continue
+                mm = re.match(r"^([A-Za-z0-9_.-]+):(?:[ ]+(.*)|[ ]*)$", ms)
+                if not mm:
+                    errors.append(f"[SKILL.md:{i + 2}] Invalid metadata entry: {ml!r}")
+                    i += 1
+                    continue
+                mkey = mm.group(1)
+                mval_raw = (mm.group(2) or "").strip()
+                if mkey in meta_map:
+                    errors.append(f"[SKILL.md:{i + 2}] Duplicate metadata key: {mkey!r}.")
+                parsed_val, err = _parse_strict_yaml_scalar(mval_raw, strict_metadata_string=True)
+                if err is not None or parsed_val is None:
+                    errors.append(f"[SKILL.md:{i + 2}] metadata.{mkey}: {err}.")
+                else:
+                    meta_map[mkey] = parsed_val
+                i += 1
+            data["metadata"] = meta_map
+            continue
+
+        if rest in (">-", ">", "|-", "|"):
+            indicator = rest
+            i += 1
+            block_start_lineno = i + 2
+            block_lines: list[str] = []
+            while i < n:
+                bl = fm_lines[i]
+                if bl.strip() == "" or bl.startswith(" "):
+                    block_lines.append(bl)
+                    i += 1
+                else:
+                    break
+            if not any(bl.strip() for bl in block_lines):
+                errors.append(f"[SKILL.md:{i + 1}] Empty block scalar for frontmatter key {key!r}.")
+                data[key] = ""
+            else:
+                data[key] = _fold_yaml_block(
+                    block_lines,
+                    indicator,
+                    errors,
+                    key=key,
+                    start_lineno=block_start_lineno,
+                )
+            continue
+
+        parsed_scalar, err = _parse_strict_yaml_scalar(rest, strict_metadata_string=False)
+        if err is not None or parsed_scalar is None:
+            errors.append(f"[SKILL.md:{i + 2}] {key}: {err}.")
+            data[key] = ""
+        else:
+            data[key] = parsed_scalar
+        i += 1
+
+    return data
+
+
+def validate_skill_md(errors: list[str]) -> str | None:
     if not SKILL_PATH.exists():
         errors.append(f"Missing {SKILL_PATH}")
-        return
+        return None
 
-    text = SKILL_PATH.read_text(encoding="utf-8")
-    fm_match = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
-    if not fm_match:
-        errors.append("[SKILL.md] Missing YAML frontmatter block.")
-        return
+    text = SKILL_PATH.read_text(encoding="utf-8").replace("\r\n", "\n")
+    lines = text.splitlines()
+    if len(lines) > MAX_SKILL_LINES:
+        errors.append(f"[SKILL.md] Exceeds {MAX_SKILL_LINES}-line limit ({len(lines)} lines).")
 
-    fm = fm_match.group(1)
-    name_match = re.search(r"^name:\s*(.+)$", fm, re.MULTILINE)
-    if not name_match or not name_match.group(1).strip():
+    if not lines or lines[0] != "---":
+        errors.append("[SKILL.md] Missing opening YAML frontmatter '---' on line 1.")
+        return None
+
+    close_idx: int | None = None
+    for idx in range(1, len(lines)):
+        if lines[idx] == "---":
+            close_idx = idx
+            break
+    if close_idx is None:
+        errors.append("[SKILL.md] Missing closing YAML frontmatter '---'.")
+        return None
+
+    fm_lines = lines[1:close_idx]
+    body = "\n".join(lines[close_idx + 1 :])
+    fm = _parse_skill_frontmatter(fm_lines, errors)
+
+    name = fm.get("name")
+    if not isinstance(name, str) or not name.strip():
         errors.append("[SKILL.md] Frontmatter missing non-empty 'name'.")
-    desc_match = re.search(r"^description:\s*(.+)", fm, re.MULTILINE)
-    if not desc_match or not desc_match.group(1).strip():
+    else:
+        if len(name) > 64 or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name):
+            errors.append(
+                f"[SKILL.md] Frontmatter 'name' must match ^[a-z0-9]+(-[a-z0-9]+)*$ with len <= 64, got {name!r}."
+            )
+        if name != SKILL_ROOT.name:
+            errors.append(
+                f"[SKILL.md] Frontmatter 'name' ({name!r}) must match parent directory ({SKILL_ROOT.name!r})."
+            )
+
+    desc = fm.get("description")
+    if not isinstance(desc, str) or not desc.strip():
         errors.append("[SKILL.md] Frontmatter missing non-empty 'description'.")
+    elif len(desc) > 1024:
+        errors.append(f"[SKILL.md] Frontmatter 'description' exceeds 1024 chars ({len(desc)} chars).")
+
+    lic = fm.get("license")
+    if not isinstance(lic, str) or not lic.strip():
+        errors.append("[SKILL.md] Frontmatter missing non-empty 'license'.")
+
+    compat = fm.get("compatibility")
+    if not isinstance(compat, str) or not compat.strip():
+        errors.append("[SKILL.md] Frontmatter missing non-empty 'compatibility'.")
+    elif len(compat) > 500:
+        errors.append(f"[SKILL.md] Frontmatter 'compatibility' exceeds 500 chars ({len(compat)} chars).")
+
+    skill_version: str | None = None
+    metadata = fm.get("metadata")
+    if not isinstance(metadata, dict) or not metadata:
+        errors.append("[SKILL.md] Frontmatter missing non-empty 'metadata' mapping.")
+    else:
+        for req_k in REQUIRED_SKILL_METADATA_KEYS:
+            val = metadata.get(req_k)
+            if not isinstance(val, str) or not val.strip():
+                errors.append(f"[SKILL.md] Frontmatter metadata missing non-empty string {req_k!r}.")
+        ver = metadata.get("version")
+        if isinstance(ver, str) and ver.strip():
+            skill_version = ver
+            if ver != ver.strip():
+                errors.append(
+                    f"[SKILL.md] Frontmatter metadata 'version' must not have leading or trailing whitespace: {ver!r}."
+                )
+
+    fallback_match = re.search(
+        r"^## No-Shell / Cloud-Sandbox Fallback\s*$(.*?)(?=^## |\Z)",
+        body,
+        re.MULTILINE | re.DOTALL,
+    )
+    if not fallback_match:
+        errors.append("[SKILL.md] Missing required '## No-Shell / Cloud-Sandbox Fallback' section.")
+    else:
+        fallback_section = fallback_match.group(1)
+        for req_ref in REQUIRED_NO_SHELL_FALLBACK_REFS:
+            if f"`{req_ref}`" not in fallback_section:
+                errors.append(
+                    f"[SKILL.md] '## No-Shell / Cloud-Sandbox Fallback' missing required reference `{req_ref}`."
+                )
 
     referenced_paths = set(re.findall(r"`((?:references|scripts)/[A-Za-z0-9._/-]+)`", text))
     for rel in sorted(referenced_paths):
         target = SKILL_ROOT / rel
         if not target.exists():
             errors.append(f"[SKILL.md] Referenced file does not exist: skills/atelier/{rel}")
+
+    return skill_version
 
 
 def validate_evals(errors: list[str]) -> int:
@@ -482,6 +801,8 @@ def validate_v1_artifacts(errors: list[str]) -> None:
 
     for rel in (
         "mcp/atelier_mcp.py",
+        "mcp/mcp_config.example.json",
+        "mcp/README.md",
         ".github/ISSUE_TEMPLATE/curatorial-rfc.yml",
         "scripts/benchmark_evals.py",
         "evals/benchmarks/README.md",
@@ -489,7 +810,92 @@ def validate_v1_artifacts(errors: list[str]) -> None:
         "evals/benchmarks/judge-rubrics.jsonl",
     ):
         if not (ROOT / rel).exists():
-            errors.append(f"Missing expected v1.0 artifact: {rel}")
+            errors.append(f"Missing expected artifact: {rel}")
+
+
+def validate_mcp_config(errors: list[str]) -> None:
+    if not MCP_CONFIG_PATH.exists():
+        errors.append(f"Missing {MCP_CONFIG_PATH.relative_to(ROOT)}")
+        return
+    try:
+        cfg = json.loads(MCP_CONFIG_PATH.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        errors.append(f"[mcp/mcp_config.example.json] Invalid JSON: {exc}")
+        return
+    if not isinstance(cfg, dict):
+        errors.append("[mcp/mcp_config.example.json] Root must be a JSON object.")
+        return
+    servers = cfg.get("mcpServers")
+    if not isinstance(servers, dict) or not isinstance(servers.get("atelier"), dict):
+        errors.append("[mcp/mcp_config.example.json] Missing object 'mcpServers.atelier'.")
+        return
+    atelier = servers["atelier"]
+    if not isinstance(atelier.get("command"), str) or not atelier["command"].strip():
+        errors.append("[mcp/mcp_config.example.json] 'mcpServers.atelier.command' must be a non-empty string.")
+    args = atelier.get("args")
+    if not isinstance(args, list) or not args or not all(isinstance(a, str) and a.strip() for a in args):
+        errors.append("[mcp/mcp_config.example.json] 'mcpServers.atelier.args' must be a non-empty list of strings.")
+    env = atelier.get("env")
+    if not isinstance(env, dict):
+        errors.append("[mcp/mcp_config.example.json] Missing 'mcpServers.atelier.env' object.")
+        return
+    if env.get("PYTHONUTF8") != "1":
+        errors.append("[mcp/mcp_config.example.json] 'mcpServers.atelier.env.PYTHONUTF8' must equal '1'.")
+    if env.get("PYTHONUNBUFFERED") != "1":
+        errors.append("[mcp/mcp_config.example.json] 'mcpServers.atelier.env.PYTHONUNBUFFERED' must equal '1'.")
+
+
+def validate_version_parity(errors: list[str], skill_version: str | None) -> str:
+    plugin_version: str | None = None
+    if CLAUDE_PLUGIN_PATH.exists():
+        try:
+            pdata = json.loads(CLAUDE_PLUGIN_PATH.read_text(encoding="utf-8"))
+            if isinstance(pdata, dict) and isinstance(pdata.get("version"), str):
+                plugin_version = pdata["version"]
+        except json.JSONDecodeError:
+            pass
+
+    mcp_version: str | None = None
+    if MCP_SERVER_PATH.exists():
+        spec = importlib.util.spec_from_file_location("atelier_mcp_parity_check", MCP_SERVER_PATH)
+        if spec is None or spec.loader is None:
+            errors.append("Unable to load mcp/atelier_mcp.py for version parity check.")
+        else:
+            prev_atelier_root = os.environ.get("ATELIER_ROOT")
+            prev_sys_path = list(sys.path)
+            os.environ["ATELIER_ROOT"] = str(ROOT)
+            try:
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                server_info = getattr(mod, "SERVER_INFO", None)
+                if isinstance(server_info, dict) and isinstance(server_info.get("version"), str):
+                    mcp_version = server_info["version"]
+            finally:
+                if prev_atelier_root is None:
+                    os.environ.pop("ATELIER_ROOT", None)
+                else:
+                    os.environ["ATELIER_ROOT"] = prev_atelier_root
+                sys.path[:] = prev_sys_path
+
+    for label, ver in (
+        (".claude-plugin/plugin.json:version", plugin_version),
+        ("skills/atelier/SKILL.md:metadata.version", skill_version),
+        ("mcp/atelier_mcp.py:SERVER_INFO['version']", mcp_version),
+    ):
+        if not isinstance(ver, str) or not SEMVER_RE.fullmatch(ver):
+            errors.append(f"[version-parity] {label} must be a valid semver string (X.Y.Z), got {ver!r}.")
+
+    if plugin_version and skill_version and mcp_version:
+        if not (plugin_version == skill_version == mcp_version):
+            errors.append(
+                "[version-parity] Mismatch across manifests: "
+                f".claude-plugin/plugin.json={plugin_version!r}, "
+                f"SKILL.md metadata.version={skill_version!r}, "
+                f"atelier_mcp.SERVER_INFO['version']={mcp_version!r}."
+            )
+            return "mismatch"
+        return plugin_version
+    return "unknown"
 
 
 def validate_css_contrast(errors: list[str]) -> None:
@@ -519,10 +925,12 @@ def main() -> int:
     group_status = validate_canon_group_balance(errors)
     if canon_ids:
         validate_cross_references(errors, canon_ids)
-    validate_skill_md(errors)
+    skill_version = validate_skill_md(errors)
     eval_count = validate_evals(errors)
     validate_gallery_sync(errors)
     validate_v1_artifacts(errors)
+    validate_mcp_config(errors)
+    verified_version = validate_version_parity(errors, skill_version)
     validate_css_contrast(errors)
 
     if errors:
@@ -535,8 +943,9 @@ def main() -> int:
         f"OK: {len(canon_ids)} bilingual public-domain masterworks validated "
         f"(east_asian={region_counts['east_asian']}, western={region_counts['western']}, {group_status}, "
         f"max death_year <= {MAX_DEATH_YEAR}, 0 banned AI-slop keywords, WCAG AA CSS contrast OK, "
-        f"plugin manifests OK, provenance & cross-refs synced, SKILL.md OK, "
-        f"doctrine/MCP/RFC/benchmarks OK, gallery synced, {eval_count} evals OK)."
+        f"plugin manifests OK, provenance & cross-refs synced, SKILL.md & No-Shell fallback OK, "
+        f"MCP config & version parity v{verified_version} OK, doctrine/MCP/RFC/benchmarks OK, "
+        f"gallery synced, {eval_count} evals OK)."
     )
     return 0
 

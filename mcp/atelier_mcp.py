@@ -1,47 +1,100 @@
 #!/usr/bin/env python3
 """Optional zero-dependency read-only MCP server (JSON-RPC 2.0 over stdio) for bynanci/atelier.
 
-Exposes 4 read-only tools backed by skills/atelier/scripts/query_canon.py:
-- atelier_query_canon: filter 1-3 balanced East/West public-domain artworks
-- atelier_get_artwork: look up one artwork by exact ID
-- atelier_export_css_tokens: export luminance-sorted :root CSS tokens
-- atelier_list_pairings: return curated quiet East-West diptych pairings
+Dual-era stateless server supporting:
+- Modern MCP 2026-07-28: `server/discover`, `resultType: "complete"`, `ttlMs`/`cacheScope`
+  caching hints across all 6 cacheable methods, `_meta["io.modelcontextprotocol/serverInfo"]`,
+  per-request `_meta["io.modelcontextprotocol/protocolVersion"]` validation (-32022), and
+  `io.modelcontextprotocol/clientCapabilities` inspection hook.
+- Legacy MCP (2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05): `initialize`,
+  `notifications/initialized`, `ping`, and cross-era `notifications/cancelled`.
 
-Run `python3 mcp/atelier_mcp.py --self-test` to verify all handlers in-process.
+Primitives exposed (read-only, zero external dependencies, Python 3.10+ stdlib only):
+- 4 Tools (deterministic order): atelier_query_canon, atelier_get_artwork,
+  atelier_export_css_tokens, atelier_list_pairings
+- 5 Static `atelier://` Resources + 3 RFC 6570 Resource Templates
+- 3 Slash-Command Prompts: atelier_spoken_mirror, atelier_visual_direction,
+  atelier_anti_slop_audit
+
+Run `python3 mcp/atelier_mcp.py --self-test` for in-process handler verification and
+`python3 mcp/atelier_mcp.py --stdio-smoke-test` for a 12-frame subprocess stdio purity check.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import logging
+import math
+import os
+import re
+import subprocess
 import sys
+import traceback
+import warnings
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent.parent
-SKILL_SCRIPTS = ROOT / "skills" / "atelier" / "scripts"
-PAIRINGS_PATH = ROOT / "skills" / "atelier" / "references" / "curatorial-pairings.md"
+_raw_atelier_root = os.environ.get("ATELIER_ROOT", "").strip()
+ROOT = (
+    Path(_raw_atelier_root).expanduser().resolve()
+    if _raw_atelier_root
+    else Path(__file__).resolve().parent.parent
+)
+SKILL_ROOT = ROOT / "skills" / "atelier"
+REFS_DIR = SKILL_ROOT / "references"
+SKILL_SCRIPTS = SKILL_ROOT / "scripts"
+PAIRINGS_PATH = REFS_DIR / "curatorial-pairings.md"
 
-sys.path.insert(0, str(SKILL_SCRIPTS))
-import query_canon as qc  # noqa: E402
+_scripts_path_str = str(SKILL_SCRIPTS)
+if _scripts_path_str in sys.path:
+    sys.path.remove(_scripts_path_str)
+sys.path.insert(0, _scripts_path_str)
+import query_canon as qc
 
-PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "atelier-canon", "version": "1.0.0"}
+qc.CANON_PATH = REFS_DIR / "canon.json"
+
+SUPPORTED_MODERN_VERSIONS = ["2026-07-28"]
+SUPPORTED_LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
+SERVER_INFO = {"name": "atelier-canon", "version": "1.1.0"}
+SERVER_CAPABILITIES: dict[str, Any] = {"tools": {}, "resources": {}, "prompts": {}}
+SERVER_INSTRUCTIONS = (
+    "Atelier read-only public-domain art history canon (36 East Asian & Western masters, "
+    "exact 3+3 per emotion group). Filter 99% backstage and surface at most 1-3 artworks "
+    "per turn; use tentative VTS phrasing, avoid 1st- and 2nd-order AI slop, honor "
+    "No-Beautification and full museum credit lines. Read curatorial documents via "
+    "atelier:// resources, launch workflows via prompts, or call the 4 lean read-only "
+    "tools directly in Tools-only clients."
+)
+
+CACHE_TTL_MS = 3600000
+VALID_LANGS = ("zh", "en", "both")
+VALID_REGIONS = ("east_asian", "western")
+VALID_GET_FORMATS = ("markdown", "json", "citation")
+
+READ_ONLY_TOOL_ANNOTATIONS: dict[str, Any] = {
+    "readOnlyHint": True,
+    "destructiveHint": False,
+    "idempotentHint": True,
+    "openWorldHint": False,
+}
 
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "atelier_query_canon",
+        "title": "Query Atelier Canon",
         "description": (
             "Filter Atelier's 36-master public-domain canon with East/West interleaving. "
             "Hard-capped at 1-3 artworks to honor the 99% backstage filtering principle."
         ),
+        "annotations": dict(READ_ONLY_TOOL_ANNOTATIONS),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "emotion": {"type": "string", "enum": list(qc.VALID_EMOTIONS)},
-                "region": {"type": "string", "enum": ["east_asian", "western"]},
+                "region": {"type": "string", "enum": list(VALID_REGIONS)},
                 "search": {"type": "string", "description": "Case-insensitive bilingual search term."},
-                "lang": {"type": "string", "enum": ["zh", "en", "both"], "default": "both"},
+                "lang": {"type": "string", "enum": list(VALID_LANGS), "default": "both"},
                 "limit": {"type": "integer", "minimum": 1, "maximum": qc.HARD_LIMIT, "default": 2},
             },
             "additionalProperties": False,
@@ -49,13 +102,15 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "atelier_get_artwork",
+        "title": "Get Atelier Artwork",
         "description": "Retrieve full metadata, visual grammar, or museum citation for one artwork by exact ID.",
+        "annotations": dict(READ_ONLY_TOOL_ANNOTATIONS),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "id": {"type": "string", "description": "Exact canon artwork ID."},
-                "lang": {"type": "string", "enum": ["zh", "en", "both"], "default": "both"},
-                "format": {"type": "string", "enum": ["markdown", "json", "citation"], "default": "markdown"},
+                "lang": {"type": "string", "enum": list(VALID_LANGS), "default": "both"},
+                "format": {"type": "string", "enum": list(VALID_GET_FORMATS), "default": "markdown"},
             },
             "required": ["id"],
             "additionalProperties": False,
@@ -63,7 +118,9 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "atelier_export_css_tokens",
+        "title": "Export Atelier CSS Tokens",
         "description": "Export luminance-sorted :root CSS custom properties from an artwork's mineral palette.",
+        "annotations": dict(READ_ONLY_TOOL_ANNOTATIONS),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -75,7 +132,9 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "atelier_list_pairings",
+        "title": "List Atelier Diptych Pairings",
         "description": "List curated quiet East-West diptych pairings, optionally filtered by emotion_group.",
+        "annotations": dict(READ_ONLY_TOOL_ANNOTATIONS),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -85,16 +144,218 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
 ]
+TOOL_NAMES = {tool["name"] for tool in TOOLS}
+TOOL_ALLOWED_ARGS: dict[str, frozenset[str]] = {
+    tool["name"]: frozenset(tool["inputSchema"]["properties"].keys())
+    for tool in TOOLS
+}
+
+STATIC_RESOURCES: list[dict[str, Any]] = [
+    {
+        "uri": "atelier://canon/index",
+        "name": "canon-index",
+        "title": "Atelier Canon Index (36 Masters)",
+        "description": "Fast-scan index of all 36 public-domain East Asian and Western masters (3+3 per emotion group).",
+        "mimeType": "text/markdown",
+    },
+    {
+        "uri": "atelier://canon/pairings",
+        "name": "canon-pairings",
+        "title": "Curatorial East-West Diptych Pairings",
+        "description": "Quiet East-West diptych pairings across all 6 emotion groups.",
+        "mimeType": "text/markdown",
+    },
+    {
+        "uri": "atelier://canon/emotions",
+        "name": "canon-emotions",
+        "title": "Spoken Emotional Tensions Map",
+        "description": "Bilingual mapping of spoken everyday emotional tensions to canon artworks.",
+        "mimeType": "text/markdown",
+    },
+    {
+        "uri": "atelier://doctrine/anti-slop",
+        "name": "doctrine-anti-slop",
+        "title": "Anti-AI-Slop Doctrine (1st & 2nd Order)",
+        "description": "Guardrails against 1st-order keyword soup, 2nd-order AI slop, and the Pretty Picture Trap.",
+        "mimeType": "text/markdown",
+    },
+    {
+        "uri": "atelier://rights/citations",
+        "name": "rights-citations",
+        "title": "Public Domain & Moral Rights Citations Guide",
+        "description": "Default-deny public-domain cutoffs, Taiwan moral rights (Art. 18 & 43), and museum credit formats.",
+        "mimeType": "text/markdown",
+    },
+]
+
+STATIC_RESOURCE_FILES: dict[str, tuple[Path, str]] = {
+    "atelier://canon/index": (REFS_DIR / "canon-index.md", "text/markdown"),
+    "atelier://canon/pairings": (REFS_DIR / "curatorial-pairings.md", "text/markdown"),
+    "atelier://canon/emotions": (REFS_DIR / "emotions" / "emotion-tensions.md", "text/markdown"),
+    "atelier://doctrine/anti-slop": (REFS_DIR / "anti-slop-doctrine.md", "text/markdown"),
+    "atelier://rights/citations": (REFS_DIR / "rights-and-citations.md", "text/markdown"),
+}
+
+RESOURCE_TEMPLATES: list[dict[str, Any]] = [
+    {
+        "uriTemplate": "atelier://artwork/{id}",
+        "name": "artwork-json",
+        "title": "Canon Artwork Metadata (JSON)",
+        "description": "Structured bilingual metadata, visual grammar, mineral palette, and museum provenance for one artwork ID.",
+        "mimeType": "application/json",
+    },
+    {
+        "uriTemplate": "atelier://artwork/{id}/tokens.css",
+        "name": "artwork-css-tokens",
+        "title": "Canon Artwork Mode B CSS Tokens",
+        "description": "Luminance-sorted WCAG AA/AAA :root CSS custom properties derived from one artwork's mineral palette.",
+        "mimeType": "text/css",
+    },
+    {
+        "uriTemplate": "atelier://pairings/{emotion}",
+        "name": "emotion-pairings",
+        "title": "Curatorial Pairings by Emotion Group",
+        "description": "Curated East-West diptych pairings for a single valid emotion_group slug.",
+        "mimeType": "text/markdown",
+    },
+]
+
+ARTWORK_JSON_URI_RE = re.compile(r"\Aatelier://artwork/([a-z0-9-]+)\Z")
+ARTWORK_CSS_URI_RE = re.compile(r"\Aatelier://artwork/([a-z0-9-]+)/tokens\.css\Z")
+PAIRINGS_URI_RE = re.compile(r"\Aatelier://pairings/([a-z_]+)\Z")
+
+PROMPTS: list[dict[str, Any]] = [
+    {
+        "name": "atelier_spoken_mirror",
+        "title": "Spoken Inner Expression Mirror (Mode A)",
+        "description": (
+            "Mirror a spoken inner feeling with 1-3 public-domain masterworks using tentative VTS "
+            "listening, full museum attribution, and zero toxic positivity."
+        ),
+        "arguments": [
+            {
+                "name": "feeling",
+                "description": "The speaker's raw feeling, memory, or moment (zh-TW or en).",
+                "required": True,
+            },
+            {
+                "name": "lang",
+                "description": "Output language preference: zh, en, or both (default: both).",
+                "required": False,
+            },
+        ],
+    },
+    {
+        "name": "atelier_visual_direction",
+        "title": "Anti-AI-Slop Visual Direction (Mode B)",
+        "description": (
+            "Translate a creative brief into light & contrast, Ma/space, mineral palette tokens, "
+            "unpolished texture, and explicit 2nd-order anti-slop guardrails."
+        ),
+        "arguments": [
+            {
+                "name": "brief",
+                "description": "Creative brief, target medium, and desired emotional temperature.",
+                "required": True,
+            },
+            {
+                "name": "emotion",
+                "description": "Optional emotion_group slug to anchor canon selection.",
+                "required": False,
+            },
+        ],
+    },
+    {
+        "name": "atelier_anti_slop_audit",
+        "title": "Anti-AI-Slop & Pretty Picture Trap Audit",
+        "description": (
+            "Audit a draft prompt, critique, UI palette, or copy against 1st- and 2nd-order "
+            "AI slop, Hard No-Beautification, tentative voice, and PD citations."
+        ),
+        "arguments": [
+            {
+                "name": "draft",
+                "description": "Draft prompt, text, or visual direction to audit.",
+                "required": True,
+            },
+        ],
+    },
+]
+PROMPT_BY_NAME = {prompt["name"]: prompt for prompt in PROMPTS}
+PROMPT_ALLOWED_ARGS: dict[str, frozenset[str]] = {
+    prompt["name"]: frozenset(arg["name"] for arg in prompt.get("arguments", []))
+    for prompt in PROMPTS
+}
+
+
+def _is_valid_request_id(msg_id: Any) -> bool:
+    return isinstance(msg_id, str) or (isinstance(msg_id, int) and not isinstance(msg_id, bool))
+
+
+def _reject_json_constant(value: str) -> Any:
+    raise ValueError(f"Invalid non-RFC-8259 JSON constant: {value}")
+
+
+def _parse_finite_float(value: str) -> float:
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError(f"Non-finite JSON number: {value}")
+    return parsed
+
+
+def _loads_strict_json(line: str) -> Any:
+    return json.loads(
+        line,
+        parse_constant=_reject_json_constant,
+        parse_float=_parse_finite_float,
+    )
+
+
+def _cache_meta(varies_by_client: bool = False) -> dict[str, Any]:
+    return {
+        "ttlMs": CACHE_TTL_MS,
+        "cacheScope": "private" if varies_by_client else "public",
+    }
+
+
+def _server_meta() -> dict[str, Any]:
+    return {"io.modelcontextprotocol/serverInfo": dict(SERVER_INFO)}
+
+
+def _extract_ui_extension_capability(client_capabilities: dict[str, Any]) -> bool:
+    """Hook for v2.0 MCP Apps (ext-apps) client capability negotiation.
+
+    In v1.1 all payloads are text-only and do not vary by client, so
+    `_cache_meta(varies_by_client=False)` remains `cacheScope: "public"`.
+    """
+    extensions = client_capabilities.get("extensions")
+    return isinstance(extensions, dict) and "io.modelcontextprotocol/ui" in extensions
+
+
+def _rpc_error(
+    msg_id: Any,
+    code: int,
+    message: str,
+    data: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    error: dict[str, Any] = {"code": code, "message": message}
+    if data is not None:
+        error["data"] = data
+    return {"jsonrpc": "2.0", "id": msg_id, "error": error}
 
 
 def _text_result(text: str, is_error: bool = False) -> dict[str, Any]:
-    res: dict[str, Any] = {"content": [{"type": "text", "text": text}]}
+    res: dict[str, Any] = {
+        "resultType": "complete",
+        "content": [{"type": "text", "text": text}],
+        "_meta": _server_meta(),
+    }
     if is_error:
         res["isError"] = True
     return res
 
 
-def _read_pairings(emotion: str | None) -> str:
+def _read_pairings(emotion: str | None) -> str | None:
     full = PAIRINGS_PATH.read_text(encoding="utf-8")
     if not emotion:
         return full
@@ -103,16 +364,35 @@ def _read_pairings(emotion: str | None) -> str:
         header = section.splitlines()[0]
         if f"`{emotion}`" in header:
             return "## " + section.strip()
-    return f"No pairings section found for emotion_group={emotion!r}."
+    return None
+
+
+def _find_artwork(aid: str) -> dict[str, Any] | None:
+    for entry in qc.load_canon():
+        if entry["id"] == aid:
+            return entry
+    return None
 
 
 def handle_tool_call(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
-    args = arguments or {}
+    args = arguments if arguments is not None else {}
+    allowed_keys = TOOL_ALLOWED_ARGS.get(name)
+    if allowed_keys is None:
+        raise ValueError(f"Unknown tool: {name!r}")
+
+    unknown_keys = sorted(set(args) - allowed_keys)
+    if unknown_keys:
+        return _text_result(
+            f"Unknown argument(s) for {name}: {', '.join(unknown_keys)}. "
+            f"Allowed: {', '.join(sorted(allowed_keys))}.",
+            is_error=True,
+        )
+
     entries = qc.load_canon()
 
     if name == "atelier_query_canon":
-        raw_limit = args.get("limit", 2)
-        if not isinstance(raw_limit, int) or raw_limit < 1:
+        raw_limit = args["limit"] if "limit" in args else 2
+        if isinstance(raw_limit, bool) or not isinstance(raw_limit, int) or raw_limit < 1:
             return _text_result("limit must be an integer >= 1.", is_error=True)
         capped = min(raw_limit, qc.HARD_LIMIT)
         note = (
@@ -120,32 +400,60 @@ def handle_tool_call(name: str, arguments: dict[str, Any] | None) -> dict[str, A
             if raw_limit > qc.HARD_LIMIT
             else ""
         )
+
+        lang = args["lang"] if "lang" in args else "both"
+        if not isinstance(lang, str) or lang not in VALID_LANGS:
+            return _text_result(
+                f"Invalid lang: {lang!r} (must be one of {', '.join(VALID_LANGS)}).",
+                is_error=True,
+            )
+
         filtered = entries
-        if emotion := args.get("emotion"):
-            if emotion not in qc.VALID_EMOTIONS:
+        if "emotion" in args:
+            emotion = args["emotion"]
+            if not isinstance(emotion, str) or emotion not in qc.VALID_EMOTIONS:
                 return _text_result(f"Invalid emotion_group: {emotion!r}", is_error=True)
             filtered = [e for e in filtered if e["emotion_group"] == emotion]
-        if region := args.get("region"):
-            if region not in ("east_asian", "western"):
+
+        region_specified = "region" in args
+        if region_specified:
+            region = args["region"]
+            if not isinstance(region, str) or region not in VALID_REGIONS:
                 return _text_result(f"Invalid region: {region!r}", is_error=True)
             filtered = [e for e in filtered if e["region"] == region]
-        if search := args.get("search"):
-            filtered = [e for e in filtered if qc.matches_search(e, str(search))]
+
+        if "search" in args:
+            search = args["search"]
+            if not isinstance(search, str):
+                return _text_result("search must be a string.", is_error=True)
+            if search.strip():
+                filtered = [e for e in filtered if qc.matches_search(e, search)]
+
         if not filtered:
             return _text_result("No matching artworks found in references/canon.json.", is_error=True)
-        selected = filtered[:capped] if args.get("region") else qc.pick_balanced(filtered, capped)
-        lang = args.get("lang", "both")
+
+        selected = filtered[:capped] if region_specified else qc.pick_balanced(filtered, capped)
         return _text_result(note + qc.format_markdown(selected, lang))
 
     if name == "atelier_get_artwork":
         aid = args.get("id")
-        if not aid or not isinstance(aid, str):
+        if not isinstance(aid, str) or not aid.strip():
             return _text_result("Required string argument 'id' is missing.", is_error=True)
+        fmt = args["format"] if "format" in args else "markdown"
+        if not isinstance(fmt, str) or fmt not in VALID_GET_FORMATS:
+            return _text_result(
+                f"Invalid format: {fmt!r} (must be one of {', '.join(VALID_GET_FORMATS)}).",
+                is_error=True,
+            )
+        lang = args["lang"] if "lang" in args else "both"
+        if not isinstance(lang, str) or lang not in VALID_LANGS:
+            return _text_result(
+                f"Invalid lang: {lang!r} (must be one of {', '.join(VALID_LANGS)}).",
+                is_error=True,
+            )
         matches = [e for e in entries if e["id"] == aid]
         if not matches:
             return _text_result(f"Unknown artwork id: {aid!r}", is_error=True)
-        fmt = args.get("format", "markdown")
-        lang = args.get("lang", "both")
         if fmt == "json":
             return _text_result(json.dumps(matches[0], ensure_ascii=False, indent=2))
         if fmt == "citation":
@@ -154,7 +462,7 @@ def handle_tool_call(name: str, arguments: dict[str, Any] | None) -> dict[str, A
 
     if name == "atelier_export_css_tokens":
         aid = args.get("id")
-        if not aid or not isinstance(aid, str):
+        if not isinstance(aid, str) or not aid.strip():
             return _text_result("Required string argument 'id' is missing.", is_error=True)
         matches = [e for e in entries if e["id"] == aid]
         if not matches:
@@ -162,27 +470,247 @@ def handle_tool_call(name: str, arguments: dict[str, Any] | None) -> dict[str, A
         return _text_result(qc.format_css(matches))
 
     if name == "atelier_list_pairings":
-        emotion = args.get("emotion")
-        if emotion is not None and emotion not in qc.VALID_EMOTIONS:
-            return _text_result(f"Invalid emotion_group: {emotion!r}", is_error=True)
-        return _text_result(_read_pairings(emotion))
+        emotion: str | None = None
+        if "emotion" in args:
+            raw_emotion = args["emotion"]
+            if not isinstance(raw_emotion, str) or raw_emotion not in qc.VALID_EMOTIONS:
+                return _text_result(f"Invalid emotion_group: {raw_emotion!r}", is_error=True)
+            emotion = raw_emotion
+        text = _read_pairings(emotion)
+        if text is None:
+            return _text_result(f"No pairings section found for emotion_group={emotion!r}.", is_error=True)
+        return _text_result(text)
 
-    return _text_result(f"Unknown tool: {name!r}", is_error=True)
+    raise ValueError(f"Unknown tool: {name!r}")
+
+
+def _read_resource(uri: str) -> tuple[str, str] | None:
+    if uri in STATIC_RESOURCE_FILES:
+        path, mime_type = STATIC_RESOURCE_FILES[uri]
+        if not path.is_file():
+            return None
+        return path.read_text(encoding="utf-8"), mime_type
+
+    match_json = ARTWORK_JSON_URI_RE.fullmatch(uri)
+    if match_json:
+        item = _find_artwork(match_json.group(1))
+        if item is None:
+            return None
+        return json.dumps(item, ensure_ascii=False, indent=2), "application/json"
+
+    match_css = ARTWORK_CSS_URI_RE.fullmatch(uri)
+    if match_css:
+        item = _find_artwork(match_css.group(1))
+        if item is None:
+            return None
+        return qc.format_css([item]), "text/css"
+
+    match_pairings = PAIRINGS_URI_RE.fullmatch(uri)
+    if match_pairings:
+        emotion = match_pairings.group(1)
+        if emotion not in qc.VALID_EMOTIONS:
+            return None
+        section = _read_pairings(emotion)
+        if section is None:
+            return None
+        return section, "text/markdown"
+
+    return None
+
+
+def _build_prompt(name: str, p_args: dict[str, Any]) -> tuple[str | None, str | None]:
+    """Return (prompt_text, error_message) for a known prompt."""
+    allowed_args = PROMPT_ALLOWED_ARGS.get(name)
+    if allowed_args is None:
+        return None, f"Unknown prompt: {name!r}"
+
+    unknown_args = sorted(set(p_args) - allowed_args)
+    if unknown_args:
+        return (
+            None,
+            f"Unknown argument(s) for prompt {name!r}: {', '.join(unknown_args)} "
+            f"(allowed: {', '.join(sorted(allowed_args))}).",
+        )
+
+    for arg_key, arg_val in p_args.items():
+        if not isinstance(arg_val, str):
+            return None, f"Argument {arg_key!r} must be a string, got {type(arg_val).__name__}."
+
+    if name == "atelier_spoken_mirror":
+        feeling = p_args.get("feeling")
+        if not isinstance(feeling, str) or not feeling.strip():
+            return None, "Missing or empty required string argument 'feeling'."
+        lang = p_args["lang"] if "lang" in p_args else "both"
+        if lang not in VALID_LANGS:
+            return None, f"Invalid optional argument 'lang': {lang!r} (expected one of {', '.join(VALID_LANGS)})."
+        text = (
+            "Run Atelier Mode A (Spoken Inner Expression) for the user's reflection below.\n\n"
+            f"User reflection: {feeling.strip()}\n"
+            f"Language preference: {lang}\n\n"
+            "Instructions:\n"
+            "1. Receive the exact emotional temperature in 1-2 calm, grounded sentences without "
+            "lecturing, fixing, or washing raw moods into toxic positivity.\n"
+            "2. Filter the 36-master public-domain canon backstage (via atelier://canon/emotions "
+            "or atelier_query_canon) and surface at most 1-3 works (1 primary work + optional "
+            "East-West companion).\n"
+            "3. Present Historical Moment, Emotional Resonance (tentative non-clinical phrasing), "
+            "3 concrete Visual Grammar observations, and a full museum Credit Line (Artist, Title, "
+            "Year, Collection).\n"
+            "4. Close with one open VTS question so the final 10% belongs to the speaker."
+        )
+        return text, None
+
+    if name == "atelier_visual_direction":
+        brief = p_args.get("brief")
+        if not isinstance(brief, str) or not brief.strip():
+            return None, "Missing or empty required string argument 'brief'."
+        emotion: str | None = None
+        if "emotion" in p_args:
+            raw_emotion = p_args["emotion"]
+            if raw_emotion not in qc.VALID_EMOTIONS:
+                return None, f"Invalid optional argument 'emotion': {raw_emotion!r}."
+            emotion = raw_emotion
+        emotion_line = (
+            f"Anchor emotion_group: `{emotion}` (consult `atelier://pairings/{emotion}` or "
+            f"`atelier_query_canon` with `emotion={emotion!r}`).\n"
+            if emotion
+            else "Select the best-fitting `emotion_group` from `atelier://canon/emotions` or `atelier_query_canon`.\n"
+        )
+        text = (
+            "Run Atelier Mode B (Anti-AI-Slop Visual & Design Direction) for the brief below.\n\n"
+            f"Creative brief: {brief.strip()}\n"
+            f"{emotion_line}\n"
+            "Instructions:\n"
+            "1. Select 1-2 public-domain master anchors (at most 3) matching the real emotional "
+            "temperature—supporting austere, dark, or cool-fluorescent moods rather than defaulting "
+            "to cream-plus-teal sameness.\n"
+            "2. Output a Transferable Grammar Sheet covering Light & Contrast, Space & Ma, "
+            "3-5 grounded mineral hex swatches (plus WCAG AA `:root` CSS tokens via "
+            "`atelier://artwork/{id}/tokens.css` or `atelier_export_css_tokens` when targeting UI), "
+            "and honest unpolished Texture & Edge.\n"
+            "3. Explicitly list 2-3 literal stock props or over-polish traps to omit, and include "
+            "verified public-domain museum citations."
+        )
+        return text, None
+
+    if name == "atelier_anti_slop_audit":
+        draft = p_args.get("draft")
+        if not isinstance(draft, str) or not draft.strip():
+            return None, "Missing or empty required string argument 'draft'."
+        text = (
+            "Run an Atelier Anti-AI-Slop & Pretty Picture Trap audit on the draft below, using "
+            "`atelier://doctrine/anti-slop` and `atelier://rights/citations` as normative references.\n\n"
+            f"Draft to audit:\n{draft.strip()}\n\n"
+            "Check and report concretely on:\n"
+            "1. 1st-order banned keyword soup (`8k`, `masterpiece`, `trending on artstation`, "
+            "`ultra-detailed`, `in the style of [artist]`, purple-blue SaaS gradients).\n"
+            "2. 2nd-order AI slop (literal stock props, exhibition-grade over-polish, default "
+            "cream-plus-teal sameness, toxic positivity, visual orientalism).\n"
+            "3. Pretty Picture Trap & Hard No-Beautification (provisional draft framing, leaving "
+            "human traces unsmoothed, tentative non-clinical phrasing, final 10% left open).\n"
+            "4. 1-3 artwork cap, public-domain safety (`death_year <= 1955`), and full artist/year/"
+            "museum credit lines."
+        )
+        return text, None
+
+    return None, f"Unknown prompt: {name!r}"
 
 
 def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
-    method = message.get("method")
-    msg_id = message.get("id")
-    params = message.get("params") or {}
+    if message.get("jsonrpc") != "2.0":
+        return _rpc_error(None, -32600, "Invalid Request: 'jsonrpc' must be '2.0'.")
 
-    if method == "notifications/initialized":
+    has_id = "id" in message
+    msg_id = message.get("id")
+    if has_id and not _is_valid_request_id(msg_id):
+        return _rpc_error(
+            None,
+            -32600,
+            "Invalid Request: 'id' must be a string or integer (must not be null).",
+        )
+
+    method = message.get("method")
+    if not isinstance(method, str) or not method:
+        return _rpc_error(
+            msg_id if has_id else None,
+            -32600,
+            "Invalid Request: 'method' must be a non-empty string.",
+        )
+
+    # Genuine JSON-RPC 2.0 notifications omit "id" and never emit stdout responses.
+    if not has_id:
         return None
 
-    if method == "initialize":
+    if "params" in message:
+        raw_params = message["params"]
+        if not isinstance(raw_params, dict):
+            return _rpc_error(msg_id, -32602, "Invalid params: expected an object.")
+        params: dict[str, Any] = raw_params
+    else:
+        params = {}
+
+    if "_meta" in params:
+        raw_meta = params["_meta"]
+        if not isinstance(raw_meta, dict):
+            return _rpc_error(msg_id, -32602, "Invalid params._meta: expected an object.")
+        meta: dict[str, Any] = raw_meta
+    else:
+        meta = {}
+
+    if "io.modelcontextprotocol/clientCapabilities" in meta:
+        raw_client_caps = meta["io.modelcontextprotocol/clientCapabilities"]
+        if not isinstance(raw_client_caps, dict):
+            return _rpc_error(
+                msg_id,
+                -32602,
+                "Invalid params._meta['io.modelcontextprotocol/clientCapabilities']: expected an object.",
+            )
+        client_capabilities: dict[str, Any] = raw_client_caps
+    else:
+        client_capabilities = {}
+
+    # Prepared for v2.0 MCP Apps; v1.1 responses are text-only and public-cacheable.
+    _ = _extract_ui_extension_capability(client_capabilities)
+
+    if "io.modelcontextprotocol/protocolVersion" in meta:
+        req_ver = meta["io.modelcontextprotocol/protocolVersion"]
+        if not isinstance(req_ver, str):
+            return _rpc_error(
+                msg_id,
+                -32602,
+                "Invalid params._meta['io.modelcontextprotocol/protocolVersion']: expected a string.",
+            )
+        if req_ver not in SUPPORTED_MODERN_VERSIONS:
+            return _rpc_error(
+                msg_id,
+                -32022,
+                f"Unsupported protocol version: {req_ver}",
+                data={"supported": list(SUPPORTED_MODERN_VERSIONS), "requested": req_ver},
+            )
+
+    if method == "server/discover":
         result: dict[str, Any] = {
-            "protocolVersion": PROTOCOL_VERSION,
-            "capabilities": {"tools": {}},
+            "resultType": "complete",
+            "supportedVersions": list(SUPPORTED_MODERN_VERSIONS),
+            "capabilities": SERVER_CAPABILITIES,
+            "instructions": SERVER_INSTRUCTIONS,
+            "_meta": _server_meta(),
+            **_cache_meta(varies_by_client=False),
+        }
+        return {"jsonrpc": "2.0", "id": msg_id, "result": result}
+
+    if method == "initialize":
+        requested = params.get("protocolVersion")
+        negotiated = (
+            requested
+            if isinstance(requested, str) and requested in SUPPORTED_LEGACY_VERSIONS
+            else SUPPORTED_LEGACY_VERSIONS[0]
+        )
+        result = {
+            "protocolVersion": negotiated,
+            "capabilities": SERVER_CAPABILITIES,
             "serverInfo": SERVER_INFO,
+            "instructions": SERVER_INSTRUCTIONS,
         }
         return {"jsonrpc": "2.0", "id": msg_id, "result": result}
 
@@ -190,56 +718,236 @@ def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
         return {"jsonrpc": "2.0", "id": msg_id, "result": {}}
 
     if method == "tools/list":
-        return {"jsonrpc": "2.0", "id": msg_id, "result": {"tools": TOOLS}}
+        return {
+            "jsonrpc": "2.0",
+            "id": msg_id,
+            "result": {
+                "resultType": "complete",
+                "tools": TOOLS,
+                "_meta": _server_meta(),
+                **_cache_meta(varies_by_client=False),
+            },
+        }
 
     if method == "tools/call":
-        tool_name = params.get("name", "")
-        tool_args = params.get("arguments")
+        tool_name = params.get("name")
+        if not isinstance(tool_name, str) or tool_name not in TOOL_NAMES:
+            return _rpc_error(msg_id, -32602, f"Invalid params: unknown tool {tool_name!r}.")
+        if "arguments" in params:
+            tool_args = params["arguments"]
+            if not isinstance(tool_args, dict):
+                return _rpc_error(msg_id, -32602, "Invalid params: 'arguments' must be an object.")
+        else:
+            tool_args = {}
         return {"jsonrpc": "2.0", "id": msg_id, "result": handle_tool_call(tool_name, tool_args)}
 
-    if msg_id is None:
-        return None
+    if method == "resources/list":
+        return {
+            "jsonrpc": "2.0",
+            "id": msg_id,
+            "result": {
+                "resultType": "complete",
+                "resources": STATIC_RESOURCES,
+                "_meta": _server_meta(),
+                **_cache_meta(varies_by_client=False),
+            },
+        }
 
-    return {
-        "jsonrpc": "2.0",
-        "id": msg_id,
-        "error": {"code": -32601, "message": f"Method not found: {method!r}"},
-    }
+    if method == "resources/templates/list":
+        return {
+            "jsonrpc": "2.0",
+            "id": msg_id,
+            "result": {
+                "resultType": "complete",
+                "resourceTemplates": RESOURCE_TEMPLATES,
+                "_meta": _server_meta(),
+                **_cache_meta(varies_by_client=False),
+            },
+        }
+
+    if method == "resources/read":
+        uri = params.get("uri")
+        if not isinstance(uri, str) or not uri:
+            uri_data = str(uri) if isinstance(uri, float) and not math.isfinite(uri) else uri
+            return _rpc_error(
+                msg_id,
+                -32602,
+                "Invalid params: 'uri' must be a non-empty string.",
+                data={"uri": uri_data},
+            )
+        loaded = _read_resource(uri)
+        if loaded is None:
+            return _rpc_error(
+                msg_id,
+                -32602,
+                f"Resource not found or invalid URI: {uri!r}",
+                data={"uri": uri},
+            )
+        text, mime_type = loaded
+        return {
+            "jsonrpc": "2.0",
+            "id": msg_id,
+            "result": {
+                "resultType": "complete",
+                "contents": [{"uri": uri, "mimeType": mime_type, "text": text}],
+                "_meta": _server_meta(),
+                **_cache_meta(varies_by_client=False),
+            },
+        }
+
+    if method == "prompts/list":
+        return {
+            "jsonrpc": "2.0",
+            "id": msg_id,
+            "result": {
+                "resultType": "complete",
+                "prompts": PROMPTS,
+                "_meta": _server_meta(),
+                **_cache_meta(varies_by_client=False),
+            },
+        }
+
+    if method == "prompts/get":
+        prompt_name = params.get("name")
+        if not isinstance(prompt_name, str) or prompt_name not in PROMPT_BY_NAME:
+            return _rpc_error(msg_id, -32602, f"Invalid params: unknown prompt {prompt_name!r}.")
+        if "arguments" in params:
+            raw_p_args = params["arguments"]
+            if not isinstance(raw_p_args, dict):
+                return _rpc_error(msg_id, -32602, "Invalid params: 'arguments' must be an object.")
+            p_args: dict[str, Any] = raw_p_args
+        else:
+            p_args = {}
+        prompt_text, err_msg = _build_prompt(prompt_name, p_args)
+        if err_msg is not None or prompt_text is None:
+            return _rpc_error(msg_id, -32602, f"Invalid params: {err_msg}")
+        return {
+            "jsonrpc": "2.0",
+            "id": msg_id,
+            "result": {
+                "resultType": "complete",
+                "description": PROMPT_BY_NAME[prompt_name]["description"],
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": {"type": "text", "text": prompt_text},
+                    }
+                ],
+                "_meta": _server_meta(),
+            },
+        }
+
+    return _rpc_error(msg_id, -32601, f"Method not found: {method!r}")
+
+
+def _assert_cache_meta(result: dict[str, Any], label: str) -> None:
+    assert result.get("ttlMs") == CACHE_TTL_MS, f"{label}: unexpected ttlMs={result.get('ttlMs')!r}"
+    assert result.get("cacheScope") == "public", f"{label}: unexpected cacheScope={result.get('cacheScope')!r}"
+    assert result.get("resultType") == "complete", f"{label}: missing resultType=complete"
+    assert result.get("_meta", {}).get("io.modelcontextprotocol/serverInfo") == SERVER_INFO, (
+        f"{label}: missing serverInfo _meta"
+    )
 
 
 def run_self_test() -> int:
-    init = handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
-    assert init and init["result"]["serverInfo"]["name"] == "atelier-canon", init
+    modern_meta = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {},
+    }
 
+    # 1. Modern server/discover
+    disc = handle_request({"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": modern_meta}})
+    assert disc and "result" in disc, disc
+    d_res = disc["result"]
+    assert d_res["supportedVersions"] == ["2026-07-28"], d_res
+    assert d_res["capabilities"] == SERVER_CAPABILITIES, d_res
+    assert d_res["instructions"], d_res
+    _assert_cache_meta(d_res, "server/discover")
+
+    # 2. Legacy initialize (stateless after server/discover)
+    init_2025 = handle_request(
+        {"jsonrpc": "2.0", "id": 2, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}}
+    )
+    assert init_2025 and init_2025["result"]["protocolVersion"] == "2025-11-25", init_2025
+    assert init_2025["result"]["serverInfo"] == SERVER_INFO, init_2025
+
+    init_2024 = handle_request(
+        {"jsonrpc": "2.0", "id": 3, "method": "initialize", "params": {"protocolVersion": "2024-11-05"}}
+    )
+    assert init_2024 and init_2024["result"]["protocolVersion"] == "2024-11-05", init_2024
+
+    init_fallback = handle_request(
+        {"jsonrpc": "2.0", "id": 4, "method": "initialize", "params": {"protocolVersion": "2023-01-01"}}
+    )
+    assert init_fallback and init_fallback["result"]["protocolVersion"] == "2025-11-25", init_fallback
+
+    # 3. Silent notifications & id=0 ping
     assert handle_request({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
+    assert (
+        handle_request({"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": 1}})
+        is None
+    )
+    ping_zero = handle_request({"jsonrpc": "2.0", "id": 0, "method": "ping"})
+    assert ping_zero == {"jsonrpc": "2.0", "id": 0, "result": {}}, ping_zero
 
-    listing = handle_request({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+    # 4. Tools list (exact 4 deterministic order + title + annotations + cache meta)
+    listing = handle_request({"jsonrpc": "2.0", "id": 5, "method": "tools/list", "params": {"_meta": modern_meta}})
+    assert listing and "result" in listing, listing
+    _assert_cache_meta(listing["result"], "tools/list")
     tool_names = [t["name"] for t in listing["result"]["tools"]]
-    assert set(tool_names) == {
+    assert tool_names == [
         "atelier_query_canon",
         "atelier_get_artwork",
         "atelier_export_css_tokens",
         "atelier_list_pairings",
-    }, tool_names
+    ], tool_names
+    for tool in listing["result"]["tools"]:
+        assert tool.get("title"), tool
+        assert tool.get("annotations") == READ_ONLY_TOOL_ANNOTATIONS, tool
 
-    # Verify hard limit <= 3 cap even when caller requests limit=10
+    # 5. Tools call: query cap, get_artwork, css, pairings, domain errors, unknown tool (-32602)
     q_res = handle_request(
         {
             "jsonrpc": "2.0",
-            "id": 3,
+            "id": 6,
             "method": "tools/call",
-            "params": {"name": "atelier_query_canon", "arguments": {"emotion": "solitude_distance", "limit": 10}},
+            "params": {
+                "name": "atelier_query_canon",
+                "arguments": {"emotion": "solitude_distance", "limit": 10},
+                "_meta": modern_meta,
+            },
         }
     )
+    assert q_res and q_res["result"]["resultType"] == "complete", q_res
     q_text = q_res["result"]["content"][0]["text"]
     assert "capped from 10 to 3" in q_text, q_text
     assert sum(1 for ln in q_text.splitlines() if ln.startswith("### ")) == 3, q_text
 
-    # Verify get_artwork citation + unknown ID error handling
+    bool_limit_res = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "tools/call",
+            "params": {"name": "atelier_query_canon", "arguments": {"limit": True}},
+        }
+    )
+    assert bool_limit_res and bool_limit_res["result"]["isError"] is True, bool_limit_res
+    assert bool_limit_res["result"]["resultType"] == "complete", bool_limit_res
+
+    bad_lang_res = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "tools/call",
+            "params": {"name": "atelier_query_canon", "arguments": {"lang": "fr"}},
+        }
+    )
+    assert bad_lang_res and bad_lang_res["result"]["isError"] is True, bad_lang_res
+
     art_res = handle_request(
         {
             "jsonrpc": "2.0",
-            "id": 4,
+            "id": 9,
             "method": "tools/call",
             "params": {
                 "name": "atelier_get_artwork",
@@ -247,77 +955,641 @@ def run_self_test() -> int:
             },
         }
     )
-    assert "National Museum of Korea" in art_res["result"]["content"][0]["text"]
+    assert art_res and "National Museum of Korea" in art_res["result"]["content"][0]["text"], art_res
+
+    bad_fmt_res = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "tools/call",
+            "params": {
+                "name": "atelier_get_artwork",
+                "arguments": {"id": "kim-jeong-hui-sehando-1844", "format": "xml"},
+            },
+        }
+    )
+    assert bad_fmt_res and bad_fmt_res["result"]["isError"] is True, bad_fmt_res
 
     err_res = handle_request(
         {
             "jsonrpc": "2.0",
-            "id": 5,
+            "id": 11,
             "method": "tools/call",
             "params": {"name": "atelier_get_artwork", "arguments": {"id": "does-not-exist"}},
         }
     )
-    assert err_res["result"].get("isError") is True
+    assert err_res and err_res["result"].get("isError") is True, err_res
 
-    # Verify CSS export
+    unknown_tool_res = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 12,
+            "method": "tools/call",
+            "params": {"name": "nonexistent_tool", "arguments": {}},
+        }
+    )
+    assert unknown_tool_res and unknown_tool_res["error"]["code"] == -32602, unknown_tool_res
+
+    bad_args_res = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 13,
+            "method": "tools/call",
+            "params": {"name": "atelier_list_pairings", "arguments": ["bad"]},
+        }
+    )
+    assert bad_args_res and bad_args_res["error"]["code"] == -32602, bad_args_res
+
     css_res = handle_request(
         {
             "jsonrpc": "2.0",
-            "id": 6,
+            "id": 14,
             "method": "tools/call",
             "params": {"name": "atelier_export_css_tokens", "arguments": {"id": "whistler-nocturne-battersea-1872"}},
         }
     )
-    css_text = css_res["result"]["content"][0]["text"]
-    assert ":root {" in css_text and "--atelier-surface:" in css_text
+    assert css_res and ":root {" in css_res["result"]["content"][0]["text"]
+    assert "--atelier-surface:" in css_res["result"]["content"][0]["text"]
 
-    # Verify pairings filter
     pair_res = handle_request(
         {
             "jsonrpc": "2.0",
-            "id": 7,
+            "id": 15,
             "method": "tools/call",
             "params": {"name": "atelier_list_pairings", "arguments": {"emotion": "solitude_distance"}},
         }
     )
-    assert "whistler-nocturne-battersea-1872" in pair_res["result"]["content"][0]["text"]
+    assert pair_res and "whistler-nocturne-battersea-1872" in pair_res["result"]["content"][0]["text"]
 
-    print("OK: Atelier MCP server self-test passed (initialize, tools/list, 4 tools/call, hard-cap 3, error handling).")
+    # 6. Resources (5 static + 3 templates + reads + traversal/missing -32602)
+    r_list = handle_request({"jsonrpc": "2.0", "id": 16, "method": "resources/list", "params": {"_meta": modern_meta}})
+    assert r_list and "result" in r_list, r_list
+    _assert_cache_meta(r_list["result"], "resources/list")
+    r_uris = [r["uri"] for r in r_list["result"]["resources"]]
+    assert r_uris == [
+        "atelier://canon/index",
+        "atelier://canon/pairings",
+        "atelier://canon/emotions",
+        "atelier://doctrine/anti-slop",
+        "atelier://rights/citations",
+    ], r_uris
+
+    for idx, uri in enumerate(r_uris, start=100):
+        rr = handle_request({"jsonrpc": "2.0", "id": idx, "method": "resources/read", "params": {"uri": uri}})
+        assert rr and "result" in rr, rr
+        _assert_cache_meta(rr["result"], f"resources/read({uri})")
+        content = rr["result"]["contents"][0]
+        assert content["uri"] == uri and content["mimeType"] == "text/markdown" and content["text"].strip()
+
+    t_list = handle_request(
+        {"jsonrpc": "2.0", "id": 17, "method": "resources/templates/list", "params": {"_meta": modern_meta}}
+    )
+    assert t_list and "result" in t_list, t_list
+    _assert_cache_meta(t_list["result"], "resources/templates/list")
+    t_uris = [t["uriTemplate"] for t in t_list["result"]["resourceTemplates"]]
+    assert t_uris == [
+        "atelier://artwork/{id}",
+        "atelier://artwork/{id}/tokens.css",
+        "atelier://pairings/{emotion}",
+    ], t_uris
+
+    rr_json = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 18,
+            "method": "resources/read",
+            "params": {"uri": "atelier://artwork/kim-jeong-hui-sehando-1844"},
+        }
+    )
+    assert rr_json and rr_json["result"]["contents"][0]["mimeType"] == "application/json"
+    _assert_cache_meta(rr_json["result"], "resources/read(artwork json)")
+    assert json.loads(rr_json["result"]["contents"][0]["text"])["id"] == "kim-jeong-hui-sehando-1844"
+
+    rr_css = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 19,
+            "method": "resources/read",
+            "params": {"uri": "atelier://artwork/kim-jeong-hui-sehando-1844/tokens.css"},
+        }
+    )
+    assert rr_css and rr_css["result"]["contents"][0]["mimeType"] == "text/css"
+    assert ":root {" in rr_css["result"]["contents"][0]["text"]
+    _assert_cache_meta(rr_css["result"], "resources/read(artwork css)")
+
+    rr_pair = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 20,
+            "method": "resources/read",
+            "params": {"uri": "atelier://pairings/solitude_distance"},
+        }
+    )
+    assert rr_pair and rr_pair["result"]["contents"][0]["mimeType"] == "text/markdown"
+    assert "kim-jeong-hui-sehando-1844" in rr_pair["result"]["contents"][0]["text"]
+    _assert_cache_meta(rr_pair["result"], "resources/read(pairings)")
+
+    for bad_uri in (
+        "atelier://artwork/../../etc/passwd",
+        "atelier://artwork/does-not-exist",
+        "atelier://pairings/not_a_real_emotion",
+        "file:///etc/passwd",
+    ):
+        rr_bad = handle_request(
+            {"jsonrpc": "2.0", "id": 21, "method": "resources/read", "params": {"uri": bad_uri}}
+        )
+        assert rr_bad and rr_bad["error"]["code"] == -32602, (bad_uri, rr_bad)
+        assert rr_bad["error"]["data"] == {"uri": bad_uri}, rr_bad
+
+    # 7. Prompts (3 deterministic prompts + gets + invalid -32602)
+    p_list = handle_request({"jsonrpc": "2.0", "id": 22, "method": "prompts/list", "params": {"_meta": modern_meta}})
+    assert p_list and "result" in p_list, p_list
+    _assert_cache_meta(p_list["result"], "prompts/list")
+    p_names = [p["name"] for p in p_list["result"]["prompts"]]
+    assert p_names == [
+        "atelier_spoken_mirror",
+        "atelier_visual_direction",
+        "atelier_anti_slop_audit",
+    ], p_names
+
+    p1 = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 23,
+            "method": "prompts/get",
+            "params": {"name": "atelier_spoken_mirror", "arguments": {"feeling": "今天開會很累", "lang": "zh"}},
+        }
+    )
+    assert p1 and p1["result"]["resultType"] == "complete" and p1["result"]["messages"], p1
+
+    p2 = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 24,
+            "method": "prompts/get",
+            "params": {
+                "name": "atelier_visual_direction",
+                "arguments": {"brief": "Austere night essay UI", "emotion": "solitude_distance"},
+            },
+        }
+    )
+    assert p2 and p2["result"]["resultType"] == "complete" and "solitude_distance" in p2["result"]["messages"][0]["content"]["text"]
+
+    p3 = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 25,
+            "method": "prompts/get",
+            "params": {"name": "atelier_anti_slop_audit", "arguments": {"draft": "8k masterpiece sunset"}},
+        }
+    )
+    assert p3 and p3["result"]["resultType"] == "complete" and "8k masterpiece" in p3["result"]["messages"][0]["content"]["text"]
+
+    for bad_prompt in (
+        {"name": "unknown_prompt", "arguments": {}},
+        {"name": "atelier_spoken_mirror", "arguments": {}},
+        {"name": "atelier_spoken_mirror", "arguments": {"feeling": "   "}},
+        {"name": "atelier_spoken_mirror", "arguments": {"feeling": "tired", "lang": "de"}},
+        {"name": "atelier_visual_direction", "arguments": {"brief": "ok", "emotion": "invalid_slug"}},
+        {"name": "atelier_anti_slop_audit", "arguments": "not-a-dict"},
+    ):
+        p_err = handle_request({"jsonrpc": "2.0", "id": 26, "method": "prompts/get", "params": bad_prompt})
+        assert p_err and p_err["error"]["code"] == -32602, (bad_prompt, p_err)
+
+    # 8. Per-request _meta validation (-32022 & -32602) and unknown method (-32601)
+    bad_ver = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 27,
+            "method": "tools/list",
+            "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2099-01-01"}},
+        }
+    )
+    assert bad_ver and bad_ver["error"]["code"] == -32022, bad_ver
+    assert bad_ver["error"]["data"] == {"supported": ["2026-07-28"], "requested": "2099-01-01"}, bad_ver
+
+    non_str_ver = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 28,
+            "method": "tools/list",
+            "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": 20260728}},
+        }
+    )
+    assert non_str_ver and non_str_ver["error"]["code"] == -32602, non_str_ver
+
+    bad_caps = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 29,
+            "method": "tools/list",
+            "params": {"_meta": {"io.modelcontextprotocol/clientCapabilities": "bad"}},
+        }
+    )
+    assert bad_caps and bad_caps["error"]["code"] == -32602, bad_caps
+
+    unk_method = handle_request({"jsonrpc": "2.0", "id": 30, "method": "no/such_method"})
+    assert unk_method and unk_method["error"]["code"] == -32601, unk_method
+
+    # 9. Hardening regressions: strict JSON-RPC 2.0, null vs omission, RFC 8259 JSON, strict tool/prompt args
+    for bad_envelope in (
+        {"id": 1, "method": "ping"},
+        {"jsonrpc": "1.0", "id": 1, "method": "ping"},
+        {"jsonrpc": "2.0", "id": None, "method": "tools/list"},
+        {"jsonrpc": "2.0", "id": True, "method": "ping"},
+        {"jsonrpc": "2.0", "id": False, "method": "ping"},
+        {"jsonrpc": "2.0", "id": 1.5, "method": "ping"},
+        {"jsonrpc": "2.0", "id": [1], "method": "ping"},
+        {"jsonrpc": "2.0", "id": {"a": 1}, "method": "ping"},
+    ):
+        env_err = handle_request(bad_envelope)
+        assert env_err and env_err["error"]["code"] == -32600, (bad_envelope, env_err)
+
+    assert handle_request({"jsonrpc": "2.0", "id": "", "method": "ping"}) == {
+        "jsonrpc": "2.0",
+        "id": "",
+        "result": {},
+    }
+
+    # Genuine notifications omit "id" and stay silent even on invalid params/_meta.
+    assert handle_request({"jsonrpc": "2.0", "method": "notifications/initialized", "params": None}) is None
+    assert (
+        handle_request(
+            {
+                "jsonrpc": "2.0",
+                "method": "tools/list",
+                "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2099-01-01"}},
+            }
+        )
+        is None
+    )
+    # Notification methods sent WITH a valid id are requests and must not hang silently.
+    for notif_method in ("notifications/initialized", "notifications/cancelled"):
+        notif_req = handle_request({"jsonrpc": "2.0", "id": 31, "method": notif_method})
+        assert notif_req and notif_req["error"]["code"] == -32601, (notif_method, notif_req)
+
+    # Explicit null vs omitted key must return -32602.
+    for null_req in (
+        {"jsonrpc": "2.0", "id": 32, "method": "tools/list", "params": None},
+        {"jsonrpc": "2.0", "id": 33, "method": "tools/list", "params": {"_meta": None}},
+        {
+            "jsonrpc": "2.0",
+            "id": 34,
+            "method": "tools/list",
+            "params": {
+                "_meta": {
+                    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                    "io.modelcontextprotocol/clientCapabilities": None,
+                }
+            },
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 35,
+            "method": "tools/call",
+            "params": {"name": "atelier_list_pairings", "arguments": None},
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 36,
+            "method": "prompts/get",
+            "params": {"name": "atelier_spoken_mirror", "arguments": None},
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 37,
+            "method": "prompts/get",
+            "params": {"name": "atelier_visual_direction", "arguments": {"brief": "ok", "emotion": None}},
+        },
+    ):
+        null_err = handle_request(null_req)
+        assert null_err and null_err["error"]["code"] == -32602, (null_req, null_err)
+
+    # Strict tool additionalProperties=False and explicit null on optional non-nullable tool args.
+    for bad_tool_call in (
+        {"name": "atelier_query_canon", "arguments": {"limt": 1}},
+        {"name": "atelier_query_canon", "arguments": {"emotion": None}},
+        {"name": "atelier_query_canon", "arguments": {"region": None}},
+        {"name": "atelier_query_canon", "arguments": {"search": None}},
+        {"name": "atelier_get_artwork", "arguments": {"id": "kim-jeong-hui-sehando-1844", "extra": 1}},
+        {"name": "atelier_get_artwork", "arguments": {"id": "kim-jeong-hui-sehando-1844", "lang": None}},
+        {"name": "atelier_get_artwork", "arguments": {"id": "kim-jeong-hui-sehando-1844", "format": None}},
+        {"name": "atelier_export_css_tokens", "arguments": {"id": "kim-jeong-hui-sehando-1844", "unexpected": 1}},
+        {"name": "atelier_list_pairings", "arguments": {"extra": "x"}},
+        {"name": "atelier_list_pairings", "arguments": {"emotion": None}},
+    ):
+        tool_err = handle_request({"jsonrpc": "2.0", "id": 38, "method": "tools/call", "params": bad_tool_call})
+        assert tool_err and tool_err["result"].get("isError") is True, (bad_tool_call, tool_err)
+        assert tool_err["result"].get("resultType") == "complete", (bad_tool_call, tool_err)
+
+    # Strict prompt arguments: reject unknown keys and non-string values with -32602.
+    for bad_prompt_extra in (
+        {"name": "atelier_spoken_mirror", "arguments": {"feeling": "ok", "extra": 123}},
+        {"name": "atelier_spoken_mirror", "arguments": {"feeling": "ok", "extra": "unexpected"}},
+        {"name": "atelier_spoken_mirror", "arguments": {"feeling": 123}},
+        {"name": "atelier_spoken_mirror", "arguments": {"feeling": "ok", "lang": None}},
+        {"name": "atelier_anti_slop_audit", "arguments": {"draft": "ok", "unknown": "1"}},
+    ):
+        pe_err = handle_request({"jsonrpc": "2.0", "id": 39, "method": "prompts/get", "params": bad_prompt_extra})
+        assert pe_err and pe_err["error"]["code"] == -32602, (bad_prompt_extra, pe_err)
+
+    # Strict RFC 8259 JSON parsing & allow_nan=False serialization checks.
+    for bad_json in (
+        '{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":NaN}}',
+        '{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":Infinity}}',
+        '{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":-Infinity}}',
+        '{"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":1e500}}',
+        '{"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":-1e500}}',
+        '{"jsonrpc":"2.0","id":1,"params":{"n":' + ("9" * 5000) + "}}",
+        ("[" * 10000) + ("]" * 10000),
+    ):
+        rejected = False
+        try:
+            _loads_strict_json(bad_json)
+        except (json.JSONDecodeError, ValueError, RecursionError):
+            rejected = True
+        assert rejected, f"Expected strict JSON rejection for {bad_json[:80]!r}"
+
+    class _NullSink:
+        def write(self, data: str) -> int:
+            return len(data)
+
+        def flush(self) -> None:
+            pass
+
+    for bad_float in (float("inf"), float("-inf"), float("nan")):
+        nan_rejected = False
+        try:
+            _write_rpc(_NullSink(), {"jsonrpc": "2.0", "id": 1, "bad": bad_float})
+        except ValueError:
+            nan_rejected = True
+        assert nan_rejected, f"Expected allow_nan=False rejection for {bad_float!r}"
+
+    print(
+        "OK: Atelier MCP server self-test passed "
+        "(MCP 2026-07-28 server/discover, legacy initialize, 4 tools, 5 resources, "
+        "3 templates, 3 prompts, 6 cacheable methods, -32700/-32600/-32022/-32602/-32601 error handling)."
+    )
     return 0
 
 
+def run_stdio_smoke_test() -> int:
+    frames: list[dict[str, Any]] = [
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "server/discover",
+            "params": {
+                "_meta": {
+                    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                    "io.modelcontextprotocol/clientCapabilities": {},
+                }
+            },
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "initialize",
+            "params": {"protocolVersion": "2025-11-25"},
+        },
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/list",
+            "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}},
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {
+                "name": "atelier_query_canon",
+                "arguments": {"emotion": "solitude_distance", "limit": 10},
+                "_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28"},
+            },
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "resources/list",
+            "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}},
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "resources/templates/list",
+            "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}},
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "resources/read",
+            "params": {
+                "uri": "atelier://artwork/kim-jeong-hui-sehando-1844/tokens.css",
+                "_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28"},
+            },
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "resources/read",
+            "params": {
+                "uri": "atelier://artwork/../../etc/passwd",
+                "_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28"},
+            },
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "prompts/list",
+            "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}},
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "prompts/get",
+            "params": {
+                "name": "atelier_spoken_mirror",
+                "arguments": {"feeling": "今天開會很累，不想被灌雞湯"},
+                "_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28"},
+            },
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 11,
+            "method": "tools/list",
+            "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2099-01-01"}},
+        },
+    ]
+
+    wire_in = "\n".join(json.dumps(f, ensure_ascii=False, separators=(",", ":")) for f in frames) + "\n"
+    env = os.environ.copy()
+    env["PYTHONUTF8"] = "1"
+    env["PYTHONUNBUFFERED"] = "1"
+
+    proc = subprocess.run(
+        [sys.executable, str(Path(__file__).resolve())],
+        input=wire_in,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=env,
+        timeout=30,
+        check=False,
+    )
+    assert proc.returncode == 0, f"Expected exit 0, got {proc.returncode}; stderr={proc.stderr!r}"
+    assert proc.stdout.endswith("\n"), "stdout must end with newline"
+    raw_lines = proc.stdout[:-1].split("\n")
+    assert len(raw_lines) == 11, f"Expected 11 response lines for 12 frames (1 notification), got {len(raw_lines)}"
+
+    responses: list[dict[str, Any]] = []
+    for idx, line in enumerate(raw_lines, start=1):
+        assert line == line.strip() and line, f"Line {idx} has unexpected whitespace or is empty: {line!r}"
+        parsed = _loads_strict_json(line)
+        assert isinstance(parsed, dict) and parsed.get("jsonrpc") == "2.0", parsed
+        responses.append(parsed)
+
+    assert [r["id"] for r in responses] == list(range(1, 12)), [r.get("id") for r in responses]
+
+    # Verify all 11 frames semantically
+    r1 = responses[0]["result"]
+    assert r1["supportedVersions"] == ["2026-07-28"] and r1["ttlMs"] == CACHE_TTL_MS and r1["cacheScope"] == "public"
+    assert r1["resultType"] == "complete" and r1["_meta"]["io.modelcontextprotocol/serverInfo"]["version"] == "1.1.0"
+
+    r2 = responses[1]["result"]
+    assert r2["protocolVersion"] == "2025-11-25" and r2["serverInfo"]["version"] == "1.1.0"
+
+    r3 = responses[2]["result"]
+    assert [t["name"] for t in r3["tools"]] == [
+        "atelier_query_canon",
+        "atelier_get_artwork",
+        "atelier_export_css_tokens",
+        "atelier_list_pairings",
+    ]
+    assert r3["ttlMs"] == CACHE_TTL_MS and r3["cacheScope"] == "public"
+
+    r4 = responses[3]["result"]
+    assert r4["resultType"] == "complete"
+    r4_text = r4["content"][0]["text"]
+    assert "capped from 10 to 3" in r4_text and sum(1 for ln in r4_text.splitlines() if ln.startswith("### ")) == 3
+
+    r5 = responses[4]["result"]
+    assert len(r5["resources"]) == 5 and r5["ttlMs"] == CACHE_TTL_MS and r5["cacheScope"] == "public"
+
+    r6 = responses[5]["result"]
+    assert len(r6["resourceTemplates"]) == 3 and r6["ttlMs"] == CACHE_TTL_MS and r6["cacheScope"] == "public"
+
+    r7 = responses[6]["result"]
+    assert r7["contents"][0]["mimeType"] == "text/css" and ":root {" in r7["contents"][0]["text"]
+    assert r7["ttlMs"] == CACHE_TTL_MS and r7["cacheScope"] == "public"
+
+    r8 = responses[7]["error"]
+    assert r8["code"] == -32602 and r8["data"] == {"uri": "atelier://artwork/../../etc/passwd"}
+
+    r9 = responses[8]["result"]
+    assert [p["name"] for p in r9["prompts"]] == [
+        "atelier_spoken_mirror",
+        "atelier_visual_direction",
+        "atelier_anti_slop_audit",
+    ]
+    assert r9["ttlMs"] == CACHE_TTL_MS and r9["cacheScope"] == "public"
+
+    r10 = responses[9]["result"]
+    assert r10["resultType"] == "complete" and len(r10["messages"]) == 1
+    assert "今天開會很累，不想被灌雞湯" in r10["messages"][0]["content"]["text"]
+
+    r11 = responses[10]["error"]
+    assert r11["code"] == -32022
+    assert "2026-07-28" in r11["data"]["supported"] and r11["data"]["requested"] == "2099-01-01"
+
+    print(
+        "OK: Atelier MCP stdio smoke test passed "
+        "(12 frames -> 11 pure JSON-RPC 2.0 stdout lines, zero stray bytes, exit 0)."
+    )
+    return 0
+
+
+def _stderr_showwarning(
+    message: Warning | str,
+    category: type[Warning],
+    filename: str,
+    lineno: int,
+    file: Any = None,
+    line: str | None = None,
+) -> None:
+    sys.stderr.write(warnings.formatwarning(message, category, filename, lineno, line))
+    sys.stderr.flush()
+
+
+def _configure_stdio_streams() -> Any:
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(encoding="utf-8", errors="replace")
+    warnings.showwarning = _stderr_showwarning
+    logging.basicConfig(stream=sys.stderr, force=True)
+    rpc_out = sys.stdout
+    sys.stdout = sys.stderr
+    return rpc_out
+
+
+def _write_rpc(rpc_out: Any, payload: dict[str, Any]) -> None:
+    rpc_out.write(json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n")
+    rpc_out.flush()
+
+
 def serve_stdio() -> int:
+    rpc_out = _configure_stdio_streams()
     for raw_line in sys.stdin:
         line = raw_line.strip()
         if not line:
             continue
         try:
-            message = json.loads(line)
-        except json.JSONDecodeError as exc:
-            err = {
-                "jsonrpc": "2.0",
-                "id": None,
-                "error": {"code": -32700, "message": f"Parse error: {exc}"},
-            }
-            sys.stdout.write(json.dumps(err, ensure_ascii=False) + "\n")
-            sys.stdout.flush()
+            message = _loads_strict_json(line)
+        except (json.JSONDecodeError, ValueError, RecursionError) as exc:
+            _write_rpc(rpc_out, _rpc_error(None, -32700, f"Parse error: {exc}"))
             continue
 
         if not isinstance(message, dict):
+            _write_rpc(rpc_out, _rpc_error(None, -32600, "Invalid Request: JSON-RPC message must be an object."))
             continue
-        response = handle_request(message)
-        if response is not None:
-            sys.stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
-            sys.stdout.flush()
+
+        try:
+            response = handle_request(message)
+            if response is not None:
+                _write_rpc(rpc_out, response)
+        except Exception as exc:  # noqa: BLE001
+            sys.stderr.write(f"[atelier-mcp] Internal error: {exc}\n")
+            traceback.print_exc(file=sys.stderr)
+            sys.stderr.flush()
+            has_id = "id" in message
+            msg_id = message.get("id")
+            if has_id and _is_valid_request_id(msg_id):
+                try:
+                    _write_rpc(rpc_out, _rpc_error(msg_id, -32603, "Internal server error."))
+                except Exception as write_exc:  # noqa: BLE001
+                    sys.stderr.write(f"[atelier-mcp] Failed to write error response: {write_exc}\n")
+                    sys.stderr.flush()
+            continue
     return 0
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Optional read-only stdio MCP server for bynanci/atelier.")
+    parser = argparse.ArgumentParser(
+        description="Optional zero-dependency read-only dual-era stdio MCP server for bynanci/atelier."
+    )
     parser.add_argument("--self-test", action="store_true", help="Run in-process JSON-RPC self-tests.")
+    parser.add_argument(
+        "--stdio-smoke-test",
+        action="store_true",
+        help="Spawn a subprocess and verify 12 JSON-RPC frames over stdio with strict stdout purity.",
+    )
     args = parser.parse_args()
     if args.self_test:
         return run_self_test()
+    if args.stdio_smoke_test:
+        return run_stdio_smoke_test()
     return serve_stdio()
 
 

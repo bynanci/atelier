@@ -3,7 +3,11 @@
     "atelier": {
       "command": "python3",
       "args": ["mcp/atelier_mcp.py"],
-      "description": "Optional zero-dependency read-only MCP wrapper for bynanci/atelier (36 public-domain masters, hard-capped at 1-3 works per query)."
+      "env": {
+        "PYTHONUTF8": "1",
+        "PYTHONUNBUFFERED": "1"
+      },
+      "description": "Optional zero-dependency read-only stdio MCP server (2026-07-28 stateless + legacy initialize) for bynanci/atelier: 4 tools (hard-capped at 1-3 works), atelier:// resources & templates, and 3 curatorial prompts."
     }
   }
 }
