@@ -39,12 +39,14 @@ npx skills add bynanci/atelier
 ```
 
 ### Google Antigravity
+Copy this repository (or at least `SKILL.md`, `references/`, and `scripts/`) into your workspace skills directory so Antigravity discovers it automatically:
 ```bash
-agy plugin install https://github.com/bynanci/atelier
+git clone https://github.com/bynanci/atelier .agents/skills/atelier
 ```
+*(Native Antigravity `plugin.json` bundle packaging is planned for v0.3 — see [ROADMAP.md](./ROADMAP.md).)*
 
 ### Manual / Local Use
-Copy `SKILL.md` and the `references/` folder into your agent's skills directory (e.g., `.agents/skills/atelier/` or `~/.claude/skills/atelier/`).
+Copy `SKILL.md`, `references/`, and `scripts/` into your agent's skills directory (e.g., `.agents/skills/atelier/` or `~/.claude/skills/atelier/`).
 
 ---
 
@@ -52,13 +54,16 @@ Copy `SKILL.md` and the `references/` folder into your agent's skills directory 
 
 ```text
 atelier/
+├── .github/workflows/
+│   └── validate.yml                   # CI gate for canon, provenance, SKILL.md & evals
 ├── README.md                          # Manifesto, modes & installation
+├── ROADMAP.md                         # Staged v0.2 → v0.6 roadmap & non-goals
 ├── CONTRIBUTING.md                    # Curation standards & PR checklist
 ├── LICENSE                            # Dual license: MIT + CC BY 4.0
 ├── SKILL.md                           # Thin curatorial router (Tier 1 & 2)
 ├── references/
 │   ├── canon-index.md                 # Human & LLM fast-scan table of 24 masters
-│   ├── canon.json                     # Machine-validated structured canon dataset
+│   ├── canon.json                     # Machine-validated canon dataset (with palettes & permalinks)
 │   ├── anti-slop-doctrine.md          # Banned keyword soup & pre-flight rules
 │   ├── rights-and-citations.md        # Default-deny PD rules & museum credit lines
 │   ├── emotions/
@@ -68,26 +73,43 @@ atelier/
 ├── schemas/
 │   └── artwork.schema.json            # JSON Schema for artwork entries
 ├── scripts/
-│   └── validate_canon.py              # Zero-dependency CI validator (PD, balance, anti-slop)
+│   ├── validate_canon.py              # Zero-dependency CI validator
+│   └── query_canon.py                 # Deterministic backstage filter (hard-capped 1-3 works)
 └── evals/
     └── spoken-prompts.jsonl           # 10 everyday spoken prompts for quality evaluation
 ```
 
 ---
 
-## Validate Locally
+## Backstage Helper & Local Validation
 
 Zero external Python dependencies required (Python 3.10+ stdlib only):
 
 ```bash
+# Filter 1–2 balanced East/West works by emotion tension
+python3 scripts/query_canon.py --emotion stillness_ma --limit 2
+
+# Print a museum-grounded citation line for a specific artwork
+python3 scripts/query_canon.py --id fan-kuan-travelers-1000 --format citation
+
+# Run the full validation suite
 python3 scripts/validate_canon.py
 ```
 
 The validator checks:
-1. Schema completeness for every artwork in `references/canon.json`
-2. Strict global public-domain cutoff (`death_year <= 1955`) and verified museum collection attribution
-3. East Asian / Western 50/50 balance (enforces 40%–60% range)
-4. Zero banned AI-slop keywords across `SKILL.md` and `references/`
+1. Schema completeness for every artwork in `references/canon.json` (including `artist_years`, `emotion_group`, `palette` hex swatches, and `minLength` rules)
+2. Strict global public-domain cutoff (`death_year <= 1955`) and provenance URL hygiene (rejects placeholder/API-doc URLs and museum domain mismatches)
+3. East Asian / Western balance (enforces 40%–60% range)
+4. Zero banned AI-slop keywords across `references/canon.json` text fields
+5. Cross-file ID synchronization across `references/canon-index.md` and `references/emotions/emotion-tensions.md`
+6. `SKILL.md` frontmatter and referenced file-path integrity
+7. `evals/spoken-prompts.jsonl` JSON syntax, unique IDs, and valid modes
+
+---
+
+## Roadmap
+
+See [ROADMAP.md](./ROADMAP.md) for the staged plan from v0.2 through v0.6 (bilingual metadata, native plugin packaging, automated eval runner, thoughtful canon expansion, Mode B craft translators, and permanent non-goals).
 
 ---
 

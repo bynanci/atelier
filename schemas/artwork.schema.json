@@ -6,11 +6,14 @@
     "id",
     "title",
     "artist",
+    "artist_years",
     "year",
     "region",
     "tradition",
+    "emotion_group",
     "collection",
     "rights",
+    "palette",
     "historical_moment",
     "emotional_tensions",
     "visual_grammar",
@@ -21,17 +24,43 @@
     "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
     "title": { "type": "string", "minLength": 2 },
     "artist": { "type": "string", "minLength": 2 },
+    "artist_years": { "type": "string", "minLength": 4 },
     "year": { "type": "string", "minLength": 4 },
     "region": { "type": "string", "enum": ["east_asian", "western"] },
     "tradition": { "type": "string", "minLength": 2 },
+    "emotion_group": {
+      "type": "string",
+      "enum": [
+        "stillness_ma",
+        "spaciousness_sanctuary",
+        "solitude_distance",
+        "vulnerability_dignity",
+        "transience_tenderness",
+        "awe_tension"
+      ]
+    },
     "collection": { "type": "string", "minLength": 2 },
     "rights": {
       "type": "object",
       "required": ["status", "death_year", "source_url"],
       "properties": {
-        "status": { "type": "string" },
+        "status": { "type": "string", "minLength": 4 },
         "death_year": { "type": "integer", "maximum": 1955 },
+        "object_id": { "type": "string", "minLength": 1 },
         "source_url": { "type": "string", "pattern": "^https?://" }
+      }
+    },
+    "palette": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["name", "hex"],
+        "properties": {
+          "name": { "type": "string", "minLength": 2 },
+          "hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+        }
       }
     },
     "historical_moment": { "type": "string", "minLength": 10 },
@@ -42,12 +71,17 @@
     },
     "visual_grammar": {
       "type": "object",
-      "required": ["light_and_atmosphere", "brushwork_and_edge", "space_and_composition", "color_restraint"],
+      "required": [
+        "light_and_atmosphere",
+        "brushwork_and_edge",
+        "space_and_composition",
+        "color_restraint"
+      ],
       "properties": {
-        "light_and_atmosphere": { "type": "string" },
-        "brushwork_and_edge": { "type": "string" },
-        "space_and_composition": { "type": "string" },
-        "color_restraint": { "type": "string" }
+        "light_and_atmosphere": { "type": "string", "minLength": 6 },
+        "brushwork_and_edge": { "type": "string", "minLength": 6 },
+        "space_and_composition": { "type": "string", "minLength": 6 },
+        "color_restraint": { "type": "string", "minLength": 6 }
       }
     },
     "vts_entry_question": { "type": "string", "minLength": 6 },

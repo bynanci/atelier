@@ -64,7 +64,8 @@ Load reference files **only when needed** for the current turn:
 | Need | File to Load |
 | :--- | :--- |
 | Fast lookup of the 24 curated East/West global PD masters | `references/canon-index.md` |
-| Structured machine-readable canon metadata | `references/canon.json` |
+| Structured machine-readable canon metadata (with verified `palette` hex swatches & `artist_years`) | `references/canon.json` |
+| Deterministic backstage filtering (hard-capped at 1–3 works + formatted citations) | `scripts/query_canon.py` |
 | Mapping spoken everyday feelings to 1–3 resonant artworks | `references/emotions/emotion-tensions.md` |
 | Translating painting craft into light, space, color, CSS, or photo grammar | `references/techniques/visual-grammar.md` |
 | Banned AI-slop clichés & pre-flight self-audit checklist | `references/anti-slop-doctrine.md` |

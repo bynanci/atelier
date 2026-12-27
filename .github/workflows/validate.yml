@@ -1,0 +1,29 @@
+name: Validate Atelier Canon
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Validate canon, provenance, cross-references, SKILL.md, and evals
+        run: python3 scripts/validate_canon.py
+
+      - name: Smoke-test backstage query CLI
+        run: |
+          python3 scripts/query_canon.py --emotion stillness_ma --limit 2
+          python3 scripts/query_canon.py --id fan-kuan-travelers-1000 --format citation
