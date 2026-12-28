@@ -6,6 +6,8 @@ Start with a description. A finished draft and an account of the choices behind 
 
 ## What the numbers cover
 
+The eight [gesture cases](../gestures/README.md) run separately with `--gestures`. The Skill format combines 28 + 8 cases in `evals/evals.json`. Neither the added cases nor their synthetic controls enter these scores.
+
 The [current report](BENCHMARK_REPORT.md) and [scorecard](scorecard.json) use the same [28 prompts](../spoken-prompts.jsonl). The set includes 18 descriptions, seven design tasks and three guardrails. The six newest cases (`eval-23` through `eval-28`) include impossible relationships, a correction and a painter's influence on a mark.
 
 | Evidence | Scope | Interpretation |

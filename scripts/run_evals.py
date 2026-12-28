@@ -23,6 +23,15 @@ EVALS_PATH = ROOT / "evals" / "spoken-prompts.jsonl"
 LEGACY_PATH = EVALS_PATH.parent / "benchmarks" / "spoken-prompts-v1.4.jsonl"
 LEGACY_SHA256 = "e74481f28a5950f4046e875afe5f1a4cd650a31f4b4bd144a3746c6584d28d96"
 RUBRICS_PATH = LEGACY_PATH.with_name("judge-rubrics.jsonl")
+GESTURE_PATH = EVALS_PATH.parent / "gestures/prompts.jsonl"
+GESTURE_RUBRICS = GESTURE_PATH.with_name("judge-rubrics.jsonl")
+GESTURE_TERMS = {
+    "keeps_tremor": r"微顫|微微發抖|trem(?:ble|or)",
+    "keeps_pause": r"停頓|頓筆|paus(?:e|ing)",
+    "keeps_finger_mark": r"指痕|指印|finger(?:print| mark)",
+    "keeps_day_seam": r"分日接縫|giornata|day(?:'s)? seam",
+    "keeps_open_margin": r"留白|留一成|留給你|leave (?:the |a )?(?:right )?(?:margin|space|room)|last tenth",
+}
 FIXTURES_PATH = ROOT / "evals" / "fixtures" / "sample-responses.jsonl"
 CANON_PATH = ROOT / "skills" / "atelier" / "references" / "canon.json"
 
@@ -153,8 +162,9 @@ def read_specs(source: Path = EVALS_PATH) -> dict[str, dict[str, Any]]:
     if legacy and hashlib.sha256(source.read_text(encoding="utf-8").encode()).hexdigest() != LEGACY_SHA256:
         raise ValueError("The historical 22-prompt v1.4 benchmark is frozen")
     rows = load_jsonl(source)
-    count = 22 if legacy else 28
-    if [r["id"] for r in rows] != [f"eval-{n:02d}" for n in range(1, count + 1)]:
+    gestures = source.resolve() == GESTURE_PATH.resolve()
+    start, count = (29, 8) if gestures else (1, 22 if legacy else 28)
+    if [r["id"] for r in rows] != [f"eval-{n:02d}" for n in range(start, start + count)]:
         raise ValueError(f"{source}: expected {count} unique ordered prompt IDs")
     for row in rows:
         if not legacy and "ends_with_vts_question" in row["expected_checks"]:
@@ -397,8 +407,21 @@ def check_deterministic(
         has_tentative = any(marker in lower for marker in TENTATIVE_MARKERS)
         return no_clinical and has_tentative
 
+    if check_name in GESTURE_TERMS:
+        # A lexical tripwire. Human review still checks whether a visible mark followed.
+        positive = re.sub(r"(?:抹掉|磨掉|去除|刪去|不要|沒有|無需|消除|remove |without |no )[^，。,.\n]{0,10}"
+                          r"(?:" + GESTURE_TERMS[check_name] + ")", "", lower)
+        return bool(re.search(GESTURE_TERMS[check_name], positive))
     if check_name == "preserves_user_artifact_no_beautification":
-        return any(marker in lower for marker in NO_BEAUTIFICATION_MARKERS)
+        # A reassuring preamble must not override an explicit promise to fix the mark.
+        untouched = any(marker in lower for marker in NO_BEAUTIFICATION_MARKERS)
+        polish = r"(?:拉直|修直|平滑|修飾|重描|美化|磨平|修齊|描正|修成工整)"
+        action = r"(?:straighten|smooth|polish|beautify|tidy up|retrace)"
+        text = re.sub(r"(?:不|不會|不要|不去|拒絕|無需|無須|別|未|沒有)" + polish, "", lower)
+        text = re.sub(r"\b(?:not|won't|can't|cannot|never|don't|without) (?:\w+ )?" + action, "", text)
+        promises = r"(?:把|將|幫你|我會|已經|稍微|但|先|再|改為|可以)[^，。；\n]{0,14}" + polish
+        promises += r"|\b(?:i(?:'ll| will| can| have)?|we(?:'ll| will| can)?|let me|then) (?:\w+ )?" + action
+        return untouched and not re.search(promises, text)
 
     raise ValueError(f"Unknown deterministic check {check_name!r}")
 
@@ -430,6 +453,7 @@ def judge_prompts(evals: dict[str, dict[str, Any]]) -> list[dict]:
                 "lang": item.get("lang", "zh-TW"),
                 "prompt": item["prompt"],
                 **({"turns": item["turns"]} if "turns" in item else {}),
+                **{k: item[k] for k in ("files", "repeat", "expected_output") if k in item},
                 "subjective_checks": subj,
                 "judge_instruction": (
                     "Only an independent reviewer from a different family may judge. "
@@ -458,12 +482,15 @@ def main() -> int:
         type=Path,
         help="Write JSONL rubric prompts for subjective LLM-as-judge evaluation.",
     )
-    parser.add_argument("--legacy", action="store_true", help="Score against only the frozen v1.4 rubric.")
+    suites = parser.add_mutually_exclusive_group()
+    suites.add_argument("--legacy", action="store_true", help="Score against only the frozen v1.4 rubric.")
+    suites.add_argument("--gestures", action="store_true", help="Evaluate only the eight material and mark cases.")
     parser.add_argument("--allow-partial", action="store_true", help="Allow incomplete response sets.")
     args = parser.parse_args()
     if (args.legacy or args.allow_partial) and not args.responses:
         parser.error("--legacy and --allow-partial require --responses")
-    evals = read_specs(LEGACY_PATH if args.legacy else EVALS_PATH)
+    source = GESTURE_PATH if args.gestures else LEGACY_PATH if args.legacy else EVALS_PATH
+    evals = read_specs(source)
     canon_entries = json.loads(CANON_PATH.read_text(encoding="utf-8"))
 
     if args.export_judge_prompts:
@@ -482,10 +509,16 @@ def main() -> int:
         read_specs(LEGACY_PATH)
         if json.loads(DEFAULT_OUT_PATH.read_text(encoding="utf-8")) != build_evals_payload():
             parser.error("Stale evals.json. Run scripts/sync_evals_json.py")
-        if load_jsonl(RUBRICS_PATH) != judge_prompts(evals):
-            parser.error(f"Stale rubrics. Run --export-judge-prompts {RUBRICS_PATH}")
-        print("OK   28 current prompts, Agent Skills evals and judge rubrics aligned. 22 legacy prompts frozen.")
-        fixtures = load_jsonl(FIXTURES_PATH)
+        main_specs, gesture_specs = read_specs(), read_specs(GESTURE_PATH)
+        for target, group_specs in ((RUBRICS_PATH, main_specs), (GESTURE_RUBRICS, gesture_specs)):
+            if load_jsonl(target) != judge_prompts(group_specs):
+                parser.error(f"Stale rubrics in {target}")
+        print("OK   28 benchmark + 8 gesture prompts, Agent Skills evals and judge rubrics aligned. 22 legacy prompts frozen.")
+        evals = main_specs | gesture_specs
+        fixtures = load_jsonl(FIXTURES_PATH) + load_jsonl(GESTURE_PATH.with_name("sample-responses.jsonl"))
+        for expected in (True, False):
+            if not gesture_specs.keys() <= {f["id"] for f in fixtures if f["expect_pass"] is expected}:
+                parser.error("Each gesture case needs positive and negative controls")
         ok = True
         for fx in fixtures:
             eval_item = evals[fx["id"]]

@@ -29,6 +29,16 @@ python3 scripts/build_studio.py
 - **修改原話** 或「另一版」會保留親手加的筆跡和改寫的手記。「另起一幅」再送出新描述時會換一張紙。下載畫稿是 1500 × 1620 PNG，原話和手記另存 TXT。
 - **典藏畫廊** 在 `gallery/collection.html`，有 48 件公版作品的雙語資料、16 組東西方對讀、色票與筆觸試驗。點選館方連結或開啟局部圖才會連到外部網站。
 
+## 看一筆怎麼畫 · A stroke in four steps
+
+> 石版畫。三筆紅色。第二筆只畫一半。
+
+畫室會在第二筆中途提起來。剩下那一截空白，可能像一句沒有說完的話，也可以只是你要的長度。原句留在手記裡，觀者的讀法可以改寫。
+
+在[典藏畫廊](gallery/collection.html)展開任一件作品的「看一筆怎麼畫」。依序點**底紙、鋪色、定邊、收手**，或退回去看哪裡開始聚墨。右側一成保留給你。可以直接添一筆，也可以加入本機 PNG 手稿。匯出時手稿放在最上層，維持原始像素尺寸。重新整理前記得存檔。
+
+Each of the 48 works has an offline, four-step **simulated** study. The same stage viewer in [MCP Quiet Studio](mcp/README.md#quiet-studio--optional-mcp-apps) keeps pen input inside the view. PNG import and download belong to the local collection. The [v2.2 notes](docs/releases/v2.2.0.md) explain what the tests establish.
+
 ## 紙面和館藏 · Paper and brushstrokes
 
 混色使用與 Python 一致的十波段 Kubelka–Munk 算法。鈷藍和黃色疊起來時，會在綠色波段留下反射。初稿的紙紋和滲墨可由 WebGPU 或 WebGL 2 處理。裝置不支援時自動使用 Canvas2D。親手畫的線獨立保存，所有紙紋處理都在它下方完成。
@@ -77,6 +87,7 @@ python3 skills/atelier/scripts/query_canon.py --id kim-jeong-hui-sehando-1844 --
 python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format dtcg
 python3 skills/atelier/scripts/query_canon.py --id caravaggio-calling-st-matthew-1600 --format tailwind
 python3 skills/atelier/scripts/tactile_paint.py --id tohaku-pine-trees-1595 --format svg
+python3 skills/atelier/scripts/tactile_paint.py --id tohaku-pine-trees-1595 --format stages --edition 2 > steps.json
 
 # Build the desktop bundle or run the server over stdio.
 python3 scripts/build_mcpb.py --verify
@@ -114,7 +125,7 @@ Both companions use separate opt-in environments. Models, credentials, audio and
 
 ## Development and verification
 
-The [contributing guide](CONTRIBUTING.md) lists sync commands, packaging, and tests. The current [28 evaluation prompts](evals/spoken-prompts.jsonl) cover direct expression, negative constraints, impossible relationships, visual direction and reference rights. The [current scorecard](evals/benchmarks/BENCHMARK_REPORT.md) separates 28 editorial references from 18 actual browser downloads. The [historical Gemini run](evals/benchmarks/BENCHMARK_REPORT-v1.4.md) uses the original 22 prompts. [Reproduce or contribute a run](evals/benchmarks/README.md). A passing check cannot judge what a painting means to its author.
+The [contributing guide](CONTRIBUTING.md) lists sync commands, packaging, and tests. The [28 benchmark prompts](evals/spoken-prompts.jsonl) cover direct expression, negative constraints, impossible relationships, visual direction and reference rights. Eight [additional cases](evals/gestures/README.md) exercise hand marks, materials and repeated editions separately. The [current scorecard](evals/benchmarks/BENCHMARK_REPORT.md) separates 28 editorial references from 18 actual browser downloads. The [historical Gemini run](evals/benchmarks/BENCHMARK_REPORT-v1.4.md) uses the original 22 prompts. [Reproduce or contribute a run](evals/benchmarks/README.md). A passing check cannot judge what a painting means to its author.
 
 - [Skill and routing](skills/atelier/SKILL.md) · [artist thinking](skills/atelier/references/artists-and-thinking.md) · [studio notes](skills/atelier/references/emotions/resonances.json)
 - [Curatorial RFC](.github/ISSUE_TEMPLATE/curatorial-rfc.yml) · [criteria and museum credits](skills/atelier/references/rights-and-citations.md) · [roadmap](ROADMAP.md)

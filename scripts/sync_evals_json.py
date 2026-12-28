@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Sync evals/evals.json (agentskills.io format) from evals/spoken-prompts.jsonl.
+"""Sync evals/evals.json (agentskills.io format) from speech and gesture cases.
 
-Keeps evals/spoken-prompts.jsonl as the single canonical source of truth while
+Keeps the 28 spoken prompts and eight gesture cases in separate sets while
 providing a standardized agentskills.io evals/evals.json file for isolated
 with-skill vs. without-skill regression runs.
 
@@ -23,7 +23,14 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC_PATH = ROOT / "evals" / "spoken-prompts.jsonl"
 DEFAULT_OUT_PATH = ROOT / "evals" / "evals.json"
 
+GESTURE_PATH = SRC_PATH.parent / "gestures/prompts.jsonl"
+
 CHECK_ASSERTIONS: dict[str, str] = {
+    "keeps_tremor": "Leave the near contour slightly unsteady.",
+    "keeps_pause": "Leave a visible pause and ink deposit in the stroke.",
+    "keeps_finger_mark": "Respect finger marks in the relief.",
+    "keeps_day_seam": "Retain the join between consecutive days of plaster.",
+    "keeps_open_margin": "Keep the final tenth open across repeated trials.",
     "actionable_layout_translation": "Translates painting spatial principles into concrete, actionable layout or UI composition rules.",
     "anchors_contemporary_details": "Anchors any visual mirror strictly in present-day ordinary details mentioned by the user rather than costume/stock tropes.",
     "asymmetric_ma_guidance": "Provides concrete asymmetric layout (Fukinsei) and intentional negative-space (Ma) guidance.",
@@ -87,7 +94,10 @@ MODE_EXPECTED_SUMMARY: dict[str, str] = {
 
 
 def build_evals_payload(src_path: Path = SRC_PATH) -> dict[str, Any]:
-    raw_lines = [ln.strip() for ln in src_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    sources = [src_path]
+    if src_path.resolve() == SRC_PATH.resolve():
+        sources.append(GESTURE_PATH)
+    raw_lines = [ln for path in sources for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
     eval_items: list[dict[str, Any]] = []
     for idx, line in enumerate(raw_lines, start=1):
         row = json.loads(line)
@@ -103,18 +113,20 @@ def build_evals_payload(src_path: Path = SRC_PATH) -> dict[str, Any]:
             "mode": mode,
             "lang": row.get("lang", "zh-TW"),
             "prompt": row["prompt"],
-            "files": [],
-            "expected_output": MODE_EXPECTED_SUMMARY[mode],
+            "files": row.get("files", []),
+            "expected_output": row.get("expected_output", MODE_EXPECTED_SUMMARY[mode]),
             "assertions": [CHECK_ASSERTIONS[c] for c in checks],
             "expected_checks": checks,
         }
+        if "repeat" in row:
+            item["repeat"] = row["repeat"]
         if "turns" in row:
             item["turns"] = row["turns"]
         eval_items.append(item)
 
     return {
         "skill_name": "atelier",
-        "generated_from": "evals/spoken-prompts.jsonl",
+        "generated_from": [p.relative_to(ROOT).as_posix() if p.is_relative_to(ROOT) else p.name for p in sources],
         "evals": eval_items,
     }
 
@@ -126,12 +138,12 @@ def render_evals_json(src_path: Path = SRC_PATH) -> str:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Sync standardized agentskills.io evals/evals.json from evals/spoken-prompts.jsonl."
+        description="Sync standardized agentskills.io evals/evals.json from speech and gesture cases."
     )
     parser.add_argument(
         "--check",
         action="store_true",
-        help="Verify evals/evals.json matches evals/spoken-prompts.jsonl without writing.",
+        help="Verify evals/evals.json matches both source suites without writing.",
     )
     parser.add_argument(
         "--out",
@@ -157,7 +169,7 @@ def main() -> int:
         actual = out_path.read_text(encoding="utf-8")
         if actual != expected:
             print(
-                f"ERROR: {out_path} is out of sync with evals/spoken-prompts.jsonl. "
+                f"ERROR: {out_path} is out of sync with the two source suites. "
                 "Run: python3 scripts/sync_evals_json.py",
                 file=sys.stderr,
             )
@@ -169,7 +181,7 @@ def main() -> int:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(expected, encoding="utf-8")
     count = len(json.loads(expected)["evals"])
-    print(f"Synced {out_path} ({count} evals from evals/spoken-prompts.jsonl).")
+    print(f"Synced {out_path} ({count} spoken and gesture cases).")
     return 0
 
 

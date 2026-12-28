@@ -7,9 +7,9 @@ directly from `mcp/atelier_mcp.py` so metadata can never drift.
 
 Bundled files:
 - manifest.json (generated dynamically)
-- mcp/atelier_mcp.py + mcp/ui/studio.html (negotiated only)
+- mcp/atelier_mcp.py and the negotiated studio with the shared brush CSS and JS
 - skills/atelier/scripts/query_canon.py
-- skills/atelier/references/**
+- skills/atelier/scripts/tactile_paint.py and runtime JSON and Markdown references
 - icons, zh-Hant and en-US UI strings, LICENSE and README.md
 
 Usage:
@@ -42,6 +42,8 @@ BUNDLE_FILES = (
     ICON,
     *(f"mcp/mcpb-resources/{lang}.json" for lang in LOCALES),
     "mcp/ui/studio.html",
+    "gallery/brush.js",
+    "gallery/brush.css",
     "mcp/atelier_mcp.py",
     "skills/atelier/scripts/query_canon.py",
     "skills/atelier/scripts/tactile_paint.py",
@@ -52,7 +54,6 @@ OPTIONAL_FILES = (
     "README.md",
 )
 REFS_REL_DIR = Path("skills/atelier/references")
-SKIP_NAMES = {".DS_Store", "__pycache__"}
 RELEASE_URL_TEMPLATE = "https://github.com/bynanci/atelier/releases/download/v{version}/atelier.mcpb"
 
 
@@ -177,9 +178,15 @@ def _collect_files(repo_root: Path) -> list[tuple[Path, str]]:
     refs_dir = repo_root / REFS_REL_DIR
     if not refs_dir.is_dir():
         raise FileNotFoundError(f"Required references directory missing: {refs_dir}")
-    for path in sorted(refs_dir.rglob("*")):
-        if path.is_file() and not any(part in SKIP_NAMES for part in path.parts):
-            collected.append((path, path.relative_to(repo_root).as_posix()))
+    # Only references served or opened by this server. The full Skill archive
+    # still contains all of the reading guides. No generated 48-work JS here.
+    runtime = _load_mcp_module(repo_root)
+    refs = {path for path, _ in runtime.STATIC_RESOURCE_FILES.values()}
+    refs.update(refs_dir / name for name in ("canon.json", "emotions/resonances.json", "material-directions.json"))
+    for path in sorted(refs):
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing server reference: {path}")
+        collected.append((path, path.relative_to(repo_root).as_posix()))
 
     for rel in OPTIONAL_FILES:
         src = repo_root / rel

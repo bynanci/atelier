@@ -196,6 +196,11 @@
           counted.stop.index +
           ", leaving the rest of its path bare.",
       );
+    if (counted && !counted.stop)
+      say(
+        "每一筆在轉折處稍微停住，墨色聚起來，提筆時幾根筆毛先離開紙面。",
+        "A slight pause deepens the colour at the turn. A few bristles lift before the others.",
+      );
     if (recoloured) {
       const c = AtelierReading.pigments[recoloured.colour];
       say(

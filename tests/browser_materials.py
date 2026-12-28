@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import math
 import shutil
 import sys
 from pathlib import Path
@@ -14,6 +15,45 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import eval_visual as visual  # noqa: E402
+import eval_gestures as gestures  # noqa: E402
+
+
+def check_repeat_prompts(page):
+    """Compare eight real local editions from each identical description, in order."""
+    cases = gestures.runner.read_specs(gestures.runner.GESTURE_PATH)
+    for eid in gestures.STUDIES:
+        case = cases[eid]
+        records = page.evaluate(
+            """({prompt,repeat})=>{
+              const model=AtelierReading.compose(prompt,ATELIER_CANON,ATELIER_NOTES);
+              const result=[];
+              const canvas=document.createElement("canvas");
+              for(let edition=0;edition<repeat;edition++){
+                AtelierPrint.draw(canvas,model,edition,256);
+                const {width:w,height:h}=canvas;
+                const d=canvas.getContext("2d").getImageData(0,0,w,h).data;
+                const bins=Array(16*16).fill(0);
+                // Sum visible luma edges per cell. Reject tiny grain-only differences.
+                const luma=i=>.299*d[i]+.587*d[i+1]+.114*d[i+2];
+                for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+                  const i=(x+y*w)*4;
+                  const edge=Math.hypot(luma(i+4)-luma(i-4),luma(i+w*4)-luma(i-w*4));
+                  if(edge>36)bins[Math.floor(16*y/h)*16+Math.floor(16*x/w)]+=edge-36;
+                }
+                result.push({preset:canvas.dataset.medium,bins});
+              }
+              return result;
+            }""",
+            case,
+        )
+        features = []
+        for record in records:
+            assert record["preset"] == case["preset"], (eid, record["preset"])
+            norm = math.hypot(*record["bins"])
+            assert norm > 0, eid
+            features.append(tuple(x / norm for x in record["bins"]))
+        print("PASS", eid, "Canvas2D edge distances", gestures.diversity(features))
+
 
 
 def main():
@@ -100,6 +140,7 @@ def main():
                 words,
                 lower,
             )
+        check_repeat_prompts(page)
         if args.out:
             args.out.mkdir(parents=True, exist_ok=True)
             rows = []

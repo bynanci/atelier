@@ -67,55 +67,44 @@ For concise instructions without borrowing the original subject, use `scripts/ta
 
 ---
 
-## 4. Five Mathematical & Procedural Painting Algorithms
+## 4. What the study actually simulates
 
-All five algorithms below are implemented with **zero external dependencies** (pure Python 3.10+ stdlib) in `scripts/tactile_paint.py` and mirrored client-side in `gallery/collection.html` for offline inspection.
+`scripts/tactile_paint.py` runs on Python 3.10+ with the standard library. Keep the five operations below on the **generated layer**. An uploaded sketch, erasure or note and a person's actual pen path bypass them all. Leave the final tenth of a study available to the person. Describe visible changes in order. A hesitation in a mark gives no evidence of an artist's health, age, intentions or private history.
 
-### Algorithm A — Kubelka–Munk Subtractive Pigment Mixing (`K/S` Optics)
-Linear RGB interpolation (`0.5 * Blue + 0.5 * Yellow`) averages light additively into lifeless grey. Real paint mixes **subtractively** via absorption `K` and scattering `S` coefficients per spectral channel `c ∈ {R, G, B}`:
+### Algorithm A — Ten-band Kubelka–Munk mixing
 
-$$\left(\frac{K}{S}\right)_c = \frac{(1 - R_c)^2}{2 R_c}, \qquad \left(\frac{K}{S}\right)_{\text{mix}, c} = (1 - t)\left(\frac{K}{S}\right)_{a, c} + t\left(\frac{K}{S}\right)_{b, c}$$
+Decode sRGB and project linear RGB into ten approximate reflectances, 420 through 690 nm in 30 nm steps. The three basis curves sum to one per band. These are model curves. A hex value cannot recover the measured spectrum of a particular tube of paint.
 
-$$R_{\text{mix}, c} = 1 + \left(\frac{K}{S}\right)_{\text{mix}, c} - \sqrt{\left(\frac{K}{S}\right)_{\text{mix}, c}^2 + 2\left(\frac{K}{S}\right)_{\text{mix}, c}}$$
+For each reflectance `R` use `q = K/S = (1 − R)²/(2R)`. Mix the two `q` values by weight and recover `R = 1 + q − √(q² + 2q)`. A dual projection, clipping and sRGB encoding give the display colour. Equal parts `#1B3A8A` and `#E8C547` give `#226764`. The browser tests every canon palette against Python in both orders.
 
-- **Result**: Mixing Prussian blue (`#1B3A5C`) with raw yellow ochre (`#C49A52`) naturally produces a muted **mineral olive-green**—never muddy digital grey—matching Vermeer, Cézanne, and Japanese mineral washes.
-- **Usage**: `tactile_paint.py` computes physically mixed intermediate stops for every artwork's mineral palette (exported in `--format markdown|css|svg|json`).
+### Algorithm B — Wet paper and settled pigment
 
-### Algorithm B — Anisotropic Capillary Ink Diffusion & Wet-Edge Granulation (`毛細滲墨 / 破墨 / 垂込`)
-Models water (`W`) and suspended carbon/mineral pigment (`P`) separately over a directional paper-fiber permeability field `D_x(x,y), D_y(x,y)` and paper-tooth elevation `T(x,y)`:
+Paper tooth combines seeded noise with the support's weave or fibres. A water field and a slower suspended pigment field diffuse along two axes. Evaporation leaves pigment in hollows and along a drying rim. The JSON profile measures a circular test drop. A study uses staggered contacts from the actual generated path for its underwash.
 
-1. **Water front outruns pigment** (`α_W > α_P`):
-   $$W^{t+1} = W^t + \alpha_W \nabla \cdot \big(D(x,y)\nabla W^t\big) - \gamma_{\text{evap}}$$
-2. **Pigment advects along wet capillary gradients and settles into paper valleys** (`1 - T(x,y)`) plus a boundary "coffee-ring" / *tarashikomi* flocculation term where `W` approaches drying threshold `W_min`:
-   $$P_{\text{dep}} \propto (1 - T(x,y)) \cdot \max(0, \text{evap\_rate}) \cdot P_{\text{wet}}$$
-- **Result**: Produces authentic organic bleeding halos on `raw_xuan_ink`, controlled soft rims on `sized_silk_ink`, and mineral pooling rings on `silver_foil_tarashikomi`.
+### Algorithm C — Curvature, pressure and dry gaps
 
-### Algorithm C — Bristle Kinematics, Ink Depletion & Dry-Brush *Feibai* (`筆毫動力學與飛白`)
-Models a brush stroke as `N` discrete elastic micro-bristles offset laterally across stroke normal `n(s)`, parameterized by normalized arc length `s ∈ [0, 1]`, hand speed `v(s)`, downward pressure `p(s)`, and remaining ink reservoir `L(s)`:
+1. Interpolate invented tool contacts, then resample at equal arc length. Estimate unsigned curvature `C` from the local triangle. Tangential speed follows `v = pace × (C + 0.08)^(−1/3)`. With angular speed `C × v` this approaches the two-thirds power law away from straight segments.
+2. Define `turn = C/(C+4)` and `dwell = pause × (Δs/v) × turn²`. Relax pressure towards `0.16 + 0.84 × (1 − v²/(1 + v²))` with weight `1 − exp(−(Δs/v + dwell)/0.044)`. Ease off during the last tenth of the path. Time and length are normalized.
+3. Add two bounded, correlated offsets in the normal direction. Their scales are artistic controls. There is no measurement of tremor frequency. Bristles lag the bend, spread under pressure and separate as ink runs down.
+4. A turn increases the local pigment density `ρ` and spends more of the reservoir. Coverage begins at `1 − exp(−ρp)`. Tooth can interrupt a hair entirely. Use the maximum coverage of all deposits within one stroke at each pixel, including crossings. Lay a later stroke on its own layer.
 
-$$L(s + \Delta s) = L(s) \cdot \exp\big(-k_{\text{absorb}} \cdot p(s) \cdot \Delta s\big)$$
+### Algorithm D — Raking light on relief
 
-$$\text{deposit}_i(s) = \begin{cases} \text{clamp}\big(\frac{L_i(s) \cdot p(s) - T(x_i, y_i)}{1 - T(x_i, y_i)}, 0, 1\big) & \text{if } L_i(s) \cdot p(s) > T(x_i, y_i) \\ 0 \text{ (飛白 skip)} & \text{otherwise} \end{cases}$$
+Along and across the stroke, a seeded height field carries uneven bristle ridges, a mound biased to one side of the bend and an interrupted knife scrape. Plaster adds curved finger channels. Finite differences give normals. Matte Oren–Nayar diffuse shading uses the preset's light direction, a front-facing viewer and 42% ambient light. `binder_specular` remains descriptive here. The result modulates the broad stroke's coverage.
 
-- **Result**: Fast or parched strokes (Ni Zan, Kim Jeong-hui, Xu Wei, Kollwitz crayon) naturally fracture into parallel bristle streaks that skip paper valleys instead of fading uniformly like an airbrush.
+### Algorithm E — Selective loss of edges
 
-### Algorithm D — Impasto & Bas-Relief Heightfield Raking Light (`厚塗與淺浮雕高度場光照`)
-Maintains a continuous physical paint/plaster elevation field `H(x,y)` stamped with bristle-ridge grooves (`cos(ω · u_perp)`) and raised stroke rims. Surface normals derive from finite differences `N = normalize(-∂H/∂x, -∂H/∂y, 1 / height_scale)` and shade under a directional raking light vector `L_dir` using **Oren–Nayar / matte Lambertian diffuse** with near-zero dielectric specular:
+For the generated underwash only, a local structure tensor rotates eight neighbourhood sectors and narrows their reach across coherent boundaries. Choose the mean of the lowest-variance populated sector. Radius and blending towards a local mean increase with distance from the focal turn. The stroke masks and personal layers stay outside this pass.
 
-$$I_{\text{relief}}(x,y) = I_{\text{base}}(x,y) \cdot \Big(k_{\text{amb}} + (1 - k_{\text{amb}}) \max(0, N \cdot L_{\text{dir}})\Big)$$
+### Where these decisions travel
 
-- **Result**: Gives Rembrandt/Van Gogh/Chen Cheng-po oil ridges and Huang Tu-shui monochrome plaster bas-relief physical tactile micro-shadows without glossy plastic CGI highlights.
-
-### Algorithm E — Structure-Preserving Edge Hierarchy & Anti-Photorealism Simplification (`虛實失邊與結構簡化`)
-To eliminate uniform photographic micro-detail in painterly rendering or post-processing shaders:
-1. **Directional Kuwahara / Anisotropic Sector Filter**: Partitions each pixel's neighborhood into directional wedge sectors aligned to the local structure tensor (`J = ∇I ⊗ ∇I`), outputting the mean color of the **lowest-variance sector**. This collapses camera noise into clean, crisp flat-brush planes (Cézanne, Cassatt, Bruegel) while preserving edge boundaries.
-2. **Focal-Distance Edge Decay**: Modulates filter radius `r(x,y)` by distance from the focal anchor (`r_focal` small & crisp → `r_far` wide & dissolved), reproducing Hishida Shunsō's fading forest depth, Corot's feathered birches, and Vermeer's optical softness.
+The collection uses 48 precomputed public recipes. Quiet Studio builds the matching recipe in Python for a negotiated view. Both use one local canvas renderer, and CI compares the two pigment masks to Python byte for byte for each support. Their paper-grain rasterization may differ from SVG. The main studio also reads generated pressure, relief and depletion in the stamps for explicitly counted strokes. A scene, a study and the original work serve different purposes.
 
 ---
 
 ## 5. Applying Tactility in Practice (CLI & Mode B Translations)
 
-Run the zero-dependency engine directly on any of the 48 masters:
+Use an artwork ID from the 48-work canon.
 
 ```bash
 # Inspect full physical medium profile, Kubelka-Munk pigment mixes & algorithm presets
@@ -127,9 +116,15 @@ python3 skills/atelier/scripts/tactile_paint.py --id rembrandt-jewish-bride-1667
 # Generate an abstract procedural tactile brushstroke & pigment study SVG (zero external assets)
 python3 skills/atelier/scripts/tactile_paint.py --id tohaku-pine-trees-1595 --format svg > study.svg
 
-# Export full mathematical parameters + simulation telemetry JSON for Canvas/WebGL/Krita/Procreate
+# Read all four cumulative frames with bilingual notes or isolate a step of the same edition
+python3 skills/atelier/scripts/tactile_paint.py --id tohaku-pine-trees-1595 --format stages --edition 2 > steps.json
+python3 skills/atelier/scripts/tactile_paint.py --id tohaku-pine-trees-1595 --format svg --edition 2 --stage 3 > edge.svg
+
+# Export preset parameters and simulation telemetry
 python3 skills/atelier/scripts/tactile_paint.py --id huang-tu-shui-water-buffalo-1930 --format json
 ```
+
+`--format stages` returns `id`, `edition`, `source`, `reserved_right` and `frames`. Each frame has `step`, `stage`, `note` and a self-contained `svg`. Choose `--lang zh|en|both` for the notes. The four steps are paper, wash, edge and lift. `--format svg` defaults to step 4. Each SVG has a separate `your-marks` group above the procedural clip. Edition 0 is the gallery study. Editions 0–9999 replay deterministically.
 
 ### Tactile Prompt & Direction Guardrails (No 1st-Order Slop)
 - **Never write**: `photorealistic, 8k, hyper-detailed, oil painting filter, masterpiece`.

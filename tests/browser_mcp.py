@@ -8,6 +8,8 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
+from browser_brush import study
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "mcp"))
 import atelier_mcp as mcp  # noqa: E402
@@ -95,10 +97,16 @@ def exercise(browser, palette=False):
     assert frame.evaluate("document.documentElement.scrollWidth <= innerWidth")
     frame.locator(".swatches button").first.click()
     assert frame.input_value("#note").startswith("#")
+    frame.locator("article summary").first.click()
+    strokes = study(page, frame)
+    expect(frame.locator('input[type="file"]')).to_have_count(0)
     frame.fill("#note", NOTE)
     deliver(method="ui/notifications/host-context-changed", params={"locale": "en-US", "theme": "light"})
     expect(frame.locator("html")).to_have_attribute("lang", "en-US")
     assert frame.input_value("#note") == NOTE
+    expect(frame.locator(".brush-study canvas").first).to_be_visible()
+    assert frame.locator(".brush-study canvas").first.evaluate("c=>c.toDataURL()") == strokes
+    expect(frame.locator(".brush-note").first).to_contain_text("Lift")
     assert not page.evaluate("log.some(m => m.method === 'ui/update-model-context')")
     frame.click("#send")
     page.wait_for_function("log.some(m => m.method === 'ui/update-model-context')")
@@ -133,7 +141,7 @@ def main():
         exercise(browser, palette=True)
         browser.close()
     print(
-        "PASS Quiet Studio + palette, sandbox handshake, locale, literal text, opt-in note, teardown, 0 requests"
+        "PASS Quiet Studio + palette, four steps, private strokes, sandbox handshake, locale, literal text, opt-in note, teardown, 0 requests"
     )
 
 

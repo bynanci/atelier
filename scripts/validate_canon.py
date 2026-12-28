@@ -12,11 +12,11 @@ Checks:
 6. Cross-file referential integrity across canon-index.md, emotion-tensions.md, and curatorial-pairings.md.
 7. skills/atelier/SKILL.md <= 500 lines, strict portable agentskills.io block-YAML frontmatter,
    string-only metadata, No-Shell / Cloud-Sandbox Fallback section, and all referenced paths exist.
-8. evals/spoken-prompts.jsonl lines are valid JSON with unique IDs, valid modes, and valid optional lang/turns.
-9. Both offline data files are in sync. Each artwork has a bilingual studio note.
+8. Spoken and gesture case lines are valid JSON with unique IDs, valid modes, and valid optional lang/turns.
+9. All offline data files are in sync. Each artwork has a bilingual studio note.
 10. mcp/mcp_config.example.json validity (PYTHONUTF8=1, PYTHONUNBUFFERED=1), server.json
     (2025-12-11 MCP Registry schema + deterministic .mcpb SHA-256 sync), evals/evals.json
-    sync with spoken-prompts.jsonl, and 6-file version parity
+    sync with both prompt collections, and 6-file version parity
     (Antigravity, Gemini, Claude, SKILL.md, atelier_mcp.SERVER_INFO and server.json).
 11. Pure-stdlib OKLCH & APCA 0.0.98G-4g reference vectors, WCAG 2.1 AA contrast across CSS/DTCG/SDv4/Tailwind v4,
     default-deny IIIF host allowlist/hard-deny/<=1200px crop bounds, and offline purity across both gallery pages.
@@ -828,7 +828,12 @@ def validate_evals(errors: list[str]) -> int:
         return 0
 
     seen_eval_ids: set[str] = set()
+    extra = EVALS_PATH.parent / "gestures/prompts.jsonl"
+    if not extra.is_file():
+        errors.append(f"Missing {extra}")
+        return 0
     lines = EVALS_PATH.read_text(encoding="utf-8").splitlines()
+    lines += extra.read_text(encoding="utf-8").splitlines()
     count = 0
     for lineno, raw in enumerate(lines, 1):
         line = raw.strip()
@@ -867,6 +872,8 @@ def validate_evals(errors: list[str]) -> int:
             errors.append(f"[evals:{lineno}] expected_checks must be a non-empty list of strings.")
         elif mode == "A" and ("no_interview" not in checks or "ends_with_vts_question" in checks):
             errors.append(f"[evals:{lineno}] Mode A must be possible from one description.")
+    if seen_eval_ids != {f"eval-{i:02d}" for i in range(1, 37)}:
+        errors.append("Expected 28 spoken cases and 8 gesture cases")
     return count
 
 
@@ -882,7 +889,12 @@ def validate_gallery_sync(errors: list[str]) -> None:
     except (OSError, ValueError) as exc:
         errors.append(f"Invalid or missing resonances.json: {exc}")
         return
-    for target, build in ((sync.OUT_PATH, sync.build_payload), (sync.NOTES_OUT, sync.build_notes), (sync.MATERIAL_OUT, sync.build_materials)):
+    for target, build in (
+        (sync.OUT_PATH, sync.build_payload),
+        (sync.NOTES_OUT, sync.build_notes),
+        (sync.MATERIAL_OUT, sync.build_materials),
+        (sync.STUDIES_OUT, sync.build_studies),
+    ):
         if not target.is_file() or target.read_text(encoding="utf-8") != build():
             errors.append(f"Stale or missing {target.name}. Run python3 scripts/sync_gallery_data.py")
 
@@ -960,6 +972,11 @@ def validate_v1_artifacts(errors: list[str]) -> None:
         "skills/atelier/references/techniques/physical-media-and-tactility.md",
         "skills/atelier/scripts/tactile_paint.py",
         "evals/evals.json",
+        "evals/gestures/prompts.jsonl",
+        "evals/gestures/judge-rubrics.jsonl",
+        "evals/gestures/crooked-note.svg",
+        "evals/gestures/unfinished-sketch.svg",
+        "scripts/eval_gestures.py",
         ".github/ISSUE_TEMPLATE/curatorial-rfc.yml",
         ".github/workflows/publish-mcp.yml",
         ".github/workflows/validate-skill-spec.yml",
@@ -986,7 +1003,7 @@ def validate_evals_json_sync(errors: list[str]) -> None:
     expected = sej.render_evals_json(EVALS_PATH)
     actual = EVALS_JSON_PATH.read_text(encoding="utf-8")
     if actual != expected:
-        errors.append("evals/evals.json is out of sync with evals/spoken-prompts.jsonl. Run: python3 scripts/sync_evals_json.py")
+        errors.append("evals/evals.json is out of sync with the spoken and gesture prompts. Run: python3 scripts/sync_evals_json.py")
 
 
 def validate_server_json(errors: list[str], expected_version: str | None) -> str | None:
@@ -1255,7 +1272,7 @@ def validate_iiif_fields(errors: list[str]) -> tuple[int, int]:
 
 def validate_gallery_offline_purity(errors: list[str]) -> None:
     gallery = ROOT / "gallery"
-    for name in ("index.html", "collection.html", "studio.css", "material-data.js", "materials.js", "reading.js", "journal.js", "pigment.js", "paper.js", "paint.js", "voice.js", "studio.js", "seal.svg"):
+    for name in ("index.html", "collection.html", "studio.css", "brush.css", "brush.js", "trace.js", "study-data.js", "material-data.js", "materials.js", "reading.js", "journal.js", "pigment.js", "paper.js", "paint.js", "voice.js", "studio.js", "seal.svg"):
         path = gallery / name
         if not path.is_file():
             errors.append(f"Missing gallery/{name}")

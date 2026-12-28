@@ -147,6 +147,16 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
+## v2.2 · Brush dynamics and the last mark
+
+- [x] Drive nine procedural brushes with curvature, dwell and lagged pressure. Use maximum ink coverage within a gesture, asymmetric relief and a focal wash. Document the [five actual algorithms](skills/atelier/references/techniques/physical-media-and-tactility.md).
+- [x] Share stroke data across CLI, collection and the optional MCP Apps view. Show four cumulative steps with bilingual notes. Keep an editable last tenth, with protected local PNG and pen layers in the collection.
+- [x] Add [eight independent cases](evals/gestures/README.md) for two slanted traces, four material cues and two eight-edition sequences. Retain the 28-case scorecard and the frozen 22-case historical comparison.
+- [x] Prepare [v2.2.0 notes](docs/releases/v2.2.0.md) and add offline mask, stroke, bundle and export checks to CI.
+- [ ] Collect independent readings of the unfinished studies. Keep synthetic motion separate from physiological measurements and human preference.
+
+---
+
 ## Non-Goals (Permanent Guardrails)
 
 `atelier` intentionally refuses to become:

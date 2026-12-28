@@ -1,4 +1,4 @@
-# Atelier Read-Only MCP Server (`atelier-canon` v2.1.0)
+# Atelier Read-Only MCP Server (`atelier-canon` v2.2.0)
 
 `mcp/atelier_mcp.py` is an optional, **zero-dependency** (Python 3.10+ standard library only), read-only JSON-RPC 2.0 stdio MCP server backed by `skills/atelier/references/` and `skills/atelier/scripts/query_canon.py`.
 
@@ -74,6 +74,14 @@ A legacy host negotiates once on its stdio pipe. Only a capability flag is retai
 - In an isolated iframe, the view initializes with `ui/initialize` and acknowledges with `ui/notifications/initialized`. Use `ui/notifications/tool-input` and `ui/notifications/tool-result` to pass the standard input and result. Keep the result’s `_meta["dev.bynanci.atelier/works"]` for the view only. It contains public catalogue fields. The text result is usable on its own.
 - The [view](ui/studio.html) renders supplied words, the viewer’s reading and a separate editable note. The host can switch language, colours and theme. A colour tap only adds its hex value to the note. **Share note with model** explicitly sends the visible note via `ui/update-model-context`. The host controls subsequent processing and retention. Notes stay editable when sharing fails. `ui/resource-teardown` closes the view.
 - Serve it in the host’s standard sandbox. Allow no network, frames, device permissions, external assets or SDK. The page restricts scripts by SHA-256 and sets `connect-src 'none'`. It accepts only the parent window and pins the responding origin. The server has no voice or signing access.
+
+### Four-step brush study
+
+Open **Study a stroke in four steps** below a work to move between paper, wash, edge and lift. Each frame has a short note in the current language. Mark the right margin or draw across the page. Undo, redo, theme changes and stepping leave the pen layer independent of the simulated ink. Marks are held in the frame while a work remains in the current result. Closing the resource clears them.
+
+For a negotiated view only, each public work in `_meta["dev.bynanci.atelier/works"]` includes a `study` recipe. The server creates it from a canon ID. It contains sampled bristles, a wash grid, colours and notes. The renderer validates its dimensions and never interprets it as HTML. The isolated view has no import, export, file access or network permission. Only the editable note can go to the model. Without all three UI assets the server falls back to its ordinary responses.
+
+The bundle includes the shared brush renderer and styles, the runtime JSON and the seven served Markdown guides. The separate Skill archive includes all reading guides. Both run without extra Python packages.
 
 ## Exposed Primitives
 

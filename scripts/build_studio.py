@@ -45,7 +45,11 @@ def build_html() -> str:
     collection = read("collection.html")
     marker = '<script src="./canon-data.js"></script>'
     before, after = collection.split(marker)
-    after = after.replace('<script src="./pigment.js"></script>', script(read("pigment.js")))
+    for name in re.findall(r'<script src="\./([\w-]+\.js)"></script>', after):
+        after = after.replace(f'<script src="./{name}"></script>', script(read(name)))
+    before = before.replace(
+        '<link rel="stylesheet" href="./brush.css">', "<style>\n" + read("brush.css") + "\n</style>"
+    )
     before = before.replace('href="./index.html" id="studio-link"', 'href="#" id="studio-link"')
     after = after.replace(
         'document.getElementById("studio-link").href = isZh ? "./index.html" : "./index.html#en";',

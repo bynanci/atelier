@@ -10,6 +10,8 @@ on:
       - "gemini-extension.json"
       - "scripts/build_mcpb.py"
       - "mcp/**"
+      - "gallery/brush.js"
+      - "gallery/brush.css"
       - "server.json"
       - ".github/workflows/validate-skill-spec.yml"
   pull_request:
@@ -20,6 +22,8 @@ on:
       - "gemini-extension.json"
       - "scripts/build_mcpb.py"
       - "mcp/**"
+      - "gallery/brush.js"
+      - "gallery/brush.css"
       - "server.json"
       - ".github/workflows/validate-skill-spec.yml"
   workflow_dispatch:

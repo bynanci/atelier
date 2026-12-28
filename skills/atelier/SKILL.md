@@ -16,7 +16,7 @@ compatibility: >-
   filtering (scripts/query_canon.py) and optional dual-era stdio MCP server
   (mcp/atelier_mcp.py) require only Python 3.10+ standard library.
 metadata:
-  version: "2.1.0"
+  version: "2.2.0"
   author: "bynanci"
   repository: "https://github.com/bynanci/atelier"
 ---
@@ -52,6 +52,7 @@ A free description is enough, even a single sensation, an unfinished memory, inv
 2. **Compose directly.** In the speaker's language, give one provisional visual or verbal sketch that could only follow from these words. Let sound alter texture, distance bend scale or a pause leave bare paper. Name what is actually visible or audible. Keep the speaker's own words distinct from your additions. For an image request, make the original draft with the available image tool. In the generation prompt, ground a visible choice in each of four layers from `references/material-directions.json`. Give the support, pigment and binder, motion of the tool and a boundary that appears or disappears. Borrow handling only. Preserve explicit media, colours, incongruous objects, omissions and unfinished marks, even when a reference suggests otherwise. Apply this only to newly made marks. Keep these decisions backstage unless they help tell the story. A text-only request is complete with the words. Preserve the Hard No-Beautification rule.
 3. **Tell the story of making it.** After the work, include a short *創作手記* in ordinary language, unless the user wants only the picture, their words alone or no commentary. Quote one precise detail. Describe how attention moves around the person, event or object, what the speaker explicitly values or disputes, and what another viewer could reasonably see. Explain how that reading changed one visible decision and what you chose to leave open. A detail may be a pause. Never force all three categories. Label this reading as yours, separate from the author’s own words. Let them disagree freely. This is a public artist’s note about the work, without hidden deliberation, process logs or psychological profiling.
 4. **Connect lives and decisions.** When helpful, bring in one artist alongside the draft. Ground one choice in an actual experience, material or studio habit and the work's historical context. Preserve artist, years, title, date, collection, rights and source. Use `references/canon.json` and `references/emotions/resonances.json`. Optionally use `scripts/query_canon.py --describe - --lang zh` via stdin or `atelier_query_canon` with `description`. These suggest a reference, never a diagnosis. Skip weak matches. Do not turn the result into a lesson.
+   If the person wants to see how a stroke develops, offer the four-step study. Link each observation to a visible change in the ground, wash, turn or lift. Separate their words from your reading. Keep deliberate awkwardness, a doubled line, a finger impression or a seam between days. Treat the motion as a simulation. Never invent an artist's biography or infer a diagnosis from an irregular mark.
 5. **Leave room.** Close on an image, sound or gap. Avoid decoding a symbol, supplying a personal moral, forcing realism or writing the speaker's last diary line. Never add a VTS question. Future descriptions can freely contradict earlier ones.
 
 ### Mode B — Anti-AI-Slop Visual & Design Direction (開發與創作美學指導)
@@ -82,7 +83,7 @@ Load reference files **only when needed** for the current turn:
 | Structured bilingual (`zh-TW` & `en`) canon metadata (with `artist_thinking`, `physical_medium`, `palette` & opt-in IIIF) | `references/canon.json` |
 | Deterministic backstage filtering (`--lang zh\|en\|both`, `--search`, `--format markdown\|json\|citation\|css\|dtcg\|tailwind`, cap 1–3) | `scripts/query_canon.py` |
 | Physical media & hand-painted tactility methodology + 5 procedural algorithms (Kubelka–Munk, capillary ink, *feibai*, impasto, lost-edge) | `references/techniques/physical-media-and-tactility.md` |
-| Zero-dependency procedural painting tactility engine (`--id`, `--format markdown\|css\|svg\|json\|brief`, `--self-test`) | `scripts/tactile_paint.py` |
+| Zero-dependency procedural painting tactility engine (`--id`, `--format markdown\|css\|svg\|stages\|json\|brief`, `--stage 1..4`, `--edition 0..9999`, `--self-test`) | `scripts/tactile_paint.py` |
 | Mapping spoken everyday feelings (`zh-TW` & `en`) to 1–3 resonant artworks | `references/emotions/emotion-tensions.md` |
 | Curated quiet East–West diptych pairings (16 diptychs across all 6 emotion groups) | `references/curatorial-pairings.md` |
 | Translating painting craft into light, space, color, CSS, or photo grammar | `references/techniques/visual-grammar.md` |

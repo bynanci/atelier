@@ -79,7 +79,9 @@ jobs:
           python3 scripts/build_studio.py
           python3 -m unittest discover -s tests
           node --test tests/*.test.cjs
+          python3 scripts/run_evals.py --self-test
           python3 scripts/benchmark_evals.py --self-test
+          python3 -IS scripts/eval_gestures.py --self-test
           python3 -IS scripts/eval_visual.py --self-test
 
       - name: Build the full toolkit with verified offline examples
@@ -88,6 +90,8 @@ jobs:
         run: |
           python3 -m pip install --disable-pip-version-check -r tests/requirements-browser.txt
           python3 tests/browser_studio.py
+          python3 tests/browser_brush.py
+          python3 tests/browser_mcp.py
           python3 tests/browser_materials.py
           python3 tests/browser_benchmark.py --examples
           python3 scripts/build_release.py --version "$VERSION"

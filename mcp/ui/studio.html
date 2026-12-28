@@ -174,6 +174,7 @@
       #wait {
         margin-top: 0.9rem;
       }
+      %%BRUSH_STYLE%%
     </style>
   </head>
   <body>
@@ -202,6 +203,8 @@
     </script>
     <script>
       "use strict";
+      %%BRUSH_PROGRAM%%
+      const studyStates = new Map();
       const el = (id) => document.getElementById(id);
       const boot = JSON.parse(el("boot").textContent);
       const text = (value) => (typeof value === "string" ? value : "");
@@ -273,6 +276,20 @@
             node("span", tr("Ink on paper", "墨色與紙色") + " · WCAG 2.1 AA · " + w.contrast.toFixed(2) + ":1"),
           );
           card.append(sample);
+        }
+        if (AtelierBrush.valid(w.study)) {
+          const fold = node("details");
+          const slot = node("div");
+          const id = text(w.id);
+          if (!studyStates.has(id)) studyStates.set(id, {});
+          const state = studyStates.get(id);
+          fold.append(node("summary", tr("Study a stroke in four steps", "看一筆怎麼畫 · 四步試筆")), slot);
+          fold.ontoggle = () => {
+            state.open = fold.open;
+            if (fold.open && !slot.firstChild) AtelierBrush.mount(slot, w.study, zh, state);
+          };
+          fold.open = !!state.open;
+          card.append(fold);
         }
         return card;
       }
@@ -378,6 +395,7 @@
           clearTimeout(deadline);
           observer?.disconnect();
           note.value = "";
+          studyStates.clear();
           document.body.replaceChildren();
           removeEventListener("message", receive);
           post({ id: m.id, result: {} });
@@ -398,6 +416,9 @@
           cancelled = m.method === "ui/notifications/tool-cancelled";
           const items = p?._meta?.["dev.bynanci.atelier/works"];
           works = Array.isArray(items) ? items.filter((w) => text(w?.title)).slice(0, 3) : [];
+          for (const id of studyStates.keys()) {
+            if (!works.some((w) => text(w.id) === id)) studyStates.delete(id);
+          }
           const blocks = Array.isArray(p?.content) ? p.content : [];
           el("output").textContent = blocks
             .filter((b) => b?.type === "text")
