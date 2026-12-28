@@ -160,6 +160,85 @@ class GestureTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "declining"):
                 audit.diversity(features)
 
+    def test_entry_exit_taper_low_speed_tremor_and_corner_overshoot(self):
+        sim = tp.simulate_bristle_stroke(RAW, bristle_count=9, samples=72, seed=42)
+        motion = sim["motion"]
+        # Entry & exit cone tapering: delicate start, full body, exact zero lift-off.
+        self.assertLess(motion[0]["taper"], 0.30)
+        self.assertLess(motion[0]["pressure"], max(m["pressure"] for m in motion[12:56]))
+        self.assertEqual(motion[-1]["pressure"], 0.0)
+        # Bristle bundle physically narrows at tips compared to stroke belly.
+        def span_at(idx: int) -> float:
+            pts = [line[idx] for line in sim["polylines"]]
+            return max(math.hypot(a[0] - b[0], a[1] - b[1]) for a in pts for b in pts)
+
+        self.assertLess(span_at(0), span_at(36))
+        self.assertLess(span_at(-1), span_at(36))
+
+        # Low-speed curved micro-tremor exceeds fast straight tremor; tremor=0 stays exact 0.
+        straight_fast = tp.stroke_kinematics([(0, 0), (1, 0)], samples=72, seed=19, pace=2.0)
+        curved_slow = tp.stroke_kinematics(
+            [(0, 0), (0.35, 0.05), (0.5, 0.55), (0.85, 0.15), (1, 0.6)], samples=72, seed=19, pace=0.6
+        )
+        mean_fast = sum(abs(m["offset"]) for m in straight_fast[8:-8]) / 56
+        mean_slow = sum(abs(m["offset"]) for m in curved_slow[8:-8]) / 56
+        self.assertGreater(mean_slow, mean_fast)
+
+        # Natural corner overshoot appears at sharp bends and vanishes on straight segments.
+        corner = [(0, 0), (0.45, 0), (0.45, 0.45), (1.0, 0.45)]
+        sharp = tp.stroke_kinematics(corner, samples=64, seed=11, overshoot=0.03)
+        no_over = tp.stroke_kinematics(corner, samples=64, seed=11, overshoot=0.0)
+        self.assertGreater(max(m["overshoot"] for m in sharp), 0.002)
+        self.assertTrue(all(m["overshoot"] == 0.0 for m in no_over))
+        self.assertTrue(all(m["overshoot"] == 0.0 for m in straight_fast))
+
+        for bad in ({"entry_taper": -0.1}, {"exit_taper": 0.6}, {"overshoot": 0.2}):
+            with self.assertRaises(ValueError):
+                tp.stroke_kinematics(corner, **bad)
+
+    def test_medium_drying_seepage_charcoal_smudge_rough_edge_and_ghost(self):
+        required = (
+            "drying_rate",
+            "seepage_rate",
+            "charcoal_bloom",
+            "edge_roughness",
+            "entry_taper",
+            "exit_taper",
+            "corner_overshoot",
+            "layer_glaze",
+        )
+        for name, preset in tp.MEDIUM_PRESETS.items():
+            for key in required:
+                self.assertIn(key, preset, f"{name} missing {key}")
+                self.assertGreater(preset[key], 0.0, f"{name}.{key} must be positive")
+
+        # Per-medium drying & seepage physics separate absorbent xuan from glazed oil and lithograph.
+        xuan = tp.simulate_capillary_ink(RAW, grid_size=20, steps=10, seed=42)
+        oil = tp.simulate_capillary_ink(OIL, grid_size=20, steps=10, seed=42)
+        litho_preset = tp.MEDIUM_PRESETS["lithograph_laid_paper"]
+        self.assertGreater(xuan["seepage_rate"], oil["seepage_rate"])
+        self.assertGreater(xuan["water_spread_ratio"], oil["water_spread_ratio"])
+        self.assertGreater(tp.MEDIUM_PRESETS["buon_fresco_plaster"]["drying_rate"], OIL["drying_rate"])
+        self.assertGreater(litho_preset["charcoal_bloom"], tp.MEDIUM_PRESETS["sized_silk_ink"]["charcoal_bloom"])
+
+        # Charcoal smudge & rough edges produce measurable halo & tooth-bite differences.
+        works = {w["physical_medium"]["medium_preset"]: w for w in tp.load_canon()}
+        litho_pkt = tp.study_packet(works["lithograph_laid_paper"], 0)
+        no_smudge = {**litho_pkt, "smudge": 0}
+        no_rough = {**litho_pkt, "rough": 0}
+        no_ghost = {**litho_pkt, "ghost": []}
+
+        full_mask = tp.study_mask(litho_pkt, "broad")
+        clean_smudge = tp.study_mask(no_smudge, "broad")
+        clean_rough = tp.study_mask(no_rough, "broad")
+        clean_ghost = tp.study_mask(no_ghost, "broad")
+
+        self.assertGreater(sum(v > 0 for v in full_mask), sum(v > 0 for v in clean_smudge))
+        self.assertLess(sum(full_mask), sum(clean_rough))
+        self.assertEqual(len(litho_pkt["ghost"]), 3)
+        self.assertTrue(all(len(line) == 48 and line[-1] == 0 for line in litho_pkt["ghost"]))
+        self.assertNotEqual(full_mask, clean_ghost)
+
 
 if __name__ == "__main__":
     unittest.main()

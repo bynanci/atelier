@@ -40,7 +40,11 @@ const AtelierPrint = (() => {
   function finish(ctx, w, h, rand, paper, material) {
     const [bleed, pigment, skip, softness] = material?.flow ?? [0.62, 1, 0.5, 0.54];
     const [pitch, bias, relief, kind] = material?.support ?? [2.4, 0.6, 0, 0];
-    const drift = 0.24 + bleed * 1.22,
+    const drying = material?.drying ?? 0.5;
+    const seepage = material?.seepage ?? 0.5;
+    const smudge = material?.smudge ?? 0.25;
+    const roughness = material?.roughness ?? 0.55;
+    const drift = 0.22 + bleed * 1.18 + seepage * 0.22,
       lateral = 0.25 + 0.14 * bias;
     const weave = kind === 2 || kind === 6 || kind === 7;
     const thread = weave ? Float32Array.from({ length: Math.max(w, h) }, (_, i) => Math.sin(i * 2.4)) : null;
@@ -81,8 +85,8 @@ const AtelierPrint = (() => {
         const grit = rand(-1, 1),
           fleck = rand(-1, 1);
         tuft = tuft * bias + grit * (1 - bias);
-        const dx = (b[x] * 2.3 + c[x] * 1.85 + fleck * 0.72) * scale;
-        const dy = (a[x] * 2.1 + d[x] * 1.5 + grit * 0.74) * scale;
+        const dx = (b[x] * 2.3 + c[x] * (1.85 + 0.55 * roughness) + fleck * 0.72) * scale;
+        const dy = (a[x] * 2.1 + d[x] * (1.5 + 0.45 * roughness) + grit * 0.74) * scale;
         const sx = clamp(Math.round(x + dx * drift), 0, w - 1),
           sy = clamp(Math.round(y + dy * drift), 0, h - 1);
         const j = (sy * w + sx) * 4;
@@ -93,24 +97,29 @@ const AtelierPrint = (() => {
         const load =
           (Math.abs(src[j] - base[0]) + Math.abs(src[j + 1] - base[1]) + Math.abs(src[j + 2] - base[2])) /
           765;
-        let tooth = grit * 12 + fleck * 4 + tuft * 6 + d[x] * 8 + c[x] * 5;
+        let tooth = grit * (11 + 3.5 * roughness) + fleck * 4 + tuft * 6 + d[x] * 8 + c[x] * 5;
         if (weave) tooth += 3.6 * thread[x] * thread[y];
         else if (kind === 3) tooth = tooth * 0.32 + (x % 136 === 135 || y % 136 === 135 ? 7 : 0);
         else if (kind === 4 || kind === 8) tooth += 5.6 * Math.sin(y * 0.89 + b[x] * 1.1);
         else if (kind === 5 || kind === 9) tooth = tooth * 0.64 + 4.6 * b[x];
         const lift = grit + d[x] * 0.47 + c[x] * 0.22 + b[x] * 0.14 + fleck * 0.23;
-        const voids = clamp((lift - 1.68 + skip) * 1.42, 0, 0.9);
+        const voids = clamp((lift - 1.68 + skip + 0.14 * roughness) * 1.42, 0, 0.9);
         const margin = Math.sqrt((x / w - 0.5) ** 2 + (y / h - 0.5) ** 2);
-        const diffuse = bleed * (0.2 + 0.12 * d[x]) + softness * margin * 0.36;
+        const diffuse =
+          (bleed * (0.18 + 0.14 * seepage + 0.12 * d[x]) + smudge * 0.22 * Math.max(0, c[x] + 0.45)) *
+            (1.12 - 0.28 * drying) +
+          softness * margin * 0.36;
         let slope = 0;
         if (relief)
           for (let k = 0; k < 3; k++)
             slope += src[west + k] + src[north + k] - src[east + k] - src[south + k];
-        const shade = (a[x] * 4.6 + b[x] * 5 + tooth) * (0.46 + load) * pigment + slope * 0.12 * relief;
+        const charcoalDust = smudge * load * (grit * 5.2 + c[x] * 4.4);
+        const shade =
+          (a[x] * 4.6 + b[x] * 5 + tooth) * (0.46 + load) * pigment + slope * 0.12 * relief + charcoalDust;
         for (let k = 0; k < 3; k++) {
           const seep =
             (src[east + k] + src[west + k]) * lateral + (src[north + k] + src[south + k]) * (0.5 - lateral);
-          const wet = src[j + k] + (seep - src[j + k]) * diffuse;
+          const wet = src[j + k] + (seep - src[j + k]) * clamp(diffuse, 0, 0.88);
           data[i + k] = wet + (base[k] - wet) * voids + shade;
         }
       }
@@ -131,6 +140,11 @@ const AtelierPrint = (() => {
     const ink = dark ? "#dfd9c5" : sculpted ? "#827668" : "#142a39";
     const tooth = material?.tooth ?? 1;
     const pressure = material?.pressure ?? 1;
+    const smudge = material?.smudge ?? 0.25;
+    const roughness = material?.roughness ?? 0.55;
+    const [entryTaper, exitTaper] = material?.taper ?? [0.14, 0.16];
+    const cornerOvershoot = material?.overshoot ?? 0.02;
+    const glaze = material?.glaze ?? 0.5;
     canvas.dataset.medium = material?.preset ?? "";
     const source = (model.link?.work.palette || []).map((p) => p.hex);
     const byLightness = source
@@ -187,45 +201,112 @@ const AtelierPrint = (() => {
       });
     }
     function inkLine(x, y, X, Y, c, w = 2, a = 1, jitter = 0.8) {
-      jitter *= tooth;
-      const length = Math.hypot(X - x, Y - y);
-      const n = Math.max(4, Math.ceil(length / 6));
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      for (let i = 1; i <= n; i++)
-        ctx.lineTo(
-          x + ((X - x) * i) / n + rand(-jitter, jitter),
-          y + ((Y - y) * i) / n + rand(-jitter, jitter),
-        );
-      stroke(c, w, a);
+      jitter *= tooth * (0.75 + 0.55 * roughness);
+      const dx = X - x,
+        dy = Y - y;
+      const length = Math.hypot(dx, dy);
+      if (length < 0.5) return;
+      const nx = -dy / length,
+        ny = dx / length;
+      const n = Math.max(5, Math.ceil(length / 6));
+      // Slight natural exit overshoot proportional to cornerOvershoot.
+      const over = Math.min(8, length * cornerOvershoot * 0.45);
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const s = i / n;
+        const slowTremor = 0.65 + 0.85 * Math.sin(s * pi) ** 2;
+        const sway = (i === 0 || i === n ? 0 : rand(-jitter, jitter) * slowTremor);
+        const reach = s + (i === n ? over / length : 0);
+        pts.push([x + dx * reach + nx * sway, y + dy * reach + ny * sway, s]);
+      }
+      // Subtle pentimento revision ghost on longer hand lines.
+      if (length > 55 && a > 0.35 && rand() < 0.42) {
+        const gx = nx * rand(-2.4, 2.4),
+          gy = ny * rand(-2.4, 2.4);
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0] + gx, pts[0][1] + gy);
+        for (let i = 1; i < Math.max(2, Math.floor(n * 0.45)); i++)
+          ctx.lineTo(pts[i][0] + gx, pts[i][1] + gy);
+        stroke(c, Math.max(0.5, w * 0.55), a * 0.22);
+      }
+      // Tapered entry & exit cone width modulation.
+      for (let i = 1; i <= n; i++) {
+        const s = (i - 0.5) / n;
+        const entry = clamp(s / Math.max(0.05, entryTaper), 0, 1);
+        const exit = clamp((1 - s) / Math.max(0.05, exitTaper), 0, 1);
+        const cone = (0.32 + 0.68 * entry * entry * (3 - 2 * entry)) * exit ** 0.72;
+        ctx.beginPath();
+        ctx.moveTo(pts[i - 1][0], pts[i - 1][1]);
+        ctx.lineTo(pts[i][0], pts[i][1]);
+        stroke(c, Math.max(0.35, w * cone), a * (0.45 + 0.55 * cone));
+      }
+      if (smudge > 0.38 && w >= 1.2) {
+        const dustCount = Math.min(28, Math.floor(length * 0.08 * smudge));
+        for (let i = 0; i < dustCount; i++) {
+          const p = pts[Math.floor(rand(0, pts.length))];
+          const spread = (w * 0.7 + 2.4) * smudge;
+          oval(p[0] + rand(-spread, spread), p[1] + rand(-spread, spread), rand(0.4, 1.5), rand(0.3, 1.3), c, a * rand(0.06, 0.24) * smudge);
+        }
+      }
     }
     function sweep(x, y, rx, ry, c, alpha = 1, angle = 0, dry = false) {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle);
       const steps = 32,
-        feel = contour(rand, 0, 0, steps, ry * 0.36 * tooth);
+        feel = contour(rand, 0, 0, steps, ry * (0.28 + 0.24 * roughness) * tooth);
+      const eT = Math.max(0.06, entryTaper),
+        xT = Math.max(0.08, exitTaper);
+      const coneAt = (t) => {
+        const en = clamp(t / eT, 0, 1);
+        const ex = clamp((1 - t) / xT, 0, 1);
+        return (0.22 + 0.78 * en * en * (3 - 2 * en)) * ex ** 0.85;
+      };
+      // Soft powdery charcoal smudge halo underneath high-smudge strokes.
+      if (smudge > 0.34 && ry > 3 && c !== paper) {
+        ctx.beginPath();
+        const halo = 1 + 0.28 * smudge;
+        for (let k = 0; k <= steps; k++) {
+          const t = k / steps;
+          ctx.lineTo(-rx + 2 * rx * t, feel[k] - ry * halo * coneAt(t) * rand(0.55, 1.08));
+        }
+        for (let k = steps; k >= 0; k--) {
+          const t = k / steps;
+          ctx.lineTo(-rx + 2 * rx * t, feel[k] + ry * halo * coneAt(t) * rand(0.52, 1.12));
+        }
+        ctx.closePath();
+        fill(c, alpha * 0.16 * smudge);
+      }
       ctx.beginPath();
       for (let k = 0; k <= steps; k++) {
         const t = k / steps;
-        ctx.lineTo(-rx + 2 * rx * t, feel[k] - ry * Math.sin(t * pi) ** 0.48 * rand(0.64, 1));
+        const grit = rand(0.56 - 0.12 * roughness, 1.04 + 0.08 * roughness);
+        ctx.lineTo(-rx + 2 * rx * t, feel[k] - ry * coneAt(t) * Math.sin(t * pi) ** 0.38 * grit);
       }
       for (let k = steps; k >= 0; k--) {
         const t = k / steps;
-        ctx.lineTo(-rx + 2 * rx * t, feel[k] + ry * Math.sin(t * pi) ** 0.64 * rand(0.55, 1.05));
+        const grit = rand(0.5 - 0.12 * roughness, 1.08 + 0.08 * roughness);
+        ctx.lineTo(-rx + 2 * rx * t, feel[k] + ry * coneAt(t) * Math.sin(t * pi) ** 0.52 * grit);
       }
       ctx.closePath();
-      fill(c, alpha * (dry ? 0.77 : 1));
+      if (!dark && c !== paper && glaze > 0.5 && alpha < 0.72) {
+        ctx.save();
+        ctx.globalCompositeOperation = "multiply";
+        fill(c, alpha * (dry ? 0.68 : 0.86));
+        ctx.restore();
+      } else {
+        fill(c, alpha * (dry ? 0.77 : 1));
+      }
       // A loaded oil brush leaves a raised lip on one side. Keep the other side open.
       if (material?.glint && ry > 4) {
         const glint = material.glint * alpha;
         for (let k = 3; k < 16; k++) {
           const t = k / steps,
-            y = feel[k] - ry * Math.sin(t * pi) ** 0.48 * 0.77;
+            y = feel[k] - ry * coneAt(t) * Math.sin(t * pi) ** 0.38 * 0.77;
           line(-rx + 2 * rx * t, y, -rx + 2 * rx * (t + 1 / steps), y - 0.4, paper, 1.3, glint);
         }
       }
-      if (dry || ry > 8) {
+      if (dry || ry > 8 || roughness > 0.65) {
         for (let s = 0; s < Math.min(65, ry * 1.2 + 6); s++) {
           const j = rand(-0.98, 0.98),
             f = rand(0, 0.35),
@@ -233,7 +314,10 @@ const AtelierPrint = (() => {
           ctx.beginPath();
           for (let k = Math.floor(steps * f); k <= Math.ceil(steps * top); k++) {
             const t = k / steps;
-            ctx.lineTo((2 * t - 1) * rx, feel[k] + j * ry * Math.sin(t * pi) ** 0.42 + rand(-0.5, 0.5));
+            ctx.lineTo(
+              (2 * t - 1) * rx,
+              feel[k] + j * ry * coneAt(t) * Math.sin(t * pi) ** 0.36 + rand(-0.55, 0.55) * (0.7 + roughness),
+            );
           }
           stroke(s % 5 === 0 && dry ? paper : c, rand(0.25, 1.6), alpha * rand(0.15, 0.76) * tooth);
         }

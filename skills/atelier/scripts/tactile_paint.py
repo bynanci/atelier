@@ -56,12 +56,20 @@ MEDIUM_PRESETS: dict[str, dict[str, Any]] = {
         "label_zh": "生宣／韓紙水墨（高吸水性毛細暈滲與飛白）",
         "label_en": "Raw Xuan / Hanji Paper & Soot Ink (Capillary Bleed & Feibai)",
         "absorbency": 0.92,
+        "drying_rate": 0.78,
+        "seepage_rate": 0.92,
         "tooth_scale": 1.35,
         "fiber_anisotropy": 0.72,
         "tooth_pattern": "mulberry_fiber",
         "capillary_bleed": 0.85,
         "pigment_granulation": 0.62,
         "feibai_threshold": 0.54,
+        "charcoal_bloom": 0.44,
+        "edge_roughness": 0.78,
+        "entry_taper": 0.17,
+        "exit_taper": 0.21,
+        "corner_overshoot": 0.028,
+        "layer_glaze": 0.62,
         "impasto_height": 0.04,
         "raking_light_deg": (38.0, 52.0),
         "binder_specular": 0.01,
@@ -76,12 +84,20 @@ MEDIUM_PRESETS: dict[str, dict[str, Any]] = {
         "label_zh": "熟絹／繪絹水墨與礦物淡彩（細密絲紋與可控暈染）",
         "label_en": "Sized Silk & Mineral Ink Wash (Fine Weave & Controlled Wash)",
         "absorbency": 0.42,
+        "drying_rate": 0.48,
+        "seepage_rate": 0.34,
         "tooth_scale": 2.40,
         "fiber_anisotropy": 0.35,
         "tooth_pattern": "silk_weave",
         "capillary_bleed": 0.34,
         "pigment_granulation": 0.38,
         "feibai_threshold": 0.36,
+        "charcoal_bloom": 0.14,
+        "edge_roughness": 0.34,
+        "entry_taper": 0.18,
+        "exit_taper": 0.22,
+        "corner_overshoot": 0.015,
+        "layer_glaze": 0.74,
         "impasto_height": 0.06,
         "raking_light_deg": (35.0, 58.0),
         "binder_specular": 0.03,
@@ -96,12 +112,20 @@ MEDIUM_PRESETS: dict[str, dict[str, Any]] = {
         "label_zh": "氧化銀箔與琳派垂込（濕中滴色礦物聚散）",
         "label_en": "Oxidized Silver Foil & Rinpa Tarashikomi (Wet-in-Wet Pooling)",
         "absorbency": 0.12,
+        "drying_rate": 0.26,
+        "seepage_rate": 0.10,
         "tooth_scale": 1.65,
         "fiber_anisotropy": 0.18,
         "tooth_pattern": "silver_leaf_grid",
         "capillary_bleed": 0.74,
         "pigment_granulation": 0.88,
         "feibai_threshold": 0.22,
+        "charcoal_bloom": 0.16,
+        "edge_roughness": 0.46,
+        "entry_taper": 0.15,
+        "exit_taper": 0.18,
+        "corner_overshoot": 0.018,
+        "layer_glaze": 0.70,
         "impasto_height": 0.10,
         "raking_light_deg": (42.0, 44.0),
         "binder_specular": 0.11,
@@ -116,12 +140,20 @@ MEDIUM_PRESETS: dict[str, dict[str, Any]] = {
         "label_zh": "浮世繪木版與馬連手拭漸層（楮紙纖維壓痕）",
         "label_en": "Woodblock Print & Hand-Wiped Bokashi on Kozo Paper",
         "absorbency": 0.68,
+        "drying_rate": 0.62,
+        "seepage_rate": 0.58,
         "tooth_scale": 1.75,
         "fiber_anisotropy": 0.58,
         "tooth_pattern": "woodgrain_kozo",
         "capillary_bleed": 0.28,
         "pigment_granulation": 0.44,
         "feibai_threshold": 0.28,
+        "charcoal_bloom": 0.28,
+        "edge_roughness": 0.54,
+        "entry_taper": 0.10,
+        "exit_taper": 0.13,
+        "corner_overshoot": 0.012,
+        "layer_glaze": 0.48,
         "impasto_height": 0.08,
         "raking_light_deg": (32.0, 48.0),
         "binder_specular": 0.01,
@@ -136,12 +168,20 @@ MEDIUM_PRESETS: dict[str, dict[str, Any]] = {
         "label_zh": "濕石灰壁畫（礦物碳化入牆的純粹粉質啞光）",
         "label_en": "Buon Fresco on Wet Lime Plaster (Dead-Matte Mineral Absorption)",
         "absorbency": 0.84,
+        "drying_rate": 0.86,
+        "seepage_rate": 0.74,
         "tooth_scale": 1.20,
         "fiber_anisotropy": 0.14,
         "tooth_pattern": "lime_plaster",
         "capillary_bleed": 0.32,
         "pigment_granulation": 0.56,
         "feibai_threshold": 0.30,
+        "charcoal_bloom": 0.40,
+        "edge_roughness": 0.60,
+        "entry_taper": 0.12,
+        "exit_taper": 0.15,
+        "corner_overshoot": 0.017,
+        "layer_glaze": 0.44,
         "impasto_height": 0.14,
         "raking_light_deg": (40.0, 46.0),
         "binder_specular": 0.00,
@@ -156,12 +196,20 @@ MEDIUM_PRESETS: dict[str, dict[str, Any]] = {
         "label_zh": "亞麻畫布油畫厚塗與透明罩染（受光浮雕脊線 × 暗部薄釉）",
         "label_en": "Linen Canvas Oil Impasto & Glaze (Raised Lit Ridges vs. Thin Shadows)",
         "absorbency": 0.25,
+        "drying_rate": 0.16,
+        "seepage_rate": 0.18,
         "tooth_scale": 2.05,
         "fiber_anisotropy": 0.48,
         "tooth_pattern": "linen_weave",
         "capillary_bleed": 0.16,
         "pigment_granulation": 0.42,
         "feibai_threshold": 0.42,
+        "charcoal_bloom": 0.20,
+        "edge_roughness": 0.62,
+        "entry_taper": 0.12,
+        "exit_taper": 0.16,
+        "corner_overshoot": 0.023,
+        "layer_glaze": 0.78,
         "impasto_height": 0.78,
         "raking_light_deg": (34.0, 32.0),
         "binder_specular": 0.12,
@@ -176,12 +224,20 @@ MEDIUM_PRESETS: dict[str, dict[str, Any]] = {
         "label_zh": "吸油紙板／未上光啞光油彩與蛋彩（粉質乾燥零反光）",
         "label_en": "Chalk-Matte Lean Oil / Tempera on Absorbent Ground",
         "absorbency": 0.74,
+        "drying_rate": 0.72,
+        "seepage_rate": 0.48,
         "tooth_scale": 1.55,
         "fiber_anisotropy": 0.28,
         "tooth_pattern": "chalk_linen",
         "capillary_bleed": 0.22,
         "pigment_granulation": 0.68,
         "feibai_threshold": 0.48,
+        "charcoal_bloom": 0.66,
+        "edge_roughness": 0.76,
+        "entry_taper": 0.13,
+        "exit_taper": 0.17,
+        "corner_overshoot": 0.021,
+        "layer_glaze": 0.56,
         "impasto_height": 0.34,
         "raking_light_deg": (36.0, 42.0),
         "binder_specular": 0.01,
@@ -196,12 +252,20 @@ MEDIUM_PRESETS: dict[str, dict[str, Any]] = {
         "label_zh": "粗糙羅紋紙石版炭筆（紙紋峰谷跳白顆粒）",
         "label_en": "Lithograph Grease Crayon on Coarse Laid Paper",
         "absorbency": 0.62,
+        "drying_rate": 0.82,
+        "seepage_rate": 0.14,
         "tooth_scale": 2.25,
         "fiber_anisotropy": 0.80,
         "tooth_pattern": "laid_paper",
         "capillary_bleed": 0.08,
         "pigment_granulation": 0.92,
         "feibai_threshold": 0.66,
+        "charcoal_bloom": 0.88,
+        "edge_roughness": 0.92,
+        "entry_taper": 0.13,
+        "exit_taper": 0.18,
+        "corner_overshoot": 0.026,
+        "layer_glaze": 0.50,
         "impasto_height": 0.16,
         "raking_light_deg": (30.0, 50.0),
         "binder_specular": 0.00,
@@ -216,12 +280,20 @@ MEDIUM_PRESETS: dict[str, dict[str, Any]] = {
         "label_zh": "原石膏／氧化青銅淺浮雕（公釐級實體高度場與斜側光）",
         "label_en": "Monochrome Plaster / Bronze Bas-Relief (Raking-Light Heightfield)",
         "absorbency": 0.55,
+        "drying_rate": 0.68,
+        "seepage_rate": 0.06,
         "tooth_scale": 1.15,
         "fiber_anisotropy": 0.20,
         "tooth_pattern": "plaster_relief",
         "capillary_bleed": 0.05,
         "pigment_granulation": 0.35,
         "feibai_threshold": 0.15,
+        "charcoal_bloom": 0.10,
+        "edge_roughness": 0.38,
+        "entry_taper": 0.10,
+        "exit_taper": 0.12,
+        "corner_overshoot": 0.010,
+        "layer_glaze": 0.24,
         "impasto_height": 0.94,
         "raking_light_deg": (26.0, 22.0),
         "binder_specular": 0.05,
@@ -466,11 +538,12 @@ def simulate_capillary_ink(
             wet_pigment[y][x] = val * 0.9
             initial_mass += wet_pigment[y][x]
 
-    alpha_w = 0.16 * float(preset["capillary_bleed"]) + 0.03
-    alpha_p = alpha_w * 0.42  # water front outruns heavier soot/mineral particles
+    drying = float(preset.get("drying_rate", 0.5))
+    seepage = float(preset.get("seepage_rate", preset["absorbency"]))
+    alpha_w = 0.14 * float(preset["capillary_bleed"]) + 0.04 * seepage + 0.02
+    alpha_p = alpha_w * (0.36 + 0.14 * seepage)  # water front outruns heavier soot/mineral particles
     gran = float(preset["pigment_granulation"])
-    absorb = float(preset["absorbency"])
-    evap = 0.035 + 0.03 * (1.0 - absorb)
+    evap = 0.018 + 0.055 * drying
     aniso = float(preset["fiber_anisotropy"])
     wx_bias = 1.0 + 0.45 * aniso
     wy_bias = 1.0 - 0.25 * aniso
@@ -482,7 +555,7 @@ def simulate_capillary_ink(
             for x in range(1, grid_size - 1):
                 w_c = water[y][x]
                 p_c = wet_pigment[y][x]
-                perm = 0.55 + 0.9 * (1.0 - tooth[y][x])
+                perm = (0.48 + 0.22 * seepage) + (0.72 + 0.35 * seepage) * (1.0 - tooth[y][x])
                 lap_w = (
                     wx_bias * (water[y][x - 1] + water[y][x + 1] - 2.0 * w_c)
                     + wy_bias * (water[y - 1][x] + water[y + 1][x] - 2.0 * w_c)
@@ -491,13 +564,16 @@ def simulate_capillary_ink(
                     wx_bias * (wet_pigment[y][x - 1] + wet_pigment[y][x + 1] - 2.0 * p_c)
                     + wy_bias * (wet_pigment[y - 1][x] + wet_pigment[y + 1][x] - 2.0 * p_c)
                 )
-                nw = max(0.0, w_c + alpha_w * perm * lap_w - evap * (0.4 + 0.6 * w_c))
+                nw = max(0.0, w_c + alpha_w * perm * lap_w - evap * (0.35 + 0.65 * w_c))
                 np_val = max(0.0, p_c + alpha_p * perm * lap_p) if nw > 0.01 else p_c
 
                 # Pigment settles preferentially in paper valleys and along drying rims
                 valley = 1.0 - tooth[y][x]
                 is_rim = 1.0 if (0.02 < nw < 0.28) else 0.0
-                deposit_frac = min(0.85, (0.08 + 0.24 * gran * valley + 0.18 * gran * is_rim))
+                deposit_frac = min(
+                    0.88,
+                    0.06 + 0.22 * gran * valley + (0.15 * gran + 0.08 * drying) * is_rim + 0.05 * seepage * valley,
+                )
                 if nw <= 0.02:
                     deposit_frac = 1.0
                 dep = np_val * deposit_frac
@@ -532,6 +608,8 @@ def simulate_capillary_ink(
     return {
         "grid_size": grid_size,
         "steps": steps,
+        "drying_rate": round(drying, 3),
+        "seepage_rate": round(seepage, 3),
         "water_spread_ratio": spread_ratio,
         "edge_granulation_index": edge_granulation_index,
         **({"pigment": fixed_pigment} if fields else {}),
@@ -686,17 +764,28 @@ def stroke_kinematics(
     pace: float = 1.0,
     tremor: float = 1.0,
     pause: float = 1.0,
+    entry_taper: float = 0.14,
+    exit_taper: float = 0.16,
+    overshoot: float = 0.022,
 ) -> list[dict[str, float]]:
     """Sample a synthetic gesture in order. Speed is tangential travel speed.
     Dwell time is recorded separately, so it does not masquerade as curvature.
+    Captures entry/exit cone tapering, low-speed curved micro-tremor, and inertial
+    corner overshoot without distorting the 2/3 power-law speed profile.
     """
     if not 3 <= samples <= 4096 or not 0.25 <= pace <= 4:
         raise ValueError("Use 3..4096 samples and a pace between 0.25 and 4")
     if not 0 <= tremor <= 2 or not 0 <= pause <= 2:
         raise ValueError("Use tremor and pause controls between 0 and 2")
+    if not 0 <= entry_taper <= 0.45 or not 0 <= exit_taper <= 0.45:
+        raise ValueError("Use entry_taper and exit_taper between 0 and 0.45")
+    if not 0 <= overshoot <= 0.08:
+        raise ValueError("Use overshoot between 0 and 0.08")
     points, length = _resample(path, samples)
     ds = length / (samples - 1)
     elapsed, pressure = 0.0, 0.22
+    ov_x, ov_y = 0.0, 0.0
+    prev_speed_norm = 0.5
     motion = []
     for i, (x, y) in enumerate(points):
         s = i / (samples - 1)
@@ -723,22 +812,61 @@ def stroke_kinematics(
         target = 0.16 + 0.84 * (1 - normalized_speed)
         beta = -math.expm1(-(travel + dwell) / 0.044)
         pressure += beta * (target - pressure)
-        # Ease off over the last tenth. The noise is in the normal direction,
-        # band-limited along the path, never a new independent sample per pixel.
-        contact = pressure * _clamp((1 - s) / 0.1)
-        drift = 0.017 * (_value_noise(3.5 * s, 1, seed + 12) - 0.5)
-        flutter = 0.005 * (_value_noise(15 * s, 3, seed + 37) - 0.5)
+        # Tapered entry landing cone and concave feathered exit lift-off.
+        entry_u = _clamp(s / entry_taper) if entry_taper > 0 else 1.0
+        entry_env = 0.18 + 0.82 * (entry_u * entry_u * (3.0 - 2.0 * entry_u))
+        if i == samples - 1:
+            exit_env = 0.0
+        else:
+            exit_u = _clamp((1.0 - s) / exit_taper) if exit_taper > 0 else 1.0
+            exit_env = exit_u**1.35
+        taper = entry_env * exit_env
+        contact = 0.0 if i == samples - 1 else _clamp(pressure * taper)
+        # Band-limited normal micro-tremor intensifies gently on slow curved bends.
+        slow_curve = 0.42 + 0.95 * (1.0 - normalized_speed) + 0.72 * turn
+        drift = 0.0135 * (_value_noise(3.5 * s, 1, seed + 12) - 0.5)
+        flutter = (
+            0.0042 * (_value_noise(15 * s, 3, seed + 37) - 0.5)
+            + 0.0032 * (_value_noise(29 * s, 7, seed + 61) - 0.5)
+        ) * slow_curve
         offset = tremor * length * (drift + flutter) * _clamp(12 * min(s, 1 - s))
+        # Natural corner overshoot: incoming momentum briefly carries outward past sharp bends.
+        target_ox, target_oy = 0.0, 0.0
+        if 0 < i < samples - 1 and overshoot > 0:
+            in_len = math.hypot(x - ax, y - ay)
+            out_len = math.hypot(bx - x, by - y)
+            if in_len > 1e-10 and out_len > 1e-10:
+                ox = (x - ax) / in_len - (bx - x) / out_len
+                oy = (y - ay) / in_len - (by - y) / out_len
+                omag = math.hypot(ox, oy)
+                if omag > 1e-6:
+                    ov_mag = (
+                        overshoot
+                        * length
+                        * (turn**1.35)
+                        * (0.45 + 0.55 * prev_speed_norm)
+                        * _clamp(10 * min(s, 1 - s))
+                    )
+                    target_ox = (ox / omag) * ov_mag
+                    target_oy = (oy / omag) * ov_mag
+        if i == 0 or i == samples - 1:
+            ov_x = ov_y = 0.0
+        else:
+            ov_x += 0.48 * (target_ox - ov_x)
+            ov_y += 0.48 * (target_oy - ov_y)
+        prev_speed_norm = normalized_speed
         motion.append(
             dict(
                 s=s,
-                x=x + offset * nx,
-                y=y + offset * ny,
+                x=x + offset * nx + ov_x,
+                y=y + offset * ny + ov_y,
                 nx=nx,
                 ny=ny,
                 curvature=curvature,
                 speed=speed,
                 pressure=contact,
+                taper=taper,
+                overshoot=math.hypot(ov_x, ov_y),
                 dwell=dwell,
                 time=elapsed,
                 turn=turn,
@@ -772,9 +900,14 @@ def simulate_bristle_stroke(
         pace=pace,
         tremor=tremor,
         pause=pause,
+        entry_taper=float(preset.get("entry_taper", 0.14)),
+        exit_taper=float(preset.get("exit_taper", 0.16)),
+        overshoot=float(preset.get("corner_overshoot", 0.022)),
     )
     tooth = generate_tooth_field(samples, bristle_count, preset, seed=seed + 5)
     absorb = float(preset["absorbency"])
+    drying = float(preset.get("drying_rate", 0.5))
+    seepage = float(preset.get("seepage_rate", absorb))
     threshold = float(preset["feibai_threshold"])
     skipped, lines = 0, []
     for b in range(bristle_count):
@@ -789,32 +922,37 @@ def simulate_bristle_stroke(
         stiffness = 0.18 + 0.22 * _hash01(b, 5, seed)
         lag = _hash01(b, 22, seed) - 0.5
         for m in motion:
-            p, s = m["pressure"], m["s"]
-            # The hair bundle spreads with pressure, separating again as it dries.
-            split = (1.45 - load) * 0.034 * (_value_noise(6 * s, b, seed + 9) - 0.5)
-            normal = u * (0.035 + 0.124 * p + 0.021 * m["turn"]) + split
+            p, s, taper = m["pressure"], m["s"], m["taper"]
+            # Bristle tips converge into a tapered cone at entry/exit and splay under load.
+            cone = 0.24 + 0.76 * taper
+            split = (1.45 - load) * 0.034 * (_value_noise(6 * s, b, seed + 9) - 0.5) * (0.45 + 0.55 * cone)
+            normal = u * cone * (0.032 + 0.130 * p + 0.022 * m["turn"]) + split
             flex = 1 - (1 - stiffness) ** (72 / samples)
             bx += flex * (m["nx"] - bx)
             by += flex * (m["ny"] - by)
-            # The outer hairs lag. Let their tips gather and lift at different times.
+            # Outer hairs lag and lift slightly earlier for delicate feathered tapering.
             trail = (0.018 + 0.035 * (1 - p)) * lag
             x = m["x"] + normal * bx * 0.66 + trail * by
-            y = m["y"] + normal * by + 0.02 * u - trail * bx
-            # Capacity varies with contact time. A turn leaves a darker pool,
-            # but also draws down the reservoir for the next interval.
-            spread = 1 + pause * m["turn"] ** 2
+            y = m["y"] + normal * by + 0.02 * u * cone - trail * bx
+            hair_p = 0.0 if p == 0.0 else _clamp(p - 0.10 * abs(u) * (1.0 - taper))
+            # Capacity varies with contact time, seepage pooling, and medium drying rate.
+            spread = 1 + (0.65 + 0.55 * seepage) * pause * m["turn"] ** 2
             density = 3.35 * charge * load * spread
-            coverage = -math.expm1(-density * p)
-            gate = threshold * (0.24 + 1.05 * (1 - tooth[b][len(brush)]) + 0.24 * abs(u))
+            coverage = -math.expm1(-density * hair_p)
+            dry_progress = 1.0 + 0.42 * drying * s
+            gate = threshold * (0.22 + 1.02 * (1 - tooth[b][len(brush)]) + 0.24 * abs(u)) * (0.86 + 0.14 * dry_progress)
             alpha = _clamp((coverage - gate) / max(0.08, 1 - gate))
             skipped += alpha == 0.0
             brush.append((round(x, 6), round(y, 6), round(alpha, 6)))
-            load *= math.exp(-(0.5 + 1.55 * absorb) * (p * spread + 0.22 * m["speed"]) / (samples - 1))
+            load *= math.exp(
+                -(0.35 + 1.15 * seepage + 0.65 * drying) * (p * spread + 0.22 * m["speed"]) / (samples - 1)
+            )
         lines.append(brush)
     return {
         "bristle_count": bristle_count,
         "samples": samples,
         "feibai_skip_ratio": round(skipped / (bristle_count * samples), 3),
+        "max_overshoot": round(max(m["overshoot"] for m in motion), 5),
         "polylines": lines,
         "motion": motion,
     }
@@ -1079,20 +1217,9 @@ def build_tactility_profile(item: dict[str, Any]) -> dict[str, Any]:
             "en": item["en"]["physical_medium"],
         },
         "algorithm_parameters": {
-            "absorbency": preset["absorbency"],
-            "tooth_scale": preset["tooth_scale"],
-            "fiber_anisotropy": preset["fiber_anisotropy"],
-            "tooth_pattern": preset["tooth_pattern"],
-            "capillary_bleed": preset["capillary_bleed"],
-            "pigment_granulation": preset["pigment_granulation"],
-            "feibai_threshold": preset["feibai_threshold"],
-            "impasto_height": preset["impasto_height"],
-            "raking_light_deg": list(preset["raking_light_deg"]),
-            "binder_specular": preset["binder_specular"],
-            "edge_softness_ratio": preset["edge_softness_ratio"],
-            "bare_ground_target": preset["bare_ground_target"],
-            "svg_turbulence_freq": preset["svg_turbulence_freq"],
-            "svg_grain_opacity": preset["svg_grain_opacity"],
+            k: (list(v) if k == "raking_light_deg" else v)
+            for k, v in preset.items()
+            if not k.startswith(("label_", "anti_photo_rule_"))
         },
         "kubelka_munk_mixes": km_mixes,
         "simulation_telemetry": {
@@ -1101,6 +1228,7 @@ def build_tactility_profile(item: dict[str, Any]) -> dict[str, Any]:
                 "bristle_count": bristle_sim["bristle_count"],
                 "samples": bristle_sim["samples"],
                 "feibai_skip_ratio": bristle_sim["feibai_skip_ratio"],
+                "max_overshoot": bristle_sim["max_overshoot"],
             },
             "impasto_raking_light": relief_sim,
         },
@@ -1151,6 +1279,10 @@ def format_tactile_css(item: dict[str, Any]) -> str:
             f"  --atelier-km-ink: {ink};",
             f"  --atelier-tooth-grain: url(\"{data_uri}\");",
             f"  --atelier-absorbency: {p['absorbency']};",
+            f"  --atelier-drying-rate: {p['drying_rate']};",
+            f"  --atelier-seepage-rate: {p['seepage_rate']};",
+            f"  --atelier-charcoal-bloom: {p['charcoal_bloom']};",
+            f"  --atelier-edge-roughness: {p['edge_roughness']};",
             f"  --atelier-feibai-threshold: {p['feibai_threshold']};",
             f"  --atelier-impasto-height: {p['impasto_height']};",
             "}",
@@ -1245,6 +1377,23 @@ def study_packet(item: dict, edition: int = 0) -> dict:
         for x, v in enumerate(row)
     ]
     shade = simulate_impasto_relief(p, 24, seed, fields=True, motion=stroke["motion"])["shade"]
+    # Subtle revision trace (pentimento): a faint, slightly offset tentative search pass near the opening turn.
+    base_path = _gesture(seed, p["tooth_pattern"])
+    ghost_path = [
+        (x + 0.026 * (_hash01(idx, 11, seed) - 0.35), y + 0.034 * (_hash01(idx, 17, seed) - 0.48))
+        for idx, (x, y) in enumerate(base_path[2:34:2])
+    ]
+    ghost_sim = simulate_bristle_stroke(
+        p,
+        3,
+        16,
+        seed + 41,
+        path=ghost_path,
+        pace=1.22,
+        tremor=1.25,
+        pause=0.45,
+        charge=0.42 + 0.25 * p["feibai_threshold"],
+    )
     # A short return is a separate touch. It can go over the earlier layer.
     tip = simulate_bristle_stroke(
         p,
@@ -1264,10 +1413,14 @@ def study_packet(item: dict, edition: int = 0) -> dict:
         "size": list(STUDY_SIZE),
         "grain": p["svg_grain_opacity"],
         "dry": round(255 * p["feibai_threshold"]),
+        "smudge": round(255 * p["charcoal_bloom"]),
+        "rough": round(255 * p["edge_roughness"]),
+        "glaze": round(255 * p["layer_glaze"]),
         "colors": [paper, kubelka_munk_mix(paper, accent, 0.72), ink, accent],
         "wash": wash,
         "field": side,
         "washBox": [165, 177, 197, 90] if quiet else [274, 139, 294, 150],
+        "ghost": _study_lines(ghost_sim, None, body, 0.26 if quiet else 0.34),
         "broad": _study_lines(stroke, shade, body, 0.64 if quiet else 1.0),
         "fine": _study_lines(tip, None, end, 0.91),
         "radii": [1.65 if quiet else round(3.12 + 2.0 * p["impasto_height"], 2), 1.35 if quiet else 1.58],
@@ -1308,16 +1461,75 @@ def max_ink_mask(lines: list[list[int]], width: int, height: int, radius: float)
     return data
 
 
+_SMUDGE_RINGS: tuple[tuple[tuple[int, int], ...], ...] = (
+    ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)),
+    ((-2, 0), (2, 0), (0, -2), (0, 2), (-2, -1), (2, 1), (-1, 2), (1, -2)),
+    ((-3, 0), (3, 0), (0, -3), (0, 3), (-3, 1), (3, -1)),
+)
+
+
 def study_mask(packet: dict, name: str) -> bytearray:
-    """Let the tooth interrupt a dry touch. Apply once after taking maximum coverage."""
+    """Composite ghost revision mark, charcoal powder smudge halo, and two-scale rough tooth bite."""
     w, h = packet["size"]
     radius = packet["radii"][0 if name == "broad" else 1]
     mask = max_ink_mask(packet[name], w, h, radius)
-    seed, dry = packet["seed"], packet["dry"]
+    if name == "broad" and packet.get("ghost"):
+        ghost_mask = max_ink_mask(packet["ghost"], w, h, max(0.85, radius * 0.5))
+        for i, gv in enumerate(ghost_mask):
+            if gv > mask[i]:
+                mask[i] = gv
+    seed = packet["seed"]
+    dry = packet["dry"]
+    smudge = packet.get("smudge", 0)
+    rough = packet.get("rough", 0)
+    hash01 = _hash01
+    if smudge > 0:
+        base = bytes(mask)
+        rings = 1 + (1 if smudge > 80 else 0) + (1 if smudge > 165 else 0)
+        ring_spec = tuple((510 * 255 * (d + 2), _SMUDGE_RINGS[d]) for d in range(rings))
+        dust_cut = 135 - (smudge // 3)
+        seed_dust, seed_clump = seed + 19, seed + 43
+        wm1, hm1 = w - 1, h - 1
+        for i, v in enumerate(base):
+            if v <= 20:
+                continue
+            x, y = i % w, i // w
+            if not (
+                x == 0
+                or x == wm1
+                or y == 0
+                or y == hm1
+                or base[i - 1] < v
+                or base[i + 1] < v
+                or base[i - w] < v
+                or base[i + w] < v
+            ):
+                continue
+            vs = v * smudge
+            for denom, taps in ring_spec:
+                for dx, dy in taps:
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < w and 0 <= ny < h:
+                        nk = ny * w + nx
+                        if base[nk] < v:
+                            dust = int(255 * hash01(nx, ny, seed_dust))
+                            if dust > dust_cut:
+                                clump = int(255 * hash01(nx >> 1, ny >> 1, seed_clump))
+                                powder = (vs * (dust + clump)) // denom
+                                if powder > mask[nk]:
+                                    mask[nk] = powder
+    seed_fiber = seed + 7
     for i, v in enumerate(mask):
         if v:
-            grain = int(255 * _hash01(i % w, i // w, seed))
-            mask[i] = max(0, v - (grain * dry * (305 - v) // 76000))
+            x, y = i % w, i // w
+            grain = int(255 * hash01(x, y, seed))
+            bite = (grain * dry * (305 - v)) // 76000
+            edge_bite = 0
+            if rough and v < 235:
+                fiber = int(255 * hash01(x >> 1, y >> 2, seed_fiber))
+                edge_bite = (fiber * rough * (235 - v)) // 62000
+            nv = v - bite - edge_bite
+            mask[i] = nv if nv > 0 else 0
     return mask
 
 
@@ -1344,6 +1556,7 @@ def study_layers(packet: dict) -> list[str]:
     paper, wash, ink, accent = packet["colors"]
     cx, cy, rx, ry = packet["washBox"]
     size = packet["field"]
+    glaze = packet.get("glaze", 0)
     wash_url = _alpha_image(bytes(packet["wash"]), size, size, wash)
     layers = [
         f'<rect width="{w}" height="{h}" fill="{paper}"/><rect width="{w}" height="{h}" filter="url(#paper-tooth)" opacity="{packet["grain"]}"/>',
@@ -1352,7 +1565,8 @@ def study_layers(packet: dict) -> list[str]:
     for name, color in zip(("broad", "fine"), (ink, accent)):
         mask = study_mask(packet, name)
         url = _alpha_image(mask, w, h, color)
-        layers.append(f'<image width="{w}" height="{h}" href="{url}"/>')
+        blend = ' style="mix-blend-mode:multiply"' if name == "fine" and glaze >= 100 else ""
+        layers.append(f'<image width="{w}" height="{h}"{blend} href="{url}"/>')
     return layers
 
 
@@ -1451,14 +1665,19 @@ def format_tactile_markdown(item: dict[str, Any], lang: str = "both") -> str:
         [
             "#### Procedural Painting Algorithm Parameters & Telemetry",
             (
-                f"- **Support & Capillary Physics**: pattern=`{p['tooth_pattern']}`, absorbency=`{p['absorbency']}`, "
+                f"- **Support, Drying & Seepage Physics**: pattern=`{p['tooth_pattern']}`, absorbency=`{p['absorbency']}`, "
+                f"drying_rate=`{p['drying_rate']}`, seepage_rate=`{p['seepage_rate']}`, "
                 f"bleed=`{p['capillary_bleed']}`, granulation=`{p['pigment_granulation']}` "
                 f"→ simulated spread=`{sim['capillary_diffusion']['water_spread_ratio']}x`, "
                 f"edge_granulation=`{sim['capillary_diffusion']['edge_granulation_index']}`"
             ),
             (
-                f"- **Bristle Kinematics & Feibai (飛白)**: threshold=`{p['feibai_threshold']}` "
-                f"→ simulated dry-skip ratio=`{sim['bristle_feibai']['feibai_skip_ratio']}`"
+                f"- **Bristle Kinematics, Taper & Overshoot**: threshold=`{p['feibai_threshold']}`, "
+                f"taper=`{p['entry_taper']}/{p['exit_taper']}`, corner_overshoot=`{p['corner_overshoot']}`, "
+                f"charcoal_bloom=`{p['charcoal_bloom']}`, edge_roughness=`{p['edge_roughness']}`, "
+                f"layer_glaze=`{p['layer_glaze']}` "
+                f"→ simulated dry-skip ratio=`{sim['bristle_feibai']['feibai_skip_ratio']}`, "
+                f"max_overshoot=`{sim['bristle_feibai']['max_overshoot']}`"
             ),
             (
                 f"- **Impasto / Relief Heightfield**: height=`{p['impasto_height']}`, "
