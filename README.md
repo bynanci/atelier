@@ -51,7 +51,7 @@ Copy `skills/atelier/` into your agent's skills directory (e.g., `.agents/skills
 ### Optional Read-Only MCP Server, `.mcpb` Bundle & Official MCP Registry
 - **One-Click `.mcpb` Bundle (Zero External Dependencies)**: Download `atelier.mcpb` from GitHub Releases (or build locally with `python3 scripts/build_mcpb.py --verify`) and open it in any `.mcpb`-compatible desktop MCP client (pure Python 3.10+ stdlib, no `pydantic` or compiled wheels required).
 - **Official MCP Registry**: Published under `io.github.bynanci/atelier` (`server.json`, `2025-12-11` schema) via GitHub Actions OIDC + Sigstore-verified `mcp-publisher`.
-- **Manual JSON-RPC stdio Config**: Copy `mcp/mcp_config.example.json` (which sets `PYTHONUTF8=1` and `PYTHONUNBUFFERED=1`) into your MCP configuration—see [`mcp/README.md`](./mcp/README.md) for full details. The server supports dual-era **MCP `2026-07-28` (`server/discover`, `ttlMs`/`cacheScope`) + legacy `initialize`**, exposing **4 read-only tools** (hard-capped at 1–3 works; Tools-only clients remain fully supported), **6 static `atelier://` Resources** (including `atelier://canon/thinking`) **+ 4 RFC 6570 Resource Templates** (including `atelier://artwork/{id}/tokens.dtcg.json`), and **3 slash-command Prompts**, with optional `ATELIER_ROOT` path override.
+- **Manual JSON-RPC stdio Config**: Copy `mcp/mcp_config.example.json` (which sets `PYTHONUTF8=1` and `PYTHONUNBUFFERED=1`) into your MCP configuration—see [`mcp/README.md`](./mcp/README.md) for full details. The server supports dual-era **MCP `2026-07-28` (`server/discover`, `ttlMs`/`cacheScope`) + legacy `initialize`**, exposing **4 read-only tools** (hard-capped at 1–3 works; Tools-only clients remain fully supported), **7 static `atelier://` Resources** (including `atelier://canon/thinking` and `atelier://techniques/tactility`) **+ 5 RFC 6570 Resource Templates** (including `atelier://artwork/{id}/tokens.dtcg.json` and `atelier://artwork/{id}/tactility.json`), and **3 slash-command Prompts**, with optional `ATELIER_ROOT` path override.
 - **Windows users**: Use `"command": "python"` (instead of `python3`) and always wrap paths containing spaces in quotes—e.g., `"args": ["C:\\Users\\Your Name\\atelier\\mcp\\atelier_mcp.py"]` (or `"C:\Users\Your Name\atelier\mcp\atelier_mcp.py"` in PowerShell/CMD).
 
 ---
@@ -67,7 +67,7 @@ atelier/
 │   ├── ISSUE_TEMPLATE/
 │   │   └── curatorial-rfc.yml         # Community RFC template for proposing PD works
 │   └── workflows/
-│       ├── validate.yml               # Core 0-dep CI gate: canon, OKLCH/APCA/DTCG/IIIF, evals, MCP purity & .mcpb
+│       ├── validate.yml               # Core 0-dep CI gate: canon, tactility algos, OKLCH/APCA/DTCG/IIIF, evals & .mcpb
 │       ├── validate-skill-spec.yml    # Isolated official skills-ref validate CI check (pinned commit SHA)
 │       ├── publish-mcp.yml            # Tag-triggered .mcpb release + Sigstore-verified OIDC MCP Registry publish
 │       └── link-health.yml            # Weekly non-blocking museum permalink, Met API & IIIF CORS/CORP audit
@@ -80,23 +80,25 @@ atelier/
 │   ├── references/
 │   │   ├── canon-index.md             # Fast-scan table of 48 masters (24 EA / 24 W; 4+4 per group)
 │   │   ├── artists-and-thinking.md    # Intellectual lineages, philosophies, treatises & studio habits (48 masters)
-│   │   ├── canon.json                 # Bilingual (zh-TW & en) dataset with artist_thinking, palettes, permalinks & IIIF
+│   │   ├── canon.json                 # Bilingual dataset with artist_thinking, physical_medium, palettes & IIIF
 │   │   ├── curatorial-pairings.md     # 16 quiet East–West diptych pairings across all 6 emotion groups
-│   │   ├── anti-slop-doctrine.md      # 1st- & 2nd-order anti-slop rules, Pretty Picture Trap & No-Beautification
+│   │   ├── anti-slop-doctrine.md      # 1st- & 2nd-order anti-slop, anti-photorealism tactility & No-Beautification
 │   │   ├── rights-and-citations.md    # Default-deny PD rules, opt-in IIIF allowlist & museum credit lines
 │   │   ├── emotions/
 │   │   │   └── emotion-tensions.md    # 6 bilingual spoken emotional tensions -> 4 EA + 4 W each
 │   │   └── techniques/
-│   │       ├── visual-grammar.md      # 5 transferable visual dimensions + unvarnished friction
-│   │       ├── css-tokens-and-editorial.md # Mode B CSS/OKLCH/DTCG/Tailwind v4 tokens & dual WCAG/APCA contrast
-│   │       └── photography-and-prose.md    # Mode B natural light, unpolished reality & tentative prose
+│   │       ├── visual-grammar.md             # 5 transferable visual dimensions + unvarnished friction
+│   │       ├── physical-media-and-tactility.md # 4-layer painting methodology & 5 procedural tactility algorithms
+│   │       ├── css-tokens-and-editorial.md   # Mode B CSS/OKLCH/DTCG/Tailwind v4 tokens & dual WCAG/APCA contrast
+│   │       └── photography-and-prose.md      # Mode B natural light, unpolished reality & tentative prose
 │   └── scripts/
-│       └── query_canon.py             # Deterministic backstage filter (--lang, --search, --format css|dtcg|tailwind)
+│       ├── query_canon.py             # Deterministic backstage filter (--lang, --search, --format css|dtcg|tailwind)
+│       └── tactile_paint.py           # Zero-dep painting tactility engine (spectral Kubelka-Munk, capillary, feibai, impasto)
 ├── gallery/
-│   ├── index.html                     # Zero-tracker, offline-capable Quiet Gallery (artist thinking + tokens + IIIF)
+│   ├── index.html                     # Zero-tracker Quiet Gallery (artist thinking + offline tactile canvas + tokens + IIIF)
 │   └── canon-data.js                  # Generated from canon.json via scripts/sync_gallery_data.py
 ├── schemas/
-│   └── artwork.schema.json            # JSON Schema for bilingual artwork entries, artist_thinking & optional IIIF
+│   └── artwork.schema.json            # JSON Schema for bilingual artwork entries, artist_thinking, physical_medium & IIIF
 ├── scripts/
 │   ├── validate_canon.py              # Zero-dependency full-repo CI validator (incl. OKLCH/APCA/IIIF & 4-file parity)
 │   ├── build_mcpb.py                  # Zero-dependency deterministic .mcpb packager & isolated verifier

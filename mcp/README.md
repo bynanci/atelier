@@ -30,10 +30,10 @@ All 4 tools declare a top-level `title` and explicit read-only annotations (`rea
 | :--- | :--- |
 | `atelier_query_canon` | Filter the 48-master public-domain canon (including bilingual `artist_thinking` philosophies & texts) with East/West interleaving (hard-capped at `1–3` works). |
 | `atelier_get_artwork` | Retrieve bilingual metadata, `artist_thinking`, visual grammar (`markdown`, `json`, or `citation`) for one artwork by exact ID. |
-| `atelier_export_css_tokens` | Export luminance-sorted Mode B mineral palette tokens as `css` (WCAG AA + APCA `Lc`), `dtcg` (`2025.10` OKLCH or `dtcg_compat: "hex"`), or `tailwind` (`@theme` + `@supports` fallback). |
+| `atelier_export_css_tokens` | Export luminance-sorted Mode B mineral palette tokens as `css` (WCAG AA + APCA `Lc`), `dtcg` (`2025.10` OKLCH or `dtcg_compat: "hex"`), `tailwind` (`@theme` + `@supports` fallback), or `tactile-css` / `tactile-json` (10-band spectral Kubelka–Munk + paper/impasto parameters). |
 | `atelier_list_pairings` | Return curated quiet East–West diptych pairings (16 total, all or filtered by `emotion_group`). |
 
-### 6 Static `atelier://` Resources & 4 RFC 6570 Resource Templates
+### 7 Static `atelier://` Resources & 5 RFC 6570 Resource Templates
 
 Invalid, unknown, or path-traversal URIs always return JSON-RPC **`-32602`** with `data: {"uri": ...}` (never deprecated `-32002` and never empty `contents: []`).
 
@@ -43,11 +43,13 @@ Invalid, unknown, or path-traversal URIs always return JSON-RPC **`-32602`** wit
 | `atelier://canon/thinking` | `text/markdown` | `skills/atelier/references/artists-and-thinking.md` |
 | `atelier://canon/pairings` | `text/markdown` | `skills/atelier/references/curatorial-pairings.md` |
 | `atelier://canon/emotions` | `text/markdown` | `skills/atelier/references/emotions/emotion-tensions.md` |
+| `atelier://techniques/tactility` | `text/markdown` | `skills/atelier/references/techniques/physical-media-and-tactility.md` |
 | `atelier://doctrine/anti-slop` | `text/markdown` | `skills/atelier/references/anti-slop-doctrine.md` |
 | `atelier://rights/citations` | `text/markdown` | `skills/atelier/references/rights-and-citations.md` |
-| `atelier://artwork/{id}` | `application/json` | Exact artwork entry from `skills/atelier/references/canon.json` (incl. `artist_thinking` & opt-in IIIF metadata) |
+| `atelier://artwork/{id}` | `application/json` | Exact artwork entry from `skills/atelier/references/canon.json` (incl. `artist_thinking`, `physical_medium` & opt-in IIIF) |
 | `atelier://artwork/{id}/tokens.css` | `text/css` | Luminance-sorted Mode B CSS tokens via `query_canon.format_css()` |
 | `atelier://artwork/{id}/tokens.dtcg.json` | `application/design-tokens+json` | W3C DTCG `2025.10` OKLCH + hex fallback JSON via `query_canon.format_dtcg()` |
+| `atelier://artwork/{id}/tactility.json` | `application/json` | Physical medium preset, 10-band spectral Kubelka–Munk mixes & capillary/feibai/impasto parameters via `tactile_paint.py` |
 | `atelier://pairings/{emotion}` | `text/markdown` | Filtered section of `curatorial-pairings.md` for a valid `emotion_group` |
 
 ### 3 Slash-Command Prompts

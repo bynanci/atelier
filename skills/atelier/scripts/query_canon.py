@@ -476,6 +476,7 @@ def format_tailwind(items: list[dict[str, Any]]) -> str:
 def render_lang_block(data: dict[str, Any], heading_suffix: str = "") -> list[str]:
     vg = data["visual_grammar"]
     at = data.get("artist_thinking") or {}
+    pm = data.get("physical_medium") or {}
     tensions = " / ".join(data["emotional_tensions"])
     lines = []
     if heading_suffix:
@@ -488,6 +489,16 @@ def render_lang_block(data: dict[str, Any], heading_suffix: str = "") -> list[st
                 f"  - Core Philosophy: {at['core_philosophy']}",
                 f"  - Primary Voice / Text: {at['primary_voice_or_text']}",
                 f"  - Lived Context & Habit: {at['lived_context_and_habit']}",
+            ]
+        )
+    if pm:
+        preset_tag = f" (`{pm['medium_preset']}`)" if pm.get("medium_preset") else ""
+        lines.extend(
+            [
+                f"- **Physical Medium & Hand-Painted Tactility{preset_tag}**:",
+                f"  - Support: {pm['support']}",
+                f"  - Pigment & Binder: {pm['pigment_and_binder']}",
+                f"  - Tactile Signature: {pm['tactile_signature']}",
             ]
         )
     lines.extend(
@@ -559,6 +570,7 @@ def matches_search(item: dict[str, Any], keyword: str) -> bool:
             item["collection"],
             item["historical_moment"],
             *item.get("artist_thinking", {}).values(),
+            *item.get("physical_medium", {}).values(),
             item["anti_slop_note"],
             item["vts_entry_question"],
             *item["emotional_tensions"],
@@ -566,6 +578,7 @@ def matches_search(item: dict[str, Any], keyword: str) -> bool:
             *(p["name"] for p in item["palette"]),
             en.get("historical_moment", ""),
             *en.get("artist_thinking", {}).values(),
+            *en.get("physical_medium", {}).values(),
             en.get("anti_slop_note", ""),
             en.get("vts_entry_question", ""),
             *en.get("emotional_tensions", []),

@@ -16,6 +16,7 @@
     "palette",
     "historical_moment",
     "artist_thinking",
+    "physical_medium",
     "emotional_tensions",
     "visual_grammar",
     "vts_entry_question",
@@ -91,6 +92,34 @@
         "lived_context_and_habit": { "type": "string", "minLength": 12 }
       }
     },
+    "physical_medium": {
+      "type": "object",
+      "required": [
+        "medium_preset",
+        "support",
+        "pigment_and_binder",
+        "tactile_signature"
+      ],
+      "properties": {
+        "medium_preset": {
+          "type": "string",
+          "enum": [
+            "raw_xuan_ink",
+            "sized_silk_ink",
+            "silver_foil_tarashikomi",
+            "woodblock_bokashi",
+            "buon_fresco_plaster",
+            "oil_impasto_glaze",
+            "chalk_matte_oil",
+            "lithograph_laid_paper",
+            "plaster_bas_relief"
+          ]
+        },
+        "support": { "type": "string", "minLength": 6 },
+        "pigment_and_binder": { "type": "string", "minLength": 6 },
+        "tactile_signature": { "type": "string", "minLength": 10 }
+      }
+    },
     "emotional_tensions": {
       "type": "array",
       "minItems": 1,
@@ -118,6 +147,7 @@
       "required": [
         "historical_moment",
         "artist_thinking",
+        "physical_medium",
         "emotional_tensions",
         "visual_grammar",
         "vts_entry_question",
@@ -136,6 +166,19 @@
             "core_philosophy": { "type": "string", "minLength": 12 },
             "primary_voice_or_text": { "type": "string", "minLength": 10 },
             "lived_context_and_habit": { "type": "string", "minLength": 12 }
+          }
+        },
+        "physical_medium": {
+          "type": "object",
+          "required": [
+            "support",
+            "pigment_and_binder",
+            "tactile_signature"
+          ],
+          "properties": {
+            "support": { "type": "string", "minLength": 6 },
+            "pigment_and_binder": { "type": "string", "minLength": 6 },
+            "tactile_signature": { "type": "string", "minLength": 10 }
           }
         },
         "emotional_tensions": {

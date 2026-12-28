@@ -53,6 +53,11 @@ Models collapse abstract moods into literal props. **Never default to these over
 - Never push contemporary East Asian or Taiwanese moments back into ancient robes, red lanterns, or stock ink-wash pagodas.
 - Carry Eastern aesthetic principles (*Ma*, *Sanyuan* spatial depth, one-corner subtraction) inside **present-day lived spaces**.
 
+### E. Anti-Photorealism & Physical Painting Tactility (反過度寫實與物理媒材觸感)
+- Even without `8k` keywords, AI outputs frequently drift into **overly realistic, camera-lens, or airbrushed CGI smoothness**—losing the physical soul of painting.
+- Always preserve **support tooth** (raw *xuan* fibers, sized silk weave, coarse linen, laid paper, lime plaster), **subtractive pigment granulation** (Kubelka–Munk mixing rather than muddy sRGB gradients), **directional tool kinematics** (bristle splay, dry-brush *feibai* skips, palette-knife impasto ridges), and **lost-and-found edge hierarchy** (crisp focal passages dissolving into unpainted ground).
+- Consult `references/techniques/physical-media-and-tactility.md` and `scripts/tactile_paint.py` when directing illustration, painterly shaders, digital brushes, or matte tactile web surfaces.
+
 ---
 
 ## 4. Defeating the Pretty Picture Trap (Authorship Preservation)

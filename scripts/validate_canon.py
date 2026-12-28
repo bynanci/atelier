@@ -87,6 +87,7 @@ REQUIRED_TOP_KEYS = {
     "palette",
     "historical_moment",
     "artist_thinking",
+    "physical_medium",
     "emotional_tensions",
     "visual_grammar",
     "vts_entry_question",
@@ -97,6 +98,7 @@ REQUIRED_TOP_KEYS = {
 REQUIRED_EN_KEYS = {
     "historical_moment",
     "artist_thinking",
+    "physical_medium",
     "emotional_tensions",
     "visual_grammar",
     "vts_entry_question",
@@ -107,6 +109,24 @@ REQUIRED_THINKING_KEYS = {
     "core_philosophy",
     "primary_voice_or_text",
     "lived_context_and_habit",
+}
+
+REQUIRED_MEDIUM_KEYS = {
+    "support",
+    "pigment_and_binder",
+    "tactile_signature",
+}
+
+VALID_MEDIUM_PRESETS = {
+    "raw_xuan_ink",
+    "sized_silk_ink",
+    "silver_foil_tarashikomi",
+    "woodblock_bokashi",
+    "buon_fresco_plaster",
+    "oil_impasto_glaze",
+    "chalk_matte_oil",
+    "lithograph_laid_paper",
+    "plaster_bas_relief",
 }
 
 REQUIRED_GRAMMAR_KEYS = {
@@ -231,6 +251,34 @@ def validate_artist_thinking(errors: list[str], label: str, prefix: str, at: obj
     return [v for v in at.values() if isinstance(v, str)]
 
 
+def validate_physical_medium(
+    errors: list[str],
+    label: str,
+    prefix: str,
+    pm: object,
+    *,
+    require_preset: bool,
+) -> list[str]:
+    if not isinstance(pm, dict):
+        errors.append(f"[{label}] {prefix} must be an object.")
+        return []
+    req_keys = set(REQUIRED_MEDIUM_KEYS) | ({"medium_preset"} if require_preset else set())
+    missing_pm = req_keys - set(pm.keys())
+    if missing_pm:
+        errors.append(f"[{label}] Missing {prefix} keys: {sorted(missing_pm)}")
+    if require_preset and "medium_preset" in pm:
+        preset = pm.get("medium_preset")
+        if preset not in VALID_MEDIUM_PRESETS:
+            errors.append(
+                f"[{label}] Invalid {prefix}.medium_preset {preset!r} "
+                f"(must be one of {sorted(VALID_MEDIUM_PRESETS)})."
+            )
+    for key, min_len in (("support", 6), ("pigment_and_binder", 6), ("tactile_signature", 10)):
+        if key in pm:
+            validate_min_str(errors, label, f"{prefix}.{key}", pm[key], min_len)
+    return [v for k, v in pm.items() if k != "medium_preset" and isinstance(v, str)]
+
+
 def validate_canon(errors: list[str]) -> tuple[set[str], dict[str, int]]:
     seen_ids: set[str] = set()
     region_counts = {"east_asian": 0, "western": 0}
@@ -316,6 +364,9 @@ def validate_canon(errors: list[str]) -> tuple[set[str], dict[str, int]]:
                     )
 
         at_values = validate_artist_thinking(errors, label, "artist_thinking", item["artist_thinking"])
+        pm_values = validate_physical_medium(
+            errors, label, "physical_medium", item["physical_medium"], require_preset=True
+        )
         vg_values = validate_visual_grammar(errors, label, "visual_grammar", item["visual_grammar"])
         if not isinstance(item["emotional_tensions"], list) or len(item["emotional_tensions"]) == 0:
             errors.append(f"[{label}] emotional_tensions must be a non-empty list.")
@@ -343,6 +394,9 @@ def validate_canon(errors: list[str]) -> tuple[set[str], dict[str, int]]:
                 en_at_values = validate_artist_thinking(
                     errors, label, "en.artist_thinking", en["artist_thinking"]
                 )
+                en_pm_values = validate_physical_medium(
+                    errors, label, "en.physical_medium", en["physical_medium"], require_preset=False
+                )
                 en_vg_values = validate_visual_grammar(errors, label, "en.visual_grammar", en["visual_grammar"])
                 en_texts.extend(
                     [
@@ -350,6 +404,7 @@ def validate_canon(errors: list[str]) -> tuple[set[str], dict[str, int]]:
                         str(en.get("vts_entry_question", "")),
                         str(en.get("anti_slop_note", "")),
                         *en_at_values,
+                        *en_pm_values,
                         *en_vg_values,
                     ]
                 )
@@ -360,6 +415,7 @@ def validate_canon(errors: list[str]) -> tuple[set[str], dict[str, int]]:
                 str(item.get("vts_entry_question", "")),
                 str(item.get("anti_slop_note", "")),
                 *at_values,
+                *pm_values,
                 *vg_values,
                 *en_texts,
             ]
@@ -856,6 +912,8 @@ def validate_v1_artifacts(errors: list[str]) -> None:
         "server.json",
         "scripts/build_mcpb.py",
         "scripts/sync_evals_json.py",
+        "skills/atelier/references/techniques/physical-media-and-tactility.md",
+        "skills/atelier/scripts/tactile_paint.py",
         "evals/evals.json",
         ".github/ISSUE_TEMPLATE/curatorial-rfc.yml",
         ".github/workflows/publish-mcp.yml",

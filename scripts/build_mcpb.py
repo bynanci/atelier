@@ -39,6 +39,7 @@ FIXED_ZIP_DT = (2026, 1, 1, 0, 0, 0)
 BUNDLE_FILES = (
     "mcp/atelier_mcp.py",
     "skills/atelier/scripts/query_canon.py",
+    "skills/atelier/scripts/tactile_paint.py",
 )
 OPTIONAL_FILES = (
     "mcp/ui/quiet_card.html",
