@@ -1,4 +1,4 @@
-# Atelier Read-Only MCP Server (`atelier-canon` v1.5.1)
+# Atelier Read-Only MCP Server (`atelier-canon` v1.6.0)
 
 `mcp/atelier_mcp.py` is an optional, **zero-dependency** (Python 3.10+ standard library only), stateless, read-only JSON-RPC 2.0 stdio MCP server backed by `skills/atelier/references/` and `skills/atelier/scripts/query_canon.py`.
 

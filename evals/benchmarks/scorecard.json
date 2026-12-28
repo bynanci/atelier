@@ -1,5 +1,45 @@
 {
+  "schema_version": 2,
+  "dataset": "v1.5+",
   "source": "evals/spoken-prompts.jsonl",
+  "clean_room": {
+    "gemini": {
+      "with_skill": {
+        "status": "pending",
+        "run": null,
+        "prompt_pass_rate": null
+      },
+      "without_skill": {
+        "status": "pending",
+        "run": null,
+        "prompt_pass_rate": null
+      }
+    },
+    "claude": {
+      "with_skill": {
+        "status": "pending",
+        "run": null,
+        "prompt_pass_rate": null
+      },
+      "without_skill": {
+        "status": "pending",
+        "run": null,
+        "prompt_pass_rate": null
+      }
+    },
+    "gpt": {
+      "with_skill": {
+        "status": "pending",
+        "run": null,
+        "prompt_pass_rate": null
+      },
+      "without_skill": {
+        "status": "pending",
+        "run": null,
+        "prompt_pass_rate": null
+      }
+    }
+  },
   "total_eval_specs": 28,
   "runs": [
     {
@@ -9,10 +49,10 @@
       "prompts_scored": 28,
       "prompts_passed": 28,
       "prompt_pass_rate": 1.0,
-      "deterministic_checks_passed": 104,
-      "deterministic_checks_total": 104,
+      "deterministic_checks_passed": 123,
+      "deterministic_checks_total": 123,
       "deterministic_pass_rate": 1.0,
-      "subjective_checks_queued": 67,
+      "subjective_checks_queued": 73,
       "by_mode": {
         "A": {
           "passed": 18,
@@ -59,10 +99,10 @@
       "prompts_scored": 18,
       "prompts_passed": 18,
       "prompt_pass_rate": 1.0,
-      "deterministic_checks_passed": 80,
-      "deterministic_checks_total": 80,
+      "deterministic_checks_passed": 99,
+      "deterministic_checks_total": 99,
       "deterministic_pass_rate": 1.0,
-      "subjective_checks_queued": 56,
+      "subjective_checks_queued": 62,
       "by_mode": {
         "A": {
           "passed": 18,

@@ -1,0 +1,4 @@
+# Optional PNG and JPEG decoding only. P5/P6 and both CI self-tests need no packages.
+Pillow>=12.2,<13
+# --lpips is a separate opt-in. Install a compatible local CPU torch + torchvision
+# pair, lpips==0.1.4 and locally cached AlexNet weights. See benchmarks/README.md.

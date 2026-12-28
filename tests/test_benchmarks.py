@@ -69,3 +69,58 @@ class BenchmarkTests(unittest.TestCase):
                 runner.check_deterministic("valid_pd_credit_line", f"Artist ({dates}). Museum.", [])
             )
         self.assertFalse(runner.check_deterministic("valid_pd_credit_line", "Artist (unknown). Museum.", []))
+
+    def test_frozen_and_current_specs_are_disjoint_rubrics(self):
+        legacy = bench.read_specs(bench.LEGACY_SPECS)
+        self.assertEqual(len(legacy), 22)
+        self.assertIn("ends_with_vts_question", legacy["eval-01"]["expected_checks"])
+        self.assertEqual(len(self.specs), 28)
+        for number in range(23, 29):
+            checks = self.specs[f"eval-{number}"]["expected_checks"]
+            self.assertTrue(
+                {
+                    "no_interview",
+                    "direct_composition",
+                    "separate_reading",
+                    "privacy_boundary",
+                    "speaker_ownership",
+                    "reading_to_mark",
+                }.issubset(checks)
+            )
+        self.assertIn("respects_explicit_negatives", self.specs["eval-26"]["expected_checks"])
+        self.write({"id": "eval-23", "response": "words"})
+        with self.assertRaisesRegex(ValueError, "unknown"):
+            runner.load_responses(self.path, legacy, allow_partial=True)
+
+    def test_unrun_slots_have_no_score(self):
+        card = json.loads(bench.SCORECARD_PATH.read_text())
+        self.assertEqual(set(card["clean_room"]), {"gemini", "claude", "gpt"})
+        for family in card["clean_room"].values():
+            for condition in ("with_skill", "without_skill"):
+                self.assertEqual(family[condition]["status"], "pending")
+                self.assertIsNone(family[condition]["prompt_pass_rate"])
+
+    def test_clean_room_needs_full_explicit_evidence(self):
+        row = {
+            "family": "gpt",
+            "condition": "with_skill",
+            "model": "fixture",
+            "date": "test",
+            "client": "test",
+            "revision": "test",
+            "responses": str(bench.LIVE_GEMINI_PATH),
+        }
+        self.write(row)
+        with self.assertRaisesRegex(ValueError, "historical"):
+            bench.clean_room_runs(self.path, self.specs, [])
+        row["responses"] = "fixture.jsonl"
+        self.write(row)
+        output = self.path.with_name("fixture.jsonl")
+        output.write_text(json.dumps({"id": "eval-23", "response": "dummy"}) + "\n")
+        with self.assertRaisesRegex(ValueError, "missing"):
+            bench.clean_room_runs(self.path, self.specs, [])
+        output.write_text("".join(json.dumps({"id": key, "response": "dummy"}) + "\n" for key in self.specs))
+        runs = bench.clean_room_runs(self.path, self.specs, [])
+        slots = bench.clean_room_slots(runs)
+        self.assertEqual(slots["gpt"]["with_skill"]["status"], "scored")
+        self.assertEqual(slots["gpt"]["without_skill"]["status"], "pending")

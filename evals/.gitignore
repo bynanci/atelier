@@ -1,0 +1,4 @@
+.venv/
+.routing/
+node_modules/
+.promptfoo/

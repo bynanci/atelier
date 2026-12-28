@@ -103,9 +103,9 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 - [x] Connect one relevant painter's life and practice to a passage through optional local lookup. Keep the earlier [collection](gallery/collection.html), the four MCP tools and the design workflow.
 - [x] Preserve the historical 22-prompt benchmark and add current checks for direct composition, negative constraints, privacy, editability and offline operation.
 
-## v1.5.1 · Installation, provenance and repeatable checks
+## [v1.5.1](https://github.com/bynanci/atelier/releases/tag/v1.5.1) · Installation, provenance and repeatable checks
 
-- [x] Register the [v1.5.0 release](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.bynanci%2Fatelier/versions/1.5.0) via GitHub OIDC. Verify public bytes before registration and compare the version, status and SHA-256 after publication.
+- [x] Register [v1.5.1](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.bynanci%2Fatelier/versions/1.5.1) and the [v1.5.0 release](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.bynanci%2Fatelier/versions/1.5.0) via GitHub OIDC. Verify public bytes before registration and compare the version, status and SHA-256 after publication.
 - [x] Share one Skill across Claude Code, Gemini CLI, Antigravity and Codex. Validate version consistency, MCPB 0.3 prompt bodies, icons, Traditional Chinese resources and standalone installs.
 - [x] Require a work identifier on all 48 records. Check 11 IIIF manifests and ten opt-in crops separately from catalog pages. Report access restrictions separately from broken links.
 - [x] Preserve a speaker's corrections and the order of overlapping colours. Connect a painter's circumstances to a visible mark only when the passage supports it.
@@ -114,9 +114,11 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ## v1.6 · Human judgment and cross-model evaluation
 
-- [ ] Run all 28 [isolated conversations](evals/benchmarks/README.md) with Gemini, Claude and GPT, with and without the Skill. Record the model, date, configuration and any missing results. Test activation where the host exposes tool traces, including negative controls.
-- [ ] Compare blind, position-swapped pairs with independent reviewers. Exclude self-grading by model family. Keep ties, disagreements and uncertainty visible.
-- [ ] Ask readers to check whether a note respects corrections, leaves ambiguity intact and relates a specific mark to the person's words. Never assign a score to someone's inner life.
+- [x] Freeze the 22 historical prompts. Synchronise [28 prompts and rubric records](evals/benchmarks/README.md) and strengthen the six direct-expression checks. Reserve separate Gemini, Claude and GPT slots with and without the Skill.
+- [x] Build an offline, position-swapped [blind review](evals/benchmarks/README.md#blind-review-with-reversed-positions) with Decide-Only responses. Reject same-family judges at preparation and scoring. Report Bradley–Terry and Elo estimates with a paired 1,000-draw bootstrap.
+- [x] Check protected paper and raw traces separately using local SSIM, optional LPIPS and masked Gaussian residuals. Reject smoothed, displaced and over-sharpened traces in offline CI.
+- [x] Add opt-in [Promptfoo routing checks](evals/promptfoo.yaml) for Claude Agent SDK, Codex SDK and OpenCode. Include indirect speech and near misses.
+- [ ] Collect independent 28-case model runs, live routing traces and actual reader preferences. Keep missing evidence pending. Ask readers how a specific mark follows from the speaker's words and where the note leaves interpretation open.
 
 ## v1.7 · Materials and design exports
 
