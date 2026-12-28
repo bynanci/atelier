@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "mcp"))
 import atelier_mcp as mcp  # noqa: E402
 
 HOST = """<!doctype html><meta charset="utf-8">
+<link rel="icon" href="data:,">
 <style>body{margin:0}iframe{display:block;border:0;width:100%;height:950px}</style>
 <iframe id="app" title="Atelier" sandbox="allow-scripts"></iframe>
 <script>
@@ -35,11 +36,20 @@ def exercise(browser, palette=False):
     errors, requests = [], []
     page.on("pageerror", lambda err: errors.append(str(err)))
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+    # A real host has a site. Navigating a sandbox child under an unassigned
+    # about:blank parent can trip Chromium's SiteInstance check on hosted CI.
+    # Fulfil exactly one host navigation locally, then count all view traffic.
+    url = "https://atelier-host.test/studio"
+    page.route(url, lambda route: route.fulfill(body=HOST, content_type="text/html"), times=1)
+    page.goto(url)
     page.on("request", lambda req: requests.append(req.url))
-    page.set_content(HOST)
     page.evaluate("html => app.srcdoc = html", html)
     page.wait_for_function("log.length")
     frame = page.frames[1]
+    assert (
+        frame.evaluate("window.origin") == "null"
+        and page.evaluate("window.origin") == "https://atelier-host.test"
+    )
 
     def deliver(**message):
         page.evaluate("m => deliver(m)", message)
