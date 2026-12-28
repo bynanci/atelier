@@ -1,0 +1,10 @@
+# Figma Variables and TokensBrücke
+
+Work in a copy of the Figma file. Importing can create or update collections and rename an existing first mode. The [DTCG file](style-dictionary-v5/atelier.tokens.json) contains public collection metadata, five semantic colours, mineral swatches and two lengths. It contains no studio input.
+
+1. In Figma's local Variables panel, use **Import** if your client supports DTCG JSON. Start with one work per file and one mode. For clients limited to sRGB, use the `hex` fallback or the [compatibility export](style-dictionary-v4/atelier.tokens.json).
+2. For the [TokensBrücke](https://www.figma.com/community/plugin/1254538877056388290) plugin, open settings and choose **Import tokens (Beta)**. Select the JSON file. The [importer](https://github.com/thomasmattheussen/tokens-bruecke#import-json--variables) uses top-level groups for collections and the hex fallback for OKLCH. For a colour-only trial, copy just the top-level `color` group into a JSON object. Keep the original export alongside it.
+3. Inspect `atelier/surface` and `atelier/ink`. This example should resolve to `#1B2632` and `#EAE5DA`. Check the mode and descriptions before applying the variables to a surface and its text. Recheck WCAG 2.1 AA after import or edits.
+4. For layout, choose a root size before mapping CSS lengths into number variables. At 16 px per rem, 4 rem becomes 64 and 1.5 rem becomes 24. Keep fluid `clamp()` behaviour in CSS. Typography, shadows, grids and similar composite tokens need separate styles or component variables. Importing an object does not recreate a composite Figma style.
+
+Atelier exports literal values. If a design team adds aliases, preserve the DTCG reference and import the destination primitive first. Figma-specific `$extensions["com.figma.aliasData"]` can refer to identifiers from a particular file. Some clients ignore that extension. Copying it between files can lose an alias or leave a resolved literal. Rebind in the target collection, then change a primitive in the scratch file to verify that the semantic variable follows it across modes. Keep the original JSON for round trips.

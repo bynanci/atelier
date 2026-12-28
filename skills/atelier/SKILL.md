@@ -16,7 +16,7 @@ compatibility: >-
   filtering (scripts/query_canon.py) and optional dual-era stdio MCP server
   (mcp/atelier_mcp.py) require only Python 3.10+ standard library.
 metadata:
-  version: "1.6.0"
+  version: "1.7.0"
   author: "bynanci"
   repository: "https://github.com/bynanci/atelier"
 ---

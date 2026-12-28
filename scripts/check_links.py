@@ -269,7 +269,8 @@ def probe_iiif_endpoint(
             acao = resp.headers.get("Access-Control-Allow-Origin")
             corp = resp.headers.get("Cross-Origin-Resource-Policy")
             valid = code == 200 and _valid_iiif_response(kind, ct, resp)
-            # The gallery embeds a cross-site image without crossorigin.
+            # Report simple embedding separately. The inspector uses anonymous
+            # CORS and must never retry as an opaque, credentialed image.
             corp_blocked = bool(corp and corp.strip().lower() in {"same-origin", "same-site"})
             fetch_safe = valid and bool(acao and acao.strip() in {"*", origin})
             img_safe = valid and kind == "detail_crop_url" and not corp_blocked
@@ -402,10 +403,23 @@ def main() -> int:
     if mode == "permalinks":
         counts["warn_bot_or_gate"] = sum(r["state"] == "warn_bot_or_gate" for r in results)
     payload = {"mode": mode, "counts": counts, "results": results}
+    if args.check_iiif_cors:
+        offered = {r["id"] for r in results}
+        payload["coverage"] = {
+            "works": len(entries),
+            "object_ids": sum(bool(item["rights"].get("object_id")) for item in entries),
+            "manifests": sum(r["kind"] == "iiif_manifest" for r in results),
+            "crops": sum(r["kind"] == "detail_crop_url" for r in results),
+            "permalink_only": sorted(item["id"] for item in entries if item["id"] not in offered),
+        }
     report = json.dumps(payload, indent=2, ensure_ascii=False)
     summary = (
         f"{mode} ({len(results)}) · {counts['ok']} OK · {counts['warn']} warnings · {counts['broken']} broken"
     )
+    if args.check_iiif_cors:
+        scope = payload["coverage"]
+        summary += (f" · {scope['object_ids']}/{scope['works']} object IDs · {scope['manifests']} manifests"
+                    f" · {scope['crops']} crops · {len(scope['permalink_only'])} permalink-only")
     if counts["retried"]:
         summary += f" · {counts['retried']} retried after timeout"
     if args.report:

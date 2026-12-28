@@ -59,7 +59,7 @@ tp.CANON_PATH = REFS_DIR / "canon.json"
 
 SUPPORTED_MODERN_VERSIONS = ["2026-07-28"]
 SUPPORTED_LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-SERVER_INFO = {"name": "atelier-canon", "version": "1.6.0"}
+SERVER_INFO = {"name": "atelier-canon", "version": "1.7.0"}
 SERVER_CAPABILITIES: dict[str, Any] = {"tools": {}, "resources": {}, "prompts": {}}
 SERVER_INSTRUCTIONS = (
     "Atelier read-only public-domain art history canon (48 East Asian & Western masters, "
@@ -1895,10 +1895,10 @@ def main() -> int:
         help="Spawn a subprocess and verify 12 JSON-RPC frames over stdio with strict stdout purity.",
     )
     args = parser.parse_args()
-    if args.self_test:
-        return run_self_test()
-    if args.stdio_smoke_test:
-        return run_stdio_smoke_test()
+    if args.self_test or args.stdio_smoke_test:
+        if args.self_test and (status := run_self_test()):
+            return status
+        return run_stdio_smoke_test() if args.stdio_smoke_test else 0
     return serve_stdio()
 
 

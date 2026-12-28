@@ -12,7 +12,7 @@ Use the deterministic helper instead of inventing random hex values (100% Python
 # CSS custom properties (hex + OKLCH comments + WCAG AA normative + APCA Lc informational)
 python3 skills/atelier/scripts/query_canon.py --id tohaku-pine-trees-1595 --format css
 
-# W3C Design Tokens 2025.10 JSON (native OKLCH + hex fallback; Style Dictionary v5.3+ GA)
+# DTCG 2025.10 JSON (native OKLCH + hex fallback for Style Dictionary v5.3.1+)
 python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format dtcg
 
 # Legacy Style Dictionary v4 compat (6-digit hex color strings + string dimensions)

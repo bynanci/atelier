@@ -7,35 +7,8 @@ const AtelierPrint = (() => {
     H = 1080;
   const clamp = (n, low, high) => Math.max(low, Math.min(n, high));
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  function mix(a, b, t) {
-    const other = rgb(b);
-    return (
-      "#" +
-      rgb(a)
-        .map((v, i) =>
-          Math.round(v * (1 - t) + other[i] * t)
-            .toString(16)
-            .padStart(2, "0"),
-        )
-        .join("")
-    );
-  }
-  // Dilute an opaque colour into the ground in reflectance space.
-  function pigment(a, b, t) {
-    const ks = (c) => (1 - c) ** 2 / (2 * Math.max(0.003, c));
-    const other = rgb(b);
-    return (
-      "#" +
-      rgb(a)
-        .map((v, i) => {
-          const K = ks(v / 255) * (1 - t) + ks(other[i] / 255) * t;
-          return Math.round(255 * (1 + K - Math.sqrt(K * K + 2 * K)))
-            .toString(16)
-            .padStart(2, "0");
-        })
-        .join("")
-    );
-  }
+  const { kubelkaMunkMix: mix } = typeof module !== "undefined" && module.exports
+    ? require("./pigment.js") : AtelierPigment;
   function stream(label) {
     let state = 382565;
     for (const ch of label) state = Math.imul(state ^ ch.codePointAt(0), 16777619);
@@ -116,7 +89,7 @@ const AtelierPrint = (() => {
     ctx.putImageData(image, 0, 0);
   }
 
-  function draw(canvas, model, edition = 0, width = 1500) {
+  function composeLayer(canvas, model, edition, width) {
     canvas.width = width;
     canvas.height = Math.round((width * H) / W);
     const ctx = canvas.getContext("2d", { willReadFrequently: true, alpha: false });
@@ -294,7 +267,7 @@ const AtelierPrint = (() => {
         const h = rand(230, 380) * m.scale;
         const bottom = centre + z * 275 + rand(-30, 30);
         const edge = contour(rand, 10, 0, 1024, h * 0.33, 0.63);
-        const colour = mix(paper, pigment(base, ink, z * 0.68), 0.34 + 0.65 * z);
+        const colour = mix(paper, mix(base, ink, z * 0.68), 0.34 + 0.65 * z);
         for (let i = 0; i <= 1024; i++) {
           const d = Math.abs(i - peak);
           edge[i] += bottom - h * (0.88 * Math.exp(-d / 360) + 0.085 * Math.cos(d / 99));
@@ -390,7 +363,7 @@ const AtelierPrint = (() => {
       const grad = ctx.createLinearGradient(0, y0, 0, H);
       grad.addColorStop(0, mix(water, paper, 0.38));
       grad.addColorStop(0.53, water);
-      grad.addColorStop(1, pigment(water, ink, 0.66));
+      grad.addColorStop(1, mix(water, ink, 0.66));
       box(0, y0 - 120, W, H, grad, 0.9);
       const along = dark ? mix(paper, stone, 0.76) : paper;
       for (let i = 0; i < 115; i++) {
@@ -827,7 +800,7 @@ const AtelierPrint = (() => {
     }
     function whale(m, x, y, r, col) {
       // A carved silhouette. Tail, pleats and flippers share the same lifted spine.
-      const darkInk = pigment(col, "#142534", 0.62),
+      const darkInk = mix(col, "#142534", 0.62),
         lightInk = mix(col, paper, 0.72);
       ctx.save();
       ctx.translate(x, y);
@@ -1178,7 +1151,7 @@ const AtelierPrint = (() => {
       fill(n === "window" ? second : col);
       ctx.save();
       ctx.clip();
-      const wash = m.second ? second : pigment(col, ink, 0.37);
+      const wash = m.second ? second : mix(col, ink, 0.37);
       for (let j = 0; j < 145; j++) {
         const Y = rand(-1, 1);
         const a = m.second ? (Y > 0 ? 0.81 : 0.025) : rand(0.008, 0.096);
@@ -1382,8 +1355,26 @@ const AtelierPrint = (() => {
         }
       });
     }
-    finish(ctx, canvas.width, canvas.height, stream(printSeed + "|paper"), paper);
+    return { ctx, paper, seed: printSeed + "|paper" };
+  }
+
+  function onPaper(canvas, { ctx, paper, seed }) {
+    finish(ctx, canvas.width, canvas.height, stream(seed), paper);
+    canvas.dataset.renderer = "canvas2d";
     return canvas;
   }
-  return { draw };
+  function draw(canvas, model, edition = 0, width = 1500) {
+    return onPaper(canvas, composeLayer(canvas, model, edition, width));
+  }
+  // Render only the generated underpainting. The separate hand layer is
+  // composited at export, and is never passed to a shader or texture filter.
+  async function drawTactile(canvas, model, edition = 0, width = 1500) {
+    const layer = composeLayer(canvas, model, edition, width);
+    const renderer = await AtelierPaper.apply(layer.ctx, rgb(layer.paper), edition);
+    if (!renderer) return onPaper(canvas, layer);
+    canvas.dataset.renderer = renderer;
+    return canvas;
+  }
+  return { draw, drawTactile, kubelkaMunkMix: mix };
 })();
+if (typeof module !== "undefined" && module.exports) module.exports = AtelierPrint;

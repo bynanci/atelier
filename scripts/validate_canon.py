@@ -1255,7 +1255,7 @@ def validate_iiif_fields(errors: list[str]) -> tuple[int, int]:
 
 def validate_gallery_offline_purity(errors: list[str]) -> None:
     gallery = ROOT / "gallery"
-    for name in ("index.html", "collection.html", "studio.css", "reading.js", "journal.js", "paint.js", "studio.js", "seal.svg"):
+    for name in ("index.html", "collection.html", "studio.css", "reading.js", "journal.js", "pigment.js", "paper.js", "paint.js", "studio.js", "seal.svg"):
         path = gallery / name
         if not path.is_file():
             errors.append(f"Missing gallery/{name}")
@@ -1271,8 +1271,8 @@ def validate_gallery_offline_purity(errors: list[str]) -> None:
         if name == "collection.html":
             if 'referrerPolicy = "no-referrer"' not in source:
                 errors.append("[gallery/collection.html] Missing no-referrer on the opt-in IIIF image loader.")
-            if "crossOrigin" in source or "crossorigin=" in source.lower():
-                errors.append("[gallery/collection.html] Must not set crossOrigin on opt-in IIIF images.")
+            if 'img.crossOrigin = "anonymous"' not in source or "use-credentials" in source:
+                errors.append("[gallery/collection.html] Require anonymous CORS for opt-in IIIF images.")
 
 
 def validate_css_contrast(errors: list[str]) -> None:
@@ -1314,7 +1314,7 @@ def validate_css_contrast(errors: list[str]) -> None:
         if abs(got_lc - exp_lc) > 0.05:
             errors.append(f"[apca] Keystone {txt_hex}/{bg_hex} mismatch: got {got_lc}, expected {exp_lc}.")
 
-    # 3. Validate all 36 works across CSS, DTCG 2025.10, DTCG hex (SDv4), and Tailwind v4
+    # 3. Validate all 48 works across CSS, DTCG 2025.10, DTCG hex (SDv4), and Tailwind v4
     entries = json.loads(CANON_PATH.read_text(encoding="utf-8"))
     for item in entries:
         aid = item["id"]

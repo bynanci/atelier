@@ -1,0 +1,186 @@
+{
+  "$description": "Atelier Mode B tokens — 詹姆斯・惠斯勒 (James McNeill Whistler) (1834–1903), 藍與金的夜曲：舊巴特西橋 (Nocturne: Blue and Gold — Old Battersea Bridge) (c. 1872–1875). Tate, London. Public Domain (Reference collection link) (https://www.tate.org.uk/art/artworks/whistler-nocturne-blue-and-gold-old-battersea-bridge-n01959)",
+  "$extensions": {
+    "dev.bynanci.atelier": {
+      "spec": "dtcg-2025.10",
+      "mediaType": "application/design-tokens+json",
+      "compat": "2025.10",
+      "id": "whistler-nocturne-battersea-1872",
+      "artist": "詹姆斯・惠斯勒 (James McNeill Whistler)",
+      "title": "藍與金的夜曲：舊巴特西橋 (Nocturne: Blue and Gold — Old Battersea Bridge)",
+      "year": "c. 1872–1875",
+      "region": "western",
+      "emotion_group": "solitude_distance",
+      "collection": "Tate, London",
+      "rights_status": "Public Domain (Reference collection link)",
+      "source_url": "https://www.tate.org.uk/art/artworks/whistler-nocturne-blue-and-gold-old-battersea-bridge-n01959",
+      "ground": "dark",
+      "contrast": {
+        "wcag_ratio": 12.2,
+        "wcag_tier": "WCAG AAA",
+        "apca_ink_lc": -88.3,
+        "apca_ink_abs_lc": 88.3,
+        "apca_ink_band": "body text",
+        "apca_accent_lc": -54.4,
+        "apca_accent_abs_lc": 54.4,
+        "apca_accent_band": "headings/UI only",
+        "apca_polarity": "WoB",
+        "normative": "WCAG 2.1 AA (>= 4.5:1); APCA-W3 0.0.98G-4g Lc is informational"
+      }
+    }
+  },
+  "color": {
+    "$type": "color",
+    "atelier": {
+      "surface": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.264,
+            0.0274,
+            251.05
+          ],
+          "hex": "#1b2632"
+        },
+        "$description": "Primary matte mineral ground"
+      },
+      "muted": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.3559,
+            0.0377,
+            247.49
+          ],
+          "hex": "#2c3e4f"
+        },
+        "$description": "Secondary quiet mineral surface"
+      },
+      "accent": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.7454,
+            0.0871,
+            83.5
+          ],
+          "hex": "#c7a86b"
+        },
+        "$description": "Restrained focal mineral accent"
+      },
+      "ink": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.9228,
+            0.0157,
+            86.43
+          ],
+          "hex": "#eae5da"
+        },
+        "$description": "Verified primary ink (12.20:1 WCAG AAA, APCA Lc -88.3 / body text)"
+      },
+      "hairline": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.4276,
+            0.0147,
+            248.17
+          ],
+          "hex": "#495057"
+        },
+        "$description": "Quiet 1px structural divider"
+      }
+    },
+    "palette": {
+      "swatch-1": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.4887,
+            0.0444,
+            245.29
+          ],
+          "hex": "#4b6378"
+        },
+        "$description": "Mineral swatch: 河霧群青 (River-Mist Indigo)"
+      },
+      "swatch-2": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.3559,
+            0.0377,
+            247.49
+          ],
+          "hex": "#2c3e4f"
+        },
+        "$description": "Mineral swatch: 暮潮青灰 (Twilight Slate Blue)"
+      },
+      "swatch-3": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.264,
+            0.0274,
+            251.05
+          ],
+          "hex": "#1b2632"
+        },
+        "$description": "Mineral swatch: 橋柱夜影 (Bridge-Timber Umbra)"
+      },
+      "swatch-4": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.7454,
+            0.0871,
+            83.5
+          ],
+          "hex": "#c7a86b"
+        },
+        "$description": "Mineral swatch: 遠燈舊金 (Distant Spark Gold)"
+      }
+    }
+  },
+  "spacing": {
+    "atelier": {
+      "ma-section": {
+        "$type": "dimension",
+        "$value": {
+          "value": 4,
+          "unit": "rem"
+        },
+        "$description": "Minimum breathing space between sections (fluid: clamp(4rem, 9vw, 7rem))",
+        "$extensions": {
+          "dev.bynanci.atelier": {
+            "fluid": "clamp(4rem, 9vw, 7rem)"
+          }
+        }
+      },
+      "ma-gutter": {
+        "$type": "dimension",
+        "$value": {
+          "value": 1.5,
+          "unit": "rem"
+        },
+        "$description": "Minimum horizontal gutter (fluid: clamp(1.5rem, 4vw, 3.5rem))",
+        "$extensions": {
+          "dev.bynanci.atelier": {
+            "fluid": "clamp(1.5rem, 4vw, 3.5rem)"
+          }
+        }
+      }
+    }
+  }
+}
