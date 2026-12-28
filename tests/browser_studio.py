@@ -6,6 +6,7 @@ The test server binds to loopback on a random port and never serves user text.
 
 from __future__ import annotations
 
+import base64
 import shutil
 import struct
 import threading
@@ -117,6 +118,11 @@ def studio(page: Page):
     page.mouse.up()
     assert nonempty(page, "#marks")
     hand = stamp(page, "#marks")
+    original_hand = page.locator("#marks").evaluate_handle("""ink => {
+        const copy = ink.cloneNode();
+        copy.getContext("2d").drawImage(ink, 0, 0);
+        return copy;
+    }""")
     page.click("#undo")
     assert not nonempty(page, "#marks")
     page.click("#redo")
@@ -137,6 +143,16 @@ def studio(page: Page):
     assert image[:8] == b"\x89PNG\r\n\x1a\n"
     assert struct.unpack(">II", image[16:24]) == (1500, 1620)
     assert WORDS.encode() not in image and COMMENT.encode() not in image
+    comparison = page.evaluate(
+        (ROOT / "tests/mark_fidelity.js").read_text(encoding="utf-8"),
+        [original_hand, base64.b64encode(image).decode("ascii")],
+    )
+    original_hand.dispose()
+    actual, blurred = comparison["exported"], comparison["blurredControl"]
+    assert actual["inkPixels"] > 0 and actual["insideChanges"] == actual["outsideChanges"] == 0, actual
+    assert abs(actual["ssim"] - 1) < 1e-8 and actual["residual"] == 0, actual
+    assert blurred["insideChanges"] > 0 and blurred["ssim"] < 0.999 and blurred["residual"] > 0, blurred
+    print("Verified PNG and detected the blurred control", comparison)
     with page.expect_download() as dl:
         page.click("#saveNote")
     note = dl.value.path().read_text(encoding="utf-8")

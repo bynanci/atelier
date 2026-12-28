@@ -1,0 +1,7 @@
+interface:
+  display_name: "Atelier · 心裡的畫"
+  short_description: "把一句話、記憶或聲音畫下來，讀一則從原話到落筆的創作手記"
+  icon_small: "./assets/seal.png"
+  icon_large: "./assets/seal-512.png"
+  brand_color: "#B34330"
+  default_prompt: "請用 $atelier 畫下這段話並附一則創作手記。星期三是濕的，樓梯往海底長，媽媽的聲音是一顆紅色方塊。"

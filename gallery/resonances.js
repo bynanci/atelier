@@ -1555,6 +1555,8 @@ window.ATELIER_NOTES = {
         "拖著",
         "下雪",
         "雪地",
+        "積雪",
+        "落雪",
         "筋疲力盡",
         "empty handed",
         "empty-handed",

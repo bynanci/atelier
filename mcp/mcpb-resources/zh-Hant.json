@@ -1,0 +1,15 @@
+{
+  "display_name": "Atelier · 心裡的畫",
+  "description": "從一句話、一段記憶或幾個互相矛盾的片段出發。讓對話中的畫稿和創作手記並排，另可查閱 48 件公版作品、畫家經歷和色票。",
+  "tools": [
+    { "name": "atelier_query_canon", "description": "用描述、關鍵字或作品編號查閱典藏。找不到相應線索時，可以留白。" },
+    { "name": "atelier_get_artwork", "description": "查閱一件作品的背景、畫家經歷、媒材與館藏出處。" },
+    { "name": "atelier_export_css_tokens", "description": "把作品色票轉為可直接使用的 CSS 變數，附上文字與背景的對比度。" },
+    { "name": "atelier_list_pairings", "description": "對讀東亞與西方作品，看看兩位畫家怎麼處理相近的感受。" }
+  ],
+  "prompts": [
+    { "name": "atelier_spoken_mirror", "description": "讓描述直接成畫，另以觀者的角度寫下原話如何影響落筆。" },
+    { "name": "atelier_visual_direction", "description": "把創作構想轉化為光、留白、色彩、紙面與筆觸的選擇。" },
+    { "name": "atelier_anti_slop_audit", "description": "檢查草稿有沒有擅自修整手跡、套用陳詞或替作者下結論。" }
+  ]
+}

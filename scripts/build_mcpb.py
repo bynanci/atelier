@@ -10,7 +10,7 @@ Bundled files:
 - mcp/atelier_mcp.py (plus mcp/ui/quiet_card.html when present)
 - skills/atelier/scripts/query_canon.py
 - skills/atelier/references/**
-- LICENSE, README.md (when present)
+- icons, Traditional Chinese UI strings, LICENSE and README.md
 
 Usage:
   python3 scripts/build_mcpb.py
@@ -36,7 +36,11 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 FIXED_ZIP_DT = (2026, 1, 1, 0, 0, 0)
+ICON = "skills/atelier/assets/seal.png"
+LOCALE = "mcp/mcpb-resources/zh-Hant.json"
 BUNDLE_FILES = (
+    ICON,
+    LOCALE,
     "mcp/atelier_mcp.py",
     "skills/atelier/scripts/query_canon.py",
     "skills/atelier/scripts/tactile_paint.py",
@@ -59,7 +63,7 @@ def _default_version(repo_root: Path) -> str:
         ver = data.get("version")
         if isinstance(ver, str) and ver.strip():
             return ver.strip()
-    return "1.2.0"
+    raise ValueError("Missing version in .claude-plugin/plugin.json")
 
 
 def _load_mcp_module(repo_root: Path) -> Any:
@@ -95,6 +99,7 @@ def build_manifest(repo_root: Path, version: str) -> dict[str, Any]:
             "name": p["name"],
             "description": p["description"],
             "arguments": [a["name"] for a in p.get("arguments", [])],
+            "text": mcp_mod.bundle_prompt_text(p["name"]),
         }
         for p in getattr(mcp_mod, "PROMPTS", [])
     ]
@@ -119,7 +124,9 @@ def build_manifest(repo_root: Path, version: str) -> dict[str, Any]:
             "url": "https://github.com/bynanci/atelier",
         },
         "homepage": "https://github.com/bynanci/atelier",
-        "license": "MIT",
+        "license": "MIT AND CC-BY-4.0",
+        "icons": [{"src": ICON, "size": "128x128"}],
+        "localization": {"default_locale": "en", "resources": "mcp/mcpb-resources/${locale}.json"},
         "keywords": [
             "art-history",
             "wabi-sabi",

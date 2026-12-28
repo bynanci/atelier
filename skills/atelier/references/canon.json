@@ -1040,6 +1040,7 @@
     "rights": {
       "status": "Public Domain (in-situ church collection; Wikimedia PD-Art reference)",
       "death_year": 1610,
+      "object_id": "Wikidata Q969377",
       "source_url": "https://commons.wikimedia.org/wiki/File:Caravaggio_%E2%80%94_The_Calling_of_Saint_Matthew.jpg"
     },
     "palette": [
@@ -1467,9 +1468,10 @@
     "emotion_group": "transience_tenderness",
     "collection": "Musée d'Orsay, Paris",
     "rights": {
-      "status": "Public Domain (Google Arts & Culture reference link)",
+      "status": "Public Domain artwork (Musée d'Orsay catalogue only, photo rights reserved)",
       "death_year": 1875,
-      "source_url": "https://artsandculture.google.com/asset/the-angelus/CgHjAgexUzNOOw"
+      "object_id": "RF 1877",
+      "source_url": "https://www.musee-orsay.fr/fr/oeuvres/langelus-345"
     },
     "palette": [
       {
@@ -1634,9 +1636,10 @@
     "emotion_group": "awe_tension",
     "collection": "Musée d'Orsay, Paris",
     "rights": {
-      "status": "Public Domain (Google Arts & Culture reference link)",
+      "status": "Public Domain artwork (Musée d'Orsay catalogue only, photo rights reserved)",
       "death_year": 1916,
-      "source_url": "https://artsandculture.google.com/asset/closed-eyes/YAFs-p47BIu9sw"
+      "object_id": "RF 2791",
+      "source_url": "https://www.musee-orsay.fr/fr/oeuvres/les-yeux-clos-476"
     },
     "palette": [
       {
@@ -2313,9 +2316,10 @@
     "emotion_group": "stillness_ma",
     "collection": "Musée d'Orsay, Paris",
     "rights": {
-      "status": "Public Domain (Google Arts & Culture reference link)",
+      "status": "Public Domain artwork (Musée d'Orsay catalogue only, photo rights reserved)",
       "death_year": 1895,
-      "source_url": "https://artsandculture.google.com/asset/the-cradle/WAE_4Ek4Dn6EnA"
+      "object_id": "RF 2849",
+      "source_url": "https://www.musee-orsay.fr/fr/oeuvres/le-berceau-1132"
     },
     "palette": [
       {
@@ -2396,9 +2400,9 @@
     "emotion_group": "vulnerability_dignity",
     "collection": "The Metropolitan Museum of Art, New York",
     "rights": {
-      "status": "Public Domain (Global 70+ years post-mortem; Met Collection reference)",
+      "status": "Public Domain artwork (Met catalogue only, no Open Access image)",
       "death_year": 1945,
-      "object_id": "373787",
+      "object_id": "23.103.5",
       "source_url": "https://www.metmuseum.org/art/collection/search/373787"
     },
     "palette": [
@@ -2482,6 +2486,7 @@
     "rights": {
       "status": "Public Domain (Global 70+ years post-mortem; Wikimedia PD-Art reference)",
       "death_year": 1944,
+      "object_id": "Group IX/SUW, No. 17 (series SUW/UW)",
       "source_url": "https://commons.wikimedia.org/wiki/File:Hilma_af_Klint,_1915,_Svanen,_No._17.jpg"
     },
     "palette": [
@@ -2738,7 +2743,7 @@
       "status": "Public Domain (CC0 low-res / CC BY 4.0 text)",
       "death_year": 1130,
       "object_id": "故畫000896N000000000",
-      "source_url": "https://digitalarchive.npm.gov.tw/Painting/Content?pid=33&Dept=P",
+      "source_url": "https://digitalarchive.npm.gov.tw/Collection/Detail/33?dep=P",
       "iiif_manifest": "https://digitalarchive.npm.gov.tw/opendata/Integrate/GetJson?cid=33&dept=P&imageName=",
       "detail_crop_url": "https://iiifod.npm.gov.tw/iiif/2/K2A%2FK2A000896N000000000PGA/pct:14,22,72,48/800,/0/default.jpg",
       "detail_crop_alt": "Crisp axe-cut rock facets (fupi cun) and pale mist band in Li Tang's Whispering Pines in Myriad Valleys",
@@ -3431,7 +3436,7 @@
     "rights": {
       "status": "Public Domain (CC0 low-res / CC BY 4.0 text)",
       "death_year": 1509,
-      "object_id": "cid=3238 (故宮書畫典藏)",
+      "object_id": "故畫000439N000000000",
       "source_url": "https://digitalarchive.npm.gov.tw/Collection/Detail/3238?dep=P",
       "iiif_manifest": "https://digitalarchive.npm.gov.tw/opendata/Integrate/GetJson?cid=3238&dept=P&imageName=",
       "iiif_license": "CC BY 4.0",

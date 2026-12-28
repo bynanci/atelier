@@ -4,21 +4,21 @@
 Intended for scheduled CI (.github/workflows/link-health.yml) or manual audits—
 never blocks offline PR validation unless --strict is explicitly passed.
 
-Features (v1.3):
+Features:
 - Wikimedia 2026 compliant User-Agent + AIC-User-Agent header on *.artic.edu.
 - Per-host rate-limit pacing (1.0s Wikimedia/AIC, 0.5s other museum hosts).
 - Met Collection API verification via /public/collection/v1/objects/{id} and
   /public/collection/v1.1/search (never retired /v1/search).
-- Optional --check-iiif-cors pre-flight probe inspecting Status, Content-Type,
+- Optional --check-iiif-cors probe inspecting IIIF content, Content-Type,
   Access-Control-Allow-Origin (ACAO), and Cross-Origin-Resource-Policy (CORP).
 """
 
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import re
-import sys
 import threading
 import time
 import urllib.error
@@ -30,12 +30,14 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 CANON_PATH = ROOT / "skills" / "atelier" / "references" / "canon.json"
-USER_AGENT = "atelier-link-audit/1.3 (https://github.com/bynanci/atelier; contact via GitHub Issues)"
+USER_AGENT = "atelier-link-audit/1.5 (https://github.com/bynanci/atelier; contact via GitHub Issues)"
 DEFAULT_ORIGIN = "https://bynanci.github.io"
 
 MET_OBJECT_URL_RE = re.compile(r"https?://www\.metmuseum\.org/art/collection/search/(\d+)")
 MET_API_OBJECT_TEMPLATE = "https://collectionapi.metmuseum.org/public/collection/v1/objects/{obj_id}"
-MET_API_SEARCH_V11_TEMPLATE = "https://collectionapi.metmuseum.org/public/collection/v1.1/search?q={query}&limit=10"
+MET_API_SEARCH_V11_TEMPLATE = (
+    "https://collectionapi.metmuseum.org/public/collection/v1.1/search?q={query}&limit=10"
+)
 
 _HOST_LOCKS_GUARD = threading.Lock()
 _HOST_STATE: dict[str, tuple[threading.Lock, float]] = {}
@@ -82,42 +84,48 @@ def _build_headers(url: str, origin: str | None = None) -> dict[str, str]:
     return headers
 
 
+def _read_api_json(url: str, timeout: float) -> dict[str, Any]:
+    _pace_host(url)
+    req = urllib.request.Request(url, headers=_build_headers(url))
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        payload = json.load(resp)
+    if not isinstance(payload, dict):
+        raise ValueError("Expected a museum API object")
+    return payload
+
+
 def _verify_met_api(item: dict[str, Any], timeout: float) -> dict[str, Any] | None:
-    url = item["rights"]["source_url"]
-    m = MET_OBJECT_URL_RE.match(url)
-    if not m:
+    match = MET_OBJECT_URL_RE.match(item["rights"]["source_url"])
+    if not match:
         return None
-    obj_id = m.group(1)
+    obj_id = int(match.group(1))
     api_url = MET_API_OBJECT_TEMPLATE.format(obj_id=obj_id)
-    _pace_host(api_url)
-    req = urllib.request.Request(api_url, method="GET", headers=_build_headers(api_url))
+    accession = item["rights"]["object_id"]
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-            if payload.get("objectID") == int(obj_id):
-                return {
-                    "met_api_status": resp.getcode(),
-                    "met_api_public_domain": bool(payload.get("isPublicDomain")),
-                    "met_api_url": api_url,
-                }
-    except Exception:
-        accession = item["rights"].get("object_id")
-        if accession:
-            search_url = MET_API_SEARCH_V11_TEMPLATE.format(query=urllib.parse.quote(accession))
-            _pace_host(search_url)
-            sreq = urllib.request.Request(search_url, method="GET", headers=_build_headers(search_url))
-            try:
-                with urllib.request.urlopen(sreq, timeout=timeout) as sresp:
-                    spayload = json.loads(sresp.read().decode("utf-8"))
-                    if spayload.get("total", 0) > 0:
-                        return {
-                            "met_api_status": sresp.getcode(),
-                            "met_api_v11_search_hits": spayload.get("total", 0),
-                            "met_api_url": search_url,
-                        }
-            except Exception:
-                return None
-    return None
+        payload = _read_api_json(api_url, timeout)
+    except (OSError, ValueError, http.client.HTTPException):
+        # A search for an accession number can return many unrelated objects.
+        search_url = MET_API_SEARCH_V11_TEMPLATE.format(query=urllib.parse.quote(accession, safe=""))
+        try:
+            hits = _read_api_json(search_url, timeout).get("objectIDs")
+        except (OSError, ValueError, http.client.HTTPException):
+            return None
+        if not isinstance(hits, list) or obj_id not in hits:
+            return None
+        return {"met_api_status": 200, "met_api_url": search_url, "verification": "search_id"}
+
+    if payload.get("objectID") != obj_id or payload.get("accessionNumber") != accession:
+        return {"state": "broken", "met_api_url": api_url, "error": "Met object or accession mismatch"}
+    is_public = payload.get("isPublicDomain") is True
+    result = {
+        "met_api_status": 200,
+        "met_api_public_domain": is_public,
+        "met_api_url": api_url,
+        "verification": "accession",
+    }
+    if not is_public and ("CC0" in item["rights"]["status"] or item["rights"].get("detail_crop_url")):
+        result.update(state="broken", error="Met does not confirm Open Access for this image")
+    return result
 
 
 AIC_OBJECT_URL_RE = re.compile(r"https?://www\.artic\.edu/artworks/(\d+)")
@@ -131,20 +139,16 @@ def _verify_aic_api(item: dict[str, Any], timeout: float) -> dict[str, Any] | No
         return None
     obj_id = m.group(1)
     api_url = AIC_API_OBJECT_TEMPLATE.format(obj_id=obj_id)
-    _pace_host(api_url)
-    req = urllib.request.Request(api_url, method="GET", headers=_build_headers(api_url))
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-            data = payload.get("data", {})
-            if data.get("id") == int(obj_id):
-                return {
-                    "aic_api_status": resp.getcode(),
-                    "aic_api_public_domain": bool(data.get("is_public_domain")),
-                    "aic_api_url": api_url,
-                }
-    except Exception:
+        data = _read_api_json(api_url, timeout).get("data")
+    except (OSError, ValueError, http.client.HTTPException):
         return None
+    if isinstance(data, dict) and data.get("id") == int(obj_id):
+        return {
+            "aic_api_status": 200,
+            "aic_api_public_domain": data.get("is_public_domain") is True,
+            "aic_api_url": api_url,
+        }
     return None
 
 
@@ -152,49 +156,69 @@ def check_one(item: dict[str, Any], timeout: float, verify_met_api: bool = False
     url = item["rights"]["source_url"]
     artwork_id = item["id"]
     host = (urllib.parse.urlparse(url).hostname or "").lower()
-    # api.artic.edu returns 405 on HEAD; museum HTML pages generally allow HEAD or GET fallback
-    methods = ("GET",) if host == "api.artic.edu" else ("HEAD", "GET")
-
+    # NPM rejects HEAD with 555 even for valid pages. A fallback GET also
+    # distinguishes real pages from servers that reject only the HEAD method.
+    methods = (
+        ("GET",)
+        if host in {"api.artic.edu", "digitalarchive.npm.gov.tw", "www.tate.org.uk"}
+        else ("HEAD", "GET")
+    )
+    out: dict[str, Any] = {"id": artwork_id, "url": url, "status": None, "state": "broken"}
     for method in methods:
         _pace_host(url)
         req = urllib.request.Request(url, method=method, headers=_build_headers(url))
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                code = resp.getcode()
-                out: dict[str, Any] = {"id": artwork_id, "url": url, "status": code, "state": "ok"}
-                if verify_met_api and host == "www.metmuseum.org":
-                    met_info = _verify_met_api(item, timeout)
-                    if met_info:
-                        out.update(met_info)
-                return out
+                out.update(status=resp.getcode(), state="ok")
         except urllib.error.HTTPError as exc:
-            code = exc.code
-            if method == "HEAD" and code in (302, 403, 405, 429):
+            if method == "HEAD" and exc.code != 429:
                 continue
-            if code in (302, 403, 405, 429):
-                out = {"id": artwork_id, "url": url, "status": code, "state": "warn_bot_or_gate"}
-                if host == "www.metmuseum.org":
-                    met_info = _verify_met_api(item, timeout)
-                    if met_info:
-                        out.update(met_info)
-                        out["state"] = "ok"
-                        out["note"] = "HTML bot-gated; verified via Met Collection API"
-                elif host == "www.artic.edu":
-                    aic_info = _verify_aic_api(item, timeout)
-                    if aic_info:
-                        out.update(aic_info)
-                        out["state"] = "ok"
-                        out["note"] = "HTML bot-gated; verified via AIC Public API"
-                return out
-            if code in (404, 410) or code >= 500:
-                return {"id": artwork_id, "url": url, "status": code, "state": "broken"}
-            return {"id": artwork_id, "url": url, "status": code, "state": "warn_bot_or_gate"}
-        except Exception as exc:
+            out.update(status=exc.code)
+            if exc.code not in (404, 410) and exc.code < 500:
+                out["state"] = "warn_bot_or_gate"
+        except (OSError, http.client.HTTPException) as exc:
             if method == "HEAD":
                 continue
-            return {"id": artwork_id, "url": url, "status": None, "state": "broken", "error": str(exc)}
+            out["error"] = str(exc)
+        break
 
-    return {"id": artwork_id, "url": url, "status": None, "state": "warn_bot_or_gate"}
+    gated = out["state"] == "warn_bot_or_gate"
+    info = None
+    if host == "www.metmuseum.org" and (verify_met_api or gated):
+        info = _verify_met_api(item, timeout)
+        if info is None and out["state"] == "ok":
+            out.update(state="warn_api", note="Met API verification unavailable")
+    elif host == "www.artic.edu" and gated:
+        info = _verify_aic_api(item, timeout)
+    if info:
+        out.update(info)
+        if info.get("aic_api_public_domain") is False and item["rights"].get("detail_crop_url"):
+            out.update(state="broken", error="AIC does not confirm public image rights")
+        if gated and out["state"] != "broken":
+            out["note"] = "HTML gated, confirmed object via museum API"
+    return out
+
+
+def _valid_iiif_response(kind: str, content_type: str, resp: Any) -> bool:
+    mime = content_type.partition(";")[0].lower().strip()
+    if kind == "detail_crop_url":
+        # All approved crops use default.jpg. Do not download whole photographs.
+        return mime == "image/jpeg" and resp.read(3) == b"\xff\xd8\xff"
+    if mime not in {"application/json", "application/ld+json"}:
+        return False
+    try:
+        data = json.loads(resp.read(2 * 1024 * 1024))
+    except (ValueError, RecursionError):
+        return False
+    if not isinstance(data, dict):
+        return False
+    if data.get("@type") == "sc:Manifest":  # IIIF Presentation 2
+        children = data.get("sequences")
+    elif data.get("type") == "Manifest":  # IIIF Presentation 3
+        children = data.get("items")
+    else:
+        return False
+    return isinstance(children, list) and bool(children)
 
 
 def probe_iiif_endpoint(
@@ -209,14 +233,22 @@ def probe_iiif_endpoint(
     req = urllib.request.Request(url, method="GET", headers=_build_headers(url, origin=origin))
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            resp.read(64)
             code = resp.getcode()
             ct = resp.headers.get("Content-Type", "")
             acao = resp.headers.get("Access-Control-Allow-Origin")
             corp = resp.headers.get("Cross-Origin-Resource-Policy")
-            corp_blocked = bool(corp and corp.strip().lower() == "same-origin")
-            fetch_safe = bool(acao and (acao.strip() == "*" or acao.strip() == origin))
-            img_safe = (code == 200) and (not corp_blocked)
+            valid = code == 200 and _valid_iiif_response(kind, ct, resp)
+            # The gallery embeds a cross-site image without crossorigin.
+            corp_blocked = bool(corp and corp.strip().lower() in {"same-origin", "same-site"})
+            fetch_safe = valid and bool(acao and acao.strip() in {"*", origin})
+            img_safe = valid and kind == "detail_crop_url" and not corp_blocked
+            state = "ok"
+            if not valid:
+                state = "broken"
+            elif kind == "detail_crop_url" and not img_safe:
+                state = "warn_corp_blocked"
+            elif not fetch_safe:
+                state = "warn_cors"
             return {
                 "id": artwork_id,
                 "kind": kind,
@@ -227,7 +259,7 @@ def probe_iiif_endpoint(
                 "corp": corp,
                 "img_embed_safe": img_safe,
                 "fetch_cors_safe": fetch_safe,
-                "state": "ok" if img_safe else "warn_corp_blocked",
+                "state": state,
             }
     except urllib.error.HTTPError as exc:
         code = exc.code
@@ -253,7 +285,7 @@ def probe_iiif_endpoint(
             "fetch_cors_safe": False,
             "state": state,
         }
-    except Exception as exc:
+    except (OSError, http.client.HTTPException) as exc:
         return {
             "id": artwork_id,
             "kind": kind,
@@ -288,66 +320,76 @@ def run_iiif_cors_audit(entries: list[dict[str, Any]], timeout: float, workers: 
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Audit museum permalinks and optional IIIF CORS headers in canon.json.")
-    parser.add_argument("--timeout", type=float, default=12.0, help="Request timeout in seconds.")
-    parser.add_argument("--workers", type=int, default=4, help="Concurrent HTTP workers (default: 4, per-host paced).")
-    parser.add_argument("--verify-met-api", action="store_true", help="Also verify Met works via Met Collection API.")
-    parser.add_argument("--check-iiif-cors", action="store_true", help="Probe optional IIIF manifests & detail crops for CORS/CORP.")
+    parser = argparse.ArgumentParser(
+        description="Audit museum permalinks and optional IIIF CORS headers in canon.json."
+    )
+    parser.add_argument("--timeout", type=float, default=22.0, help="Request timeout in seconds.")
+    parser.add_argument(
+        "--workers", type=int, default=4, help="Concurrent HTTP workers (default: 4, per-host paced)."
+    )
+    parser.add_argument(
+        "--verify-met-api", action="store_true", help="Also verify Met works via Met Collection API."
+    )
+    parser.add_argument(
+        "--check-iiif-cors",
+        action="store_true",
+        help="Probe optional IIIF manifests & detail crops for CORS/CORP.",
+    )
     parser.add_argument("--json", action="store_true", help="Emit JSON report.")
-    parser.add_argument("--strict", action="store_true", help="Exit 1 if any permalink or IIIF probe is broken.")
+    parser.add_argument("--report", type=Path, help="Save a JSON report in addition to the console output.")
+    parser.add_argument("--summary", type=Path, help="Append a Markdown summary for CI.")
+    parser.add_argument(
+        "--strict", action="store_true", help="Exit 1 on a broken endpoint or mismatched record."
+    )
     args = parser.parse_args()
-
     entries = json.loads(CANON_PATH.read_text(encoding="utf-8"))
 
     if args.check_iiif_cors:
-        iiif_results = run_iiif_cors_audit(entries, args.timeout, args.workers)
-        counts = {
-            "ok": sum(1 for r in iiif_results if r["state"] == "ok"),
-            "warn": sum(1 for r in iiif_results if r["state"].startswith("warn")),
-            "broken": sum(1 for r in iiif_results if r["state"] == "broken"),
-        }
-        if args.json:
-            print(json.dumps({"mode": "iiif_cors", "counts": counts, "results": iiif_results}, indent=2, ensure_ascii=False))
-        else:
-            for r in iiif_results:
-                tag = "OK" if r["state"] == "ok" else ("BROKEN" if r["state"] == "broken" else "WARN")
-                print(
-                    f"[{tag:6s}] {r['status'] or 'ERR'}  {r['id']} ({r['kind']}) "
-                    f"acao={r['acao'] or '-'} corp={r['corp'] or '-'} img_safe={r['img_embed_safe']} "
-                    f"state={r['state']} -> {r['url']}"
-                )
-            print(f"\nIIIF Summary: ok={counts['ok']}, warn={counts['warn']}, broken={counts['broken']}")
-        if args.strict and counts["broken"] > 0:
-            return 1
-        return 0
-
-    results: list[dict[str, Any]] = []
-    with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-        futures = [pool.submit(check_one, item, args.timeout, args.verify_met_api) for item in entries]
-        for fut in as_completed(futures):
-            results.append(fut.result())
-
-    results.sort(key=lambda r: r["id"])
-    counts = {
-        "ok": sum(1 for r in results if r["state"] == "ok"),
-        "warn_bot_or_gate": sum(1 for r in results if r["state"] == "warn_bot_or_gate"),
-        "broken": sum(1 for r in results if r["state"] == "broken"),
-    }
-
-    if args.json:
-        print(json.dumps({"counts": counts, "results": results}, indent=2, ensure_ascii=False))
+        mode = "iiif_cors"
+        results = run_iiif_cors_audit(entries, args.timeout, args.workers)
     else:
-        for r in results:
-            tag = {"ok": "OK", "warn_bot_or_gate": "WARN", "broken": "BROKEN"}[r["state"]]
-            extra = f" ({r['error']})" if r.get("error") else (f" ({r['note']})" if r.get("note") else "")
-            print(f"[{tag:6s}] {r['status'] or 'ERR'}  {r['id']} -> {r['url']}{extra}")
-        print(
-            f"\nSummary: ok={counts['ok']}, warn_bot_or_gate={counts['warn_bot_or_gate']}, broken={counts['broken']}"
-        )
+        mode = "permalinks"
+        with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+            futures = [pool.submit(check_one, item, args.timeout, args.verify_met_api) for item in entries]
+            results = sorted((f.result() for f in as_completed(futures)), key=lambda r: r["id"])
 
-    if args.strict and counts["broken"] > 0:
-        return 1
-    return 0
+    counts = {
+        "ok": sum(r["state"] == "ok" for r in results),
+        "warn": sum(r["state"].startswith("warn") for r in results),
+        "broken": sum(r["state"] == "broken" for r in results),
+    }
+    if mode == "permalinks":
+        counts["warn_bot_or_gate"] = sum(r["state"] == "warn_bot_or_gate" for r in results)
+    payload = {"mode": mode, "counts": counts, "results": results}
+    report = json.dumps(payload, indent=2, ensure_ascii=False)
+    summary = (
+        f"{mode} ({len(results)}) · {counts['ok']} OK · {counts['warn']} warnings · {counts['broken']} broken"
+    )
+    if args.report:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(report + "\n", encoding="utf-8")
+    if args.summary:
+        with args.summary.open("a", encoding="utf-8") as stream:
+            print(f"### {summary}\n", file=stream)
+            for row in results:
+                if row["state"] != "ok":
+                    print(
+                        f"- `{row['id']}` · {row.get('kind', 'page')} · {row['status'] or 'network'} · "
+                        f"`{row['state']}`",
+                        file=stream,
+                    )
+            print(file=stream)
+    if args.json:
+        print(report)
+    else:
+        for row in results:
+            detail = row.get("error") or row.get("note") or ""
+            print(
+                f"[{row['state']}] {row['status'] or 'ERR'} {row['id']} {row.get('kind', 'page')} "
+                f"-> {row['url']} {detail}".rstrip()
+            )
+        print(summary)
+    return int(args.strict and bool(counts["broken"]))
 
 
 if __name__ == "__main__":

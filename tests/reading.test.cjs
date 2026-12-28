@@ -100,3 +100,66 @@ test("bounded drawing preserves the last image and the complete passage", () => 
     m.marks,
   );
 });
+
+test("a colour can cover an object and recur without becoming its paint", () => {
+  for (const text of [
+    "A teaspoon holds the ocean. A key turns behind the colour yellow. Yellow. Yellow.",
+    "海在茶匙裡。鑰匙在黃色的後面。黃色。黃色。",
+  ]) {
+    const m = sketch(text);
+    const key = m.marks.find((f) => f.kind === "key");
+    assert.equal(key.veil, "yellow");
+    assert.equal(key.colour, undefined);
+    assert.deepEqual(
+      m.marks.slice(-2).map((f) => f.colour),
+      ["yellow", "yellow"],
+    );
+    assert.match(journal.read(m, "en"), /coastline.*far side.*echo/);
+    assert.match(journal.read(m, "zh"), /海岸.*背面.*回聲/);
+  }
+  assert.equal(sketch("A yellow key").marks[0].colour, "yellow");
+  assert.equal(sketch("The yellow key is behind the door").marks[0].veil, undefined);
+});
+
+test("snow, rain and a request for context have different roles", () => {
+  for (const raw of [
+    "The snow under the window is bright. Bring one painter’s experience into the sketch.",
+    "窗下積雪很亮。請帶入一位畫家的生平。",
+  ]) {
+    const m = sketch(raw);
+    assert.equal(m.raw, raw);
+    assert.equal(m.pieces.length, 1);
+    assert.ok(m.marks.find((f) => f.kind === "snow").settled);
+    assert.equal(m.counts.rain, undefined);
+    assert.ok(!/painter|畫家/.test(journal.read(m, "en")));
+  }
+  assert.deepEqual(kinds(sketch("飄著雪，雨也下了")), ["snow", "rain"]);
+  assert.equal(sketch("Falling snow").marks[0].settled, false);
+  assert.equal(sketch("A painter brings a red square. Rain.").pieces.length, 2);
+  assert.equal(sketch("Bring a painter's life into a sketch.").pieces.length, 1);
+  const snow = sketch("Snow under a window");
+  assert.equal(snow.link?.work.id, "bruegel-hunters-in-the-snow-1565");
+  assert.match(journal.artistNote(snow, "en"), /lower edge of the snow/);
+  const zh = sketch("窗下積雪很亮。請帶入一位畫家的生平。");
+  assert.equal(zh.link?.work.id, snow.link.work.id);
+  assert.match(journal.artistNote(zh, "zh"), /積雪的下緣/);
+});
+
+test("physical darkness cannot mask a later correction of the reading", () => {
+  const en = sketch("The lights are off. I am not sad. The room is just still too loud.");
+  assert.match(journal.read(en, "en"), /“I am not sad”.*“The room is just still too loud”.*lines/);
+  const zh = sketch("我覺得那片空白不像孤單，比較像終於可以安靜一下。");
+  assert.match(journal.read(zh, "zh"), /「我覺得那片空白不像孤單」.*「比較像終於可以安靜一下」/);
+});
+
+test("bare paper and the material of a floor are not additional colour or trees", () => {
+  for (const raw of ["留白", "那一片空白", "空白裡有一盞燈"]) {
+    assert.ok(sketch(raw).marks.every((m) => m.colour !== "white"));
+  }
+  assert.equal(sketch("白色方塊").marks[0].colour, "white");
+  const lit = sketch("木頭地板上的陽光。想讓時間慢一點。");
+  assert.equal(lit.counts.tree, undefined);
+  assert.ok(lit.marks[0].sunlit);
+  assert.match(journal.read(lit, "zh"), /接縫/);
+  assert.ok(!sketch("地板上沒有陽光").marks[0].sunlit);
+});

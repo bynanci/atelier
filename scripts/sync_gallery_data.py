@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sync the offline gallery canon and bilingual studio notes.
 
-Keeps gallery/index.html 100% offline-capable (works via file:// and GitHub Pages)
+Keeps the studio and gallery/collection.html offline-capable
 from canon.json and emotions/resonances.json.
 """
 

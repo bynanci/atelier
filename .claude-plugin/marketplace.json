@@ -1,0 +1,12 @@
+{
+  "name": "bynanci",
+  "description": "An offline studio and agent skill for painting from a description.",
+  "owner": { "name": "bynanci" },
+  "plugins": [
+    {
+      "name": "atelier",
+      "source": "./",
+      "description": "Paint from a free description and read how a detail became a mark on the page."
+    }
+  ]
+}

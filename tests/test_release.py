@@ -1,0 +1,99 @@
+"""Regression checks for packaging and Registry publication. No network calls."""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import io
+import json
+import struct
+import sys
+import unittest
+import zipfile
+import zlib
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import build_release as release  # noqa: E402
+import verify_publication as publication  # noqa: E402
+
+
+class Publication(unittest.TestCase):
+    def setUp(self):
+        self.manifest = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+        self.version = self.manifest["version"]
+        self.file = b"example-mcpb"
+        self.manifest["packages"][0]["fileSha256"] = hashlib.sha256(self.file).hexdigest()
+
+    def test_publication_verifies_the_exact_bundle_before_lookup(self):
+        with patch.object(publication, "fetch", return_value=b"wrong") as fetch:
+            with self.assertRaisesRegex(ValueError, "bundle"):
+                publication.verify(self.manifest, self.version, True)
+            fetch.assert_called_once_with(self.manifest["packages"][0]["identifier"])
+
+    def test_exact_active_entry(self):
+        for case in ("success", "wrong-version", "wrong-digest", "archived", "wrong-name"):
+            with self.subTest(case=case):
+                server = copy.deepcopy(self.manifest)
+                if case == "wrong-version":
+                    server["version"] = "0.0.0"
+                if case == "wrong-digest":
+                    server["packages"][0]["fileSha256"] = "a" * 64
+                if case == "wrong-name":
+                    server["name"] = "io.github.other/atelier"
+                status = "archived" if case == "archived" else "active"
+                record = {
+                    "server": server,
+                    "_meta": {"io.modelcontextprotocol.registry/official": {"status": status}},
+                }
+                with patch.object(
+                    publication, "fetch", side_effect=[self.file, json.dumps(record).encode()]
+                ) as fetch:
+                    if case == "success":
+                        publication.verify(self.manifest, self.version, True)
+                    else:
+                        with self.assertRaises(ValueError):
+                            publication.verify(self.manifest, self.version, True)
+                    self.assertTrue(
+                        fetch.call_args.args[0].endswith(
+                            f"/io.github.bynanci%2Fatelier/versions/{self.version}"
+                        )
+                    )
+
+    def test_mismatched_checkout_makes_no_requests(self):
+        with patch.object(publication, "fetch") as fetch:
+            with self.assertRaises(ValueError):
+                publication.verify(self.manifest, "0.0.0", False)
+            fetch.assert_not_called()
+
+    def test_archive_rebuild_and_structure(self):
+        files = {"使用說明.md": b"read me", "atelier.html": b"offline", "examples/shoes.txt": b"example"}
+        first = release.package(self.version, files)
+        self.assertEqual(first, release.package(self.version, dict(reversed(files.items()))))
+        with zipfile.ZipFile(io.BytesIO(first)) as archive:
+            for name, data in files.items():
+                self.assertEqual(archive.read(f"Atelier-{self.version}/{name}"), data)
+
+    def test_damaged_or_tagged_png_rejected(self):
+        image = (ROOT / "skills/atelier/assets/seal.png").read_bytes()
+        # Only test dimensions and the chunk-level integrity gate here.
+        with self.assertRaisesRegex(ValueError, "1500"):
+            release.verify_png(image)
+        image = image[:16] + struct.pack(">II", 1500, 1620) + image[24:]
+        with self.assertRaisesRegex(ValueError, "Damaged"):
+            release.verify_png(image)
+        image = image[:29] + struct.pack(">I", zlib.crc32(image[12:29])) + image[33:]
+        chunk = b"tEXtDescription\0private"
+        tagged = (
+            image[:33]
+            + struct.pack(">I", len(chunk) - 4)
+            + chunk
+            + struct.pack(">I", zlib.crc32(chunk))
+            + image[33:]
+        )
+        for invalid in (tagged, image[:-4], image + b"trailing"):
+            with self.assertRaises(ValueError):
+                release.verify_png(invalid)

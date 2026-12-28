@@ -31,6 +31,7 @@ jobs:
 
       - name: Check descriptions, JS and Python agreement, skill archive and CLI exports
         run: |
+          for source in gallery/*.js; do node --check "$source"; done
           node --test tests/reading.test.cjs
           python3 -m unittest discover -s tests -v
 
@@ -70,3 +71,6 @@ jobs:
 
       - name: Exercise the studio, downloads and offline collection in Chrome
         run: python3 tests/browser_studio.py
+
+      - name: Reproduce all 18 Mode A note downloads offline
+        run: python3 tests/browser_benchmark.py

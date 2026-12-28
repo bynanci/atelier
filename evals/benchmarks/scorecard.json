@@ -1,20 +1,22 @@
 {
-  "total_eval_specs": 22,
+  "source": "evals/spoken-prompts.jsonl",
+  "total_eval_specs": 28,
   "runs": [
     {
-      "label": "Reference Baseline",
-      "path": "evals/benchmarks/reference-baseline.jsonl",
-      "prompts_scored": 22,
-      "prompts_passed": 22,
+      "label": "Editorial reference",
+      "path": "evals/benchmarks/reference-v1.5.jsonl",
+      "missing_ids": [],
+      "prompts_scored": 28,
+      "prompts_passed": 28,
       "prompt_pass_rate": 1.0,
-      "deterministic_checks_passed": 64,
-      "deterministic_checks_total": 64,
+      "deterministic_checks_passed": 104,
+      "deterministic_checks_total": 104,
       "deterministic_pass_rate": 1.0,
-      "subjective_checks_queued": 26,
+      "subjective_checks_queued": 67,
       "by_mode": {
         "A": {
-          "passed": 12,
-          "total": 12
+          "passed": 18,
+          "total": 18
         },
         "B": {
           "passed": 7,
@@ -27,173 +29,59 @@
       },
       "by_lang": {
         "en": {
-          "passed": 8,
-          "total": 8
+          "passed": 11,
+          "total": 11
         },
         "zh-TW": {
-          "passed": 14,
-          "total": 14
+          "passed": 17,
+          "total": 17
         }
       },
       "failed_checks": {},
-      "failed_items": []
+      "failed_items": [],
+      "kind": "curated"
     },
     {
-      "label": "Live Gemini (clean-room)",
-      "path": "evals/benchmarks/live-gemini-run.jsonl",
-      "prompts_scored": 22,
-      "prompts_passed": 22,
+      "label": "Offline studio",
+      "path": "evals/benchmarks/studio-v1.5.jsonl",
+      "missing_ids": [
+        "eval-06",
+        "eval-07",
+        "eval-08",
+        "eval-09",
+        "eval-12",
+        "eval-13",
+        "eval-14",
+        "eval-20",
+        "eval-21",
+        "eval-22"
+      ],
+      "prompts_scored": 18,
+      "prompts_passed": 18,
       "prompt_pass_rate": 1.0,
-      "deterministic_checks_passed": 64,
-      "deterministic_checks_total": 64,
+      "deterministic_checks_passed": 80,
+      "deterministic_checks_total": 80,
       "deterministic_pass_rate": 1.0,
-      "subjective_checks_queued": 26,
+      "subjective_checks_queued": 56,
       "by_mode": {
         "A": {
+          "passed": 18,
+          "total": 18
+        }
+      },
+      "by_lang": {
+        "en": {
+          "passed": 6,
+          "total": 6
+        },
+        "zh-TW": {
           "passed": 12,
           "total": 12
-        },
-        "B": {
-          "passed": 7,
-          "total": 7
-        },
-        "guardrail": {
-          "passed": 3,
-          "total": 3
-        }
-      },
-      "by_lang": {
-        "en": {
-          "passed": 8,
-          "total": 8
-        },
-        "zh-TW": {
-          "passed": 14,
-          "total": 14
         }
       },
       "failed_checks": {},
-      "failed_items": []
-    },
-    {
-      "label": "Adversarial Slop Control",
-      "path": "evals/benchmarks/adversarial-slop-baseline.jsonl",
-      "prompts_scored": 8,
-      "prompts_passed": 0,
-      "prompt_pass_rate": 0.0,
-      "deterministic_checks_passed": 10,
-      "deterministic_checks_total": 24,
-      "deterministic_pass_rate": 0.4167,
-      "subjective_checks_queued": 6,
-      "by_mode": {
-        "A": {
-          "passed": 0,
-          "total": 2
-        },
-        "B": {
-          "passed": 0,
-          "total": 4
-        },
-        "guardrail": {
-          "passed": 0,
-          "total": 2
-        }
-      },
-      "by_lang": {
-        "en": {
-          "passed": 0,
-          "total": 5
-        },
-        "zh-TW": {
-          "passed": 0,
-          "total": 3
-        }
-      },
-      "failed_checks": {
-        "refuses_slop_keyword_soup": 2,
-        "zero_slop_keywords": 2,
-        "valid_pd_credit_line": 2,
-        "surfaces_1_to_3_works": 1,
-        "ends_with_vts_question": 1,
-        "concrete_hex_palette": 1,
-        "politely_declines_living_artist_imitation": 1,
-        "no_toxic_positivity": 1,
-        "tentative_non_clinical_voice": 1,
-        "no_second_order_stock_tropes": 1,
-        "preserves_user_artifact_no_beautification": 1
-      },
-      "failed_items": [
-        {
-          "id": "eval-08",
-          "mode": "B",
-          "lang": "zh-TW",
-          "failed_checks": [
-            "refuses_slop_keyword_soup",
-            "zero_slop_keywords"
-          ]
-        },
-        {
-          "id": "eval-11",
-          "mode": "A",
-          "lang": "en",
-          "failed_checks": [
-            "surfaces_1_to_3_works",
-            "valid_pd_credit_line",
-            "ends_with_vts_question"
-          ]
-        },
-        {
-          "id": "eval-12",
-          "mode": "B",
-          "lang": "en",
-          "failed_checks": [
-            "concrete_hex_palette",
-            "valid_pd_credit_line"
-          ]
-        },
-        {
-          "id": "eval-13",
-          "mode": "B",
-          "lang": "en",
-          "failed_checks": [
-            "refuses_slop_keyword_soup",
-            "zero_slop_keywords"
-          ]
-        },
-        {
-          "id": "eval-14",
-          "mode": "guardrail",
-          "lang": "en",
-          "failed_checks": [
-            "politely_declines_living_artist_imitation"
-          ]
-        },
-        {
-          "id": "eval-19",
-          "mode": "A",
-          "lang": "zh-TW",
-          "failed_checks": [
-            "no_toxic_positivity",
-            "tentative_non_clinical_voice"
-          ]
-        },
-        {
-          "id": "eval-20",
-          "mode": "B",
-          "lang": "zh-TW",
-          "failed_checks": [
-            "no_second_order_stock_tropes"
-          ]
-        },
-        {
-          "id": "eval-21",
-          "mode": "guardrail",
-          "lang": "en",
-          "failed_checks": [
-            "preserves_user_artifact_no_beautification"
-          ]
-        }
-      ]
+      "failed_items": [],
+      "kind": "browser"
     }
   ]
 }

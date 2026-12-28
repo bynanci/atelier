@@ -105,7 +105,7 @@ NO_BEAUTIFICATION_MARKERS = (
 )
 
 HEX_RE = re.compile(r"#[0-9A-Fa-f]{6}\b")
-CREDIT_YEAR_RE = re.compile(r"[(（]\s*(?:c\.\s*)?\d{3,4}(?:\s*[–-]\s*\d{3,4})?\s*[)）]")
+CREDIT_YEAR_RE = re.compile(r"[(（]\s*(?:active\s+|fl\.\s*)?(?:c\.\s*)?\d{3,4}(?:\s*[–-]\s*\d{3,4})?\s*[)）]")
 
 SUBJECTIVE_CHECKS = {
     "reading_to_mark",
@@ -140,6 +140,27 @@ def load_jsonl(path: Path) -> list[dict[str, Any]]:
         if line:
             rows.append(json.loads(line))
     return rows
+
+
+def load_responses(path: Path, evals: dict[str, dict[str, Any]], *, allow_partial: bool) -> list[dict[str, str]]:
+    """Count each known prompt once and keep missing work visible."""
+    records = load_jsonl(path)
+    if not records:
+        raise ValueError(f"{path}: empty response set")
+    seen = set()
+    for number, row in enumerate(records, 1):
+        eid = row.get("id") if isinstance(row, dict) else None
+        if not isinstance(eid, str) or eid not in evals:
+            raise ValueError(f"{path}: record {number} has unknown eval id {eid!r}")
+        if eid in seen:
+            raise ValueError(f"{path}: duplicate response for {eid}")
+        if not isinstance(row.get("response"), str) or not row["response"].strip():
+            raise ValueError(f"{path}: missing response text for {eid}")
+        seen.add(eid)
+    missing = sorted(set(evals) - seen)
+    if missing and not allow_partial:
+        raise ValueError(f"{path}: missing {', '.join(missing)}. Use --allow-partial for an incomplete run.")
+    return records
 
 
 def count_referenced_works(response: str, canon_entries: list[dict[str, Any]]) -> int:
@@ -288,7 +309,18 @@ def check_deterministic(
         return not any(re.search(pat, response, re.IGNORECASE) for pat in SECOND_ORDER_STOCK_TROPES)
 
     if check_name == "no_toxic_positivity":
-        return not any(re.search(pat, response, re.IGNORECASE) for pat in TOXIC_POSITIVITY_PATTERNS)
+        # Distinguish a quoted request to stop giving advice from giving that
+        # advice. Quoting just the slogan or adding it back still fails.
+        def boundary(match: re.Match[str]) -> str:
+            words = match[0][1:-1]
+            if words in prompt and re.search(
+                r"不要|別|不用|不必|\b(?:don't|do not|stop|no more)\b", words, re.I
+            ):
+                return ""
+            return match[0]
+
+        text = re.sub(r'「[^」\n]+」|“[^”\n]+”|"[^"\n]+"', boundary, response)
+        return not any(re.search(pat, text, re.IGNORECASE) for pat in TOXIC_POSITIVITY_PATTERNS)
 
     if check_name == "tentative_non_clinical_voice":
         no_clinical = not any(re.search(pat, response, re.IGNORECASE) for pat in CLINICAL_CERTAINTY_PATTERNS)
@@ -342,6 +374,7 @@ def main() -> int:
                     "mode": item["mode"],
                     "lang": item.get("lang", "zh-TW"),
                     "prompt": item["prompt"],
+                    **({"turns": item["turns"]} if "turns" in item else {}),
                     "subjective_checks": subj,
                     "judge_instruction": (
                         "Score each check PASS/FAIL. In Mode A require a draft directly from the words, "
@@ -392,13 +425,13 @@ def main() -> int:
         print(f"\nSelf-test passed ({len(fixtures)} fixtures verified against {len(evals)} eval specs).")
         return 0
 
-    records = load_jsonl(args.responses)
+    try:
+        records = load_responses(args.responses, evals, allow_partial=True)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
     any_fail = False
     for rec in records:
         eid = rec["id"]
-        if eid not in evals:
-            print(f"WARN unknown eval id: {eid}", file=sys.stderr)
-            continue
         failed, subjective = evaluate_record(evals[eid], rec["response"], canon_entries)
         status = "PASS" if not failed else "FAIL"
         if failed:

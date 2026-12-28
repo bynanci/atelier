@@ -20,7 +20,7 @@ const AtelierReading = (() => {
     return -1;
   }
 
-  // Mirrors query_canon.find_resonance. Compare both using scripts/test_descriptions.py.
+  // Mirrors query_canon.find_resonance. Compare both using tests/test_descriptions.py.
   function weight(text, cues) {
     const hits = [];
     for (const cue of cues) {
@@ -96,12 +96,13 @@ const AtelierReading = (() => {
     stairs: "樓梯|階梯|石階|梯子|階梯間|台階|stairs|staircase|stairway|steps|ladder",
     sound:
       "聲音|聲響|喧嘩|太吵|好吵|吵|回音|低語|低鳴|呼吸|噪音|雜音|心跳|鈴聲|耳鳴|回聲|風聲|歌聲|哭聲|笑聲|鳴叫|說話聲|腳步聲|滴答|沙沙|嗡嗡|sound|loud|voice|voices|noise|noisy|echo|echoes|breathing|heartbeat|hum|buzz|ringing",
-    rain: "雨滴|下雨|下著雨|雨水|雨天|下雪|大雨|淋雨|落雨|細雨|雨|雪|rain|raining|raindrops|snow|snowing|drizzle",
+    rain: "雨滴|下雨|下著雨|雨水|雨天|大雨|淋雨|落雨|細雨|雨|rain|raining|raindrops|drizzle",
+    snow: "積雪|下雪|雪花|雪地|雪|snow|snowing|snowfall|snowflakes",
     mist: "雲朵|白雲|霧氣|起霧|煙霧|雲|霧|潮濕|濕的|濕了|濕漉漉|濕透|暈開|cloud|clouds|mist|fog|foggy|damp|wet|soaked|smoke|haze",
     wind: "風吹|微風|一陣風|陣風|晚風|風|氣流|氣味|香氣|wind|winds|breeze|scent|smell|air",
     thread:
       "細線|絲線|毛線|線條|一條線|電線|一根線|繩子|電纜|纏繞|縫線|線|threads|thread|line|lines|string|cord|wire|yarn|ribbon",
-    floor: "地板|木板|地面|地磚|地毯|floor|floorboards|tiles|ground",
+    floor: "木頭地板|木地板|地板|木板|地面|地磚|地毯|floor|floorboards|tiles|ground",
     window:
       "窗戶|車窗|窗口|窗子|門窗|窗框|玻璃窗|窗|門口|大門|房門|門邊|一扇門|door|doors|doorway|window|windows",
     house:
@@ -163,7 +164,7 @@ const AtelierReading = (() => {
     /是|像|變成|化成|長成|變作|\b(?:is|are|was|becomes?|turns? into|sounds? like|looks? like|shaped like)\b/;
   const relation =
     /裡|裏|裹|裝進|塞進|藏進|吞|腹中|肚子|包著|包住|\b(?:in|inside|holds?|swallows?|contains?)\b/;
-  const washes = new Set(["sea", "mountain", "mist", "rain", "wind", "tree", "city", "path"]);
+  const washes = new Set(["sea", "mountain", "mist", "rain", "snow", "wind", "tree", "city", "path"]);
 
   // A phrase can hold several directions without a comma. Assign each side
   // to its own noun, whether the phrase says "on the left" or "left circle".
@@ -223,7 +224,7 @@ const AtelierReading = (() => {
           (hit) =>
             // Bare paper, clouds and snow need not change the ink.
             hit.i <= col.i &&
-            hit.end > col.end &&
+            hit.end >= col.end &&
             /留白|空白|白雲|白眼|紅磚牆|雪/.test(text.slice(hit.i, hit.end)),
         ),
     );
@@ -291,7 +292,17 @@ const AtelierReading = (() => {
       count,
       scale: small ? 0.55 : big ? 1.43 : 1,
     };
-    const parts = hits.map((hit, i) => ({ ...hit, ...flags, raw }));
+    const parts = hits.map((hit) => ({ ...hit, ...flags, raw }));
+    for (const part of parts) {
+      if (part.kind === "floor" && /陽光|日光|日照|一塊光|\b(?:sunlight|sunlit|sunbeam)\b/i.test(text))
+        part.sunlit = true;
+      if (part.kind === "snow") {
+        part.settled =
+          /積雪|雪地|雪下|地上|地面|窗下|窗底|窗戶下|(?:雪|白)得.*亮|\bsnow\s+(?:under|below|on|beneath|lies|covers|blankets)\b/i.test(
+            text,
+          );
+      }
+    }
     separateDirections(text, parts);
     if (!parts.length) {
       // Even an invented syllable can make a mark. A stated exclusion should leave a gap.
@@ -303,6 +314,17 @@ const AtelierReading = (() => {
       const part = next || parts.at(-1);
       // Do not detach a colour from its object in “a square of red and a blue moon”.
       const previous = parts.filter((m) => m.end <= col.i).at(-1);
+      // A colour can be a place or a screen in front of an object.
+      if (
+        previous &&
+        !washes.has(previous.kind) &&
+        (/\bbehind (?:the )?(?:colou?r )?$/.test(text.slice(previous.end, col.i)) ||
+          (/在$/.test(text.slice(previous.end, col.i)) &&
+            /^(?:色)?(?:的)?(?:後面|背後|後方)/.test(text.slice(col.end))))
+      ) {
+        previous.veil = col.kind;
+        continue;
+      }
       const afterNoun = previous && /^(?: is| of|是|為|呈|染成)\s*$/.test(text.slice(previous.end, col.i));
       const target = afterNoun && previous.kind !== "sound" ? previous : part;
       if (target.colour) target.second = col.kind;
@@ -350,13 +372,19 @@ const AtelierReading = (() => {
   }
 
   function compose(raw, canon, notes) {
-    const text = normalise(raw);
-    const link = reference(raw, canon, notes);
     const divisions = raw
       .split(/[，,、。！？!?…；;\n｜|／/]+|\.+(?=\s|$)/u)
       .map((x) => x.trim())
       .filter(Boolean);
-    const pieces = (divisions.length ? divisions : [raw]).map(readPiece);
+    // Separate a stand-alone request for curatorial context from the scene.
+    // A painter in the story remains paintable. Never trim the original words.
+    const contextRequest =
+      /^(?:(?:請|也請|幫我|請幫我)?(?:帶入|加入|附上|談談|說說|介紹|結合|帶進).*(?:畫家|藝術家).*(?:經歷|故事|經驗|生平|背景)|(?:please )?(?:include|add|bring|share|explain|draw on)\b.*\b(?:painter|artist)(?:['’]s|s)?\b.*\b(?:experience|life|practice|background|story)\b)/i;
+    const scene = divisions.filter((s) => !contextRequest.test(s));
+    const pieces = (scene.length ? scene : divisions.length ? divisions : [raw]).map(readPiece);
+    const subject = scene.length < divisions.length && scene.length ? scene.join("。") : raw;
+    const text = normalise(subject);
+    const link = reference(subject, canon, notes);
     const layers = [];
     for (const p of pieces) {
       const single = p.parts.length === 1 && p.parts[0];

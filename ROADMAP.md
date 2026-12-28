@@ -44,7 +44,7 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 ## v0.6 — Mode B Craft Translators & Quiet Gallery *(Merged in PR #2)*
 
 - [x] **Medium-Specific Mode B Playbooks**: Added `skills/atelier/references/techniques/css-tokens-and-editorial.md` and `skills/atelier/references/techniques/photography-and-prose.md`, plus `--format css` luminance-sorted `:root` token generation in `query_canon.py`.
-- [x] **Zero-Tracker "Quiet Gallery" Viewer**: Added offline-capable `gallery/index.html` + `scripts/sync_gallery_data.py` (`gallery/canon-data.js`) with bilingual toggle, Quiet Mode (1–3 works), mineral palette CSS copy button, and East–West diptych pairings—zero trackers, zero CDNs, zero bundled copyrighted images.
+- [x] **Zero-Tracker "Quiet Gallery" Viewer**: Added offline-capable `gallery/collection.html` + `scripts/sync_gallery_data.py` (`gallery/canon-data.js`) with bilingual toggle, Quiet Mode (1–3 works), mineral palette CSS copy button, and East–West diptych pairings—zero trackers, zero CDNs, zero bundled copyrighted images.
 
 ---
 
@@ -56,7 +56,7 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
   - Western: Camille Corot (*Ville-d'Avray*, NGA `1955.9.1`), James McNeill Whistler (*Nocturne: Blue and Gold — Old Battersea Bridge*, Tate `N01959`), Mary Cassatt (*The Child's Bath*, AIC `1910.2`).
 - [x] **Optional Zero-Dependency Read-Only MCP Wrapper**: Added `mcp/atelier_mcp.py` (JSON-RPC 2.0 over stdio with `--self-test`, hard-capped at 1–3 works) and opt-in `mcp/mcp_config.example.json`.
 - [x] **Community Curatorial RFC Template**: Added `.github/ISSUE_TEMPLATE/curatorial-rfc.yml` requiring `death_year <= 1955`, verified artwork-specific permalink, mineral palette, gap rationale, and anti-slop confirmation.
-- [x] **Gallery, WCAG Contrast & CI Refinements**: Added one-click Copy Citation, 10 Quiet Diptychs, dark-ground chiaroscuro/nocturne detection, and guaranteed WCAG AA (`≥ 4.5:1`) contrast across all 36 CSS token exports (`query_canon.py`, `gallery/index.html`, and `validate_canon.py`). Upgraded GitHub Actions workflows to `actions/checkout@v7` & `actions/setup-python@v7` for native SHA-256 repo support.
+- [x] **Gallery, WCAG Contrast & CI Refinements**: Added one-click Copy Citation, 10 Quiet Diptychs, dark-ground chiaroscuro/nocturne detection, and guaranteed WCAG AA (`≥ 4.5:1`) contrast across all 36 CSS token exports (`query_canon.py`, `gallery/collection.html`, and `validate_canon.py`). Upgraded GitHub Actions workflows to `actions/checkout@v7` & `actions/setup-python@v7` for native SHA-256 repo support.
 - [x] **Multi-Model Eval Benchmark Harness & Live Baseline**: Added `scripts/benchmark_evals.py`, reproducible clean-room protocol (`evals/benchmarks/README.md`), exported `evals/benchmarks/judge-rubrics.jsonl`, curated `reference-baseline.jsonl` (22/22), `adversarial-slop-baseline.jsonl` (8 controls catching 11 distinct deterministic check types), live clean-room Gemini run `live-gemini-run.jsonl` (22/22 after real QA audit fixed CJK full-width parenthesis & natural refusal matching), generated `BENCHMARK_REPORT.md` + `scorecard.json`, and open Claude/GPT submission slots.
 
 ---
@@ -80,7 +80,7 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 ## v1.3 — Perceptual Color Tokens (DTCG 2025.10 / OKLCH) & Opt-In IIIF *(Merged in PR #7)*
 
 - [x] **DTCG `2025.10` & Tailwind v4 Exports**: Extended `skills/atelier/scripts/query_canon.py` (and `mcp/atelier_mcp.py` + `atelier://artwork/{id}/tokens.dtcg.json`) with pure-stdlib OKLCH, `--format dtcg` (`oklch` object `$value` + 6-digit `hex` fallback for Style Dictionary v5.3+ GA + `--dtcg-compat hex` with string dimensions for legacy Style Dictionary v4), and `--format tailwind` (top-level `@theme` + sibling `@supports` hex fallback).
-- [x] **Dual Contrast Reporting**: Kept WCAG 2.1 AA (`>= 4.5:1`) as the normative CI gate; added pure-stdlib informational APCA-W3 `0.0.98G-4g` `Lc` (`|Lc|`) readouts for ink and accent across CSS, DTCG, Tailwind, and `gallery/index.html`.
+- [x] **Dual Contrast Reporting**: Kept WCAG 2.1 AA (`>= 4.5:1`) as the normative CI gate; added pure-stdlib informational APCA-W3 `0.0.98G-4g` `Lc` (`|Lc|`) readouts for ink and accent across CSS, DTCG, Tailwind, and `gallery/collection.html`.
 - [x] **Opt-In Zero-Tracker IIIF Brushstroke Crops**: Added verified `iiif_manifest` / `detail_crop_url` (plus `object_id` backfills) for NPM Taiwan (CC BY 4.0, 5 verified crops + 1 fail-closed manifest-only), Rijksmuseum (`iiif.micr.io` 3.0), NGA (`openaccess=1`), and AIC (`is_public_domain=true`, allowlisted `800,` width + click-to-load & `referrerpolicy="no-referrer"`). Hard-denied Tate and 23 other permalink-only works in `validate_canon.py` and upgraded `check_links.py` with Met `/v1/objects/{id}` + `/v1.1/search`, Wikimedia-compliant UA/pacing, and `--check-iiif-cors`.
 
 ---
@@ -92,22 +92,37 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
   - Western: Gwen John (*Dorelia in a Black Dress*, Tate `N05910`), Fra Angelico (*Annunciation, San Marco North Corridor*, Museo Nazionale di San Marco), Pieter Bruegel the Elder (*Hunters in the Snow*, KHM Vienna `GG 1838`), Paula Modersohn-Becker (*Self-Portrait with a Camellia Branch*, Museum Folkwang `G 137`), Jean-Siméon Chardin (*Soap Bubbles*, Met `49.24`), Georges de La Tour (*The Penitent Magdalen*, Met `1978.517`).
 - [x] **Structured Bilingual `artist_thinking` & `physical_medium` Across All 48 Entries**: Extended `schemas/artwork.schema.json`, `canon.json`, and `validate_canon.py` with required `artist_thinking` (`core_philosophy`, `primary_voice_or_text`, `lived_context_and_habit`) and museum-accurate `physical_medium` (`medium_preset` across 9 presets, `support`, `pigment_and_binder`, `tactile_signature`) in both `zh-TW` and `en`, scanned against banned AI-slop terms and indexed by bilingual `--search`.
 - [x] **Anti-Photorealism Painting Methodology & Zero-Dependency Procedural Algorithms**: Added `skills/atelier/references/techniques/physical-media-and-tactility.md` (4-layer painting methodology countering dead photographic CGI smoothness) and pure-stdlib `skills/atelier/scripts/tactile_paint.py` implementing 10-band spectral Kubelka–Munk (`420–690 nm`) subtractive pigment mixing, anisotropic capillary ink / *tarashikomi* diffusion, dry-brush *feibai* (飛白) bristle kinematics, impasto/bas-relief raking-light heightfield shading, and structure-preserving Kuwahara simplification (`--format markdown|css|svg|json` + `--self-test`).
-- [x] **Intellectual Lineages Guide, 16 Diptychs, MCP Resources & Offline Gallery Lab**: Added `skills/atelier/references/artists-and-thinking.md`, exposed `atelier://canon/thinking`, `atelier://techniques/tactility`, `atelier://artwork/{id}/tactility.json`, and `tactile-css`/`tactile-json` in `mcp/atelier_mcp.py`, expanded `curatorial-pairings.md` from 10 → 16 diptychs, and added an offline HTML5 `<canvas>` Tactile Brush Study + Tactile CSS export to `gallery/index.html`.
+- [x] **Intellectual Lineages Guide, 16 Diptychs, MCP Resources & Offline Gallery Lab**: Added `skills/atelier/references/artists-and-thinking.md`, exposed `atelier://canon/thinking`, `atelier://techniques/tactility`, `atelier://artwork/{id}/tactility.json`, and `tactile-css`/`tactile-json` in `mcp/atelier_mcp.py`, expanded `curatorial-pairings.md` from 10 → 16 diptychs, and added an offline HTML5 `<canvas>` Tactile Brush Study + Tactile CSS export to `gallery/collection.html`.
 
 ---
 
 ## v1.5 · 心裡的畫 · Creative studio
 
 - [x] Compose directly from the speaker's words, including contradictory imagery, repetition or silence. Follow the draft with a short studio note that keeps a viewer's reading separate from the speaker's own judgment.
-- [x] Offer a bilingual, offline drawing surface with phrase-by-phrase studies, editable notes, a separate hand-drawn layer and independent PNG and text downloads.
-- [x] Connect one relevant painter's life and practice to a passage through optional local lookup. Keep the earlier gallery, the four MCP tools and the design workflow.
+- [x] Offer a bilingual, offline drawing surface in [`gallery/index.html`](gallery/index.html) with phrase-by-phrase studies, editable notes, a separate hand-drawn layer and independent PNG and text downloads.
+- [x] Connect one relevant painter's life and practice to a passage through optional local lookup. Keep the earlier [collection](gallery/collection.html), the four MCP tools and the design workflow.
 - [x] Preserve the historical 22-prompt benchmark and add current checks for direct composition, negative constraints, privacy, editability and offline operation.
 
-## Further evaluation work · Visual No-Beautification & Cross-Family 2AFC Evals
+## v1.5.1 · Installation, provenance and repeatable checks
 
-- [ ] **Programmatic No-Beautification Audit** *(opt-in eval suite)*: Add region-decoupled SSIM/LPIPS (`Ω_non`) and high-frequency residual (`I - G_σ * I`, `Ω_edit`) checks paired with instruction-following gates to catch covert smoothing on user-uploaded sketches/photos.
-- [ ] **Cross-Family Blind 2AFC Harness**: Add position-swapped pairwise evaluation with Bradley-Terry / Elo 1,000-bootstrap CIs and `Decide-Only` judging—strictly forbidding same-family self-grading.
-- [ ] **Community Benchmarks**: Populate Claude and GPT clean-room slots in `evals/benchmarks/BENCHMARK_REPORT.md`.
+- [x] Register the [v1.5.0 release](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.bynanci%2Fatelier/versions/1.5.0) via GitHub OIDC. Verify public bytes before registration and compare the version, status and SHA-256 after publication.
+- [x] Share one Skill across Claude Code, Gemini CLI, Antigravity and Codex. Validate version consistency, MCPB 0.3 prompt bodies, icons, Traditional Chinese resources and standalone installs.
+- [x] Require a work identifier on all 48 records. Check 11 IIIF manifests and ten opt-in crops separately from catalog pages. Report access restrictions separately from broken links.
+- [x] Preserve a speaker's corrections and the order of overlapping colours. Connect a painter's circumstances to a visible mark only when the passage supports it.
+- [x] Publish the [current scorecard](evals/benchmarks/BENCHMARK_REPORT.md) for 28 editorial references and 18 offline studio downloads. Retain the [22-case historical report](evals/benchmarks/BENCHMARK_REPORT-v1.4.md) with its earlier rubric.
+- [x] Compare the hand-drawn layer and exported PNG pixels. Detect blurring using a controlled example, local SSIM and high-frequency residuals inside the drawn region.
+
+## v1.6 · Human judgment and cross-model evaluation
+
+- [ ] Run all 28 [isolated conversations](evals/benchmarks/README.md) with Gemini, Claude and GPT, with and without the Skill. Record the model, date, configuration and any missing results. Test activation where the host exposes tool traces, including negative controls.
+- [ ] Compare blind, position-swapped pairs with independent reviewers. Exclude self-grading by model family. Keep ties, disagreements and uncertainty visible.
+- [ ] Ask readers to check whether a note respects corrections, leaves ambiguity intact and relates a specific mark to the person's words. Never assign a score to someone's inner life.
+
+## v1.7 · Materials and design exports
+
+- [ ] Test subtractive pigment mixing in the browser with a license-compatible implementation and a fixed palette. Keep a small offline Canvas 2D fallback when testing WebGPU acceleration.
+- [ ] Exercise DTCG exports through Style Dictionary and Figma Variables. Verify contrast against WCAG 2.2 AA in each target.
+- [ ] Prototype an opt-in IIIF magnifier with per-museum access and licensing checks. Always keep a catalog link available.
 
 ---
 
@@ -115,7 +130,7 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 - [ ] **Local-First Taiwan Voice Companion** *(separate opt-in module)*: Zero-cloud spoken inner expression using LiteRT-LM + Gemma 4 E2B (with 30s VAD chunking) or local Breeze-ASR-25 / Breeze-ASR-26 (zh-TW & Taigi), always preserving editable raw transcripts. Keep cloud Gemini Live API strictly opt-in with explicit privacy/cost notice.
 - [ ] **C2PA 2.5 Provisional Draft Provenance**: Tag provisional AI atmospheric mirrors via `c2pa.ingredient.v3` + `c2pa.ai-disclosure` (pinning SDKs post-APSB26-163: `c2pa-rs >= 0.91.1`), stripping EXIF/GPS before signing.
-- [ ] **Optional MCP Apps (`ext-apps`) Quiet Card**: Expose opt-in `ui://` mineral-palette & diptych preview with mandatory text-only fallback.
+- [ ] **Optional MCP Apps (`ext-apps`) Quiet Card**: Offer `ui://atelier/canvas` to capable hosts. Keep text-only workflows and the standalone file available, with no automatic upload of text or strokes.
 
 ---
 

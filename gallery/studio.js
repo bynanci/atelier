@@ -151,6 +151,7 @@
       stairs: ["樓梯", "stairs"],
       sound: ["聲音", "sound"],
       rain: ["雨線", "rain"],
+      snow: ["雪", "snow"],
       mist: ["水痕", "wash"],
       wind: ["風", "wind"],
       thread: ["線", "thread"],
@@ -180,11 +181,23 @@
     const name = (f) => both(...names[f.kind]);
     const inside = a.find((f) => f.inside);
     const resonant = a.find((f) => f.resonant);
+    const veiled = a.find((f) => f.veil);
     if (inside)
       say(
         "把" + name(inside.inside) + "縮進" + name(inside) + "裡，邊界就停在那道輪廓上。",
         "The " + name(inside.inside) + " fits inside the " + name(inside) + ". Its edges stop at the outline.",
       );
+    if (veiled) {
+      const c = AtelierReading.pigments[veiled.veil];
+      say(
+        "先畫" + name(veiled) + "，再罩上薄薄的" + c[1] + "。顏色有了前後，輪廓還透得出來。",
+        "Paint the " +
+          name(veiled) +
+          " first. Float " +
+          c[2] +
+          " over it, leaving parts of its outline visible through the wash.",
+      );
+    }
     if (resonant && resonant.kind !== "sea")
       say(
         "讓聲音長成" + name(resonant) + "，細線從兩側顫出來。",
@@ -253,6 +266,18 @@
         "鑰匙斜放，齒尖有兩個小小的缺口，圓孔裡透出紙色。",
         "A key lies at an angle. Two teeth break its edge. The paper shows through the bow.",
       );
+    if (has("snow")) {
+      if (find("snow").settled)
+        say(
+          "用一層薄白蓋住深色斜線，只讓下緣露出來。積雪的亮度在那道邊上停住。",
+          "A band of pale snow covers a slanting stroke. Only its lower edge comes through.",
+        );
+      else
+        say(
+          "雪落成大大小小的點，有幾片和紙白融在一起。",
+          "Snow falls in flecks of different sizes. A few disappear into the paper.",
+        );
+    }
     if (has("window"))
       say(
         "用橫線和直線分出幾塊窗格，把外面的景色暫時留在畫外。",
@@ -325,7 +350,12 @@
         "枝條越分越細，讓遠處的樹幹慢慢淡進紙面。",
         "The branches split into finer strokes. Distant trunks fade into the paper.",
       );
-    if (has("floor"))
+    if (find("floor")?.sunlit)
+      say(
+        "斜斜鋪一片薄金色，讓光跨過木板接縫，越靠近腳邊就越寬。",
+        "A thin wash of gold crosses the floorboards. The patch of light widens as it approaches.",
+      );
+    else if (has("floor"))
       say(
         "用長短錯落的接縫壓低視線，留出一片人可以坐下來的地板。",
         "Staggered seams bring the eye down to floor level, leaving room for someone to sit.",
@@ -425,11 +455,11 @@
     $("decisions").textContent = describe(current);
     $("artist").hidden = !link;
     if (link) {
-      const { work, note } = link;
-      $("note").textContent = note[lang];
+      const { work } = link;
+      $("note").textContent = AtelierJournal.artistNote(current, lang);
       $("archive").textContent = work.artist + " · " + work.title + " · " + work.year;
       $("archive").href = collectionUrl(work.id);
-      $("museum").textContent = work.collection + " · " + work.rights.status;
+      $("museum").textContent = work.collection + " (" + work.rights.object_id + ") · " + work.rights.status;
       $("source").href = work.rights.source_url;
     }
     $("rewrite").querySelector("span").textContent = tr($("revision").hidden ? "rewrite" : "cancel");
@@ -806,11 +836,11 @@
         ),
       );
     if (link) {
-      const { work, note } = link;
+      const { work } = link;
       paragraphs.push(
         tr("studioNote") +
           "\n" +
-          note[lang] +
+          AtelierJournal.artistNote(current, lang) +
           "\n" +
           work.artist +
           " (" +

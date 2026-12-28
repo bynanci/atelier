@@ -5,9 +5,9 @@ Thank you for helping keep art history human, quiet, and honest.
 ## The Five Iron Rules
 
 1. **Global Public Domain Only (Default-Deny)**
-   Every artwork added to `skills/atelier/references/canon.json` must have a verified `death_year <= 1955` (70+ years post-mortem, safe across Taiwan life+50, EU/UK life+70, and US public domain) and a verified public museum or open-access collection source. Never submit living artists or ambiguous copyright works.
+   Every artwork added to `skills/atelier/references/canon.json` must have a verified `death_year <= 1955` as an initial cutoff, a separate check of publication and rights in applicable jurisdictions, and a verified public museum or open-access collection source. Never submit living artists or ambiguous copyright works.
 2. **Preserve Moral Rights & Verified Museum Attribution**
-   Always include the artist's full name, `artist_years`, creation year, museum collection, optional `rights.object_id`, and an artwork-specific catalog permalink (never generic API docs or mismatched museum domains).
+   Always include the artist's full name, `artist_years`, creation year, museum collection, `rights.object_id` (accession number, documented series number or explicitly named work identifier), and an artwork-specific catalog permalink (never generic API docs or mismatched museum domains).
 3. **Maintain East–West Balance (40%–60%)**
    `atelier` intentionally resists Western-only art canons. New contributions should keep East Asian and Western representation balanced (or broaden thoughtfully into other global traditions while keeping the core tight).
 4. **Zero 1st- or 2nd-Order AI Slop**
@@ -52,6 +52,36 @@ Browser checks run separately. In a development virtual environment, install the
 python3 -m pip install -r tests/requirements-browser.txt
 python3 scripts/build_studio.py
 python3 tests/browser_studio.py
+python3 tests/browser_benchmark.py
 ```
 
 The tests start a loopback server on a free port. They check the drawing, reading, source links, mobile viewport, offline use, hand marks and separate downloads. The Skill Spec workflow uses the pinned official `skills-ref` validator. If installed locally, run `skills-ref validate skills/atelier`.
+
+## Review evidence
+
+The [evaluation guide](evals/benchmarks/README.md) covers scoring, browser evidence and the frozen comparison. Use fictional text only. For link audits, keep the online job separate from offline PR checks.
+
+```bash
+python3 scripts/check_links.py --verify-met-api --strict --report dist/links.json
+python3 scripts/check_links.py --check-iiif-cors --strict --report dist/iiif.json
+```
+
+A warning identifies a gated page or restricted browser access. Inspect the accompanying API fields. A wrong accession, invalid IIIF payload or dead link fails the strict run. GitHub Actions keeps the JSON evidence for 30 days.
+
+## Prepare a version
+
+Update the version in `plugin.json`, `gemini-extension.json`, `.claude-plugin/plugin.json`, `skills/atelier/SKILL.md`, `mcp/atelier_mcp.py` and `server.json`. Add release notes in `docs/releases/vX.Y.Z.md`. The marketplace inherits the Claude plugin version. Sync the MCP digest after changing the README, server, scripts, assets or references that go into the bundle. Validate from a clean checkout.
+
+```bash
+python3 scripts/build_mcpb.py --update-server-json --verify
+python3 scripts/validate_canon.py
+python3 scripts/build_studio.py
+python3 tests/browser_benchmark.py --examples
+python3 scripts/build_release.py
+```
+
+The complete download, Skill, MCPB, checksums and notes go into `dist/releases/vX.Y.Z/`. The full toolkit includes fresh Canvas downloads. Rendering may vary slightly with Chrome versions. The MCPB and Skill use fixed archive metadata.
+
+In **Build and publish Atelier**, a manual run defaults to a dry run. Inspect the build artifact before publishing. For an approved release, run from `main` with `dry_run=false` and select `create_release`, `publish_registry` or both. Creating a `vX.Y.Z` tag directly builds a GitHub Release only. A registry-only run verifies the existing public file before OIDC login. A mismatched file or an existing release blocks replacement. Never recycle a published version.
+
+After publication, check out the corresponding tag and run `python3 scripts/verify_publication.py X.Y.Z --registry`. Omit `--registry` for a GitHub-only release. Verify the three downloaded files together with `sha256sum -c SHA256SUMS.txt`.

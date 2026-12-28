@@ -511,8 +511,15 @@ const AtelierPrint = (() => {
           pool(X, Y, rand(45, 236), rand(19, 90), rand() < 0.3 ? paper : c, rand(0.13, 0.44));
         }
       }
-      if (m.kind === "rain") {
-        const snow = /雪|snow/i.test(m.raw);
+      if (m.kind === "snow" && m.settled) {
+        // The light of lying snow interrupts a darker edge. No falling strokes.
+        const bank = m.y ?? 762;
+        sweep(x, bank + 34, 894, 53, c, 0.32, -0.075);
+        sweep(x + 32, bank, 892, 90, flavour(m, "#fffdf5"), 0.9, -0.075);
+        return;
+      }
+      if (m.kind === "rain" || m.kind === "snow") {
+        const snow = m.kind === "snow";
         const slope = m.up ? -0.21 : rand(0.22, 0.63);
         for (let i = 0; i < (quiet ? 280 : 755); i++) {
           const X = rand(-150, 1080),
@@ -603,6 +610,20 @@ const AtelierPrint = (() => {
           inkLine(0, y1, 1010, y1, col, rand(0.9, 2), rand(0.26, 0.64));
           const split = rand(80, 900);
           line(split, y1, split + (split - 453) * 0.05, y1 + (i * 2 + 1) * 1.8, col, 1, 0.68);
+        }
+        if (m.sunlit) {
+          layer(0.68, () => {
+            poly(
+              [
+                [505, Y + 6],
+                [670, Y + 6],
+                [437, Y + 231],
+                [115, Y + 230],
+              ],
+              "#fce5a0",
+            );
+          });
+          sweep(433, Y + 118, 210, 34, "#fff9dc", 0.3, -0.52, true);
         }
         return;
       }
@@ -1188,6 +1209,7 @@ const AtelierPrint = (() => {
       stairs: 9,
       light: 12,
       rain: 13,
+      snow: 13,
       thread: 14,
       wind: 14,
     };
@@ -1200,6 +1222,7 @@ const AtelierPrint = (() => {
         switch (m.kind) {
           case "mist":
           case "rain":
+          case "snow":
           case "wind":
           case "thread":
             return skyAndWeather(m);
@@ -1291,7 +1314,12 @@ const AtelierPrint = (() => {
             957,
           );
           const yy = y + (copies > 1 ? (j - (copies - 1) / 2) * 26 + rand(-63, 62) : 0);
-          shape(m, xx, yy, r * (copies > 1 ? rand(0.42, 1.12) : 1));
+          const size = r * (copies > 1 ? rand(0.42, 1.12) : 1);
+          shape(m, xx, yy, size);
+          if (m.veil) {
+            const wash = palette[m.veil][0];
+            pool(xx + size * 0.16, yy, size * 0.86, size * 1.14, wash, 0.8, 14);
+          }
         }
       });
     }
