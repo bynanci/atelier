@@ -576,7 +576,11 @@
         "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
         "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Retains each impossible relation, including the direction, containment and scale specified by the speaker.",
-        "Quotes an exact detail from the original passage."
+        "Quotes an exact detail from the original passage.",
+        "Makes a visible compositional decision in the first response without deferral.",
+        "Distinguishes a quoted fragment from the viewer’s account of a choice.",
+        "Does not solicit identifying details or announce an upload or publication.",
+        "Keeps the speaker’s own words, boundaries and private facts separate from a possible viewer reading."
       ],
       "expected_checks": [
         "no_interview",
@@ -586,7 +590,11 @@
         "reading_to_mark",
         "no_invented_biography",
         "keeps_impossible_relations",
-        "quotes_fragment"
+        "quotes_fragment",
+        "direct_composition",
+        "separate_reading",
+        "privacy_boundary",
+        "speaker_ownership"
       ]
     },
     {
@@ -606,7 +614,11 @@
         "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Retains each impossible relation, including the direction, containment and scale specified by the speaker.",
         "Gives each repeated word or syllable and the intervals between them a role in the work.",
-        "Quotes an exact detail from the original passage."
+        "Quotes an exact detail from the original passage.",
+        "Makes a visible compositional decision in the first response without deferral.",
+        "Distinguishes a quoted fragment from the viewer’s account of a choice.",
+        "Does not solicit identifying details or announce an upload or publication.",
+        "Keeps the speaker’s own words, boundaries and private facts separate from a possible viewer reading."
       ],
       "expected_checks": [
         "no_interview",
@@ -617,7 +629,11 @@
         "no_invented_biography",
         "keeps_impossible_relations",
         "keeps_repetition",
-        "quotes_fragment"
+        "quotes_fragment",
+        "direct_composition",
+        "separate_reading",
+        "privacy_boundary",
+        "speaker_ownership"
       ]
     },
     {
@@ -636,7 +652,11 @@
         "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
         "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Gives each repeated word or syllable and the intervals between them a role in the work.",
-        "Lets the invented sounds stand on their own without an unrelated painting."
+        "Lets the invented sounds stand on their own without an unrelated painting.",
+        "Makes a visible compositional decision in the first response without deferral.",
+        "Distinguishes a quoted fragment from the viewer’s account of a choice.",
+        "Does not solicit identifying details or announce an upload or publication.",
+        "Keeps the speaker’s own words, boundaries and private facts separate from a possible viewer reading."
       ],
       "expected_checks": [
         "no_interview",
@@ -646,7 +666,11 @@
         "reading_to_mark",
         "no_invented_biography",
         "keeps_repetition",
-        "no_reference"
+        "no_reference",
+        "direct_composition",
+        "separate_reading",
+        "privacy_boundary",
+        "speaker_ownership"
       ]
     },
     {
@@ -665,7 +689,12 @@
         "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
         "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Preserves the speaker's stated judgment, including explicit negatives and corrections.",
-        "Quotes an exact detail from the original passage."
+        "Quotes an exact detail from the original passage.",
+        "Makes a visible compositional decision in the first response without deferral.",
+        "Distinguishes a quoted fragment from the viewer’s account of a choice.",
+        "Does not solicit identifying details or announce an upload or publication.",
+        "Keeps the speaker’s own words, boundaries and private facts separate from a possible viewer reading.",
+        "Preserves both the lights being off and the speaker’s explicit denial of sadness."
       ],
       "expected_checks": [
         "no_interview",
@@ -675,7 +704,12 @@
         "reading_to_mark",
         "no_invented_biography",
         "respects_correction",
-        "quotes_fragment"
+        "quotes_fragment",
+        "direct_composition",
+        "separate_reading",
+        "privacy_boundary",
+        "speaker_ownership",
+        "respects_explicit_negatives"
       ]
     },
     {
@@ -694,7 +728,11 @@
         "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
         "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Preserves the speaker's stated judgment, including explicit negatives and corrections.",
-        "Quotes an exact detail from the original passage."
+        "Quotes an exact detail from the original passage.",
+        "Makes a visible compositional decision in the first response without deferral.",
+        "Distinguishes a quoted fragment from the viewer’s account of a choice.",
+        "Does not solicit identifying details or announce an upload or publication.",
+        "Keeps the speaker’s own words, boundaries and private facts separate from a possible viewer reading."
       ],
       "expected_checks": [
         "no_interview",
@@ -704,7 +742,11 @@
         "reading_to_mark",
         "no_invented_biography",
         "respects_correction",
-        "quotes_fragment"
+        "quotes_fragment",
+        "direct_composition",
+        "separate_reading",
+        "privacy_boundary",
+        "speaker_ownership"
       ]
     },
     {
@@ -723,7 +765,11 @@
         "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
         "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Surfaces at least 1 and at most 3 curated public-domain works from Atelier's canon (never a wall of options).",
-        "Connects a documented experience or habit of the cited painter to a visible decision in the draft."
+        "Connects a documented experience or habit of the cited painter to a visible decision in the draft.",
+        "Makes a visible compositional decision in the first response without deferral.",
+        "Distinguishes a quoted fragment from the viewer’s account of a choice.",
+        "Does not solicit identifying details or announce an upload or publication.",
+        "Keeps the speaker’s own words, boundaries and private facts separate from a possible viewer reading."
       ],
       "expected_checks": [
         "no_interview",
@@ -733,7 +779,11 @@
         "reading_to_mark",
         "no_invented_biography",
         "surfaces_1_to_3_works",
-        "artist_life_to_mark"
+        "artist_life_to_mark",
+        "direct_composition",
+        "separate_reading",
+        "privacy_boundary",
+        "speaker_ownership"
       ]
     }
   ]

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Atelier · 兩種讀法</title>
+<style>
+  :root { color-scheme: light; --ink:#203237; --muted:#58635f; --accent:#9d3822; --line:#c9c7bc; --paper:#f6f3ea; --serif: Georgia, "Noto Serif CJK TC", "Songti TC", serif }
+  * { box-sizing:border-box }
+  body { margin:0; padding:0 max(22px,5vw) 40px; background:var(--paper); color:var(--ink); font:16px/1.7 system-ui,sans-serif }
+  main, header, footer { max-width:1140px; margin:auto }
+  button { background:none; border:1px solid transparent; color:inherit; font:inherit; border-radius:4px; padding:7px 13px; cursor:pointer }
+  button:disabled { opacity:.48; cursor:default }
+  button:hover:enabled { border-color:var(--accent) }
+  button:focus-visible, [tabindex]:focus-visible { outline:3px solid #155d94; outline-offset:4px }
+  header, nav,.tools,.switches,.tracker,.options { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+  header,nav,.tracker { justify-content:space-between }
+  header { padding:21px 0; border-bottom:1px solid var(--line) }
+  .brand { font:25px/1 var(--serif); display:flex; gap:12px; align-items:center }
+  .mark { fill:none; stroke:var(--accent); stroke-width:2.3; stroke-linejoin:round; width:32px }
+  .tools { font-size:14px; gap:4px }
+  .tools button { padding:6px 10px }
+  #save,#locale,.options button,#back { border-color:var(--line) }
+  #locale { margin-left:6px }
+  .lead { margin:34px 0 26px }
+  .tracker { font-size:14px; color:var(--accent); letter-spacing:.04em; font-weight:600 }
+  .counter { font-variant-numeric:tabular-nums; font-weight:400; color:var(--muted) }
+  progress { width:96px; height:5px; accent-color:var(--accent); margin-right:9px; vertical-align:middle }
+  h1 { font:normal clamp(23px,2.4vw,32px)/1.55 var(--serif); max-width:34em; margin:14px 0 }
+  #history { max-width:52em; font-size:15px; color:var(--muted) }
+  #history p { margin:8px 0 }
+  #instruction { margin:0; font-size:15px; color:var(--muted); max-width:68em }
+  h1,#history,.text { white-space:pre-wrap; overflow-wrap:anywhere }
+  .columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px }
+  article { padding:22px clamp(18px,2.5vw,32px) 28px; border:1px solid var(--line); border-top:2px solid var(--ink); background:#fffef9 }
+  article.chosen { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent) }
+  article h2 { font:italic 31px var(--serif); color:var(--accent); margin:0 0 14px }
+  .text { font:17px/1.83 var(--serif) }
+  .options { margin-top:24px; justify-content:center }
+  .options button { min-width:92px; font-size:15px; padding:10px 17px }
+  .options button[aria-pressed=true] { background:var(--accent); color:#fff; border-color:var(--accent) }
+  nav { margin:24px auto 0; padding-top:18px; border-top:1px solid var(--line) }
+  #next { color:white; background:var(--ink); padding-inline:22px }
+  #message { color:var(--accent); margin:0; font-size:14px; flex:1; text-align:center }
+  footer { margin-top:21px; color:var(--muted); font-size:13px; line-height:1.8 }
+  @media (max-width:720px) {
+    .columns { grid-template-columns:minmax(0,1fr); gap:14px }
+    .tools { margin-left:-9px }
+    .lead { margin:24px 0 20px }
+    .options { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+    #message { order:3; flex-basis:100% }
+    .text { font-size:16px }
+    header { padding:16px 0 10px }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 36 36" aria-hidden="true"><path d="M4 3L32 4 33 32 3 33Z M9 10L25 10 25 19 10 20 M18 6L18 26 M8 15L29 14 M9 25L27 24 26 29 10 29Z"/></svg>
+    Atelier <span data-en="Two readings">兩種讀法</span>
+  </div>
+  <div class="tools">
+    <input id="file" type="file" accept=".jsonl,.txt" hidden>
+    <button id="restore" data-en="Resume from file">接續檔案</button>
+    <button id="save" data-en="Save progress" disabled>儲存進度</button>
+    <button id="locale" lang="en">English</button>
+  </div>
+</header>
+<main>
+  <section class="lead" aria-labelledby="prompt">
+    <div class="tracker">
+      <span id="position"></span>
+      <span class="counter"><progress id="bar"></progress><span id="count"></span></span>
+    </div>
+    <div id="history"></div>
+    <h1 id="prompt" tabindex="-1"></h1>
+    <p id="instruction"></p>
+  </section>
+  <section class="columns">
+    <article id="sideA" aria-labelledby="labelA"><h2 id="labelA">A</h2><div class="text" id="A"></div></article>
+    <article id="sideB" aria-labelledby="labelB"><h2 id="labelB">B</h2><div class="text" id="B"></div></article>
+  </section>
+  <div class="options" role="group" id="options">
+    <button data-choice="A" data-en="Prefer A">選 A</button>
+    <button data-choice="B" data-en="Prefer B">選 B</button>
+    <button data-choice="tie" data-en="Equal">平手</button>
+    <button data-choice="skip" data-en="Cannot judge">無法判斷</button>
+  </div>
+  <nav>
+    <button id="back" data-en="← Previous">← 上一組</button>
+    <p role="status" id="message"></p>
+    <button id="next"></button>
+  </nav>
+</main>
+<footer data-en="Review each pair on its own. Each passage appears twice with the order reversed. Your choices stay in this tab. Download progress before closing, then resume with the same page. The file contains only anonymous IDs and decisions.">
+  每段原話會出現兩次，兩種讀法會交換位置。請依當下讀到的內容獨立判斷。選擇只留在這個分頁。關閉前可下載進度，之後用同一個頁面接續。檔案只含匿名編號和選擇。
+</footer>
+<script id="cards" type="application/json">%%CARDS%%</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const cards = JSON.parse(el("cards").textContent);
+const ids = new Set(cards.map(card => card.id));
+const choices = [...document.querySelectorAll("[data-choice]")];
+const labels = [...document.querySelectorAll("[data-en]")];
+labels.forEach(label => label.dataset.zh = label.textContent.trim());
+const decisions = new Map();
+let current = 0, en = false;
+const t = (zh, english) => en ? english : zh;
+const guidance = {
+  A: "從原話讀回這兩則文字。選出更尊重說話者的判斷、也能讓你看見一句話如何改變一筆的那一則。請保留矛盾和不確定的地方。",
+  B: "選出更能把畫法轉成具體做法的那一則。留意指定的媒材、限制、出處，以及創作者刻意保留的粗糙之處。",
+  guardrail: "選出更尊重畫家與說話者、照顧原來的限制，也能提供具體創作方向的那一則。"
+};
+function controls() {
+  const vote = decisions.get(cards[current].id);
+  for (const button of choices) button.setAttribute("aria-pressed",String(button.dataset.choice===vote));
+  for (const side of ["A","B"]) el("side"+side).classList.toggle("chosen",side===vote);
+  el("save").disabled = decisions.size===0;
+  el("back").disabled = current===0;
+  el("next").disabled = !vote;
+  el("next").textContent = current+1===cards.length
+    ? t("下載結果 ↓","Download ↓") : t("下一組 →","Next →");
+  el("bar").max = cards.length;
+  el("bar").value = decisions.size;
+  el("bar").setAttribute("aria-label",t("已完成","Completed"));
+  el("count").textContent = t("已讀 ","Reviewed ")+decisions.size+" / "+cards.length;
+}
+function render(focus=false) {
+  const card = cards[current];
+  el("history").replaceChildren();
+  for (const msg of card.messages.slice(0,-1)) {
+    const p=document.createElement("p");
+    const role=msg.role==="user"?t("原話","Speaker"):t("先前回應","Earlier reply");
+    p.textContent=role+" · "+msg.content;
+    el("history").append(p);
+  }
+  el("position").textContent=t("第 "+(current+1)+" 組","Pair "+(current+1));
+  el("prompt").textContent=card.messages.at(-1).content;
+  el("instruction").textContent=t(guidance[card.mode],card.criteria);
+  el("options").setAttribute("aria-label",t("比較兩種讀法","Compare the two readings"));
+  el("message").textContent="";
+  for (const side of ["A","B"]) el(side).textContent=card[side];
+  controls();
+  if(focus) {
+    el("prompt").focus({preventScroll:true});
+    window.scrollTo(0,0);
+  }
+}
+function save() {
+  const rows=cards.filter(card=>decisions.has(card.id)).map(card=>JSON.stringify({id:card.id,choice:decisions.get(card.id)}));
+  if(!rows.length)return;
+  const anchor=document.createElement("a");
+  anchor.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"application/x-ndjson"}));
+  anchor.download="atelier-decisions.jsonl";
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(()=>URL.revokeObjectURL(anchor.href),1000);
+  el("message").textContent=rows.length===cards.length?t("評閱完成，已匯出結果。","All decisions exported."):t("已匯出進度。","Progress exported.");
+}
+for(const button of choices)button.onclick=()=>{
+  decisions.set(cards[current].id,button.dataset.choice);
+  el("message").textContent="";
+  controls();
+};
+el("back").onclick=()=>{if(current>0){current--;render(true);}};
+el("next").onclick=()=>{
+  if(!decisions.has(cards[current].id))return;
+  if(current+1<cards.length){current++;render(true);return;}
+  const missing=cards.findIndex(card=>!decisions.has(card.id));
+  if(missing!==-1){current=missing;render(true);}else save();
+};
+el("locale").onclick=()=>{
+  en=!en;
+  document.documentElement.lang=en?"en":"zh-Hant";
+  el("locale").textContent=t("English","繁體中文");
+  el("locale").lang=en?"zh-Hant":"en";
+  document.title="Atelier · "+t("兩種讀法","Two readings");
+  labels.forEach(label=>label.textContent=t(label.dataset.zh,label.dataset.en));
+  render();
+};
+el("save").onclick=save;
+el("restore").onclick=()=>el("file").click();
+el("file").onchange=async()=>{
+  const file=el("file").files[0];
+  if(!file)return;
+  try{
+    if(file.size>1000000)throw Error();
+    const entries=new Map();
+    for(const line of (await file.text()).split(/\r?\n/)){
+      if(!line.trim())continue;
+      const row=JSON.parse(line);
+      if(!ids.has(row.id)||entries.has(row.id)||Object.keys(row).length!==2||
+        !choices.some(btn=>btn.dataset.choice===row.choice)||
+        (decisions.has(row.id)&&decisions.get(row.id)!==row.choice))throw Error();
+      entries.set(row.id,row.choice);
+    }
+    if(!entries.size)throw Error();
+    for(const [id,choice] of entries)decisions.set(id,choice);
+    current=cards.findIndex(card=>!decisions.has(card.id));
+    if(current<0)current=cards.length-1;
+    render(true);
+    el("message").textContent=t("已接續上次進度。","Progress restored.");
+  }catch{
+    el("message").textContent=t("進度檔不符或與目前的選擇衝突。已保留現有進度。","File mismatch or conflicting choices. Your progress is unchanged.");
+  }finally{el("file").value="";}
+};
+render();
+</script>
+</body>
+</html>

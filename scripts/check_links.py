@@ -26,7 +26,7 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 ROOT = Path(__file__).resolve().parent.parent
 CANON_PATH = ROOT / "skills" / "atelier" / "references" / "canon.json"
@@ -72,6 +72,22 @@ def _pace_host(url: str) -> None:
             time.sleep(wait)
         with _HOST_LOCKS_GUARD:
             _HOST_STATE[host] = (lock, time.monotonic())
+
+
+def _network_failure(exc: Exception) -> dict[str, Any]:
+    # urllib wraps connection timeouts in URLError. A read timeout may
+    # instead arrive directly from the socket while reading a manifest.
+    return {"error": str(exc), "timed_out": isinstance(getattr(exc, "reason", exc), TimeoutError)}
+
+
+def _audit_endpoint(probe: Callable[..., dict[str, Any]], *args: Any) -> dict[str, Any]:
+    """Retry a single timed-out endpoint once. Each request observes host pacing."""
+    first = probe(*args)
+    if not first.get("timed_out"):
+        return first
+    retry = probe(*args)
+    retry.update(attempts=2, first_error=first["error"])
+    return retry
 
 
 def _build_headers(url: str, origin: str | None = None) -> dict[str, str]:
@@ -194,7 +210,7 @@ def check_one(item: dict[str, Any], timeout: float, verify_met_api: bool = False
         except (OSError, http.client.HTTPException) as exc:
             if method == "HEAD":
                 continue
-            out["error"] = str(exc)
+            out.update(_network_failure(exc))
         break
 
     gated = out["state"] == "warn_bot_or_gate"
@@ -312,7 +328,7 @@ def probe_iiif_endpoint(
             "img_embed_safe": False,
             "fetch_cors_safe": False,
             "state": "broken",
-            "error": str(exc),
+            **_network_failure(exc),
         }
 
 
@@ -327,7 +343,10 @@ def run_iiif_cors_audit(entries: list[dict[str, Any]], timeout: float, workers: 
 
     results: list[dict[str, Any]] = []
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        futures = [pool.submit(probe_iiif_endpoint, aid, kind, url, timeout) for aid, kind, url in tasks]
+        futures = [
+            pool.submit(_audit_endpoint, probe_iiif_endpoint, aid, kind, url, timeout)
+            for aid, kind, url in tasks
+        ]
         for fut in as_completed(futures):
             results.append(fut.result())
     results.sort(key=lambda r: (r["id"], r["kind"]))
@@ -369,11 +388,13 @@ def main() -> int:
         mode = "permalinks"
         with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
             futures = [
-                pool.submit(check_one, item, args.timeout, args.verify_museum_apis) for item in entries
+                pool.submit(_audit_endpoint, check_one, item, args.timeout, args.verify_museum_apis)
+                for item in entries
             ]
             results = sorted((f.result() for f in as_completed(futures)), key=lambda r: r["id"])
 
     counts = {
+        "retried": sum(r.get("attempts") == 2 for r in results),
         "ok": sum(r["state"] == "ok" for r in results),
         "warn": sum(r["state"].startswith("warn") for r in results),
         "broken": sum(r["state"] == "broken" for r in results),
@@ -385,6 +406,8 @@ def main() -> int:
     summary = (
         f"{mode} ({len(results)}) · {counts['ok']} OK · {counts['warn']} warnings · {counts['broken']} broken"
     )
+    if counts["retried"]:
+        summary += f" · {counts['retried']} retried after timeout"
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(report + "\n", encoding="utf-8")
@@ -392,10 +415,11 @@ def main() -> int:
         with args.summary.open("a", encoding="utf-8") as stream:
             print(f"### {summary}\n", file=stream)
             for row in results:
-                if row["state"] != "ok":
+                if row["state"] != "ok" or row.get("attempts") == 2:
                     print(
                         f"- `{row['id']}` · {row.get('kind', 'page')} · {row['status'] or 'network'} · "
                         f"`{row['state']}`"
+                        + (" · retried after timeout" if row.get("attempts") == 2 else "")
                         + (
                             f" · {row.get('error') or row.get('note')}"
                             if row.get("error") or row.get("note")
@@ -409,6 +433,8 @@ def main() -> int:
     else:
         for row in results:
             detail = row.get("error") or row.get("note") or ""
+            if row.get("attempts") == 2:
+                detail = "retried after timeout " + detail
             print(
                 f"[{row['state']}] {row['status'] or 'ERR'} {row['id']} {row.get('kind', 'page')} "
                 f"-> {row['url']} {detail}".rstrip()

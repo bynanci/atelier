@@ -27,7 +27,10 @@ CURRENT_REFERENCE = BENCH_DIR / "reference-v1.5.jsonl"
 STUDIO_PATH = BENCH_DIR / "studio-v1.5.jsonl"
 REPORT_PATH = BENCH_DIR / "BENCHMARK_REPORT.md"
 SCORECARD_PATH = BENCH_DIR / "scorecard.json"
-LEGACY_SPECS = BENCH_DIR / "spoken-prompts-v1.4.jsonl"
+LEGACY_SPECS = revals.LEGACY_PATH
+FAMILIES = {"gemini": "Gemini", "claude": "Claude", "gpt": "GPT"}
+CONDITIONS = ("with_skill", "without_skill")
+read_specs = revals.read_specs
 REFERENCE_PATH = BENCH_DIR / "reference-baseline.jsonl"
 LIVE_GEMINI_PATH = BENCH_DIR / "live-gemini-run.jsonl"
 ADVERSARIAL_PATH = BENCH_DIR / "adversarial-slop-baseline.jsonl"
@@ -95,9 +98,59 @@ def score_run(
     }
 
 
+def clean_room_runs(manifest: Path, specs, canon) -> list[dict]:
+    """Only a complete, explicitly declared run can occupy a clean-room slot."""
+    results = []
+    seen = set()
+    for row in revals.load_jsonl(manifest):
+        fields = ("family", "condition", "model", "date", "client", "revision", "responses")
+        if not isinstance(row, dict) or any(
+            not isinstance(row.get(f), str) or not row[f].strip() for f in fields
+        ):
+            raise ValueError("Specify " + ", ".join(fields) + " for every clean-room run")
+        family, condition = row["family"], row["condition"]
+        slot = (family, condition)
+        if family not in FAMILIES or condition not in CONDITIONS or slot in seen:
+            raise ValueError(f"Unknown or repeated clean-room slot {slot}")
+        seen.add(slot)
+        path = (manifest.parent / row["responses"]).resolve()
+        if path.is_relative_to(BENCH_DIR) and path.name in {
+            p.name
+            for p in (CURRENT_REFERENCE, STUDIO_PATH, REFERENCE_PATH, LIVE_GEMINI_PATH, ADVERSARIAL_PATH)
+        }:
+            raise ValueError("Reference and historical evidence cannot fill clean-room slots")
+        run = score_run(f"{FAMILIES[family]} {condition}", path, specs, canon)
+        run["kind"] = "clean_room"
+        run["provenance"] = {k: row[k] for k in fields if k != "responses"}
+        run["provenance"]["settings"] = row.get("settings")
+        results.append(run)
+    if not results:
+        raise ValueError("Empty clean-room manifest")
+    return results
+
+
+def clean_room_slots(summaries) -> dict:
+    slots = {
+        family: {
+            condition: {"status": "pending", "run": None, "prompt_pass_rate": None}
+            for condition in CONDITIONS
+        }
+        for family in FAMILIES
+    }
+    for run in summaries:
+        if run.get("kind") == "clean_room":
+            meta = run["provenance"]
+            slots[meta["family"]][meta["condition"]] = {
+                "status": "scored",
+                "run": run["label"],
+                "prompt_pass_rate": run["prompt_pass_rate"],
+            }
+    return slots
+
+
 def render_markdown(summaries, specs, source, *, published=False) -> str:
     lines = [
-        "# Atelier · " + ("Historical v1.4" if source == LEGACY_SPECS else "v1.5") + " evaluation",
+        "# Atelier · " + ("Historical v1.4" if source == LEGACY_SPECS else "v1.5+") + " evaluation",
         "",
         f"[{len(specs)} prompts]({source.name if source == LEGACY_SPECS else '../' + source.name}) · "
         "Each result covers only the deterministic checks. Interpretations still need human review.",
@@ -110,8 +163,32 @@ def render_markdown(summaries, specs, source, *, published=False) -> str:
                 "The **offline studio** row comes from actual Chrome note downloads for Mode A, "
                 "using the final passage alone. The ten design and guardrail tasks are outside that interface.",
                 "",
-                "**Live model runs** remain open for Gemini, Claude and GPT. "
-                "[The earlier Gemini run](BENCHMARK_REPORT-v1.4.md) used a different 22-prompt rubric.",
+                "[The earlier Gemini run](BENCHMARK_REPORT-v1.4.md) used a different 22-prompt rubric. "
+                "It cannot fill a current slot.",
+                "",
+            ]
+        )
+    if source != LEGACY_SPECS:
+        lines.extend(
+            [
+                "## Clean-room runs · 28 conversations per condition",
+                "",
+                "| Family | With Skill | Without Skill |",
+                "| --- | --- | --- |",
+            ]
+        )
+        for family, slots in clean_room_slots(summaries).items():
+            values = [
+                value["status"] if value["run"] is None else f"{value['prompt_pass_rate']:.1%}"
+                for value in slots.values()
+            ]
+            lines.append(f"| {FAMILIES[family]} | " + " | ".join(values) + " |")
+        lines.extend(
+            [
+                "",
+                "Pending work has no numerical score. A recorded rate covers deterministic checks only.",
+                "",
+                "## Evidence by run",
                 "",
             ]
         )
@@ -207,14 +284,6 @@ def run_self_test(evals: dict[str, dict[str, Any]], canon_entries: list[dict[str
     return 0
 
 
-def read_specs(source: Path) -> dict[str, dict[str, Any]]:
-    rows = revals.load_jsonl(source)
-    specs = {row["id"]: row for row in rows}
-    if len(specs) != len(rows) or not rows:
-        raise ValueError(f"{source}: expected unique prompt IDs")
-    return specs
-
-
 def export_inputs(path: Path, specs: dict[str, dict[str, Any]]) -> None:
     """Export only the conversation, keeping evaluation criteria out of the generation context."""
     lines = []
@@ -233,7 +302,10 @@ def scorecard(summaries, specs, source):
     return (
         json.dumps(
             {
+                "schema_version": 2,
+                "dataset": "v1.4-frozen" if source == LEGACY_SPECS else "v1.5+",
                 "source": source.relative_to(ROOT).as_posix(),
+                "clean_room": None if source == LEGACY_SPECS else clean_room_slots(summaries),
                 "total_eval_specs": len(specs),
                 "runs": summaries,
             },
@@ -275,6 +347,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Score and compare Atelier responses.")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--run", action="append", type=parse_run_arg, help="LABEL=PATH to JSONL responses.")
+    group.add_argument(
+        "--clean-room", type=Path, help="Score declared current family/condition runs from a JSONL manifest."
+    )
     group.add_argument("--self-test", action="store_true", help="Verify v1.5 and the historical v1.4 runs.")
     group.add_argument("--refresh", action="store_true", help="Refresh the two tracked v1.5 reports.")
     group.add_argument("--export-inputs", type=Path, help="Export rubric-free conversations for a fresh run.")
@@ -287,8 +362,10 @@ def main() -> int:
         "--allow-partial", action="store_true", help="Show missing cases for incomplete inputs."
     )
     args = parser.parse_args()
-    if not args.run and (args.out_md or args.out_json or args.allow_partial or args.legacy):
-        parser.error("Report options, --allow-partial and --legacy require --run.")
+    if not args.run and (args.allow_partial or args.legacy):
+        parser.error("--allow-partial and --legacy require --run.")
+    if not (args.run or args.clean_room) and (args.out_md or args.out_json):
+        parser.error("Report options require --run or --clean-room.")
     try:
         source = LEGACY_SPECS if args.legacy else revals.EVALS_PATH
         specs = read_specs(source)
@@ -299,11 +376,16 @@ def main() -> int:
         if args.self_test or args.refresh:
             check_current(specs, canon, args.refresh)
             return run_self_test(read_specs(LEGACY_SPECS), canon) if args.self_test else 0
-        if len({label for label, _ in args.run}) != len(args.run):
+        if args.run and len({label for label, _ in args.run}) != len(args.run):
             parser.error("Use a unique label for each run.")
-        summaries = [
-            score_run(label, path, specs, canon, allow_partial=args.allow_partial) for label, path in args.run
-        ]
+        summaries = (
+            clean_room_runs(args.clean_room, specs, canon)
+            if args.clean_room
+            else [
+                score_run(label, path, specs, canon, allow_partial=args.allow_partial)
+                for label, path in args.run
+            ]
+        )
         md = render_markdown(summaries, specs, source)
         for output, content in ((args.out_md, md), (args.out_json, scorecard(summaries, specs, source))):
             if output:

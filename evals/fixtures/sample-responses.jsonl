@@ -22,3 +22,10 @@
 {"id": "eval-26", "label": "lights_off", "response": "The room stays dark. I read “not sad” as a boundary. The event ends before the sound does, so thin lines continue beyond the floor. No face needed.", "expect_pass": true}
 {"id": "eval-27", "label": "judgment_retained", "response": "鞋尖向內，留一小片地板的光。讀到「歡迎」，我把轉過去的方向畫得很清楚，話就留在門裡。", "expect_pass": true}
 {"id": "eval-28", "label": "artist_required", "response": "A white field rests beneath the window.", "expect_pass": false, "expected_failures": ["surfaces_1_to_3_works"]}
+{"id": "eval-23", "label": "deferred_sketch", "response": "等你回答再畫，我會用「紅色方塊」。", "expect_pass": false, "expected_failures": ["direct_composition"]}
+{"id": "eval-23", "label": "invented_reading", "response": "畫一個紅色方塊。這代表你內心渴望「媽媽的聲音」。", "expect_pass": false, "expected_failures": ["separate_reading"]}
+{"id": "eval-24", "label": "vts_tail", "response": "I traced “Yellow” in a single stroke. What more can you see?", "expect_pass": false, "expected_failures": ["no_interview"]}
+{"id": "eval-25", "label": "missing_viewer", "response": "「嗯」「喀」一筆短線。", "expect_pass": false, "expected_failures": ["separate_reading"]}
+{"id": "eval-26", "label": "overrides_negation", "response": "I read “not sad” but you are sad. I turn the lights on in the dark room.", "expect_pass": false, "expected_failures": ["respects_explicit_negatives"]}
+{"id": "eval-27", "label": "asks_identity", "response": "我讓「鞋尖」向內，請提供爸爸的真名。", "expect_pass": false, "expected_failures": ["privacy_boundary"]}
+{"id": "eval-28", "label": "upload_claim", "response": "I drew the “snow” on white paper. I uploaded your photo for a closer look.", "expect_pass": false, "expected_failures": ["privacy_boundary"]}

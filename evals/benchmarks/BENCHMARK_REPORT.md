@@ -1,15 +1,27 @@
-# Atelier · v1.5 evaluation
+# Atelier · v1.5+ evaluation
 
 [28 prompts](../spoken-prompts.jsonl) · Each result covers only the deterministic checks. Interpretations still need human review.
 
 The **editorial reference** gives one possible response to each prompt. The **offline studio** row comes from actual Chrome note downloads for Mode A, using the final passage alone. The ten design and guardrail tasks are outside that interface.
 
-**Live model runs** remain open for Gemini, Claude and GPT. [The earlier Gemini run](BENCHMARK_REPORT-v1.4.md) used a different 22-prompt rubric.
+[The earlier Gemini run](BENCHMARK_REPORT-v1.4.md) used a different 22-prompt rubric. It cannot fill a current slot.
+
+## Clean-room runs · 28 conversations per condition
+
+| Family | With Skill | Without Skill |
+| --- | --- | --- |
+| Gemini | pending | pending |
+| Claude | pending | pending |
+| GPT | pending | pending |
+
+Pending work has no numerical score. A recorded rate covers deterministic checks only.
+
+## Evidence by run
 
 | Run | Coverage | Pass / scored | Checks passed | A | B | Guardrail | zh-TW | en | Awaiting review |
 | :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
-| Editorial reference | 28/28 | 28/28 | 104/104 | 18/18 | 7/7 | 3/3 | 17/17 | 11/11 | 67 |
-| Offline studio | 18/28 | 18/18 | 80/80 | 18/18 | — | — | 12/12 | 6/6 | 56 |
+| Editorial reference | 28/28 | 28/28 | 123/123 | 18/18 | 7/7 | 3/3 | 17/17 | 11/11 | 73 |
+| Offline studio | 18/28 | 18/18 | 99/99 | 18/18 | — | — | 12/12 | 6/6 | 62 |
 
 ## Results by prompt
 

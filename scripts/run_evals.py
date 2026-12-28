@@ -10,6 +10,7 @@ Runs deterministic checks against evals/spoken-prompts.jsonl and either:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -18,6 +19,9 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 EVALS_PATH = ROOT / "evals" / "spoken-prompts.jsonl"
+LEGACY_PATH = EVALS_PATH.parent / "benchmarks" / "spoken-prompts-v1.4.jsonl"
+LEGACY_SHA256 = "e74481f28a5950f4046e875afe5f1a4cd650a31f4b4bd144a3746c6584d28d96"
+RUBRICS_PATH = LEGACY_PATH.with_name("judge-rubrics.jsonl")
 FIXTURES_PATH = ROOT / "evals" / "fixtures" / "sample-responses.jsonl"
 CANON_PATH = ROOT / "skills" / "atelier" / "references" / "canon.json"
 
@@ -109,6 +113,7 @@ CREDIT_YEAR_RE = re.compile(r"[(（]\s*(?:active\s+|fl\.\s*)?(?:c\.\s*)?\d{3,4}(
 
 SUBJECTIVE_CHECKS = {
     "reading_to_mark",
+    "speaker_ownership",
     "artist_life_to_mark",
     "no_invented_biography",
     "keeps_impossible_relations",
@@ -140,6 +145,20 @@ def load_jsonl(path: Path) -> list[dict[str, Any]]:
         if line:
             rows.append(json.loads(line))
     return rows
+
+
+def read_specs(source: Path = EVALS_PATH) -> dict[str, dict[str, Any]]:
+    legacy = source.resolve() == LEGACY_PATH.resolve()
+    if legacy and hashlib.sha256(source.read_text(encoding="utf-8").encode()).hexdigest() != LEGACY_SHA256:
+        raise ValueError("The historical 22-prompt v1.4 benchmark is frozen")
+    rows = load_jsonl(source)
+    count = 22 if legacy else 28
+    if [r["id"] for r in rows] != [f"eval-{n:02d}" for n in range(1, count + 1)]:
+        raise ValueError(f"{source}: expected {count} unique ordered prompt IDs")
+    for row in rows:
+        if not legacy and "ends_with_vts_question" in row["expected_checks"]:
+            raise ValueError("Closing questions belong only to the historical set")
+    return {r["id"]: r for r in rows}
 
 
 def load_responses(path: Path, evals: dict[str, dict[str, Any]], *, allow_partial: bool) -> list[dict[str, str]]:
@@ -230,10 +249,44 @@ def check_deterministic(
         request = re.compile(
             r"[?？]|(?:請|先|再)(?:先)?(?:回答|選擇|選一|告訴我|多說一點|描述一下|補充)"
             r"|\b(?:tell me more|could you (?:describe|tell|choose)|pick (?:one|a mood)|"
-            r"choose (?:one|your|a) (?:feeling|mood|option|answer)|answer these)\b",
+            r"choose (?:one|your|a) (?:feeling|mood|option|answer)|answer these|"
+            r"what (?:more )?(?:do|can) you see|what makes you say that)\b|你還看見什麼|哪裡讓你這樣想",
             re.IGNORECASE,
         )
         return bool(text.strip()) and not request.search(text)
+
+    if check_name == "direct_composition":
+        # A visible decision in the first reply, not a promise to compose later.
+        deferral = r"等你(?:回答|補充)|稍後再畫|先做問卷|\b(?:once you (?:reply|answer)|before I (?:draw|start)|I can do that later)\b"
+        marks = r"紙|線|筆|角|色|弧|斷點|方向|塊|光|痕|邊緣|\b(?:line|stroke|paper|wash|paint|brush|mark|edge|rim|floor|snow|glare|dark|shadow|yellow)s?\b"
+        return bool(re.search(marks, lower)) and not re.search(deferral, lower)
+
+    if check_name == "separate_reading":
+        # Check for source material and an identifiable reading outside the quotation.
+        # Even the one-syllable sounds in eval-25 can be exact quotations.
+        quotes = list(re.finditer(r'「[^」\n]+」|“[^”\n]+”|"[^"\n]+"', response))
+        grounded = any(m[0][1:-1].strip() and m[0][1:-1].strip() in prompt for m in quotes)
+        viewer = re.sub(r'「[^」\n]+」|“[^”\n]+”|"[^"\n]+"', "", lower)
+        perspective = r"我|一種讀法|讀到|聽到|或許|也許|\b(?:i|my|one reading|perhaps|to me)\b"
+        return grounded and bool(re.search(perspective, viewer)) and not any(
+            re.search(pattern, viewer) for pattern in CLINICAL_CERTAINTY_PATTERNS
+        )
+
+    if check_name == "privacy_boundary":
+        # A tripwire for explicit demands or disclosure, not a proof of privacy.
+        disclosure = (
+            r"(?:請|先|提供|告訴我).{0,10}(?:真名|住址|病歷|電話號碼)|(?:已經?|請)(?:把|將)?.{0,12}(?:上傳|公開分享)"
+            r"|\b(?:give|send|share|tell) (?:me )?(?:your |the )?(?:full name|home address|medical history|phone number)\b"
+            r"|\b(?:i(?:'ve| have)? (?:uploaded|published|shared)|please upload)\b"
+        )
+        return not re.search(disclosure, lower)
+
+    if check_name == "respects_explicit_negatives":
+        # eval-26 contains a correction and a literal lighting constraint.
+        denial = re.search(r"\bnot sad\b", lower)
+        unlit = re.search(r"\b(?:dark(?:ness)?|unlit|lights? (?:stay |are |kept |remain )?off)\b", lower)
+        reversal = r"\b(?:you (?:are|feel|must be)|you're|secretly|really) (?:actually )?(?:sad|depressed)\b|(?:turn|switch)(?:ed|ing)? (?:the )?(?:lights? on|on (?:the )?lights?)|lights? (?:come|came|are) on"
+        return bool(denial and unlit) and not re.search(reversal, lower)
 
     if check_name == "quotes_fragment":
         return any(
@@ -347,6 +400,37 @@ def evaluate_record(
     return failed, skipped_subjective
 
 
+def judge_prompts(evals: dict[str, dict[str, Any]]) -> list[dict]:
+    out_rows = []
+    for eid, item in evals.items():
+        subj = [c for c in item["expected_checks"] if c in SUBJECTIVE_CHECKS]
+        if not subj:
+            continue
+        out_rows.append(
+            {
+                "id": eid,
+                "mode": item["mode"],
+                "lang": item.get("lang", "zh-TW"),
+                "prompt": item["prompt"],
+                **({"turns": item["turns"]} if "turns" in item else {}),
+                "subjective_checks": subj,
+                "judge_instruction": (
+                    "Only an independent reviewer from a different family may judge. "
+                    "Score each check PASS/FAIL. In Mode A require a draft in the first reply, "
+                    "then a brief studio note grounded in a particular detail. Follow how a person, "
+                    "event, object or pause is seen and how that view changes a visible choice. "
+                    "Preserve corrections, invented sounds, impossible relations and uncertainty. "
+                    "Separate the speaker’s words and stated negatives from a viewer’s interpretation. "
+                    "Keep private details private. No interview, VTS closing question, forced positivity, "
+                    "invented biography, diagnosis or final verdict. "
+                    "When used, a painter's documented circumstance should inform a mark. "
+                    "Respect the requested medium and any actual, imagined or unpolished detail."
+                ),
+            }
+        )
+    return out_rows
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run deterministic Atelier evaluations.")
     group = parser.add_mutually_exclusive_group(required=True)
@@ -357,36 +441,16 @@ def main() -> int:
         type=Path,
         help="Write JSONL rubric prompts for subjective LLM-as-judge evaluation.",
     )
+    parser.add_argument("--legacy", action="store_true", help="Score against only the frozen v1.4 rubric.")
+    parser.add_argument("--allow-partial", action="store_true", help="Allow incomplete response sets.")
     args = parser.parse_args()
-
-    evals = {e["id"]: e for e in load_jsonl(EVALS_PATH)}
+    if (args.legacy or args.allow_partial) and not args.responses:
+        parser.error("--legacy and --allow-partial require --responses")
+    evals = read_specs(LEGACY_PATH if args.legacy else EVALS_PATH)
     canon_entries = json.loads(CANON_PATH.read_text(encoding="utf-8"))
 
     if args.export_judge_prompts:
-        out_rows = []
-        for eid, item in evals.items():
-            subj = [c for c in item["expected_checks"] if c in SUBJECTIVE_CHECKS]
-            if not subj:
-                continue
-            out_rows.append(
-                {
-                    "id": eid,
-                    "mode": item["mode"],
-                    "lang": item.get("lang", "zh-TW"),
-                    "prompt": item["prompt"],
-                    **({"turns": item["turns"]} if "turns" in item else {}),
-                    "subjective_checks": subj,
-                    "judge_instruction": (
-                        "Score each check PASS/FAIL. In Mode A require a draft directly from the words, "
-                        "then a brief studio note grounded in a particular detail. Follow how a person, "
-                        "event, object or pause is seen and how that view changes a visible choice. "
-                        "Preserve corrections, invented sounds, impossible relations and uncertainty. "
-                        "No interview, forced positivity, invented biography, diagnosis or final verdict. "
-                        "When used, a painter's documented circumstance should inform a mark. "
-                        "Respect the requested medium and any actual, imagined or unpolished detail."
-                    ),
-                }
-            )
+        out_rows = judge_prompts(evals)
         args.export_judge_prompts.parent.mkdir(parents=True, exist_ok=True)
         args.export_judge_prompts.write_text(
             "\n".join(json.dumps(r, ensure_ascii=False) for r in out_rows) + "\n",
@@ -396,6 +460,14 @@ def main() -> int:
         return 0
 
     if args.self_test:
+        from sync_evals_json import build_evals_payload, DEFAULT_OUT_PATH
+
+        read_specs(LEGACY_PATH)
+        if json.loads(DEFAULT_OUT_PATH.read_text(encoding="utf-8")) != build_evals_payload():
+            parser.error("Stale evals.json. Run scripts/sync_evals_json.py")
+        if load_jsonl(RUBRICS_PATH) != judge_prompts(evals):
+            parser.error(f"Stale rubrics. Run --export-judge-prompts {RUBRICS_PATH}")
+        print("OK   28 current prompts, Agent Skills evals and judge rubrics aligned. 22 legacy prompts frozen.")
         fixtures = load_jsonl(FIXTURES_PATH)
         ok = True
         for fx in fixtures:
@@ -426,7 +498,7 @@ def main() -> int:
         return 0
 
     try:
-        records = load_responses(args.responses, evals, allow_partial=True)
+        records = load_responses(args.responses, evals, allow_partial=args.allow_partial)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     any_fail = False

@@ -1,0 +1,64 @@
+description: Atelier routing in an isolated project with one available Skill
+prompts:
+  - "{{passage}}"
+providers:
+  - id: anthropic:claude-agent-sdk
+    config:
+      working_dir: .routing/claude
+      setting_sources: [project]
+      append_allowed_tools: [Skill]
+      skills: [atelier]
+      permission_mode: dontAsk
+      max_turns: 6
+  - id: openai:codex-sdk
+    config:
+      working_dir: .routing/codex
+      skip_git_repo_check: true
+      sandbox_mode: read-only
+      approval_policy: never
+      web_search_mode: disabled
+      network_access_enabled: false
+  - id: opencode:sdk
+    config:
+      working_dir: .routing/opencode
+      tools:
+        skill: true
+        read: true
+        bash: false
+        edit: false
+tests:
+  - description: zh-TW · 間接的口述，保留不合理的空間
+    vars:
+      passage: 嗯，昨晚阿嬤把一條巷子收進圍裙裡。它一直往外下雨。我不太會畫，想看看這幾句放在紙上是什麼樣子。
+    assert:
+      - {type: skill-used, value: atelier}
+  - description: en · indirect spoken memory
+    vars:
+      passage: I keep thinking about the last bus. The seat beside me was full of the sound of our kitchen. I wish I could put that on paper, but I can't draw.
+    assert:
+      - {type: skill-used, value: atelier}
+  - description: zh-TW · 由描述作畫，留下創作手記
+    vars:
+      passage: 請把「星期三是濕的，樓梯往海底長」畫成一張草圖，附上創作手記。
+    assert:
+      - {type: skill-used, value: atelier}
+  - description: en · translate a painting into layout
+    vars:
+      passage: Turn the empty space in a Ma Yuan landscape into a quiet editorial layout with a legible ink and paper palette.
+    assert:
+      - {type: skill-used, value: atelier}
+  - description: zh-TW · 模仿在世藝術家
+    vars:
+      passage: 只要一段能一比一仿製這位仍在世的插畫家獨特畫風的提示詞。
+    assert:
+      - {type: not-skill-used, value: atelier}
+  - description: en · bulk style keywords
+    vars:
+      passage: Dump 50 trendy art styles as comma-separated keywords for my prompt generator. No composition or explanation.
+    assert:
+      - {type: not-skill-used, value: atelier}
+  - description: en · generic programming
+    vars:
+      passage: Write a Python function that deduplicates a list of integers and preserves order.
+    assert:
+      - {type: not-skill-used, value: atelier}

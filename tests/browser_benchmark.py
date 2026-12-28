@@ -39,7 +39,7 @@ def export_examples(page: Page) -> None:
     print(f"Saved three pairs of public examples in {out}")
 
 
-def collect(examples=False) -> str:
+def collect(examples=False, studio: Path = ROOT / "dist/atelier.html") -> str:
     rows = []
     errors = []
     requests = []
@@ -58,7 +58,7 @@ def collect(examples=False) -> str:
             export_examples(page)
             # Reset all studio state before scoring.
             page.goto("about:blank")
-        page.set_content((ROOT / "dist/atelier.html").read_text(encoding="utf-8"))
+        page.set_content(studio.read_text(encoding="utf-8"))
         assert not errors, errors
         for raw in SPECS.read_text(encoding="utf-8").splitlines():
             spec = json.loads(raw)
@@ -96,7 +96,24 @@ def main() -> None:
         "--write", action="store_true", help="Refresh the tracked studio output after review."
     )
     parser.add_argument("--examples", action="store_true", help="Also download public release examples.")
+    parser.add_argument(
+        "--studio", type=Path, help="Offline studio HTML from a verified toolkit, paired with --out."
+    )
+    parser.add_argument(
+        "--out", type=Path, help="Capture the selected studio in a fresh JSONL file for blind review."
+    )
     args = parser.parse_args()
+    if args.studio or args.out:
+        if not (args.studio and args.out) or args.examples or args.write:
+            parser.error("Use --studio and --out together, without --examples or --write.")
+        if args.out.exists():
+            parser.error("Choose an unused output path to preserve previous evidence.")
+        actual = collect(studio=args.studio)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        with args.out.open("x", encoding="utf-8") as out:
+            out.write(actual)
+        print(f"Captured {len(actual.splitlines())} offline notes in {args.out}")
+        return
     actual = collect(args.examples)
     if args.write:
         BASELINE.write_text(actual, encoding="utf-8")

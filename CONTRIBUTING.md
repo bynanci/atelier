@@ -66,7 +66,7 @@ python3 scripts/check_links.py --verify-museum-apis --strict --report dist/links
 python3 scripts/check_links.py --check-iiif-cors --strict --report dist/iiif.json
 ```
 
-A warning identifies a gated page or restricted browser access. Inspect the accompanying API fields. A wrong accession, invalid IIIF payload or dead link fails the strict run. GitHub Actions keeps the JSON evidence for 30 days.
+A warning identifies a gated page or restricted browser access. Inspect the accompanying API fields. A wrong accession, invalid IIIF payload or dead link fails the strict run. Only a timed-out endpoint gets one more attempt. The report preserves the first timeout and a repeated failure still fails the job. GitHub Actions keeps the JSON evidence for 30 days.
 
 ## Prepare a version
 
