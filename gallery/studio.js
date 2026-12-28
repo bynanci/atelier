@@ -159,6 +159,7 @@
       floor: ["地板", "floor"],
       house: ["房屋", "house"],
       city: ["街景", "street"],
+      wall: ["磚牆", "brick wall"],
       train: ["列車", "train"],
       tree: ["樹", "trees"],
       flower: ["花葉", "petals"],
@@ -182,6 +183,34 @@
     const inside = a.find((f) => f.inside);
     const resonant = a.find((f) => f.resonant);
     const veiled = a.find((f) => f.veil);
+    const recoloured = a.find((mark) => mark.revision);
+    if (recoloured) {
+      const c = AtelierReading.pigments[recoloured.colour];
+      say(
+        "把" + name(recoloured) + "留在原處，照後來的說法改用" + c[1] + "。",
+        "Keep the " + name(recoloured) + " in place. Use " + c[2] + " for the revised colour.",
+      );
+    }
+    if (a.some((mark) => mark.hesitant))
+      say(
+        "筆壓一點一點放輕，最後幾根筆毛離開紙面。",
+        "The pressure eases until the last few bristles lift away.",
+      );
+    if (a.some((mark) => mark.weighted))
+      say(
+        "在筆跡的下緣來回疊三次，讓那裡的顏色厚起來。",
+        "Three passes of the brush build up colour along the lower edge.",
+      );
+    if (has("wall"))
+      say(
+        "磚縫每隔一排就錯開半格，牆邊留著幾塊沒刷滿的顏色。",
+        "Stagger the joints by half a brick. Leave some of the outer bricks only partly inked.",
+      );
+    if (has("train") && m.dense && m.quiet)
+      say(
+        "把小小的車窗緊挨著排成窄窄一帶，上面多留一些空處。",
+        "Pack the carriage windows into a narrow band. Leave more room above them.",
+      );
     if (inside)
       say(
         "把" + name(inside.inside) + "縮進" + name(inside) + "裡，邊界就停在那道輪廓上。",
@@ -242,7 +271,7 @@
         );
       }
     }
-    const colour = a.find((f) => f.colour);
+    const colour = a.find((f) => f.colour && !f.revision);
     if (colour && lines.length < 2) {
       const c = AtelierReading.pigments[colour.colour];
       say(

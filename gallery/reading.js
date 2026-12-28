@@ -107,7 +107,8 @@ const AtelierReading = (() => {
       "窗戶|車窗|窗口|窗子|門窗|窗框|玻璃窗|窗|門口|大門|房門|門邊|一扇門|door|doors|doorway|window|windows",
     house:
       "房子|小屋|屋子|屋頂|瓦房|老屋|老家|屋簷|一間房|house|houses|houseboat|home town|cottage|rooftop|roof",
-    city: "城市|大樓|高樓|公寓|街道|巷口|紅磚牆|街屋|街角|辦公室|town|city|street|buildings|office|skyline",
+    city: "城市|大樓|高樓|公寓|街道|巷口|街屋|街角|辦公室|town|city|street|buildings|office|skyline",
+    wall: "磚牆|磚墻|brick wall|brickwork",
     train: "列車|火車|捷運|車廂|末班車|電車|鐵道|高鐵|subway|metro|train|trains|railway|tram",
     tree: "森林|樹林|樹枝|樹幹|松樹|樹|竹子|竹林|枯枝|木頭|tree|trees|forest|woodland|woods|branches|branch|bamboo|pines",
     flower:
@@ -164,7 +165,7 @@ const AtelierReading = (() => {
     /是|像|變成|化成|長成|變作|\b(?:is|are|was|becomes?|turns? into|sounds? like|looks? like|shaped like)\b/;
   const relation =
     /裡|裏|裹|裝進|塞進|藏進|吞|腹中|肚子|包著|包住|\b(?:in|inside|holds?|swallows?|contains?)\b/;
-  const washes = new Set(["sea", "mountain", "mist", "rain", "snow", "wind", "tree", "city", "path"]);
+  const washes = new Set(["sea", "mountain", "mist", "rain", "snow", "wind", "tree", "city", "wall", "path"]);
 
   // A phrase can hold several directions without a comma. Assign each side
   // to its own noun, whether the phrase says "on the left" or "left circle".
@@ -200,8 +201,7 @@ const AtelierReading = (() => {
     }
   }
 
-  function readPiece(raw) {
-    const original = normalise(raw);
+  function readPiece(raw, original = normalise(raw)) {
     const text = original
       .replace(
         /(?:燈(?:光)?(?:沒開|關著|關了|不亮|熄了)|關(?:掉|了)?燈|熄燈)|\b(?:lights? (?:is |are |were |was )?(?:off|out)|turn(?:ed)? off (?:the )?lights?)\b/g,
@@ -249,7 +249,10 @@ const AtelierReading = (() => {
       "往下|向下|下降|墜落|掉下|往海底|沉下|往地底|落下|下沉|down|downwards|downward|descends|sinking|to the seabed|falls",
     );
     const left = has(text, "左邊|左方|左側|左上|左下|左端|往左|最左|left|leftward");
-    const right = has(text, "右邊|右方|右側|右上|右下|右端|往右|最右|right|rightward");
+    const right = has(
+      text.replace(/\bright (?:now|away|there|here)\b/g, ""),
+      "右邊|右方|右側|右上|右下|右端|往右|最右|right|rightward",
+    );
     const high = has(
       text,
       "上方|上面|上空|空中|頂端|天上|天空|頂部|左上|右上|上半|top|at the top|above|in the sky|overhead",
@@ -307,7 +310,24 @@ const AtelierReading = (() => {
     if (!parts.length) {
       // Even an invented syllable can make a mark. A stated exclusion should leave a gap.
       const gap = !text.trim() || (original !== text && !coloursHere.length) || !/[\p{L}\p{N}\p{S}]/u.test(raw);
-      parts.push({ kind: gap ? "pause" : "trace", i: text.length, end: text.length, ...flags, raw });
+      // Refusing to turn back describes the speaker's own gesture. It is
+      // different from asking the painter to omit a subject.
+      const hesitant =
+        !/不要畫|別畫|不想畫|\b(?:don't|do not) draw\b/.test(original) &&
+        /不(?:想|願)(?:再)?(?:回頭|往回走)|\b(?:don't (?:wanna|want to)|do not want to|won't) (?:turn|go|look) back\b/.test(
+          original,
+        );
+      const weighted =
+        !gap && has(text, "重量|沉甸甸|沉重|好重|很重|壓在|重得|weight|heavy|heaviness|weighs on");
+      parts.push({
+        kind: gap && !hesitant ? "pause" : "trace",
+        i: text.length,
+        end: text.length,
+        ...flags,
+        raw,
+        hesitant,
+        weighted,
+      });
     }
     for (const col of coloursHere) {
       const next = parts.find((m) => m.i >= col.end);
@@ -371,6 +391,60 @@ const AtelierReading = (() => {
     return { raw, parts: parts.filter((m) => !m.hidden) };
   }
 
+  // Only bind a colour to a preceding noun when the speaker corrects
+  // that noun. A new subject or a repeated colour gets its own mark.
+  function reviseColour(pieces, i) {
+    const earlier = pieces[i];
+    const middle = pieces[i + 1];
+    if (!middle || earlier.parts.some((mark) => mark.modifier)) return;
+    const bridge = /^(?:不對|不是|說錯了|等等|更正|no|wait|sorry|i mean|actually)$/i.test(middle.raw);
+    const next = pieces[i + (bridge ? 2 : 1)];
+    if (!next || next.parts.length !== 1 || next.parts[0].kind !== "trace") return;
+    const nextText = normalise(next.raw);
+    const [paint, other] = locate(nextText, colours);
+    if (!paint || other) return;
+    const lead = nextText.slice(0, paint.i).trim();
+    const tail = nextText.slice(paint.end).trim();
+    if (
+      !/^(?:而?是|改成|換成|改為|應該是|要|其實是|(?:(?:but|just|only|make it|it's|it is)\s*)?(?:a|an|the)?)$/.test(
+        lead,
+      ) ||
+      !/^(?:的|one|instead)?$/.test(tail)
+    )
+      return;
+    const prior = normalise(earlier.raw);
+    if (
+      /(?:不要|別|不想|不用|不必|不可以)(?:再)?畫|\b(?:do not|don't|never|not) (?:want|draw|paint|show|include|add|put|use|to)\b/.test(
+        prior,
+      )
+    )
+      return;
+    const denied = /不是|並非|\b(?:not|isn't|wasn't)\b/.test(prior);
+    if (!bridge && !denied && !/^(?:改成|換成|改為|應該是|其實是|make it)$/.test(lead) && tail !== "instead")
+      return;
+    // Restore a negated noun only with a replacement pigment. In
+    // “don't draw a moon, just blue”, the moon stays absent.
+    const subject = denied
+      ? readPiece(earlier.raw, prior.replace(/不是|並非|\b(?:not|isn't|wasn't)\b/, " ")).parts
+      : earlier.parts;
+    if (subject.length !== 1) return;
+    const mark = subject[0];
+    if (
+      !mark.colour ||
+      mark.colour === paint.kind ||
+      mark.second ||
+      mark.inside ||
+      mark.veil ||
+      ["pause", "trace", "dry"].includes(mark.kind)
+    )
+      return;
+    mark.colour = paint.kind;
+    mark.revision = { original: earlier.raw, replacement: next.raw };
+    earlier.parts = subject;
+    if (bridge) middle.parts[0].modifier = true;
+    next.parts[0].modifier = true;
+  }
+
   function compose(raw, canon, notes) {
     const divisions = raw
       .split(/[，,、。！？!?…；;\n｜|／/]+|\.+(?=\s|$)/u)
@@ -381,13 +455,15 @@ const AtelierReading = (() => {
     const contextRequest =
       /^(?:(?:請|也請|幫我|請幫我)?(?:帶入|加入|附上|談談|說說|介紹|結合|帶進).*(?:畫家|藝術家).*(?:經歷|故事|經驗|生平|背景)|(?:please )?(?:include|add|bring|share|explain|draw on)\b.*\b(?:painter|artist)(?:['’]s|s)?\b.*\b(?:experience|life|practice|background|story)\b)/i;
     const scene = divisions.filter((s) => !contextRequest.test(s));
-    const pieces = (scene.length ? scene : divisions.length ? divisions : [raw]).map(readPiece);
+    const pieces = (scene.length ? scene : divisions.length ? divisions : [raw]).map((s) => readPiece(s));
+    pieces.forEach((_, i) => reviseColour(pieces, i));
     const subject = scene.length < divisions.length && scene.length ? scene.join("。") : raw;
     const text = normalise(subject);
     const link = reference(subject, canon, notes);
     const layers = [];
     for (const p of pieces) {
       const single = p.parts.length === 1 && p.parts[0];
+      if (single?.modifier) continue;
       const previous = layers.at(-1);
       if (
         single &&
@@ -405,6 +481,7 @@ const AtelierReading = (() => {
         single &&
         previous &&
         single.kind === "trace" &&
+        previous.kind !== "pause" &&
         ((single.colour && /^(是|變成|改成|換成|改為|要|make it|turn it)/.test(normalise(p.raw))) ||
           (/^(?:再|往|向|移到|把它|讓它|move |further |more )/.test(normalise(p.raw)) &&
             (single.up || single.down || single.left || single.right || single.low || single.high)))
@@ -423,7 +500,7 @@ const AtelierReading = (() => {
     );
     const dense = has(
       text,
-      "滿滿|填滿|密密麻麻|擁擠|好擠|好多|擠在一起|密集|爆炸|混亂|dense|packed|everywhere|full of|crowded|chaos|many",
+      "滿滿|填滿|密密麻麻|擁擠|好擠|很擠|擠滿|好多|擠在一起|密集|爆炸|混亂|dense|packed|everywhere|full of|crowded|chaos|many",
     );
     const dark = has(
       text,

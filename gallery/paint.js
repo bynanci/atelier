@@ -602,6 +602,37 @@ const AtelierPrint = (() => {
         x = m.x ?? (town ? 500 : 403);
       const y = m.y ?? (counts.sea ? 675 : 782),
         col = flavour(m, rail ? accent : ink);
+      if (m.kind === "wall") {
+        // The joints slip half a brick on each course. The dry edges
+        // let the grain show at the boundary of a remembered wall.
+        const pigment = flavour(m, "#9b5039");
+        const size = 92 * m.scale;
+        ctx.save();
+        ctx.translate(m.x ?? 412, m.y ?? 680);
+        ctx.rotate(-0.078);
+        for (let row = 0; row < 7; row++) {
+          for (let col = -4; col <= 3; col++) {
+            const X = size * (col + (row % 2) * 0.5) + rand(-2, 2);
+            const Y = (row - 3) * size * 0.48 + rand(-1.4, 1.4);
+            if (Math.abs(col) > 2 && rand() < 0.24) continue;
+            const colour = mix(pigment, rand() < 0.5 ? ink : paper, rand(0.03, 0.37));
+            box(X, Y, size * 0.95, size * 0.43, colour, rand(0.52, 0.94));
+            sweep(
+              X + size * 0.46,
+              Y + size * 0.24,
+              size * 0.51,
+              size * 0.21,
+              colour,
+              0.66,
+              rand(-0.05, 0.05),
+              true,
+            );
+            inkLine(X, Y + size * 0.41, X + size * rand(0.36, 0.95), Y + size * 0.42, ink, 1.2, 0.38);
+          }
+        }
+        ctx.restore();
+        return;
+      }
       if (m.kind === "floor") {
         const Y = m.y ?? 710;
         for (let i = 0; i < 18; i++) {
@@ -652,7 +683,9 @@ const AtelierPrint = (() => {
           box(xx, y - 64, 172, 68, col);
           box(xx - 1, y - 67, 172, 7, ink);
           box(xx, y - 21, 172, 6, paper, 0.89);
-          for (let i = 0; i < 7; i++) box(xx + i * 21 + 14, y - 54, 16, 22, rand() < 0.72 ? "#edcf8a" : ink);
+          const panes = dense ? 11 : 7;
+          for (let i = 0; i < panes; i++)
+            box(xx + (i * 147) / panes + 14, y - 54, dense ? 11 : 16, 22, rand() < 0.72 ? "#edcf8a" : ink);
           oval(xx + 24, y + 7, 11, 10, ink);
           oval(xx + 142, y + 7, 11, 10, ink);
         }
@@ -727,7 +760,31 @@ const AtelierPrint = (() => {
         inkLine(x - r * 0.6, y + 20, x + r * 0.1, y + 20, col, 1.8, 0.68);
         return;
       }
-      const angle = dry ? g(-1.4, -0.33) : g(-0.6, 0.26);
+      if (m.hesitant) {
+        // One unfinished stroke. The brush lifts before it can change direction.
+        for (let i = 0; i < 13; i++) {
+          const t = i / 12;
+          const X = x + (t - 0.52) * width;
+          const Y = y + r * (0.21 * Math.sin(t * pi) - 0.24 * t);
+          sweep(
+            X,
+            Y + g(-4, 4),
+            width * g(0.055, 0.12),
+            r * (0.12 - 0.1 * t),
+            col,
+            0.92 - t * 0.66,
+            0.36 - t * 0.82,
+            true,
+          );
+        }
+        return;
+      }
+      if (m.weighted) {
+        // Carry the weight in the ink, leaving the specified position intact.
+        for (let i = 0; i < 3; i++)
+          sweep(x, y + r * (0.3 + i * 0.04), r * (0.82 - 0.12 * i), r * 0.21, col, 0.67, -0.045, true);
+      }
+      const angle = m.weighted ? -0.045 : dry ? g(-1.4, -0.33) : g(-0.6, 0.26);
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle);
@@ -1201,6 +1258,7 @@ const AtelierPrint = (() => {
       mountain: 2,
       tree: 3,
       city: 4,
+      wall: 5,
       house: 5,
       sea: 6,
       floor: 6,
@@ -1234,6 +1292,7 @@ const AtelierPrint = (() => {
             return sea(m);
           case "stairs":
             return stairs(m);
+          case "wall":
           case "city":
           case "train":
           case "path":

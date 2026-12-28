@@ -163,3 +163,66 @@ test("bare paper and the material of a floor are not additional colour or trees"
   assert.match(journal.read(lit, "zh"), /接縫/);
   assert.ok(!sketch("地板上沒有陽光").marks[0].sunlit);
 });
+
+test("a colour correction keeps the subject, a refusal keeps it out", () => {
+  for (const raw of [
+    "不是紅色的月亮，是藍色。",
+    "月亮不是紅色，而是藍色。",
+    "一顆紅色的月亮。不對，改成藍色。",
+    "The moon isn't red. It's blue.",
+    "Not a red moon, a blue one.",
+    "A red moon. No, blue.",
+  ]) {
+    const m = sketch(raw);
+    assert.deepEqual(kinds(m), ["moon"], raw);
+    assert.equal(m.marks[0].colour, "blue");
+    assert.equal(reading.stages(m).length, 1);
+    assert.equal(reading.stages(m)[0].pieces.length, m.pieces.length);
+    const note = journal.read(m, "zh");
+    assert.ok(note.includes(m.pieces[0].raw) && note.includes(m.pieces.at(-1).raw));
+    assert.equal(m.raw, raw);
+  }
+  for (const raw of [
+    "不要畫紅色的月亮，只要藍色。",
+    "Don't draw a red moon. Just blue.",
+    "Do not draw a red moon. Just blue.",
+  ]) {
+    assert.deepEqual(kinds(sketch(raw)), ["pause", "trace"]);
+  }
+  assert.deepEqual(kinds(sketch("Not a red moon. A blue circle.")), ["pause", "circle"]);
+  assert.deepEqual(kinds(sketch("紅色的月亮，藍色，藍色")), ["moon", "trace", "trace"]);
+});
+
+test("a wish to avoid turning back is a gesture, without a prescribed destination", () => {
+  for (const raw of ["霧很厚，我不願回頭。", "I still don’t want to go back. The fog is here."]) {
+    const m = sketch(raw);
+    assert.ok(m.marks.some((mark) => mark.hesitant));
+    assert.match(journal.read(m, "zh"), /沒有往回折/);
+    assert.match(journal.read(m, "en"), /turning back/);
+  }
+  assert.equal(sketch("standing right now").marks[0].right, false);
+  assert.equal(sketch("standing on the right").marks[0].right, true);
+  assert.ok(!sketch("不要畫不想回頭的人").marks.some((m) => m.hesitant));
+});
+
+test("spoken weight can gather in ink while staying in the air", () => {
+  for (const raw of ["天上有一股說不出的重量", "A weight in the sky"]) {
+    const mark = sketch(raw).marks[0];
+    assert.ok(mark.weighted);
+    assert.ok(mark.high);
+    assert.match(journal.read(sketch(raw), "en"), /pressure of my hand/);
+  }
+  for (const raw of ["without weight", "沒有重量", "weightless"])
+    assert.ok(!sketch(raw).marks.some((m) => m.weighted));
+});
+
+test("a memory can reside in brick joints and distance between windows", () => {
+  for (const raw of ["我想念奶奶家的紅磚牆", "My grandmother's red brick wall"]) {
+    const m = sketch(raw);
+    assert.deepEqual(kinds(m), ["wall"]);
+    assert.equal(m.marks[0].colour, "red");
+    assert.match(journal.read(m, "zh"), /磚縫/);
+  }
+  const ride = sketch("The train is packed. Inside it's quiet.");
+  assert.match(journal.read(ride, "en"), /carriage windows/);
+});

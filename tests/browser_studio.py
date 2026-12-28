@@ -186,6 +186,33 @@ def studio(page: Page):
     assert not page.evaluate("localStorage.length || sessionStorage.length")
     assert not urlparse(page.url).query
 
+    # A pigment correction is one subject. Check the actual canvas and
+    # separate original passage, reading and pigment decisions in the download.
+    page.click("#start")
+    correction = "不是紅色的月亮，是藍色。"
+    page.fill("#words", correction)
+    page.click("#make")
+    expect(page.locator("#reading")).to_be_visible()
+    assert page.text_content("#original") == correction
+    assert page.inner_text("#decisions").count("群青") == 1
+    expect(page.locator("#process")).to_be_hidden()
+    blue, red = page.locator("#print").evaluate("""canvas => {
+        const {width, height} = canvas;
+        const pixels = canvas.getContext("2d").getImageData(0, 0, width, height).data;
+        let blue=0, red=0;
+        for (let i=0; i<pixels.length; i+=4) {
+          if (pixels[i+2] - pixels[i] > 60) blue++;
+          if (pixels[i] - pixels[i+2] > 60) red++;
+        }
+        return [blue/(width*height),red/(width*height)];
+    }""")
+    assert blue > 0.025 and red < 0.001, (blue,red)
+    with page.expect_download() as dl:
+        page.click("#saveNote")
+    note = dl.value.path().read_text(encoding="utf-8")
+    assert correction in note and "前一句的位置" in note and note.count("群青") == 1
+    print("PASS the corrected moon keeps only blue pigment and the note preserves both phrases")
+
 
 def standalone(page: Page):
     page.set_content((ROOT / "dist/atelier.html").read_text(encoding="utf-8"))

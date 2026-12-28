@@ -66,6 +66,20 @@ const AtelierJournal = (() => {
         "我讀到的是一段停頓。讓眼睛在紙上多等一會兒，這段時間也算在畫裡。",
         "I read a pause. The time my eyes spend waiting on the sheet belongs in the piece.",
       );
+    const revision = marks.find((m) => m.revision)?.revision;
+    if (revision)
+      return say(
+        "我把" +
+          quote(revision.original) +
+          "和" +
+          quote(revision.replacement) +
+          "接起來讀。我沿用前一句的位置，等讀到後一句才沾顏色。",
+        "I read " +
+          quote(revision.original) +
+          " together with " +
+          quote(revision.replacement) +
+          ". I kept the placement from the first phrase and waited for the second to pick up the colour.",
+      );
     // A literal detail such as lights being off can precede the actual correction.
     const dispute = bits.findIndex((s) =>
       /不是|不像|並非|不等於|\b(?:not|isn't|wasn't|rather than)\b/i.test(s),
@@ -163,6 +177,63 @@ const AtelierJournal = (() => {
           quote(snow.raw) +
           " my eye stops where the view gives out. I laid snow across a dark stroke and let the glare hide most of its edge. I left what I could not see in the light.",
       );
+    }
+    const hesitant = marks.find((m) => m.hesitant);
+    if (hesitant) {
+      const fog = marks.find((m) => m.kind === "mist" && /霧|\b(?:mist|fog|foggy|haze)\b/i.test(m.raw));
+      const gesture = say(
+        "讀到" + quote(hesitant.raw) + "，我讓筆尖慢慢離開紙面。這筆沒有往回折，也沒有替下一步定方向。",
+        "At " +
+          quote(hesitant.raw) +
+          " I lifted the brush slowly. The stroke stops short of turning back. Where the next one might go is open.",
+      );
+      return fog && fog.raw !== hesitant.raw
+        ? say(
+            "在" + quote(fog.raw) + "裡，水色把遠近暈在一起。",
+            "In " + quote(fog.raw) + " the wash lets near and far run together. ",
+          ) + gesture
+        : gesture;
+    }
+    const weighted = marks.find((m) => m.weighted);
+    if (weighted)
+      return say(
+        "讀到" +
+          quote(weighted.raw) +
+          "，我先想到的是手壓在紙上的力道。顏色在這一筆的下緣積起來，眼睛讀到那裡也慢了些。",
+        "At " +
+          quote(weighted.raw) +
+          " I noticed the pressure of my hand on the paper. Colour gathers at the foot of a mark. My eye slows there too.",
+      );
+    const wall = marks.find((m) => m.kind === "wall");
+    if (wall && people && (wall.raw === people || before.test(raw)))
+      return say(
+        "讀到" +
+          quote(wall.raw) +
+          "，我的視線沿著磚縫移動，彷彿指腹能摸到水泥凹下去的地方。想著" +
+          kin +
+          "，我在那裡多停了一會兒。",
+        "Reading " +
+          quote(wall.raw) +
+          ", I follow the joints in the wall with my eyes, as if I could feel each one under my fingers. That is how a person comes into view for me here.",
+      );
+    if (model.dense && model.quiet && marks.some((m) => m.kind === "train")) {
+      const crowd = bits.find((s) => /擠|密密麻麻|\b(?:packed|crowded)\b/i.test(s));
+      const quiet = bits.find((s) => /安靜|寂靜|好空|很空|空蕩|\b(?:quiet|silent|empty|hollow)\b/i.test(s));
+      if (crowd && quiet)
+        return say(
+          "讀到" +
+            quote(crowd) +
+            "，我把車窗一格挨一格地排。" +
+            (quiet === crowd ? "同一句話裡也有空處。" : "再看" + quote(quiet) + "，眼睛往上移。") +
+            "車窗上方的紙很寬，兩種距離都在這趟車上。",
+          "At " +
+            quote(crowd) +
+            " I set the carriage windows close together. " +
+            (quiet === crowd
+              ? "The same words made me look up."
+              : "Then " + quote(quiet) + " made me look up.") +
+            " There is a long stretch of paper above them. Both distances belong to this ride.",
+        );
     }
     const litFloor = marks.find((m) => m.kind === "floor" && m.sunlit);
     if (litFloor && bits.length > 1) {
