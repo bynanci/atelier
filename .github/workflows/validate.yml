@@ -23,6 +23,9 @@ jobs:
       - name: Validate canon, plugin manifests, bilingual schema, cross-references, gallery sync, and evals
         run: python3 scripts/validate_canon.py
 
+      - name: Self-test procedural painting tactility algorithms (Kubelka-Munk, capillary, feibai, impasto, Kuwahara)
+        run: python3 skills/atelier/scripts/tactile_paint.py --self-test
+
       - name: Self-test deterministic evaluation runner
         run: python3 scripts/run_evals.py --self-test
 
@@ -82,8 +85,10 @@ jobs:
           r5 = msgs[4]["result"]
           assert [r["uri"] for r in r5["resources"]] == [
               "atelier://canon/index",
+              "atelier://canon/thinking",
               "atelier://canon/pairings",
               "atelier://canon/emotions",
+              "atelier://techniques/tactility",
               "atelier://doctrine/anti-slop",
               "atelier://rights/citations",
           ]
@@ -94,6 +99,7 @@ jobs:
               "atelier://artwork/{id}",
               "atelier://artwork/{id}/tokens.css",
               "atelier://artwork/{id}/tokens.dtcg.json",
+              "atelier://artwork/{id}/tactility.json",
               "atelier://pairings/{emotion}",
           ]
           assert r6["ttlMs"] == 3600000 and r6["cacheScope"] == "public"
@@ -154,10 +160,15 @@ jobs:
           rm -f /tmp/atelier-build-1.mcpb /tmp/atelier-build-1.mcpb.sha256 /tmp/atelier-build-2.mcpb /tmp/atelier-build-2.mcpb.sha256
           echo "OK: deterministic .mcpb double-build verified (sha256=${sha1}, size=${size} bytes)."
 
-      - name: Smoke-test backstage query CLI (bilingual, CSS/APCA, DTCG 2025.10/SDv4, Tailwind v4)
+      - name: Smoke-test backstage query & tactility CLIs (bilingual, artist thinking, physical media, tokens)
         run: |
           set -euo pipefail
           python3 skills/atelier/scripts/query_canon.py --emotion solitude_distance --limit 3 --lang both > /dev/null
+          python3 skills/atelier/scripts/query_canon.py --search "林泉高致" --lang both > /dev/null
+          python3 skills/atelier/scripts/query_canon.py --search "buon fresco" --lang en > /dev/null
+          python3 skills/atelier/scripts/tactile_paint.py --id xu-wei-miscellaneous-flowers-1575 --format json | python3 -m json.tool > /dev/null
+          python3 skills/atelier/scripts/tactile_paint.py --id rembrandt-jewish-bride-1667 --format css > /dev/null
+          python3 skills/atelier/scripts/tactile_paint.py --id tohaku-pine-trees-1595 --format svg > /dev/null
           python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format css
           python3 skills/atelier/scripts/query_canon.py --id caravaggio-calling-st-matthew-1600 --format css > /dev/null
           python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format dtcg | python3 -m json.tool > /dev/null
@@ -169,4 +180,4 @@ jobs:
             echo "ERROR: expected --format css --dtcg-compat hex to exit non-zero" >&2
             exit 1
           fi
-          echo "OK: query_canon.py v1.3 CLI smoke tests passed."
+          echo "OK: query_canon.py & tactile_paint.py v1.4 CLI smoke tests passed."

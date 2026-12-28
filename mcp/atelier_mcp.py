@@ -12,7 +12,7 @@ Dual-era stateless server supporting:
 Primitives exposed (read-only, zero external dependencies, Python 3.10+ stdlib only):
 - 4 Tools (deterministic order): atelier_query_canon, atelier_get_artwork,
   atelier_export_css_tokens, atelier_list_pairings
-- 5 Static `atelier://` Resources + 4 RFC 6570 Resource Templates
+- 7 Static `atelier://` Resources + 5 RFC 6570 Resource Templates
 - 3 Slash-Command Prompts: atelier_spoken_mirror, atelier_visual_direction,
   atelier_anti_slop_audit
 
@@ -51,27 +51,29 @@ if _scripts_path_str in sys.path:
     sys.path.remove(_scripts_path_str)
 sys.path.insert(0, _scripts_path_str)
 import query_canon as qc
+import tactile_paint as tp
 
 qc.CANON_PATH = REFS_DIR / "canon.json"
+tp.CANON_PATH = REFS_DIR / "canon.json"
 
 SUPPORTED_MODERN_VERSIONS = ["2026-07-28"]
 SUPPORTED_LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-SERVER_INFO = {"name": "atelier-canon", "version": "1.3.0"}
+SERVER_INFO = {"name": "atelier-canon", "version": "1.4.0"}
 SERVER_CAPABILITIES: dict[str, Any] = {"tools": {}, "resources": {}, "prompts": {}}
 SERVER_INSTRUCTIONS = (
-    "Atelier read-only public-domain art history canon (36 East Asian & Western masters, "
-    "exact 3+3 per emotion group). Filter 99% backstage and surface at most 1-3 artworks "
-    "per turn; use tentative VTS phrasing, avoid 1st- and 2nd-order AI slop, honor "
-    "No-Beautification and full museum credit lines. Read curatorial documents via "
-    "atelier:// resources, launch workflows via prompts, or call the 4 lean read-only "
-    "tools directly in Tools-only clients."
+    "Atelier read-only public-domain art history canon (48 East Asian & Western masters, "
+    "exact 4+4 per emotion group, all enriched with bilingual artist thinking & physical media). "
+    "Filter 99% backstage and surface at most 1-3 artworks per turn; use tentative VTS phrasing, "
+    "avoid 1st- and 2nd-order AI slop and smooth photographic CGI, honor No-Beautification and "
+    "full museum credit lines. Read curatorial documents via atelier:// resources, launch workflows "
+    "via prompts, or call the 4 lean read-only tools directly in Tools-only clients."
 )
 
 CACHE_TTL_MS = 3600000
 VALID_LANGS = ("zh", "en", "both")
 VALID_REGIONS = ("east_asian", "western")
 VALID_GET_FORMATS = ("markdown", "json", "citation")
-VALID_TOKEN_FORMATS = ("css", "dtcg", "tailwind")
+VALID_TOKEN_FORMATS = ("css", "dtcg", "tailwind", "tactile-css", "tactile-json")
 VALID_DTCG_COMPATS = ("2025.10", "hex")
 
 READ_ONLY_TOOL_ANNOTATIONS: dict[str, Any] = {
@@ -86,7 +88,8 @@ TOOLS: list[dict[str, Any]] = [
         "name": "atelier_query_canon",
         "title": "Query Atelier Canon",
         "description": (
-            "Filter Atelier's 36-master public-domain canon with East/West interleaving. "
+            "Filter Atelier's 48-master public-domain canon with East/West interleaving "
+            "(searches titles, philosophies, treatises, physical media, and visual grammar). "
             "Hard-capped at 1-3 artworks to honor the 99% backstage filtering principle."
         ),
         "annotations": dict(READ_ONLY_TOOL_ANNOTATIONS),
@@ -105,7 +108,7 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "atelier_get_artwork",
         "title": "Get Atelier Artwork",
-        "description": "Retrieve full metadata, visual grammar, or museum citation for one artwork by exact ID.",
+        "description": "Retrieve full metadata, artist thinking, physical medium, visual grammar, or museum citation for one artwork by exact ID.",
         "annotations": dict(READ_ONLY_TOOL_ANNOTATIONS),
         "inputSchema": {
             "type": "object",
@@ -120,11 +123,12 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "atelier_export_css_tokens",
-        "title": "Export Atelier Design Tokens",
+        "title": "Export Atelier Design & Tactility Tokens",
         "description": (
             "Export luminance-sorted mineral palette tokens from an artwork as CSS custom properties "
             "(WCAG AA + APCA Lc), W3C DTCG 2025.10 OKLCH JSON (or Style Dictionary v4 hex compat), "
-            "or Tailwind CSS v4 @theme."
+            "Tailwind CSS v4 @theme, or physical painting tactility tokens (tactile-css / tactile-json "
+            "with 10-band spectral Kubelka-Munk mixes and paper/impasto parameters)."
         ),
         "annotations": dict(READ_ONLY_TOOL_ANNOTATIONS),
         "inputSchema": {
@@ -135,7 +139,7 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": list(VALID_TOKEN_FORMATS),
                     "default": "css",
-                    "description": "Token output format: css (default), dtcg, or tailwind.",
+                    "description": "Token output format: css (default), dtcg, tailwind, tactile-css, or tactile-json.",
                 },
                 "dtcg_compat": {
                     "type": "string",
@@ -172,15 +176,22 @@ STATIC_RESOURCES: list[dict[str, Any]] = [
     {
         "uri": "atelier://canon/index",
         "name": "canon-index",
-        "title": "Atelier Canon Index (36 Masters)",
-        "description": "Fast-scan index of all 36 public-domain East Asian and Western masters (3+3 per emotion group).",
+        "title": "Atelier Canon Index (48 Masters)",
+        "description": "Fast-scan index of all 48 public-domain East Asian and Western masters (4+4 per emotion group).",
+        "mimeType": "text/markdown",
+    },
+    {
+        "uri": "atelier://canon/thinking",
+        "name": "canon-thinking",
+        "title": "Artist Thinking & Intellectual Lineages (48 Masters)",
+        "description": "Eight cross-cultural lineages covering core philosophies, primary treatises/letters, and studio habits across all 48 masters.",
         "mimeType": "text/markdown",
     },
     {
         "uri": "atelier://canon/pairings",
         "name": "canon-pairings",
         "title": "Curatorial East-West Diptych Pairings",
-        "description": "Quiet East-West diptych pairings across all 6 emotion groups.",
+        "description": "Sixteen quiet East-West diptych pairings across all 6 emotion groups.",
         "mimeType": "text/markdown",
     },
     {
@@ -191,10 +202,17 @@ STATIC_RESOURCES: list[dict[str, Any]] = [
         "mimeType": "text/markdown",
     },
     {
+        "uri": "atelier://techniques/tactility",
+        "name": "techniques-tactility",
+        "title": "Physical Media, Hand-Painted Tactility & Procedural Algorithms",
+        "description": "Anti-photorealism painting methodology, 9 physical medium presets, and 5 procedural algorithms (spectral Kubelka-Munk, capillary ink, feibai, impasto relief, Kuwahara).",
+        "mimeType": "text/markdown",
+    },
+    {
         "uri": "atelier://doctrine/anti-slop",
         "name": "doctrine-anti-slop",
         "title": "Anti-AI-Slop Doctrine (1st & 2nd Order)",
-        "description": "Guardrails against 1st-order keyword soup, 2nd-order AI slop, and the Pretty Picture Trap.",
+        "description": "Guardrails against 1st-order keyword soup, 2nd-order AI slop, photorealistic over-polish, and the Pretty Picture Trap.",
         "mimeType": "text/markdown",
     },
     {
@@ -208,8 +226,10 @@ STATIC_RESOURCES: list[dict[str, Any]] = [
 
 STATIC_RESOURCE_FILES: dict[str, tuple[Path, str]] = {
     "atelier://canon/index": (REFS_DIR / "canon-index.md", "text/markdown"),
+    "atelier://canon/thinking": (REFS_DIR / "artists-and-thinking.md", "text/markdown"),
     "atelier://canon/pairings": (REFS_DIR / "curatorial-pairings.md", "text/markdown"),
     "atelier://canon/emotions": (REFS_DIR / "emotions" / "emotion-tensions.md", "text/markdown"),
+    "atelier://techniques/tactility": (REFS_DIR / "techniques" / "physical-media-and-tactility.md", "text/markdown"),
     "atelier://doctrine/anti-slop": (REFS_DIR / "anti-slop-doctrine.md", "text/markdown"),
     "atelier://rights/citations": (REFS_DIR / "rights-and-citations.md", "text/markdown"),
 }
@@ -219,7 +239,7 @@ RESOURCE_TEMPLATES: list[dict[str, Any]] = [
         "uriTemplate": "atelier://artwork/{id}",
         "name": "artwork-json",
         "title": "Canon Artwork Metadata (JSON)",
-        "description": "Structured bilingual metadata, visual grammar, mineral palette, and museum provenance for one artwork ID.",
+        "description": "Structured bilingual metadata, artist thinking, physical medium, visual grammar, mineral palette, and museum provenance for one artwork ID.",
         "mimeType": "application/json",
     },
     {
@@ -237,6 +257,13 @@ RESOURCE_TEMPLATES: list[dict[str, Any]] = [
         "mimeType": "application/design-tokens+json",
     },
     {
+        "uriTemplate": "atelier://artwork/{id}/tactility.json",
+        "name": "artwork-tactility-json",
+        "title": "Canon Artwork Physical Media & Procedural Tactility Profile",
+        "description": "Physical medium preset, 10-band spectral Kubelka-Munk pigment mixes, and capillary/feibai/impasto algorithm parameters for one artwork ID.",
+        "mimeType": "application/json",
+    },
+    {
         "uriTemplate": "atelier://pairings/{emotion}",
         "name": "emotion-pairings",
         "title": "Curatorial Pairings by Emotion Group",
@@ -248,6 +275,7 @@ RESOURCE_TEMPLATES: list[dict[str, Any]] = [
 ARTWORK_JSON_URI_RE = re.compile(r"\Aatelier://artwork/([a-z0-9-]+)\Z")
 ARTWORK_CSS_URI_RE = re.compile(r"\Aatelier://artwork/([a-z0-9-]+)/tokens\.css\Z")
 ARTWORK_DTCG_URI_RE = re.compile(r"\Aatelier://artwork/([a-z0-9-]+)/tokens\.dtcg\.json\Z")
+ARTWORK_TACTILITY_URI_RE = re.compile(r"\Aatelier://artwork/([a-z0-9-]+)/tactility\.json\Z")
 PAIRINGS_URI_RE = re.compile(r"\Aatelier://pairings/([a-z_]+)\Z")
 
 PROMPTS: list[dict[str, Any]] = [
@@ -514,6 +542,10 @@ def handle_tool_call(name: str, arguments: dict[str, Any] | None) -> dict[str, A
             return _text_result(qc.format_dtcg(matches, compat=dtcg_compat))
         if fmt == "tailwind":
             return _text_result(qc.format_tailwind(matches))
+        if fmt == "tactile-css":
+            return _text_result(tp.format_tactile_css(matches[0]))
+        if fmt == "tactile-json":
+            return _text_result(json.dumps(tp.build_tactility_profile(matches[0]), ensure_ascii=False, indent=2))
         return _text_result(qc.format_css(matches))
 
     if name == "atelier_list_pairings":
@@ -558,6 +590,13 @@ def _read_resource(uri: str) -> tuple[str, str] | None:
         if item is None:
             return None
         return qc.format_dtcg([item], compat="2025.10"), "application/design-tokens+json"
+
+    match_tactility = ARTWORK_TACTILITY_URI_RE.fullmatch(uri)
+    if match_tactility:
+        item = _find_artwork(match_tactility.group(1))
+        if item is None:
+            return None
+        return json.dumps(tp.build_tactility_profile(item), ensure_ascii=False, indent=2), "application/json"
 
     match_pairings = PAIRINGS_URI_RE.fullmatch(uri)
     if match_pairings:
@@ -604,11 +643,11 @@ def _build_prompt(name: str, p_args: dict[str, Any]) -> tuple[str | None, str | 
             "Instructions:\n"
             "1. Receive the exact emotional temperature in 1-2 calm, grounded sentences without "
             "lecturing, fixing, or washing raw moods into toxic positivity.\n"
-            "2. Filter the 36-master public-domain canon backstage (via atelier://canon/emotions "
+            "2. Filter the 48-master public-domain canon backstage (via atelier://canon/emotions "
             "or atelier_query_canon) and surface at most 1-3 works (1 primary work + optional "
             "East-West companion).\n"
-            "3. Present Historical Moment, Emotional Resonance (tentative non-clinical phrasing), "
-            "3 concrete Visual Grammar observations, and a full museum Credit Line (Artist, Title, "
+            "3. Present Historical Moment & Artist Thinking, Emotional Resonance (tentative non-clinical phrasing), "
+            "3 concrete Visual Grammar & Physical Medium observations, and a full museum Credit Line (Artist, Title, "
             "Year, Collection).\n"
             "4. Close with one open VTS question so the final 10% belongs to the speaker."
         )
@@ -1075,15 +1114,17 @@ def run_self_test() -> int:
     )
     assert pair_res and "whistler-nocturne-battersea-1872" in pair_res["result"]["content"][0]["text"]
 
-    # 6. Resources (5 static + 4 templates + reads + traversal/missing -32602)
+    # 6. Resources (7 static + 5 templates + reads + traversal/missing -32602)
     r_list = handle_request({"jsonrpc": "2.0", "id": 16, "method": "resources/list", "params": {"_meta": modern_meta}})
     assert r_list and "result" in r_list, r_list
     _assert_cache_meta(r_list["result"], "resources/list")
     r_uris = [r["uri"] for r in r_list["result"]["resources"]]
     assert r_uris == [
         "atelier://canon/index",
+        "atelier://canon/thinking",
         "atelier://canon/pairings",
         "atelier://canon/emotions",
+        "atelier://techniques/tactility",
         "atelier://doctrine/anti-slop",
         "atelier://rights/citations",
     ], r_uris
@@ -1105,6 +1146,7 @@ def run_self_test() -> int:
         "atelier://artwork/{id}",
         "atelier://artwork/{id}/tokens.css",
         "atelier://artwork/{id}/tokens.dtcg.json",
+        "atelier://artwork/{id}/tactility.json",
         "atelier://pairings/{emotion}",
     ], t_uris
 
@@ -1145,6 +1187,47 @@ def run_self_test() -> int:
     dtcg_obj = json.loads(rr_dtcg["result"]["contents"][0]["text"])
     assert dtcg_obj["color"]["atelier"]["surface"]["$value"]["colorSpace"] == "oklch"
     _assert_cache_meta(rr_dtcg["result"], "resources/read(artwork dtcg)")
+
+    rr_tac = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 195,
+            "method": "resources/read",
+            "params": {"uri": "atelier://artwork/xu-wei-miscellaneous-flowers-1575/tactility.json"},
+        }
+    )
+    assert rr_tac and rr_tac["result"]["contents"][0]["mimeType"] == "application/json"
+    tac_obj = json.loads(rr_tac["result"]["contents"][0]["text"])
+    assert tac_obj["medium_preset"] == "raw_xuan_ink" and tac_obj["kubelka_munk_mixes"]
+    _assert_cache_meta(rr_tac["result"], "resources/read(artwork tactility)")
+
+    tool_tac_css = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 196,
+            "method": "tools/call",
+            "params": {
+                "name": "atelier_export_css_tokens",
+                "arguments": {"id": "rembrandt-jewish-bride-1667", "format": "tactile-css"},
+            },
+        }
+    )
+    assert tool_tac_css and not tool_tac_css["result"].get("isError")
+    assert "--atelier-tooth-grain:" in tool_tac_css["result"]["content"][0]["text"]
+
+    tool_tac_json = handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 197,
+            "method": "tools/call",
+            "params": {
+                "name": "atelier_export_css_tokens",
+                "arguments": {"id": "huang-tu-shui-water-buffalo-1930", "format": "tactile-json"},
+            },
+        }
+    )
+    assert tool_tac_json and not tool_tac_json["result"].get("isError")
+    assert json.loads(tool_tac_json["result"]["content"][0]["text"])["medium_preset"] == "plaster_bas_relief"
 
     tool_dtcg = handle_request(
         {
@@ -1440,8 +1523,8 @@ def run_self_test() -> int:
 
     print(
         "OK: Atelier MCP server self-test passed "
-        "(MCP 2026-07-28 server/discover, legacy initialize, 4 tools, 5 resources, "
-        "4 templates, 3 prompts, 6 cacheable methods, -32700/-32600/-32022/-32602/-32601 error handling)."
+        "(MCP 2026-07-28 server/discover, legacy initialize, 4 tools, 7 resources, "
+        "5 templates, 3 prompts, 6 cacheable methods, -32700/-32600/-32022/-32602/-32601 error handling)."
     )
     return 0
 
@@ -1588,10 +1671,10 @@ def run_stdio_smoke_test() -> int:
     assert "capped from 10 to 3" in r4_text and sum(1 for ln in r4_text.splitlines() if ln.startswith("### ")) == 3
 
     r5 = responses[4]["result"]
-    assert len(r5["resources"]) == 5 and r5["ttlMs"] == CACHE_TTL_MS and r5["cacheScope"] == "public"
+    assert len(r5["resources"]) == 7 and r5["ttlMs"] == CACHE_TTL_MS and r5["cacheScope"] == "public"
 
     r6 = responses[5]["result"]
-    assert len(r6["resourceTemplates"]) == 4 and r6["ttlMs"] == CACHE_TTL_MS and r6["cacheScope"] == "public"
+    assert len(r6["resourceTemplates"]) == 5 and r6["ttlMs"] == CACHE_TTL_MS and r6["cacheScope"] == "public"
 
     r7 = responses[6]["result"]
     assert r7["contents"][0]["mimeType"] == "text/css" and ":root {" in r7["contents"][0]["text"]

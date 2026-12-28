@@ -39,6 +39,7 @@ FIXED_ZIP_DT = (2026, 1, 1, 0, 0, 0)
 BUNDLE_FILES = (
     "mcp/atelier_mcp.py",
     "skills/atelier/scripts/query_canon.py",
+    "skills/atelier/scripts/tactile_paint.py",
 )
 OPTIONAL_FILES = (
     "mcp/ui/quiet_card.html",
@@ -106,8 +107,8 @@ def build_manifest(repo_root: Path, version: str) -> dict[str, Any]:
         "display_name": "Atelier — Anti-AI-Slop Art History Canon",
         "version": version,
         "description": (
-            "Zero-dependency read-only MCP server exposing 36 public-domain East Asian "
-            "and Western masterworks, curatorial pairings, and Mode B mineral palette tokens."
+            "Zero-dependency read-only MCP server exposing 48 public-domain East Asian "
+            "and Western masterworks, bilingual artist thinking, curatorial pairings, and Mode B mineral palette tokens."
         ),
         "author": {
             "name": "bynanci",

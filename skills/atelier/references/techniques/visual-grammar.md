@@ -11,10 +11,11 @@ Translate art-historical craft into five concrete, medium-agnostic dimensions (a
   - *Photography / UI translation*: Deep warm charcoal canvas (`#141517`) with one warm ochre/ivory focal area—never cold neon cyan highlights.
 - **Unvarnished Contemporary Light & Friction (Kollwitz / Whistler / Kim Jeong-hui)**: Not every mood wants cozy ochre warmth. When honoring exhaustion, grief, irritation, or numbness, allow cool fluorescent bounce, stark shadow rupture, clipped darks, or dry raw ink abrasion instead of softening everything into gentle beige.
 
-## 2. Brushwork & Edge (筆觸與邊界)
-- **Linear vs. Painterly (Wölfflin)**: Crisp bounded edges convey architectural clarity; softened, bleeding edges convey breath, memory, and vulnerability.
-- **Impasto vs. Thin Glaze (Rembrandt / Van Gogh / Chen Cheng-po)**: Tactile thickness in lit areas contrasted against calm, quiet surroundings.
-  - *Digital translation*: Pair clean typography with subtle organic film/paper grain or one hand-drawn accent rather than uniform sterile vectors.
+## 2. Brushwork, Physical Media & Edge (筆觸、物理媒材與邊界)
+- **Linear vs. Painterly & Lost-and-Found Edges (Wölfflin / 虛實失邊)**: Crisp bounded edges convey architectural clarity; softened, bleeding, or lost edges convey breath, memory, and vulnerability. Reject uniform photographic focus across the whole frame.
+- **Physical Support & Binder Tactility**: Ground every surface in real material physics—raw *xuan* capillary bleed and dry-brush *feibai* (飛白), oxidized silver *tarashikomi*, dead-matte *buon fresco* lime plaster, coarse laid-paper lithograph grain, or thick *impasto* ridges catching raking light against thin transparent shadow glazes.
+- **Subtractive Pigment & Procedural Algorithms**: Real paint mixes subtractively in reflectance (`K/S` Kubelka–Munk) space rather than muddy digital RGB linear blends. See `references/techniques/physical-media-and-tactility.md` and `scripts/tactile_paint.py` for the 4-layer painting methodology and zero-dependency procedural algorithms.
+  - *Digital translation*: Pair clean typography with subtle matte inline-SVG paper/canvas tooth, Kubelka–Munk pigment stops, and hand-drawn edge hierarchy rather than sterile airbrushed gradients.
 
 ## 3. Space, Perspective & Ma (空間、三遠法與留白)
 - **Guo Xi's Three Distances (三遠法)**:
