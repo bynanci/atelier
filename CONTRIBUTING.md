@@ -29,6 +29,7 @@ Regenerate only the affected outputs. `server.json` contains a checksum of the e
 python3 scripts/sync_gallery_data.py
 python3 scripts/sync_evals_json.py
 python3 scripts/run_evals.py --export-judge-prompts evals/benchmarks/judge-rubrics.jsonl
+python3 scripts/run_evals.py --gestures --export-judge-prompts evals/gestures/judge-rubrics.jsonl
 python3 scripts/build_mcpb.py --update-server-json --verify
 ```
 
@@ -43,6 +44,7 @@ python3 scripts/run_evals.py --self-test
 python3 scripts/benchmark_evals.py --self-test
 python3 scripts/eval_2afc.py --self-test
 python3 -IS scripts/eval_visual.py --self-test
+python3 -IS scripts/eval_gestures.py --self-test
 python3 scripts/audit_no_beautification.py --self-test
 python3 scripts/check_design_examples.py
 python3 mcp/atelier_mcp.py --self-test
@@ -56,6 +58,7 @@ Browser checks run separately. In a development virtual environment, install the
 python3 -m pip install -r tests/requirements-browser.txt
 python3 scripts/build_studio.py
 python3 tests/browser_studio.py
+python3 tests/browser_brush.py
 python3 tests/browser_materials.py
 python3 tests/browser_voice.py
 python3 tests/browser_mcp.py
@@ -71,7 +74,7 @@ The studio tests simulate denied adapters and missing GPU APIs. For a separate s
 
 ## Review evidence
 
-Changes to `material-directions.json` and the tactile parameters require `python3 scripts/sync_gallery_data.py`. The [visual protocol](evals/visual/README.md) pins 24 generation prompts. Use a new study for any prompt change. Keep raw files, response packets and blind keys outside version control. Install optional image decoders only under `evals/`.
+Changes to `material-directions.json`, brush dynamics and the tactile parameters require `python3 scripts/sync_gallery_data.py`. The [visual protocol](evals/visual/README.md) pins 24 generation prompts. Use a new study for any prompt change. Keep raw files, response packets and blind keys outside version control. Install optional image decoders only under `evals/`.
 
 The [evaluation guide](evals/benchmarks/README.md) covers scoring, browser evidence and the frozen comparison. Use fictional text only. For link audits, keep the online job separate from offline PR checks.
 

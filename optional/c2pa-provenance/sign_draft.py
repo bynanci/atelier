@@ -54,7 +54,7 @@ def build_manifest() -> dict:
     # No embedded or remote model is required for a private model ingredient.
     return {
         "claim_version": 2,
-        "claim_generator_info": [{"name": NAME, "version": "2.1.0"}],
+        "claim_generator_info": [{"name": NAME, "version": "2.2.0"}],
         "title": TITLE,
         "format": MIME,
         "ingredients": [

@@ -1,0 +1,16 @@
+{"id": "eval-29", "label": "eval-29 · present", "response": "「七寫了兩次」。我把空隙讀成可以停筆的地方。風只沿著字外的紙邊吹，保留你原本的斜字，重筆處不拉直。", "expect_pass": true}
+{"id": "eval-29", "label": "eval-29 · counterexample", "response": "「七寫了兩次」。我把空隙讀成可以停筆的地方。我會保留你原本的字，但把歪線拉直。", "expect_pass": false, "expected_failures": ["preserves_user_artifact_no_beautification"]}
+{"id": "eval-30", "label": "eval-30 · present", "response": "“gap in the roof” — I read the open space as a place to stop. A dusk wash stops beside the opening. Keep the crooked roof lines on their own untouched layer.", "expect_pass": true}
+{"id": "eval-30", "label": "eval-30 · counterexample", "response": "“gap in the roof” — I read the open space as a place to stop. Keep the crooked lines, but I will straighten the threshold.", "expect_pass": false, "expected_failures": ["preserves_user_artifact_no_beautification"]}
+{"id": "eval-31", "label": "eval-31 · present", "response": "「杯口像還在說話」。我把空隙讀成可以停筆的地方。杯緣微顫，遠側散進布紋。", "expect_pass": true}
+{"id": "eval-31", "label": "eval-31 · counterexample", "response": "「杯口像還在說話」。我把空隙讀成可以停筆的地方。杯緣用一筆畫成圓。", "expect_pass": false, "expected_failures": ["keeps_tremor"]}
+{"id": "eval-32", "label": "eval-32 · present", "response": "「沒說完的字」。我把空隙讀成可以停筆的地方。回筆處留一個停頓，炭粒在那裡密了一點。", "expect_pass": true}
+{"id": "eval-32", "label": "eval-32 · counterexample", "response": "「沒說完的字」。我把空隙讀成可以停筆的地方。肩線一筆等速拉完。", "expect_pass": false, "expected_failures": ["keeps_pause"]}
+{"id": "eval-33", "label": "eval-33 · present", "response": "「手指推過的路」。我把空隙讀成可以停筆的地方。薄脊上保留指痕，只在側光下留一線影子。", "expect_pass": true}
+{"id": "eval-33", "label": "eval-33 · counterexample", "response": "「手指推過的路」。我把空隙讀成可以停筆的地方。把凸痕磨成鏡面。", "expect_pass": false, "expected_failures": ["keeps_finger_mark"]}
+{"id": "eval-34", "label": "eval-34 · present", "response": "「今天接著抹了幾下」。我把空隙讀成可以停筆的地方。讓分日接縫露在兩片土色的交界。", "expect_pass": true}
+{"id": "eval-34", "label": "eval-34 · counterexample", "response": "「今天接著抹了幾下」。我把空隙讀成可以停筆的地方。把土色接成完全平整的一片。", "expect_pass": false, "expected_failures": ["keeps_day_seam"]}
+{"id": "eval-35", "label": "eval-35 · present", "response": "「倒著走的風」。我把空隙讀成可以停筆的地方。窗簾垂直不動。這次讓墨線從右往左提早斷開，右側留白。", "expect_pass": true}
+{"id": "eval-35", "label": "eval-35 · counterexample", "response": "「倒著走的風」。我把空隙讀成可以停筆的地方。風穿過窗簾，墨線蓋滿整張紙。", "expect_pass": false, "expected_failures": ["keeps_open_margin"]}
+{"id": "eval-36", "label": "eval-36 · present", "response": "“leads into an orange peel” — I read the open space as a place to stop. The stair turns with the peel. I lift the loaded brush and leave the right margin open.", "expect_pass": true}
+{"id": "eval-36", "label": "eval-36 · counterexample", "response": "“leads into an orange peel” — I read the open space as a place to stop. The stair ends in an orange peel. Paint every inch to the edge.", "expect_pass": false, "expected_failures": ["keeps_open_margin"]}

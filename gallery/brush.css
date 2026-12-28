@@ -1,0 +1,79 @@
+/* Shared by the offline collection and the self-contained Quiet Studio. */
+.brush-study {
+  --fg: var(--ink, var(--atelier-ink, #242320));
+  --bg: var(--paper, var(--atelier-surface, #f6f4f0));
+  --border: var(--rule, var(--atelier-hairline, #d7d0c2));
+  color: var(--fg);
+  margin-block: 0.85rem;
+  font:
+    0.86rem/1.65 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.brush-steps,
+.brush-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.brush-study button {
+  font: inherit;
+  border-radius: 0.25rem;
+  padding: 0.32rem 0.58rem;
+  min-height: 2.4rem;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.brush-study button:focus-visible,
+.brush-study button:hover:enabled {
+  outline: 2px solid var(--fg);
+  outline-offset: 1px;
+}
+.brush-actions button { flex: 1 1 auto; }
+.brush-steps button {
+  flex: 1 1 auto;
+  padding: 0.32rem 0.12rem;
+  white-space: nowrap;
+}
+.brush-study button[aria-pressed="true"] {
+  background: var(--fg);
+  color: var(--bg);
+}
+.brush-study button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.brush-paper {
+  position: relative;
+  margin-block: 0.8rem;
+}
+.brush-paper::after {
+  content: "";
+  position: absolute;
+  left: 90%;
+  top: 100%;
+  height: 0.36rem;
+  border-left: 1px solid currentColor;
+  pointer-events: none;
+}
+.brush-paper canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.brush-paper canvas.brush-writing {
+  cursor: crosshair;
+  touch-action: none;
+}
+.brush-study .brush-note {
+  margin: 0.7rem 0;
+  text-wrap: pretty;
+}
+.brush-study .brush-hint {
+  display: block;
+  color: var(--dim, var(--atelier-ink-soft, #5a564e));
+  margin-top: 0.6rem;
+  font-size: 0.78rem;
+}

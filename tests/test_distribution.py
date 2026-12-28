@@ -62,6 +62,11 @@ class Distribution(unittest.TestCase):
                 self.assertEqual(icon["size"], "%dx%d" % dims)
             self.assertEqual(data["localization"]["default_locale"], "en-US")
             self.assertIn(b"ui/initialize", archive.read("mcp/ui/studio.html"))
+            self.assertLess(len(bundle), 256_000)
+            for asset in ("gallery/brush.js", "gallery/brush.css"):
+                self.assertEqual(archive.read(asset), (ROOT / asset).read_bytes())
+            for local in ("gallery/trace.js", "gallery/study-data.js"):
+                self.assertNotIn(local, archive.namelist())
             self.assertFalse(any(name.startswith(("optional/", "evals/")) for name in archive.namelist()))
             for locale, title in (("zh-Hant", "心裡的畫"), ("en-US", "Paint in words")):
                 path = data["localization"]["resources"].replace("${locale}", locale)

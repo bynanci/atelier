@@ -62,7 +62,7 @@ tp.CANON_PATH = REFS_DIR / "canon.json"
 
 SUPPORTED_MODERN_VERSIONS = ["2026-07-28"]
 SUPPORTED_LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-SERVER_INFO = {"name": "atelier-canon", "version": "2.1.0"}
+SERVER_INFO = {"name": "atelier-canon", "version": "2.2.0"}
 SERVER_CAPABILITIES: dict[str, Any] = {"tools": {}, "resources": {}, "prompts": {}}
 SERVER_INSTRUCTIONS = (
     "Atelier read-only public-domain art history canon (48 East Asian & Western masters, "
@@ -424,6 +424,15 @@ UI_EXTENSION = "io.modelcontextprotocol/ui"
 UI_MIME = "text/html;profile=mcp-app"
 UI_PROTOCOL = "2026-01-26"
 UI_FILE = ROOT / "mcp/ui/studio.html"
+BRUSH_PROGRAM = ROOT / "gallery/brush.js"
+BRUSH_STYLE = ROOT / "gallery/brush.css"
+
+
+def _ui_available() -> bool:
+    return all(path.is_file() for path in (UI_FILE, BRUSH_PROGRAM, BRUSH_STYLE))
+
+
+
 UI_STUDIO = "ui://atelier/studio"
 UI_PALETTE = "ui://atelier/palette/current"
 UI_PALETTE_RE = re.compile(r"ui://atelier/palette/([a-z0-9-]+)")
@@ -452,7 +461,7 @@ def _extract_ui_extension_capability(client_capabilities: dict[str, Any]) -> boo
     extensions = client_capabilities.get("extensions")
     ui = extensions.get(UI_EXTENSION) if isinstance(extensions, dict) else None
     mimes = ui.get("mimeTypes") if isinstance(ui, dict) else None
-    return isinstance(mimes, list) and UI_MIME in mimes and UI_FILE.is_file()
+    return isinstance(mimes, list) and UI_MIME in mimes and _ui_available()
 
 
 def _app_tools() -> list[dict[str, Any]]:
@@ -467,7 +476,10 @@ def _app_tools() -> list[dict[str, Any]]:
 
 def _app_work(item: dict[str, Any]) -> dict[str, Any]:
     colors = qc.resolve_palette_tokens(item)
+    # Description matches can be lean records. Only a public ID can select a study.
+    record = _find_artwork(item["id"])
     return {
+        **({"study": tp.study_packet(record)} if record else {}),
         "title": item["title"], "artist": item["artist"], "year": item["year"],
         "collection": item["collection"], "id": item["id"], "palette": item["palette"],
         "accession": item["rights"]["object_id"], "rights": item["rights"]["status"],
@@ -491,6 +503,8 @@ def _app_html(uri: str) -> str | None:
     }
     data = json.dumps(boot, ensure_ascii=False).replace("<", "\\u003c").replace("&", "\\u0026")
     template = UI_FILE.read_text(encoding="utf-8")
+    template = template.replace("%%BRUSH_STYLE%%", BRUSH_STYLE.read_text(encoding="utf-8"))
+    template = template.replace("%%BRUSH_PROGRAM%%", BRUSH_PROGRAM.read_text(encoding="utf-8"))
     # Grant only the exact static program. Boot JSON cannot introduce a new
     # script, even if a future catalogue string contains literal HTML.
     script = template.split("<script>", 1)[1].split("</script>", 1)[0]
@@ -547,7 +561,7 @@ def handle_tool_call(
         result = _text_result(text)
         if ui:
             # Only the view receives these catalogue fields. No submitted text.
-            result["_meta"][UI_WORKS] = [_app_work(work) for work in works]
+            result["_meta"][UI_WORKS] = [_app_work(work) for work in works[:3]]
         return result
 
     args = arguments if arguments is not None else {}
@@ -981,7 +995,7 @@ def handle_request(
         if handshake:
             session.legacy_ui = method == "initialize" and ui
         elif not modern:
-            ui = session.legacy_ui and UI_FILE.is_file()
+            ui = session.legacy_ui and _ui_available()
     capabilities = SERVER_CAPABILITIES
     if ui:
         capabilities = {**capabilities, "extensions": {UI_EXTENSION: {"mimeTypes": [UI_MIME]}}}
@@ -1220,12 +1234,16 @@ def _assert_app_replies(responses: list[dict[str, Any]]) -> None:
         assert content["mimeType"] == UI_MIME and content["_meta"] == UI_META
         html = content["text"]
         assert "connect-src 'none'" in html and "%%BOOT%%" not in html and UI_PROTOCOL in html
+        assert "%%BRUSH_" not in html and "AtelierBrush.mount" in html
         assert "script-src 'sha256-" in html and "%%SCRIPT_HASH%%" not in html
         for method in ("ui/initialize", "ui/notifications/initialized", "ui/notifications/tool-result",
                        "ui/update-model-context"):
             assert method in html
         assert ("fan-kuan-travelers-1000" in html) == (label == "work")
     assert len(result["query"]["_meta"][UI_WORKS]) == 2
+    for work in [*result["query"]["_meta"][UI_WORKS], *result["tokens"]["_meta"][UI_WORKS]]:
+        assert work["study"] == tp.study_packet(_find_artwork(work["id"]))
+        assert len(work["study"]["notes"]["zh"]) == len(work["study"]["notes"]["en"]) == 4
     assert result["tokens"]["_meta"][UI_WORKS][0]["id"] == "fan-kuan-travelers-1000"
     assert result["tokens"] == result["legacy_tokens"]
     assert result["plain"] == {**result["tokens"], "_meta": _server_meta()}

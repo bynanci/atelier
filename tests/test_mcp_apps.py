@@ -24,10 +24,11 @@ class AppsTests(unittest.TestCase):
         rpc("initialize", a, capabilities=CAPS)
         self.assertEqual(rpc("tools/list", b)["result"]["tools"], mcp.TOOLS)
         self.assertNotEqual(rpc("tools/list", a)["result"]["tools"], mcp.TOOLS)
-        with patch.object(mcp, "UI_FILE", ROOT / "absent.html"):
-            self.assertEqual(rpc("tools/list", a)["result"]["tools"], mcp.TOOLS)
-            self.assertIn("error", rpc("resources/read", a, uri=mcp.UI_STUDIO))
-            self.assertNotIn("extensions", rpc("initialize", b, capabilities=CAPS)["result"]["capabilities"])
+        for asset in ("UI_FILE", "BRUSH_PROGRAM", "BRUSH_STYLE"):
+            with self.subTest(asset=asset), patch.object(mcp, asset, ROOT / "absent.html"):
+                self.assertEqual(rpc("tools/list", a)["result"]["tools"], mcp.TOOLS)
+                self.assertIn("error", rpc("resources/read", a, uri=mcp.UI_STUDIO))
+                self.assertNotIn("extensions", rpc("initialize", b, capabilities=CAPS)["result"]["capabilities"])
         self.assertEqual(rpc("tools/list", b)["result"]["tools"], mcp.TOOLS)
 
     def test_bad_mime_is_text_only(self):
@@ -45,6 +46,8 @@ class AppsTests(unittest.TestCase):
             self.assertEqual(resource["mimeType"], mcp.UI_MIME)
             data = json.loads(re.search(r'id="boot"[^>]*>(.*?)</script>', resource["text"], re.S)[1])
             self.assertEqual(data["works"][0]["palette"], work["palette"])
+            self.assertEqual(data["works"][0]["study"]["preset"], work["physical_medium"]["medium_preset"])
+            self.assertEqual(set(data["works"][0]["study"]["notes"]), {"zh", "en"})
             self.assertEqual(data["works"][0]["accession"], work["rights"]["object_id"])
             self.assertEqual(data["works"][0]["rights"], work["rights"]["status"])
             self.assertGreaterEqual(data["works"][0]["contrast"], 4.5)

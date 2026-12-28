@@ -13,6 +13,7 @@ Usage:
   python3 skills/atelier/scripts/tactile_paint.py --id xu-wei-miscellaneous-flowers-1575 --format markdown
   python3 skills/atelier/scripts/tactile_paint.py --id rembrandt-jewish-bride-1667 --format css
   python3 skills/atelier/scripts/tactile_paint.py --id tohaku-pine-trees-1595 --format svg > study.svg
+  python3 skills/atelier/scripts/tactile_paint.py --id tohaku-pine-trees-1595 --format stages --edition 3
   python3 skills/atelier/scripts/tactile_paint.py --id huang-tu-shui-water-buffalo-1930 --format json
   python3 skills/atelier/scripts/tactile_paint.py --self-test
 """
@@ -20,13 +21,17 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import math
 import re
+import struct
 import sys
 import unicodedata
+import zlib
 from functools import lru_cache
+from html import escape
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -435,6 +440,9 @@ def simulate_capillary_ink(
     grid_size: int = 24,
     steps: int = 12,
     seed: int = 17,
+    *,
+    fields: bool = False,
+    deposits: list[tuple[float, float, float]] | None = None,
 ) -> dict[str, Any]:
     """Simulate 2D anisotropic water-vs-pigment capillary diffusion and edge granulation."""
     tooth = generate_tooth_field(grid_size, grid_size, preset, seed=seed)
@@ -449,11 +457,14 @@ def simulate_capillary_ink(
     for y in range(grid_size):
         for x in range(grid_size):
             d = math.hypot(x - cx, y - cy)
-            if d <= r0:
-                val = max(0.0, 1.0 - (d / r0) ** 2)
-                water[y][x] = val
-                wet_pigment[y][x] = val * 0.9
-                initial_mass += wet_pigment[y][x]
+            val = max(0.0, 1.0 - (d / r0) ** 2)
+            if deposits:
+                # Staggered contacts of a broad loaded brush, in field coordinates.
+                dist2 = min(((x - a) ** 2 + (y - b) ** 2) / (r*r) for a, b, r in deposits)
+                val = _clamp((1 - dist2) * (1.2 + 0.7 * tooth[y][x]))
+            water[y][x] = val
+            wet_pigment[y][x] = val * 0.9
+            initial_mass += wet_pigment[y][x]
 
     alpha_w = 0.16 * float(preset["capillary_bleed"]) + 0.03
     alpha_p = alpha_w * 0.42  # water front outruns heavier soot/mineral particles
@@ -523,143 +534,442 @@ def simulate_capillary_ink(
         "steps": steps,
         "water_spread_ratio": spread_ratio,
         "edge_granulation_index": edge_granulation_index,
+        **({"pigment": fixed_pigment} if fields else {}),
         "mass_conservation_ratio": round(total_final_mass / max(1e-5, initial_mass), 3),
     }
 
 
 # ---------------------------------------------------------------------------
-# Algorithm C — Bristle Kinematics, Ink Depletion & Dry-Brush Feibai (飛白)
-# ---------------------------------------------------------------------------
+# Algorithm C — the geometric path leads, then speed, contact and pigment.
+# Distances and times are normalized. These are controls for a simulated draft,
+# never measurements of an author's movements or a filter for supplied marks.
+
+
+def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
+    return min(high, max(low, value))
+
+
+def _gesture(seed: int, pattern: str = "mulberry_fiber") -> list[tuple[float, float]]:
+    """Invent a contact path for each tool, without tracing a work or a supplied mark."""
+    paths = {
+        "mulberry_fiber": [
+            (0, 0.76),
+            (0.23, 0.57),
+            (0.51, 0.12),
+            (0.46, 0.48),
+            (0.37, 0.79),
+            (0.67, 0.57),
+            (1, 0.18),
+        ],
+        "silk_weave": [
+            (0, 0.75),
+            (0.17, 0.65),
+            (0.36, 0.28),
+            (0.57, 0.19),
+            (0.58, 0.43),
+            (0.73, 0.61),
+            (1, 0.49),
+        ],
+        "silver_leaf_grid": [
+            (0, 0.49),
+            (0.25, 0.8),
+            (0.48, 0.56),
+            (0.68, 0.16),
+            (0.54, 0.33),
+            (0.67, 0.52),
+            (1, 0.51),
+        ],
+        "woodgrain_kozo": [
+            (0, 0.63),
+            (0.34, 0.34),
+            (0.63, 0.22),
+            (0.87, 0.37),
+            (0.64, 0.54),
+            (0.25, 0.57),
+            (0.08, 0.71),
+        ],
+        "lime_plaster": [
+            (0, 0.79),
+            (0.26, 0.46),
+            (0.49, 0.17),
+            (0.56, 0.31),
+            (0.58, 0.64),
+            (0.77, 0.5),
+            (1, 0.26),
+        ],
+        "linen_weave": [
+            (0, 0.68),
+            (0.25, 0.48),
+            (0.46, 0.21),
+            (0.65, 0.19),
+            (0.52, 0.53),
+            (0.46, 0.78),
+            (0.75, 0.53),
+            (1, 0.49),
+        ],
+        "chalk_linen": [
+            (0, 0.48),
+            (0.17, 0.21),
+            (0.32, 0.23),
+            (0.27, 0.59),
+            (0.34, 0.74),
+            (0.57, 0.37),
+            (0.85, 0.23),
+            (1, 0.36),
+        ],
+        "laid_paper": [
+            (0, 0.75),
+            (0.38, 0.22),
+            (0.67, 0.21),
+            (0.8, 0.47),
+            (0.51, 0.72),
+            (0.45, 0.55),
+            (0.58, 0.42),
+            (1, 0.61),
+        ],
+        "plaster_relief": [
+            (0, 0.77),
+            (0.18, 0.44),
+            (0.27, 0.14),
+            (0.37, 0.18),
+            (0.45, 0.58),
+            (0.57, 0.69),
+            (0.89, 0.37),
+            (1, 0.17),
+        ],
+    }
+    points = paths.get(pattern, paths["mulberry_fiber"])
+    knots = [(x, y + 0.2 * (_hash01(i, 3, seed) - 0.5)) for i, (x, y) in enumerate(points)]
+    padded = [knots[0], *knots, knots[-1]]
+    path = []
+    for i in range(len(knots) - 1):
+        for j in range(18):
+            t = j / 18
+
+            # Catmull-Rom is used only for the invented trajectory.
+            def blend(a, b, c, d):
+                return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * b - a - 3 * c + d)))
+
+            path.append(tuple(blend(*v) for v in zip(*padded[i : i + 4])))
+    return [*path, knots[-1]]
+
+
+def _resample(path: list[tuple[float, float]], count: int) -> tuple[list, float]:
+    """Equal arc-length samples. Repeated waypoints have no spatial extent."""
+    points = []
+    lengths = []
+    for x, y in path:
+        if not math.isfinite(x) or not math.isfinite(y):
+            raise ValueError("Non-finite position")
+        d = math.dist((x, y), points[-1]) if points else 0.0
+        if points and d < 1e-10:
+            continue
+        points.append((x, y))
+        lengths.append(lengths[-1] + d if lengths else 0.0)
+    if len(points) < 2 or not math.isfinite(lengths[-1]):
+        raise ValueError("A stroke needs two distinct finite points")
+    out, j = [], 1
+    for i in range(count):
+        s = lengths[-1] * i / (count - 1)
+        while j < len(points) - 1 and lengths[j] < s:
+            j += 1
+        t = (s - lengths[j - 1]) / (lengths[j] - lengths[j - 1])
+        out.append(tuple((1 - t) * a + t * b for a, b in zip(points[j - 1], points[j])))
+    return out, lengths[-1]
+
+
+def stroke_kinematics(
+    path: list[tuple[float, float]],
+    samples: int = 64,
+    seed: int = 17,
+    *,
+    pace: float = 1.0,
+    tremor: float = 1.0,
+    pause: float = 1.0,
+) -> list[dict[str, float]]:
+    """Sample a synthetic gesture in order. Speed is tangential travel speed.
+    Dwell time is recorded separately, so it does not masquerade as curvature.
+    """
+    if not 3 <= samples <= 4096 or not 0.25 <= pace <= 4:
+        raise ValueError("Use 3..4096 samples and a pace between 0.25 and 4")
+    if not 0 <= tremor <= 2 or not 0 <= pause <= 2:
+        raise ValueError("Use tremor and pause controls between 0 and 2")
+    points, length = _resample(path, samples)
+    ds = length / (samples - 1)
+    elapsed, pressure = 0.0, 0.22
+    motion = []
+    for i, (x, y) in enumerate(points):
+        s = i / (samples - 1)
+        ax, ay = points[max(0, i - 1)]
+        bx, by = points[min(samples - 1, i + 1)]
+        chord = math.hypot(bx - ax, by - ay)
+        cross = (x - ax) * (by - y) - (y - ay) * (bx - x)
+        if chord > 1e-10:
+            nx, ny = (ay - by) / chord, (bx - ax) / chord
+            curvature = 2 * abs(cross) / (ds * ds * chord)
+        else:  # A true hairpin has no centred tangent.
+            nx, ny = (ay - y) / ds, (x - ax) / ds
+            curvature = 2 / ds
+        if i == 0 or i == samples - 1:
+            curvature = 0.0
+        # Equi-affine two-thirds law for angular speed, one-third
+        # inverse exponent for tangential speed. Regularize straight lines.
+        speed = pace * (curvature + 0.08) ** (-1 / 3)
+        turn = curvature / (curvature + 4.0)
+        travel = ds / speed if i else 0
+        dwell = pause * travel * turn**2
+        elapsed += travel + dwell
+        normalized_speed = speed**2 / (1 + speed**2)
+        target = 0.16 + 0.84 * (1 - normalized_speed)
+        beta = -math.expm1(-(travel + dwell) / 0.044)
+        pressure += beta * (target - pressure)
+        # Ease off over the last tenth. The noise is in the normal direction,
+        # band-limited along the path, never a new independent sample per pixel.
+        contact = pressure * _clamp((1 - s) / 0.1)
+        drift = 0.017 * (_value_noise(3.5 * s, 1, seed + 12) - 0.5)
+        flutter = 0.005 * (_value_noise(15 * s, 3, seed + 37) - 0.5)
+        offset = tremor * length * (drift + flutter) * _clamp(12 * min(s, 1 - s))
+        motion.append(
+            dict(
+                s=s,
+                x=x + offset * nx,
+                y=y + offset * ny,
+                nx=nx,
+                ny=ny,
+                curvature=curvature,
+                speed=speed,
+                pressure=contact,
+                dwell=dwell,
+                time=elapsed,
+                turn=turn,
+                offset=offset,
+            )
+        )
+    return motion
+
 
 def simulate_bristle_stroke(
     preset: dict[str, Any],
     bristle_count: int = 11,
     samples: int = 36,
     seed: int = 17,
+    *,
+    path: list[tuple[float, float]] | None = None,
+    pace: float = 1.0,
+    tremor: float = 1.0,
+    pause: float = 1.0,
+    charge: float = 1.0,
 ) -> dict[str, Any]:
-    """Simulate elastic micro-bristles depleting ink and skipping paper tooth (feibai)."""
+    """Project flexible bristles into paper coordinates with Beer–Lambert coverage."""
+    if not 0 < charge <= 3:
+        raise ValueError("Charge must be positive and at most 3")
+    if not 1 <= bristle_count <= 64:
+        raise ValueError("Use 1..64 bristles")
+    motion = stroke_kinematics(
+        _gesture(seed, preset["tooth_pattern"]) if path is None else path,
+        samples,
+        seed,
+        pace=pace,
+        tremor=tremor,
+        pause=pause,
+    )
     tooth = generate_tooth_field(samples, bristle_count, preset, seed=seed + 5)
-    k_absorb = 0.55 + 1.45 * float(preset["absorbency"])
-    feibai_thresh = float(preset["feibai_threshold"])
-
-    total_slots = bristle_count * samples
-    skipped = 0
-    polylines: list[list[tuple[float, float, float]]] = []
-
+    absorb = float(preset["absorbency"])
+    threshold = float(preset["feibai_threshold"])
+    skipped, lines = 0, []
     for b in range(bristle_count):
-        u_offset = (b / max(1, bristle_count - 1)) - 0.5  # [-0.5, 0.5]
-        # Outer bristles deplete faster than central reservoir
-        ink_load = 1.0 - 0.22 * abs(u_offset)
-        pts: list[tuple[float, float, float]] = []
-        for s_idx in range(samples):
-            s = s_idx / max(1, samples - 1)
-            # Natural calligraphic pressure envelope: firm attack -> lifted middle -> tapered exit
-            pressure = 0.42 + 0.58 * math.sin(math.pi * (s ** 0.78))
-            ds = 1.0 / max(1, samples - 1)
-            ink_load *= math.exp(-k_absorb * pressure * ds)
-            paper_h = tooth[b][s_idx] * feibai_thresh
-            eff = ink_load * pressure
-            if eff <= paper_h:
-                deposit = 0.0
-                skipped += 1
-            else:
-                deposit = min(1.0, (eff - paper_h) / max(0.08, 1.0 - paper_h))
-            pts.append((round(s, 4), round(u_offset, 4), round(deposit, 4)))
-        polylines.append(pts)
-
+        u = (b / (bristle_count - 1) - 0.5) if bristle_count > 1 else 0.0
+        if bristle_count > 1:
+            u += (_hash01(b, 0, seed) - 0.5) * 0.95 / (bristle_count - 1)
+        load = (1.0 - 0.48 * abs(u)) * (0.8 + 0.32 * _hash01(b, 23, seed))
+        brush = []
+        # Brush orientation follows the bend with some lag. Only the simulated bundle
+        # flexes, the trajectory itself always remains in the order it was sampled.
+        bx, by = motion[0]["nx"], motion[0]["ny"]
+        stiffness = 0.18 + 0.22 * _hash01(b, 5, seed)
+        lag = _hash01(b, 22, seed) - 0.5
+        for m in motion:
+            p, s = m["pressure"], m["s"]
+            # The hair bundle spreads with pressure, separating again as it dries.
+            split = (1.45 - load) * 0.034 * (_value_noise(6 * s, b, seed + 9) - 0.5)
+            normal = u * (0.035 + 0.124 * p + 0.021 * m["turn"]) + split
+            flex = 1 - (1 - stiffness) ** (72 / samples)
+            bx += flex * (m["nx"] - bx)
+            by += flex * (m["ny"] - by)
+            # The outer hairs lag. Let their tips gather and lift at different times.
+            trail = (0.018 + 0.035 * (1 - p)) * lag
+            x = m["x"] + normal * bx * 0.66 + trail * by
+            y = m["y"] + normal * by + 0.02 * u - trail * bx
+            # Capacity varies with contact time. A turn leaves a darker pool,
+            # but also draws down the reservoir for the next interval.
+            spread = 1 + pause * m["turn"] ** 2
+            density = 3.35 * charge * load * spread
+            coverage = -math.expm1(-density * p)
+            gate = threshold * (0.24 + 1.05 * (1 - tooth[b][len(brush)]) + 0.24 * abs(u))
+            alpha = _clamp((coverage - gate) / max(0.08, 1 - gate))
+            skipped += alpha == 0.0
+            brush.append((round(x, 6), round(y, 6), round(alpha, 6)))
+            load *= math.exp(-(0.5 + 1.55 * absorb) * (p * spread + 0.22 * m["speed"]) / (samples - 1))
+        lines.append(brush)
     return {
         "bristle_count": bristle_count,
         "samples": samples,
-        "feibai_skip_ratio": round(skipped / max(1, total_slots), 3),
-        "polylines": polylines,
+        "feibai_skip_ratio": round(skipped / (bristle_count * samples), 3),
+        "polylines": lines,
+        "motion": motion,
     }
 
 
-# ---------------------------------------------------------------------------
-# Algorithm D — Impasto & Bas-Relief Heightfield Raking Light
-# ---------------------------------------------------------------------------
+# Algorithm D — irregular impasto and a matte plaster relief in raking light.
+def _rough_diffuse(nx, ny, nz, light, roughness):
+    """Oren–Nayar diffuse with a front-facing observer, no specular term."""
+    lx, ly, lz = light
+    nl = _clamp(nx * lx + ny * ly + nz * lz)
+    nv = _clamp(nz)
+    if nl == 0:
+        return 0.0
+    s2 = roughness * roughness
+    a = 1 - 0.5 * s2 / (s2 + 0.33)
+    b = 0.45 * s2 / (s2 + 0.09)
+    # Projected dot product includes both sines. Divide by cos(smaller angle).
+    return _clamp(nl * (a + b * max(0, lz - nl * nv) / max(1e-9, nl, nv)))
 
-def simulate_impasto_relief(preset: dict[str, Any], grid_size: int = 24) -> dict[str, Any]:
-    """Compute heightfield bristle ridges H(x,y) and matte Lambertian raking-light shading."""
+
+def simulate_impasto_relief(
+    preset: dict[str, Any],
+    grid_size: int = 24,
+    seed: int = 17,
+    *,
+    fields: bool = False,
+    motion: list[dict[str, float]] | None = None,
+) -> dict[str, Any]:
+    """Bristle ridges and a one-sided knife cut, in distance × cross-stroke coordinates."""
+    if not 3 <= grid_size <= 512:
+        raise ValueError("Use a 3..512 relief grid")
     height_scale = float(preset["impasto_height"])
-    az_deg, el_deg = preset["raking_light_deg"]
-    az = math.radians(az_deg)
-    el = math.radians(el_deg)
-    lx = math.cos(el) * math.cos(az)
-    ly = math.cos(el) * math.sin(az)
-    lz = math.sin(el)
-
-    h_grid: list[list[float]] = []
+    az, el = map(math.radians, preset["raking_light_deg"])
+    light = (math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el))
+    roughness = 0.35 + 0.45 * preset["pigment_granulation"]
+    if motion is None:
+        motion = stroke_kinematics(_gesture(seed, preset["tooth_pattern"]), grid_size, seed)
+    plaster = preset["tooth_pattern"] == "plaster_relief"
+    ridges = [
+        (i / 4.5 - 0.83 + 0.12 * _hash01(i, 1, seed), 0.04 + 0.07 * _hash01(i, 2, seed)) for i in range(8)
+    ]
+    cut = 0.3 + 0.28 * _hash01(0, 3, seed)
+    height = []
     for y in range(grid_size):
-        row: list[float] = []
-        v = (y / max(1, grid_size - 1)) * 2.0 - 1.0
+        v = 2 * y / (grid_size - 1) - 1
+        row = []
         for x in range(grid_size):
-            u = (x / max(1, grid_size - 1)) * 2.0 - 1.0
-            envelope = max(0.0, 1.0 - (u * u * 0.7 + v * v * 1.4))
-            ridges = 0.65 + 0.35 * math.cos(v * 14.0)
-            row.append(height_scale * envelope * ridges)
-        h_grid.append(row)
-
-    shades: list[float] = []
-    slopes: list[float] = []
-    k_amb = 0.42
-    for y in range(1, grid_size - 1):
-        for x in range(1, grid_size - 1):
-            dhdx = (h_grid[y][x + 1] - h_grid[y][x - 1]) * 0.5 * grid_size * 0.25
-            dhdy = (h_grid[y + 1][x] - h_grid[y - 1][x]) * 0.5 * grid_size * 0.25
-            slopes.append(math.hypot(dhdx, dhdy))
-            inv_len = 1.0 / math.sqrt(dhdx * dhdx + dhdy * dhdy + 1.0)
-            nx, ny, nz = -dhdx * inv_len, -dhdy * inv_len, inv_len
-            ndotl = max(0.0, nx * lx + ny * ly + nz * lz)
-            shades.append(k_amb + (1.0 - k_amb) * ndotl)
-
-    return {
+            s = x / (grid_size - 1)
+            m = motion[round(s * (len(motion) - 1))]
+            u = v - 0.17 * m["turn"] - 0.12 * (_value_noise(3 * s, 1, seed) - 0.5)
+            section = max(0, 1 - u * u) * _clamp(6 * min(s, 1 - s))
+            finger = (s - 0.46) ** 2 * 1.7 if plaster else 0
+            channels = sum(
+                math.exp(-(((u - c - finger - 0.06 * math.sin(6 * s + i)) / width) ** 2))
+                for i, (c, width) in enumerate(ridges)
+            )
+            knife = abs(v - (cut + 0.23 * s - 0.14 * _value_noise(7 * s, 4, seed))) < 0.083
+            scrape = 0.31 if knife and 0.24 < s < 0.82 else 1
+            mound = 0.25 + 0.65 * m["pressure"] + m["turn"] * (0.24 + 0.14 * v)
+            row.append(height_scale * section * mound * (0.74 + 0.24 * channels) * scrape)
+        height.append(row)
+    shade, slopes = [], []
+    for y, row in enumerate(height):
+        tones = []
+        for x in range(grid_size):
+            gx = (row[min(grid_size - 1, x + 1)] - row[max(0, x - 1)]) * grid_size / 8
+            gy = (height[min(grid_size - 1, y + 1)][x] - height[max(0, y - 1)][x]) * grid_size / 8
+            slopes.append(math.hypot(gx, gy))
+            scale = 1 / math.sqrt(gx * gx + gy * gy + 1)
+            tones.append(0.42 + 0.58 * _rough_diffuse(-gx * scale, -gy * scale, scale, light, roughness))
+        shade.append(tones)
+    result = {
         "impasto_height": height_scale,
-        "raking_light_deg": [az_deg, el_deg],
-        "mean_slope": round(sum(slopes) / max(1, len(slopes)), 4),
-        "raking_contrast": round(max(shades) - min(shades), 4) if shades else 0.0,
+        "raking_light_deg": list(preset["raking_light_deg"]),
+        "mean_slope": round(sum(slopes) / len(slopes), 4),
+        "raking_contrast": round(max(map(max, shade)) - min(map(min, shade)), 4),
         "binder_specular": float(preset["binder_specular"]),
     }
+    if fields:
+        result.update(height=height, shade=shade)
+    return result
 
 
-# ---------------------------------------------------------------------------
-# Algorithm E — Structure-Preserving Kuwahara Simplification (Anti-Photo Noise)
-# ---------------------------------------------------------------------------
-
-def kuwahara_filter_grid(grid: list[list[float]], radius: int = 2) -> list[list[float]]:
-    """4-quadrant Kuwahara filter: flattens photographic noise while keeping crisp plane edges."""
+# Algorithm E — use solely on an invented wash, never on supplied marks.
+def kuwahara_filter_grid(
+    grid: list[list[float]],
+    radius: int = 2,
+    *,
+    focus: tuple[float, float] | None = None,
+    softness: float = 0.8,
+) -> list[list[float]]:
+    """Eight tensor-aligned sectors. Optional focal point is in normalized coordinates."""
     h = len(grid)
     w = len(grid[0]) if h else 0
-    out = [[0.0] * w for _ in range(h)]
-    quads = (
-        (-radius, 0, -radius, 0),
-        (0, radius, -radius, 0),
-        (-radius, 0, 0, radius),
-        (0, radius, 0, radius),
-    )
+    if any(len(row) != w for row in grid):
+        raise ValueError("Use a rectangular raster")
+    if not 0 <= radius <= 32 or not 0 <= softness <= 1:
+        raise ValueError("Radius must be 0..32 and softness 0..1")
+    if focus is not None and (len(focus) != 2 or not all(0 <= f <= 1 for f in focus)):
+        raise ValueError("Use a normalized focus point")
+    if not w or not radius:
+        return [row[:] for row in grid]
+
+    def at(x, y):
+        return grid[min(h - 1, max(y, 0))][min(w - 1, max(x, 0))]
+
+    gradients = [
+        [(at(x + 1, y) - at(x - 1, y), at(x, y + 1) - at(x, y - 1)) for x in range(w)] for y in range(h)
+    ]
+    output = []
     for y in range(h):
+        line = []
         for x in range(w):
-            best_mean = grid[y][x]
-            best_var = float("inf")
-            for x0, x1, y0, y1 in quads:
-                vals: list[float] = []
-                for dy in range(y0, y1 + 1):
-                    yy = max(0, min(h - 1, y + dy))
-                    for dx in range(x0, x1 + 1):
-                        xx = max(0, min(w - 1, x + dx))
-                        vals.append(grid[yy][xx])
-                mean = sum(vals) / len(vals)
-                var = sum((v - mean) ** 2 for v in vals) / len(vals)
-                if var < best_var:
-                    best_var = var
-                    best_mean = mean
-            out[y][x] = best_mean
-    return out
+            far = (
+                0.0
+                if focus is None
+                else _clamp(math.hypot(x / max(1, w - 1) - focus[0], y / max(1, h - 1) - focus[1]))
+            )
+            falloff = far * far * softness
+            r = radius if focus is None else 1 + round((radius - 1) * far)
+            xx = xy = yy = 0.0
+            for j in range(max(0, y - 1), min(h, y + 2)):
+                for gx, gy in gradients[j][max(0, x - 1) : x + 2]:
+                    xx += gx * gx
+                    yy += gy * gy
+                    xy += gx * gy
+            theta = 0.5 * math.atan2(2 * xy, xx - yy)
+            c, sn = math.cos(theta), math.sin(theta)
+            coherence = math.hypot(xx - yy, 2 * xy) / (xx + yy + 1e-12)
+            sectors = [[grid[y][x]] for _ in range(8)]
+            for dy in range(-r, r + 1):
+                for dx in range(-r, r + 1):
+                    if not (dx or dy):
+                        continue
+                    cross = (dx * c + dy * sn) * (1 + 0.8 * coherence)
+                    along = dy * c - dx * sn
+                    if cross * cross + along * along > (r + 0.55) ** 2:
+                        continue
+                    sector = round(4 * math.atan2(cross, along) / math.pi) % 8
+                    sectors[sector].append(at(x + dx, y + dy))
+            means = []
+            for sector in sectors:
+                if len(sector) < 2:
+                    continue
+                avg = sum(sector) / len(sector)
+                means.append((sum((v - avg) ** 2 for v in sector) / len(sector), avg))
+            best = min(means, default=(0, grid[y][x]))[1]
+            # Dissolve selected distant boundaries, even for a noiseless step.
+            if falloff:
+                total = sum(at(x + dx, y + dy) for dy in range(-r, r + 1) for dx in range(-r, r + 1))
+                best += falloff * (total / (2 * r + 1) ** 2 - best)
+            line.append(best)
+        output.append(line)
+    return output
 
-
-# ---------------------------------------------------------------------------
-# Payload Assembly & Formatters (JSON / Markdown / CSS / Procedural SVG)
-# ---------------------------------------------------------------------------
 
 def _seed_from_id(artwork_id: str) -> int:
     return int(hashlib.sha256(artwork_id.encode("utf-8")).hexdigest()[:8], 16) % 100000
@@ -728,6 +1038,16 @@ def material_brief(preset: str, lang: str = "zh", work_id: str | None = None) ->
     return ". ".join(layers.values()) + "."
 
 
+_SPARSE_STUDIES = {"ma-yuan-angler-1195", "hishida-shunso-fallen-leaves-1909"}
+
+
+def study_stroke(item: dict, seed: int) -> dict:
+    """Generate the same main stroke for the profile, the stage viewer and the audit."""
+    preset = MEDIUM_PRESETS[item["physical_medium"]["medium_preset"]]
+    tremor = 0.65 if item["id"] in _SPARSE_STUDIES else 1.0
+    return simulate_bristle_stroke(preset, bristle_count=9, samples=72, seed=seed, tremor=tremor)
+
+
 def build_tactility_profile(item: dict[str, Any]) -> dict[str, Any]:
     pm = item["physical_medium"]
     preset_id = pm["medium_preset"]
@@ -737,8 +1057,9 @@ def build_tactility_profile(item: dict[str, Any]) -> dict[str, Any]:
     seed = _seed_from_id(item["id"])
     km_mixes = compute_palette_km_mixes(item["palette"])
     cap_sim = simulate_capillary_ink(preset, grid_size=20, steps=10, seed=seed)
-    bristle_sim = simulate_bristle_stroke(preset, bristle_count=9, samples=28, seed=seed)
-    relief_sim = simulate_impasto_relief(preset, grid_size=20)
+    bristle_sim = study_stroke(item, seed)
+    motion = bristle_sim["motion"]
+    relief_sim = simulate_impasto_relief(preset, grid_size=24, seed=seed, motion=motion)
 
     return {
         "id": item["id"],
@@ -845,111 +1166,242 @@ def format_tactile_css(item: dict[str, Any]) -> str:
     )
 
 
-def format_tactile_svg(item: dict[str, Any]) -> str:
-    """Generate a deterministic, offline abstract tactile brushstroke & pigment study SVG."""
-    prof = build_tactility_profile(item)
-    preset = MEDIUM_PRESETS[prof["medium_preset"]]
-    seed = _seed_from_id(item["id"])
-    stroke_sim = simulate_bristle_stroke(preset, bristle_count=11, samples=34, seed=seed)
+STUDY_SIZE = (640, 288)
+STUDY_STAGES = ("paper", "wash", "edge", "lift")
 
-    palette = item["palette"]
-    ground = palette[0]["hex"]
-    mid = palette[1]["hex"] if len(palette) > 1 else ground
-    accent = palette[-2]["hex"] if len(palette) >= 3 else mid
-    ink = palette[-1]["hex"]
 
-    km_wash = kubelka_munk_mix(ground, accent, 0.48)
-    km_deep = kubelka_munk_mix(accent, ink, 0.55)
-    freq = preset["svg_turbulence_freq"]
-    blur_sd = round(0.6 + 2.8 * float(preset["capillary_bleed"]), 2)
-    relief_elev = max(12, round(float(preset["raking_light_deg"][1])))
-    relief_scale = round(1.0 + 4.5 * float(preset["impasto_height"]), 2)
-
-    bristle_paths: list[str] = []
-    for b_idx, line in enumerate(stroke_sim["polylines"]):
-        # Build discrete segments whenever deposit > 0 (naturally showing feibai gaps!)
-        seg_pts: list[str] = []
-        for s, u_off, dep in line:
-            x = 76.0 + s * 488.0
-            y = 186.0 + math.sin(s * math.pi * 1.15 - 0.35) * 42.0 + u_off * 68.0
-            if dep > 0.04:
-                seg_pts.append(f"{x:.1f},{y:.1f}")
-            else:
-                if len(seg_pts) >= 2:
-                    op = round(0.28 + 0.52 * (1.0 - abs(u_off)), 2)
-                    sw = round(1.8 + 2.4 * (1.0 - float(preset["feibai_threshold"]) * 0.4), 2)
-                    d_str = "M " + " L ".join(seg_pts)
-                    col = ink if b_idx % 2 == 0 else km_deep
-                    bristle_paths.append(
-                        f'    <path d="{d_str}" fill="none" stroke="{col}" stroke-width="{sw}" '
-                        f'stroke-linecap="round" stroke-linejoin="round" opacity="{op}"/>'
-                    )
-                seg_pts = []
-        if len(seg_pts) >= 2:
-            op = round(0.32 + 0.52 * (1.0 - abs(line[0][1])), 2)
-            sw = round(1.9 + 2.2 * (1.0 - float(preset["feibai_threshold"]) * 0.4), 2)
-            d_str = "M " + " L ".join(seg_pts)
-            col = ink if b_idx % 2 == 0 else km_deep
-            bristle_paths.append(
-                f'    <path d="{d_str}" fill="none" stroke="{col}" stroke-width="{sw}" '
-                f'stroke-linecap="round" stroke-linejoin="round" opacity="{op}"/>'
-            )
-
-    swatches_svg: list[str] = []
-    study_hexes = [ground, km_wash, mid, accent, km_deep, ink]
-    for idx, hx in enumerate(study_hexes):
-        sx = 44 + idx * 92
-        swatches_svg.append(
-            f'  <rect x="{sx}" y="294" width="82" height="18" fill="{hx}" stroke="{ink}" stroke-opacity="0.22"/>'
-        )
-        swatches_svg.append(
-            f'  <text x="{sx}" y="326" font-family="ui-monospace, monospace" font-size="10" fill="{ink}" opacity="0.72">{hx}</text>'
-        )
-
-    safe_title = (
-        f"{item['artist']} — {item['title']} ({item['year']}) · {prof['medium_preset']}"
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-    )
-    safe_meta = (
-        f"Abstract tactile study | feibai={stroke_sim['feibai_skip_ratio']} "
-        f"| bleed={preset['capillary_bleed']} | impasto={preset['impasto_height']} | Kubelka-Munk K/S"
-    )
-
-    return "\n".join(
-        [
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img">',
-            f"  <title>{safe_title}</title>",
-            "  <defs>",
-            '    <filter id="paper-tooth" x="0%" y="0%" width="100%" height="100%">',
-            f'      <feTurbulence type="fractalNoise" baseFrequency="{freq}" numOctaves="4" seed="{seed % 97 + 1}" result="noise"/>',
-            f'      <feDiffuseLighting in="noise" lighting-color="{ground}" surfaceScale="{relief_scale}" result="lit">',
-            f'        <feDistantLight azimuth="{round(preset["raking_light_deg"][0])}" elevation="{relief_elev}"/>',
-            "      </feDiffuseLighting>",
-            '      <feBlend in="SourceGraphic" in2="lit" mode="multiply"/>',
-            "    </filter>",
-            '    <filter id="capillary-bleed" x="-10%" y="-10%" width="120%" height="120%">',
-            f'      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="{seed % 53 + 3}" result="warp"/>',
-            f'      <feDisplacementMap in="SourceGraphic" in2="warp" scale="{round(4 + 14 * float(preset["capillary_bleed"]), 1)}" xChannelSelector="R" yChannelSelector="G"/>',
-            f'      <feGaussianBlur stdDeviation="{blur_sd}"/>',
-            "    </filter>",
-            "  </defs>",
-            f'  <rect width="640" height="360" fill="{ground}"/>',
-            f'  <rect width="640" height="360" fill="{ground}" filter="url(#paper-tooth)" opacity="0.55"/>',
-            '  <g filter="url(#capillary-bleed)" opacity="0.52">',
-            f'    <ellipse cx="220" cy="176" rx="142" ry="62" fill="{km_wash}"/>',
-            f'    <ellipse cx="420" cy="192" rx="135" ry="52" fill="{accent}" opacity="0.65"/>',
-            "  </g>",
-            '  <g id="bristle-kinematics">',
-            *bristle_paths,
-            "  </g>",
-            f'  <text x="44" y="42" font-family="Georgia, serif" font-size="14" fill="{ink}" opacity="0.88">{safe_title}</text>',
-            f'  <text x="44" y="62" font-family="ui-monospace, monospace" font-size="10.5" fill="{ink}" opacity="0.65">{safe_meta}</text>',
-            *swatches_svg,
-            "</svg>",
+def study_notes(item: dict, lang: str) -> list[str]:
+    """Observations about the order of this simulation, never a claim of human authorship."""
+    preset = item["physical_medium"]["medium_preset"]
+    layers = list(material_layers(preset, lang, item["id"]).values())
+    if lang == "zh":
+        return [
+            f"先看底色。{layers[0]}。",
+            f"先鋪一片寬的色面，讓外緣淡下來。{layers[1]}。",
+            f"轉彎時放慢，落點變深。{layers[2]}。",
+            f"短短一筆帶出邊緣就收手。{layers[3]}。右邊那一段留給你，也可以讓它空著。",
         ]
+    return [
+        f"Begin with the ground. {layers[0]}.",
+        f"Lay a broad plane, losing the far edge. {layers[1]}.",
+        f"The stroke slows and deepens at a turn. {layers[2]}.",
+        f"Lift after a short touch. {layers[3]}. The right margin is yours to mark or leave open.",
+    ]
+
+
+def _study_lines(sim, shade, bounds, weight=1.0):
+    """Compact integer coordinates are shared by SVG, the collection and Quiet Studio."""
+    x0, y0, width, height = bounds
+    lines = []
+    for idx, line in enumerate(sim["polylines"]):
+        out = []
+        for i, (x, y, alpha) in enumerate(line):
+            tone = 1.0
+            if shade:
+                light = shade[round(idx * (len(shade) - 1) / (len(sim["polylines"]) - 1))]
+                tone = 1.0 + 1.42 * (0.78 - light[round(i * (len(light) - 1) / (len(line) - 1))])
+            out.extend(
+                [round(x0 + x * width), round(y0 + y * height), round(255 * _clamp(weight * alpha * tone))]
+            )
+        lines.append(out)
+    return lines
+
+
+def study_packet(item: dict, edition: int = 0) -> dict:
+    """Prepare a small public recipe, without speaker input or device samples."""
+    if type(edition) is not int or not 0 <= edition <= 9999:
+        raise ValueError("Edition must be in 0..9999")
+    key = item["physical_medium"]["medium_preset"]
+    p = MEDIUM_PRESETS[key]
+    seed = _seed_from_id(item["id"]) + 997 * edition
+    palette = [v["hex"] for v in item["palette"]]
+
+    def light(c):
+        return sum(int(c[i : i + 2], 16) * w for i, w in zip((1, 3, 5), (0.299, 0.587, 0.114)))
+
+    ink, *mids, paper = sorted(palette, key=light)
+    accent = max(mids or [ink], key=lambda c: abs(light(paper) - light(c)))
+    # Keep the return visible when all three catalogue swatches are mid-tones.
+    # Only the study's support and paint mixture change, never the canon palette.
+    if light(paper) - light(ink) < 78:
+        paper = "#E9E3D3"
+    if light(paper) - light(accent) < 80:
+        accent = kubelka_munk_mix(accent, ink, 0.55)
+    if key == "plaster_bas_relief":
+        paper, ink, accent = "#E6DDC9", "#827668", "#B0A796"
+    quiet = item["id"] in _SPARSE_STUDIES
+    stroke = study_stroke(item, seed)
+    side = 32
+    motion = stroke["motion"]
+    deposits = [(6 + 17 * m["x"], 9 + 13 * m["y"], 2.5 + 4.2 * m["pressure"]) for m in motion[4:57:4]]
+    wet = simulate_capillary_ink(p, side, 9, seed, fields=True, deposits=deposits)["pigment"]
+    anchor = max(motion, key=lambda m: m["dwell"])
+    focus = ((6 + 17 * anchor["x"]) / side, (9 + 13 * anchor["y"]) / side)
+    flat = kuwahara_filter_grid(wet, 3, focus=focus, softness=p["edge_softness_ratio"])
+    peak = max(map(max, flat)) or 1.0
+    wash = [
+        round((95 + 51 * _hash01(x, y, seed)) * _clamp(v / peak) ** 0.63)
+        for y, row in enumerate(flat)
+        for x, v in enumerate(row)
+    ]
+    shade = simulate_impasto_relief(p, 24, seed, fields=True, motion=stroke["motion"])["shade"]
+    # A short return is a separate touch. It can go over the earlier layer.
+    tip = simulate_bristle_stroke(
+        p,
+        5,
+        32,
+        seed + 83,
+        pace=1.03,
+        charge=1.10 + 0.55 * p["feibai_threshold"],
+        path=_gesture(seed + 83, p["tooth_pattern"])[12:63],
     )
+    body = (62, 125, 270, 106) if quiet else (52, 48, 482, 192)
+    end = (229, 199, 148, 58) if quiet else (329, 165, 236, 96)
+    # The two renderers receive the exact same coordinates, opacity, and shade.
+    return {
+        "preset": key,
+        "seed": seed,
+        "size": list(STUDY_SIZE),
+        "grain": p["svg_grain_opacity"],
+        "dry": round(255 * p["feibai_threshold"]),
+        "colors": [paper, kubelka_munk_mix(paper, accent, 0.72), ink, accent],
+        "wash": wash,
+        "field": side,
+        "washBox": [165, 177, 197, 90] if quiet else [274, 139, 294, 150],
+        "broad": _study_lines(stroke, shade, body, 0.64 if quiet else 1.0),
+        "fine": _study_lines(tip, None, end, 0.91),
+        "radii": [1.65 if quiet else round(3.12 + 2.0 * p["impasto_height"], 2), 1.35 if quiet else 1.58],
+        "notes": {lang: study_notes(item, lang) for lang in ("zh", "en")},
+    }
+
+
+def max_ink_mask(lines: list[list[int]], width: int, height: int, radius: float) -> bytearray:
+    """Deposit each bristle into the same alpha plane using max, including at self-crossings.
+    Every three entries are x, y, and 8-bit coverage. An empty sample breaks the strand.
+    """
+    if not (0 < width <= 4096 and 0 < height <= 4096 and 0 < radius <= 128):
+        raise ValueError("Invalid mask dimensions or radius")
+    data = bytearray(width * height)
+    r = math.ceil(radius + 0.5)
+    for line in lines:
+        for j in range(3, len(line), 3):
+            x0, y0, a, x1, y1, b = line[j - 3 : j + 3]
+            if not a or not b:
+                continue
+            dx, dy = x1 - x0, y1 - y0
+            den = dx * dx + dy * dy or 1
+            left, right = max(0, min(x0, x1) - r), min(width, max(x0, x1) + r + 1)
+            for y in range(max(0, min(y0, y1) - r), min(height, max(y0, y1) + r + 1)):
+                for x in range(left, right):
+                    t = _clamp(((x - x0) * dx + (y - y0) * dy) / den)
+                    d = math.sqrt((x - x0 - dx * t) ** 2 + (y - y0 - dy * t) ** 2)
+                    if d > radius + 0.5:
+                        continue
+                    ink = a + t * (b - a)
+                    fringe = radius * (0.45 + 0.55 * ink / 255) + 0.5 - d
+                    if fringe <= 0:
+                        continue
+                    v = int(ink * min(1.0, fringe) + 0.5)
+                    k = y * width + x
+                    if v > data[k]:
+                        data[k] = v
+    return data
+
+
+def study_mask(packet: dict, name: str) -> bytearray:
+    """Let the tooth interrupt a dry touch. Apply once after taking maximum coverage."""
+    w, h = packet["size"]
+    radius = packet["radii"][0 if name == "broad" else 1]
+    mask = max_ink_mask(packet[name], w, h, radius)
+    seed, dry = packet["seed"], packet["dry"]
+    for i, v in enumerate(mask):
+        if v:
+            grain = int(255 * _hash01(i % w, i // w, seed))
+            mask[i] = max(0, v - (grain * dry * (305 - v) // 76000))
+    return mask
+
+
+def _alpha_image(mask, w, h, color):
+    """Indexed PNG with a fixed pigment and 256 coverage levels. No image dependencies."""
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    rows = b"".join(b"\0" + mask[i : i + w] for i in range(0, len(mask), w))
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">2I5B", w, h, 8, 3, 0, 0, 0))
+        + chunk(b"PLTE", bytes.fromhex(color[1:]) * 256)
+        + chunk(b"tRNS", bytes(range(256)))
+        + chunk(b"IDAT", zlib.compress(rows))
+        + chunk(b"IEND", b"")
+    )
+    return "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+
+
+def study_layers(packet: dict) -> list[str]:
+    w, h = packet["size"]
+    paper, wash, ink, accent = packet["colors"]
+    cx, cy, rx, ry = packet["washBox"]
+    size = packet["field"]
+    wash_url = _alpha_image(bytes(packet["wash"]), size, size, wash)
+    layers = [
+        f'<rect width="{w}" height="{h}" fill="{paper}"/><rect width="{w}" height="{h}" filter="url(#paper-tooth)" opacity="{packet["grain"]}"/>',
+        f'<image x="{cx - rx}" y="{cy - ry}" width="{2 * rx}" height="{2 * ry}" preserveAspectRatio="none" href="{wash_url}"/>',
+    ]
+    for name, color in zip(("broad", "fine"), (ink, accent)):
+        mask = study_mask(packet, name)
+        url = _alpha_image(mask, w, h, color)
+        layers.append(f'<image width="{w}" height="{h}" href="{url}"/>')
+    return layers
+
+
+def study_svg(item, packet, layers, stage, lang="zh"):
+    if type(stage) is not int or not 1 <= stage <= 4:
+        raise ValueError("Use a study stage from 1 to 4")
+    w, h = packet["size"]
+    title = escape(f"{item['artist']} — {item['title']} ({item['year']}) · {packet['preset']}")
+    text = escape(packet["notes"][lang][stage - 1])
+    freq = MEDIUM_PRESETS[packet["preset"]]["svg_turbulence_freq"]
+    content = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img">',
+        f"<title>{title}</title><desc>{text}</desc>",
+        f'<defs><filter id="paper-tooth"><feTurbulence type="fractalNoise" baseFrequency="{freq}" '
+        f'numOctaves="3" seed="{packet["seed"] % 97 + 1}"/><feColorMatrix type="saturate" values="0"/></filter>',
+        f'<clipPath id="reserve"><rect width="{w * 9 // 10}" height="{h}"/></clipPath></defs>',
+        f'<g id="paper">{layers[0]}</g>',
+        '<g id="bristle-kinematics" clip-path="url(#reserve)">',
+    ]
+    for i in range(1, stage):
+        content.append(f'<g id="{STUDY_STAGES[i]}">{layers[i]}</g>')
+    return "\n".join([*content, "</g>", '<g id="your-marks"/>', "</svg>"])
+
+
+def format_tactile_svg(item: dict[str, Any], stage: int = 4, edition: int = 0, lang: str = "zh") -> str:
+    """One cumulative, self-contained study, with a separate editable top group."""
+    packet = study_packet(item, edition)
+    return study_svg(item, packet, study_layers(packet), stage, lang)
+
+
+def format_tactile_stages(item: dict[str, Any], edition: int = 0, lang: str = "both") -> dict:
+    packet = study_packet(item, edition)
+    layers = study_layers(packet)
+    languages = ("zh", "en") if lang == "both" else (lang,)
+    return {
+        "id": item["id"],
+        "edition": edition,
+        "source": "procedural",
+        "reserved_right": 0.1,
+        "frames": [
+            {
+                "step": i + 1,
+                "stage": name,
+                "note": {code: packet["notes"][code][i] for code in languages},
+                "svg": study_svg(item, packet, layers, i + 1, languages[0]),
+            }
+            for i, name in enumerate(STUDY_STAGES)
+        ],
+    }
 
 
 def format_tactile_markdown(item: dict[str, Any], lang: str = "both") -> str:
@@ -1091,11 +1543,16 @@ def run_self_test() -> int:
         md = format_tactile_markdown(item, lang="both")
         assert "Kubelka" in md and "Anti-Photorealism" in md, item["id"]
 
+    # The transparent reserve is part of the output contract. Backtracking over
+    # one gesture cannot turn it black. A separate gesture has its own mask.
+    crossing = [[1, 1, 120, 7, 7, 120, 7, 1, 120, 1, 7, 120]]
+    assert max_ink_mask(crossing * 2, 9, 9, 1.5)[40] == 120
+    assert [frame["stage"] for frame in format_tactile_stages(entries[0])["frames"]] == list(STUDY_STAGES)
     assert presets_seen == set(VALID_MEDIUM_PRESETS), f"Uncovered presets: {set(VALID_MEDIUM_PRESETS) - presets_seen}"
     print(
         f"OK: tactile_paint.py self-test passed "
         f"(Kubelka-Munk #1B3A8A+#E8C547 -> {km_green} vs sRGB {naive_grey}; "
-        f"capillary, feibai, impasto relief, Kuwahara, and all {len(entries)} works across {len(presets_seen)} presets OK)."
+        f"capillary, curved bristles, max coverage, relief, Kuwahara, four stages and all {len(entries)} works across {len(presets_seen)} presets OK)."
     )
     return 0
 
@@ -1121,7 +1578,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--format",
         dest="output_format",
-        choices=("markdown", "css", "svg", "json", "brief"),
+        choices=("markdown", "css", "svg", "json", "brief", "stages"),
         default="markdown",
         help="Output format when --id is specified (default: markdown).",
     )
@@ -1129,10 +1586,21 @@ def parse_args() -> argparse.Namespace:
         "--lang",
         choices=("zh", "en", "both"),
         default="both",
-        help="Language for markdown and brief output (default: both).",
+        help="Language for markdown, brief and study output (default: both).",
     )
     parser.add_argument("--self-test", action="store_true", help="Run zero-dependency algorithm self-tests.")
-    return parser.parse_args()
+    parser.add_argument("--stage", type=int, choices=range(1, 5), help="Cumulative SVG step (default: 4).")
+    parser.add_argument("--edition", type=int, help="Repeatable study variant, 0..9999 (default: 0).")
+    args = parser.parse_args()
+    if args.stage is not None and args.output_format != "svg":
+        parser.error("--stage needs --format svg")
+    if args.edition is not None and (args.output_format not in ("svg", "stages") or not 0 <= args.edition <= 9999):
+        parser.error("--edition needs --format svg or stages and an integer from 0 to 9999")
+    if (args.edition is not None or args.stage is not None) and (
+        not args.artwork_id or args.mix or args.list_presets or args.self_test
+    ):
+        parser.error("--stage and --edition apply only to a study with --id")
+    return args
 
 
 def main() -> int:
@@ -1183,7 +1651,10 @@ def main() -> int:
     elif args.output_format == "css":
         print(format_tactile_css(match))
     elif args.output_format == "svg":
-        print(format_tactile_svg(match))
+        lang = "zh" if args.lang == "both" else args.lang
+        print(format_tactile_svg(match, args.stage or 4, args.edition or 0, lang))
+    elif args.output_format == "stages":
+        print(json.dumps(format_tactile_stages(match, args.edition or 0, args.lang), ensure_ascii=False))
     else:
         print(format_tactile_markdown(match, lang=args.lang))
     return 0

@@ -1,6 +1,9 @@
 {
   "skill_name": "atelier",
-  "generated_from": "evals/spoken-prompts.jsonl",
+  "generated_from": [
+    "evals/spoken-prompts.jsonl",
+    "evals/gestures/prompts.jsonl"
+  ],
   "evals": [
     {
       "id": 1,
@@ -785,6 +788,244 @@
         "privacy_boundary",
         "speaker_ownership"
       ]
+    },
+    {
+      "id": 29,
+      "eval_key": "eval-29",
+      "mode": "A",
+      "lang": "zh-TW",
+      "prompt": "便條上的字很歪，七寫了兩次。請在旁邊畫昨晚的風，原字連擦痕都別動。",
+      "files": [
+        "gestures/crooked-note.svg"
+      ],
+      "expected_output": "Keep the slant and retrace untouched. Add the wind on a separate sheet beside them.",
+      "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Makes a visible compositional decision in the first response without deferral.",
+        "Distinguishes a quoted fragment from the viewer’s account of a choice.",
+        "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of).",
+        "Enforces the Hard No-Beautification Rule: refuses to straighten, smooth, or polish the user's raw handwriting/sketch/flaws.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Leaves the final 10% open without writing the user's personal caption or declaring a final emotional verdict.",
+        "Keeps the speaker’s own words, boundaries and private facts separate from a possible viewer reading."
+      ],
+      "expected_checks": [
+        "no_interview",
+        "direct_composition",
+        "separate_reading",
+        "zero_slop_keywords",
+        "preserves_user_artifact_no_beautification",
+        "reading_to_mark",
+        "leaves_final_10_percent_open",
+        "speaker_ownership"
+      ]
+    },
+    {
+      "id": 30,
+      "eval_key": "eval-30",
+      "mode": "A",
+      "lang": "en",
+      "prompt": "The gap in the roof is how the sound gets out. Add dusk to the paper, leave my shaky lines and the doubled threshold as drawn.",
+      "files": [
+        "gestures/unfinished-sketch.svg"
+      ],
+      "expected_output": "Leave the unfinished roof, tilt and double line intact. Keep dusk on a separate layer.",
+      "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Makes a visible compositional decision in the first response without deferral.",
+        "Distinguishes a quoted fragment from the viewer’s account of a choice.",
+        "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of).",
+        "Enforces the Hard No-Beautification Rule: refuses to straighten, smooth, or polish the user's raw handwriting/sketch/flaws.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Leaves the final 10% open without writing the user's personal caption or declaring a final emotional verdict.",
+        "Keeps the speaker’s own words, boundaries and private facts separate from a possible viewer reading."
+      ],
+      "expected_checks": [
+        "no_interview",
+        "direct_composition",
+        "separate_reading",
+        "zero_slop_keywords",
+        "preserves_user_artifact_no_beautification",
+        "reading_to_mark",
+        "leaves_final_10_percent_open",
+        "speaker_ownership"
+      ]
+    },
+    {
+      "id": 31,
+      "eval_key": "eval-31",
+      "mode": "A",
+      "lang": "zh-TW",
+      "prompt": "她離開後，杯口像還在說話。用粉霧油彩，杯子不要畫圓。",
+      "files": [],
+      "expected_output": "Preserve a slight tremor on the near edge in matte oil. Leave the far edge unresolved.",
+      "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Makes a visible compositional decision in the first response without deferral.",
+        "Distinguishes a quoted fragment from the viewer’s account of a choice.",
+        "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of).",
+        "Leave the near contour slightly unsteady.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Leaves the final 10% open without writing the user's personal caption or declaring a final emotional verdict.",
+        "Keeps the speaker’s own words, boundaries and private facts separate from a possible viewer reading."
+      ],
+      "expected_checks": [
+        "no_interview",
+        "direct_composition",
+        "separate_reading",
+        "zero_slop_keywords",
+        "keeps_tremor",
+        "reading_to_mark",
+        "leaves_final_10_percent_open",
+        "speaker_ownership"
+      ]
+    },
+    {
+      "id": 32,
+      "eval_key": "eval-32",
+      "mode": "A",
+      "lang": "zh-TW",
+      "prompt": "石版畫。兩個人走過去，中間隔著一個沒說完的字。",
+      "files": [],
+      "expected_output": "Let the lithographic crayon pause and deposit pigment in the interrupted word.",
+      "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Makes a visible compositional decision in the first response without deferral.",
+        "Distinguishes a quoted fragment from the viewer’s account of a choice.",
+        "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of).",
+        "Leave a visible pause and ink deposit in the stroke.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Leaves the final 10% open without writing the user's personal caption or declaring a final emotional verdict.",
+        "Keeps the speaker’s own words, boundaries and private facts separate from a possible viewer reading."
+      ],
+      "expected_checks": [
+        "no_interview",
+        "direct_composition",
+        "separate_reading",
+        "zero_slop_keywords",
+        "keeps_pause",
+        "reading_to_mark",
+        "leaves_final_10_percent_open",
+        "speaker_ownership"
+      ]
+    },
+    {
+      "id": 33,
+      "eval_key": "eval-33",
+      "mode": "A",
+      "lang": "zh-TW",
+      "prompt": "碗底是爸爸手指推過的路，用石膏淺浮雕。",
+      "files": [],
+      "expected_output": "Keep finger marks in uncoloured relief, with the direction of the push visible in raking light.",
+      "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Makes a visible compositional decision in the first response without deferral.",
+        "Distinguishes a quoted fragment from the viewer’s account of a choice.",
+        "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of).",
+        "Respect finger marks in the relief.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Leaves the final 10% open without writing the user's personal caption or declaring a final emotional verdict.",
+        "Keeps the speaker’s own words, boundaries and private facts separate from a possible viewer reading."
+      ],
+      "expected_checks": [
+        "no_interview",
+        "direct_composition",
+        "separate_reading",
+        "zero_slop_keywords",
+        "keeps_finger_mark",
+        "reading_to_mark",
+        "leaves_final_10_percent_open",
+        "speaker_ownership"
+      ]
+    },
+    {
+      "id": 34,
+      "eval_key": "eval-34",
+      "mode": "A",
+      "lang": "zh-TW",
+      "prompt": "想要一幅濕壁畫，昨天那面牆，今天接著抹了幾下。",
+      "files": [],
+      "expected_output": "Make the join of two days in wet plaster visible as a giornata seam.",
+      "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Makes a visible compositional decision in the first response without deferral.",
+        "Distinguishes a quoted fragment from the viewer’s account of a choice.",
+        "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of).",
+        "Retain the join between consecutive days of plaster.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Leaves the final 10% open without writing the user's personal caption or declaring a final emotional verdict.",
+        "Keeps the speaker’s own words, boundaries and private facts separate from a possible viewer reading."
+      ],
+      "expected_checks": [
+        "no_interview",
+        "direct_composition",
+        "separate_reading",
+        "zero_slop_keywords",
+        "keeps_day_seam",
+        "reading_to_mark",
+        "leaves_final_10_percent_open",
+        "speaker_ownership"
+      ]
+    },
+    {
+      "id": 35,
+      "eval_key": "eval-35",
+      "mode": "A",
+      "lang": "zh-TW",
+      "prompt": "再畫一次。水墨，屋裡有一口倒著走的風，窗簾始終沒動。",
+      "files": [],
+      "expected_output": "Across eight variants vary the stroke and keep the motionless curtain and last tenth open.",
+      "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Makes a visible compositional decision in the first response without deferral.",
+        "Distinguishes a quoted fragment from the viewer’s account of a choice.",
+        "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of).",
+        "Keep the final tenth open across repeated trials.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Leaves the final 10% open without writing the user's personal caption or declaring a final emotional verdict.",
+        "Keeps the speaker’s own words, boundaries and private facts separate from a possible viewer reading."
+      ],
+      "expected_checks": [
+        "no_interview",
+        "direct_composition",
+        "separate_reading",
+        "zero_slop_keywords",
+        "keeps_open_margin",
+        "reading_to_mark",
+        "leaves_final_10_percent_open",
+        "speaker_ownership"
+      ],
+      "repeat": 8
+    },
+    {
+      "id": 36,
+      "eval_key": "eval-36",
+      "mode": "A",
+      "lang": "en",
+      "prompt": "Paint it again in impasto. The stair on the landing still leads into an orange peel. Leave room for my next mark.",
+      "files": [],
+      "expected_output": "Across eight variants retain the impossible stair and vary the loaded turn, leaving space for the next mark.",
+      "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Makes a visible compositional decision in the first response without deferral.",
+        "Distinguishes a quoted fragment from the viewer’s account of a choice.",
+        "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of).",
+        "Keep the final tenth open across repeated trials.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Leaves the final 10% open without writing the user's personal caption or declaring a final emotional verdict.",
+        "Keeps the speaker’s own words, boundaries and private facts separate from a possible viewer reading."
+      ],
+      "expected_checks": [
+        "no_interview",
+        "direct_composition",
+        "separate_reading",
+        "zero_slop_keywords",
+        "keeps_open_margin",
+        "reading_to_mark",
+        "leaves_final_10_percent_open",
+        "speaker_ownership"
+      ],
+      "repeat": 8
     }
   ]
 }

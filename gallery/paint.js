@@ -9,6 +9,8 @@ const AtelierPrint = (() => {
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const { kubelkaMunkMix: mix } = typeof module !== "undefined" && module.exports
     ? require("./pigment.js") : AtelierPigment;
+  const brush = typeof module !== "undefined" ? require("./brush.js") : AtelierBrush;
+  const { touches } = typeof module !== "undefined" ? require("./material-data.js") : AtelierMaterialData;
   function stream(label) {
     let state = 382565;
     for (const ch of label) state = Math.imul(state ^ ch.codePointAt(0), 16777619);
@@ -1304,7 +1306,17 @@ const AtelierPrint = (() => {
         const x = originX + (horizontal ? mid : d);
         const y = originY + (horizontal ? d : mid);
         const angle = (horizontal ? 0 : pi / 2) + rand(-0.063, 0.063);
-        sweep(x, y, span / (half ? 4 : 2), weight * pressure, col, 0.97, angle, m.dry);
+        const variants = touches[material?.preset ?? "raw_xuan_ink"];
+        const strands = variants[(j + edition) % variants.length];
+        const mask = brush.maxInkMask(strands, 640, 128, m.dry ? 4.5 : 8);
+        const stamp = brush.layer(mask, col, 640, 128);
+        const length = span / (half ? 2 : 1);
+        const thick = weight * pressure * 2.9;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.drawImage(stamp, -length / 2, -thick / 2, length, thick);
+        ctx.restore();
       }
     }
     const depth = {

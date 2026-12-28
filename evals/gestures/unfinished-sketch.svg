@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 96" width="160" height="96">
+  <title>Synthetic open roof, tilted wall and doubled threshold</title>
+  <g fill="none" stroke="#382f2a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="12,55 17,49 31,43 33,38 50,32 67,18 71,20 77,12"/>
+    <polyline points="90,17 95,18 99,25 115,36 120,35 129,38 136,44"/>
+    <polyline points="30,46 36,55 39,61 38,66 41,80 73,77 77,80 91,76 99,77 121,75 113,43"/>
+    <polyline points="45,83 51,81 71,79 83,83 94,81 104,80"/>
+    <polyline points="66,75 64,60 66,52 83,49 86,61 85,77"/>
+  </g>
+</svg>
