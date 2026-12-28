@@ -1,0 +1,15 @@
+{
+  "display_name": "Atelier · Paint in words",
+  "description": "Begin with a memory, a sound or a contradiction. Explore a sketch and a viewer’s note, with an optional Quiet Studio for pigments and personal notes.",
+  "tools": [
+    { "name": "atelier_query_canon", "description": "Browse the collection by description, keyword or artwork ID. Leave room for an unpictured thought." },
+    { "name": "atelier_get_artwork", "description": "Read about a work, its maker, the physical medium and the holding collection." },
+    { "name": "atelier_export_css_tokens", "description": "Turn a palette into CSS variables with the contrast of ink against paper." },
+    { "name": "atelier_list_pairings", "description": "See how two painters from East Asia and the West approach a similar feeling." }
+  ],
+  "prompts": [
+    { "name": "atelier_spoken_mirror", "description": "Sketch directly from a description. Offer a viewer’s reading of how the words informed the marks." },
+    { "name": "atelier_visual_direction", "description": "Translate an idea into choices of light, space, pigments, surface and brushwork." },
+    { "name": "atelier_anti_slop_audit", "description": "Check a draft for unasked retouching, clichés and claims about the author’s intent." }
+  ]
+}

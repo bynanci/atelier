@@ -1255,7 +1255,7 @@ def validate_iiif_fields(errors: list[str]) -> tuple[int, int]:
 
 def validate_gallery_offline_purity(errors: list[str]) -> None:
     gallery = ROOT / "gallery"
-    for name in ("index.html", "collection.html", "studio.css", "reading.js", "journal.js", "pigment.js", "paper.js", "paint.js", "studio.js", "seal.svg"):
+    for name in ("index.html", "collection.html", "studio.css", "reading.js", "journal.js", "pigment.js", "paper.js", "paint.js", "voice.js", "studio.js", "seal.svg"):
         path = gallery / name
         if not path.is_file():
             errors.append(f"Missing gallery/{name}")

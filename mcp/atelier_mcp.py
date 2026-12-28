@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Optional zero-dependency read-only MCP server (JSON-RPC 2.0 over stdio) for bynanci/atelier.
 
-Dual-era stateless server supporting:
+Dual-era server supporting:
 - Modern MCP 2026-07-28: `server/discover`, `resultType: "complete"`, `ttlMs`/`cacheScope`
   caching hints across all 6 cacheable methods, `_meta["io.modelcontextprotocol/serverInfo"]`,
   per-request `_meta["io.modelcontextprotocol/protocolVersion"]` validation (-32022), and
-  `io.modelcontextprotocol/clientCapabilities` inspection hook.
+  `io.modelcontextprotocol/clientCapabilities` negotiation for optional MCP Apps.
 - Legacy MCP (2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05): `initialize`,
   `notifications/initialized`, `ping`, and cross-era `notifications/cancelled`.
 
@@ -13,16 +13,19 @@ Primitives exposed (read-only, zero external dependencies, Python 3.10+ stdlib o
 - 4 Tools (deterministic order): atelier_query_canon, atelier_get_artwork,
   atelier_export_css_tokens, atelier_list_pairings
 - 7 Static `atelier://` Resources + 5 RFC 6570 Resource Templates
+- Opt-in SEP-1865 hosts only: 2 UI documents and 1 palette URI template
 - 3 Slash-Command Prompts: atelier_spoken_mirror, atelier_visual_direction,
   atelier_anti_slop_audit
 
 Run `python3 mcp/atelier_mcp.py --self-test` for in-process handler verification and
-`python3 mcp/atelier_mcp.py --stdio-smoke-test` for a 12-frame subprocess stdio purity check.
+`python3 mcp/atelier_mcp.py --stdio-smoke-test` for a dual-client subprocess stdio purity check.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import json
 import logging
 import math
@@ -59,7 +62,7 @@ tp.CANON_PATH = REFS_DIR / "canon.json"
 
 SUPPORTED_MODERN_VERSIONS = ["2026-07-28"]
 SUPPORTED_LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-SERVER_INFO = {"name": "atelier-canon", "version": "1.7.0"}
+SERVER_INFO = {"name": "atelier-canon", "version": "2.0.0"}
 SERVER_CAPABILITIES: dict[str, Any] = {"tools": {}, "resources": {}, "prompts": {}}
 SERVER_INSTRUCTIONS = (
     "Atelier read-only public-domain art history canon (48 East Asian & Western masters, "
@@ -417,14 +420,82 @@ def _server_meta() -> dict[str, Any]:
     return {"io.modelcontextprotocol/serverInfo": dict(SERVER_INFO)}
 
 
-def _extract_ui_extension_capability(client_capabilities: dict[str, Any]) -> bool:
-    """Hook for v2.0 MCP Apps (ext-apps) client capability negotiation.
+UI_EXTENSION = "io.modelcontextprotocol/ui"
+UI_MIME = "text/html;profile=mcp-app"
+UI_PROTOCOL = "2026-01-26"
+UI_FILE = ROOT / "mcp/ui/studio.html"
+UI_STUDIO = "ui://atelier/studio"
+UI_PALETTE = "ui://atelier/palette/current"
+UI_PALETTE_RE = re.compile(r"ui://atelier/palette/([a-z0-9-]+)")
+UI_WORKS = "dev.bynanci.atelier/works"
+UI_LINKS = {"atelier_query_canon": UI_STUDIO, "atelier_export_css_tokens": UI_PALETTE}
+UI_CSP = {"connectDomains": [], "resourceDomains": [], "frameDomains": [], "baseUriDomains": []}
+UI_META = {"ui": {"csp": UI_CSP, "permissions": {}}}
+UI_RESOURCES = [
+    {"uri": uri, "name": name, "mimeType": UI_MIME, "_meta": UI_META}
+    for uri, name in ((UI_STUDIO, "Quiet Studio"), (UI_PALETTE, "Current mineral palette"))
+]
+UI_TEMPLATE = {
+    "uriTemplate": "ui://atelier/palette/{id}", "name": "Mineral palette by artwork ID",
+    "mimeType": UI_MIME, "_meta": UI_META,
+}
 
-    In v1.1 all payloads are text-only and do not vary by client, so
-    `_cache_meta(varies_by_client=False)` remains `cacheScope: "public"`.
-    """
+
+class ClientSession:
+    """Only legacy initialize negotiates for the life of a single stdio pipe."""
+
+    def __init__(self) -> None:
+        self.legacy_ui = False
+
+
+def _extract_ui_extension_capability(client_capabilities: dict[str, Any]) -> bool:
     extensions = client_capabilities.get("extensions")
-    return isinstance(extensions, dict) and "io.modelcontextprotocol/ui" in extensions
+    ui = extensions.get(UI_EXTENSION) if isinstance(extensions, dict) else None
+    mimes = ui.get("mimeTypes") if isinstance(ui, dict) else None
+    return isinstance(mimes, list) and UI_MIME in mimes and UI_FILE.is_file()
+
+
+def _app_tools() -> list[dict[str, Any]]:
+    # Hosts can read the linked resource before arguments exist. Link a
+    # concrete palette shell, never an unexpanded URI template.
+    return [
+        {**tool, "_meta": {"ui": {"resourceUri": UI_LINKS[tool["name"]]}}}
+        if tool["name"] in UI_LINKS else tool
+        for tool in TOOLS
+    ]
+
+
+def _app_work(item: dict[str, Any]) -> dict[str, Any]:
+    colors = qc.resolve_palette_tokens(item)
+    return {
+        "title": item["title"], "artist": item["artist"], "year": item["year"],
+        "collection": item["collection"], "id": item["id"], "palette": item["palette"],
+        "accession": item["rights"]["object_id"], "rights": item["rights"]["status"],
+        "note": item.get("note"), "surface": colors["surface"], "ink": colors["ink"],
+        "contrast": round(colors["wcag_contrast"], 2),
+    }
+
+
+def _app_html(uri: str) -> str | None:
+    """Resolve only declared public records. A URI never becomes a file path."""
+    works = []
+    if uri not in (UI_STUDIO, UI_PALETTE):
+        match = UI_PALETTE_RE.fullmatch(uri)
+        artwork = _find_artwork(match[1]) if match else None
+        if artwork is None:
+            return None
+        works = [_app_work(artwork)]
+    boot = {
+        "works": works, "mode": "studio" if uri == UI_STUDIO else "palette",
+        "appVersion": SERVER_INFO["version"], "protocolVersion": UI_PROTOCOL,
+    }
+    data = json.dumps(boot, ensure_ascii=False).replace("<", "\\u003c").replace("&", "\\u0026")
+    template = UI_FILE.read_text(encoding="utf-8")
+    # Grant only the exact static program. Boot JSON cannot introduce a new
+    # script, even if a future catalogue string contains literal HTML.
+    script = template.split("<script>", 1)[1].split("</script>", 1)[0]
+    digest = base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii")
+    return template.replace("%%SCRIPT_HASH%%", digest).replace("%%BOOT%%", data)
 
 
 def _rpc_error(
@@ -469,7 +540,16 @@ def _find_artwork(aid: str) -> dict[str, Any] | None:
     return None
 
 
-def handle_tool_call(name: str, arguments: dict[str, Any] | None) -> dict[str, Any]:
+def handle_tool_call(
+    name: str, arguments: dict[str, Any] | None, *, ui: bool = False
+) -> dict[str, Any]:
+    def illustrated(text: str, works: list[dict[str, Any]]) -> dict[str, Any]:
+        result = _text_result(text)
+        if ui:
+            # Only the view receives these catalogue fields. No submitted text.
+            result["_meta"][UI_WORKS] = [_app_work(work) for work in works]
+        return result
+
     args = arguments if arguments is not None else {}
     allowed_keys = TOOL_ALLOWED_ARGS.get(name)
     if allowed_keys is None:
@@ -529,13 +609,13 @@ def handle_tool_call(name: str, arguments: dict[str, Any] | None) -> dict[str, A
                 match = qc.find_resonance(filtered, args["description"])
             except ValueError as exc:
                 return _text_result(str(exc), is_error=True)
-            return _text_result(qc.format_resonance(match, lang))
+            return illustrated(qc.format_resonance(match, lang), [match] if match else [])
 
         if not filtered:
             return _text_result("No matching artworks found in references/canon.json.", is_error=True)
 
         selected = filtered[:capped] if region_specified else qc.pick_balanced(filtered, capped)
-        return _text_result(note + qc.format_markdown(selected, lang))
+        return illustrated(note + qc.format_markdown(selected, lang), selected)
 
     if name == "atelier_get_artwork":
         aid = args.get("id")
@@ -587,14 +667,16 @@ def handle_tool_call(name: str, arguments: dict[str, Any] | None) -> dict[str, A
         if not matches:
             return _text_result(f"Unknown artwork id: {aid!r}", is_error=True)
         if fmt == "dtcg":
-            return _text_result(qc.format_dtcg(matches, compat=dtcg_compat))
-        if fmt == "tailwind":
-            return _text_result(qc.format_tailwind(matches))
-        if fmt == "tactile-css":
-            return _text_result(tp.format_tactile_css(matches[0]))
-        if fmt == "tactile-json":
-            return _text_result(json.dumps(tp.build_tactility_profile(matches[0]), ensure_ascii=False, indent=2))
-        return _text_result(qc.format_css(matches))
+            text = qc.format_dtcg(matches, compat=dtcg_compat)
+        elif fmt == "tailwind":
+            text = qc.format_tailwind(matches)
+        elif fmt == "tactile-css":
+            text = tp.format_tactile_css(matches[0])
+        elif fmt == "tactile-json":
+            text = json.dumps(tp.build_tactility_profile(matches[0]), ensure_ascii=False, indent=2)
+        else:
+            text = qc.format_css(matches)
+        return illustrated(text, matches)
 
     if name == "atelier_list_pairings":
         emotion: str | None = None
@@ -791,7 +873,9 @@ def _build_prompt(name: str, p_args: dict[str, Any]) -> tuple[str | None, str | 
     return None, f"Unknown prompt: {name!r}"
 
 
-def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
+def handle_request(
+    message: dict[str, Any], session: ClientSession | None = None
+) -> dict[str, Any] | None:
     if message.get("jsonrpc") != "2.0":
         return _rpc_error(None, -32600, "Invalid Request: 'jsonrpc' must be '2.0'.")
 
@@ -844,9 +928,6 @@ def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
     else:
         client_capabilities = {}
 
-    # Prepared for v2.0 MCP Apps; v1.1 responses are text-only and public-cacheable.
-    _ = _extract_ui_extension_capability(client_capabilities)
-
     if "io.modelcontextprotocol/protocolVersion" in meta:
         req_ver = meta["io.modelcontextprotocol/protocolVersion"]
         if not isinstance(req_ver, str):
@@ -863,14 +944,32 @@ def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
                 data={"supported": list(SUPPORTED_MODERN_VERSIONS), "requested": req_ver},
             )
 
+    # Modern requests are self-contained. Never leak an earlier opt-in to
+    # another connection, to a modern client, or across reinitialisation.
+    handshake = method in ("initialize", "server/discover")
+    modern = any(key in meta for key in (
+        "io.modelcontextprotocol/clientCapabilities", "io.modelcontextprotocol/protocolVersion"
+    ))
+    if handshake and "capabilities" in params:
+        client_capabilities = params["capabilities"] if isinstance(params["capabilities"], dict) else {}
+    ui = _extract_ui_extension_capability(client_capabilities)
+    if session is not None:
+        if handshake:
+            session.legacy_ui = method == "initialize" and ui
+        elif not modern:
+            ui = session.legacy_ui and UI_FILE.is_file()
+    capabilities = SERVER_CAPABILITIES
+    if ui:
+        capabilities = {**capabilities, "extensions": {UI_EXTENSION: {"mimeTypes": [UI_MIME]}}}
+
     if method == "server/discover":
         result: dict[str, Any] = {
             "resultType": "complete",
             "supportedVersions": list(SUPPORTED_MODERN_VERSIONS),
-            "capabilities": SERVER_CAPABILITIES,
+            "capabilities": capabilities,
             "instructions": SERVER_INSTRUCTIONS,
             "_meta": _server_meta(),
-            **_cache_meta(varies_by_client=False),
+            **_cache_meta(varies_by_client=ui),
         }
         return {"jsonrpc": "2.0", "id": msg_id, "result": result}
 
@@ -883,7 +982,7 @@ def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
         )
         result = {
             "protocolVersion": negotiated,
-            "capabilities": SERVER_CAPABILITIES,
+            "capabilities": capabilities,
             "serverInfo": SERVER_INFO,
             "instructions": SERVER_INSTRUCTIONS,
         }
@@ -898,9 +997,9 @@ def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
             "id": msg_id,
             "result": {
                 "resultType": "complete",
-                "tools": TOOLS,
+                "tools": _app_tools() if ui else TOOLS,
                 "_meta": _server_meta(),
-                **_cache_meta(varies_by_client=False),
+                **_cache_meta(varies_by_client=ui),
             },
         }
 
@@ -914,7 +1013,7 @@ def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
                 return _rpc_error(msg_id, -32602, "Invalid params: 'arguments' must be an object.")
         else:
             tool_args = {}
-        return {"jsonrpc": "2.0", "id": msg_id, "result": handle_tool_call(tool_name, tool_args)}
+        return {"jsonrpc": "2.0", "id": msg_id, "result": handle_tool_call(tool_name, tool_args, ui=ui)}
 
     if method == "resources/list":
         return {
@@ -922,9 +1021,9 @@ def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
             "id": msg_id,
             "result": {
                 "resultType": "complete",
-                "resources": STATIC_RESOURCES,
+                "resources": STATIC_RESOURCES + UI_RESOURCES if ui else STATIC_RESOURCES,
                 "_meta": _server_meta(),
-                **_cache_meta(varies_by_client=False),
+                **_cache_meta(varies_by_client=ui),
             },
         }
 
@@ -934,9 +1033,9 @@ def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
             "id": msg_id,
             "result": {
                 "resultType": "complete",
-                "resourceTemplates": RESOURCE_TEMPLATES,
+                "resourceTemplates": RESOURCE_TEMPLATES + [UI_TEMPLATE] if ui else RESOURCE_TEMPLATES,
                 "_meta": _server_meta(),
-                **_cache_meta(varies_by_client=False),
+                **_cache_meta(varies_by_client=ui),
             },
         }
 
@@ -950,7 +1049,11 @@ def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
                 "Invalid params: 'uri' must be a non-empty string.",
                 data={"uri": uri_data},
             )
-        loaded = _read_resource(uri)
+        if ui and uri.startswith("ui://"):
+            html = _app_html(uri)
+            loaded = (html, UI_MIME) if html else None
+        else:
+            loaded = _read_resource(uri)
         if loaded is None:
             return _rpc_error(
                 msg_id,
@@ -959,14 +1062,17 @@ def handle_request(message: dict[str, Any]) -> dict[str, Any] | None:
                 data={"uri": uri},
             )
         text, mime_type = loaded
+        content = {"uri": uri, "mimeType": mime_type, "text": text}
+        if mime_type == UI_MIME:
+            content["_meta"] = UI_META
         return {
             "jsonrpc": "2.0",
             "id": msg_id,
             "result": {
                 "resultType": "complete",
-                "contents": [{"uri": uri, "mimeType": mime_type, "text": text}],
+                "contents": [content],
                 "_meta": _server_meta(),
-                **_cache_meta(varies_by_client=False),
+                **_cache_meta(varies_by_client=mime_type == UI_MIME),
             },
         }
 
@@ -1022,6 +1128,83 @@ def _assert_cache_meta(result: dict[str, Any], label: str) -> None:
     assert result.get("_meta", {}).get("io.modelcontextprotocol/serverInfo") == SERVER_INFO, (
         f"{label}: missing serverInfo _meta"
     )
+
+
+def _app_test_frames() -> dict[str, dict[str, Any]]:
+    """The same capability transitions run in process and over a single pipe."""
+    caps = {"extensions": {UI_EXTENSION: {"mimeTypes": [UI_MIME]}}}
+    modern = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": caps,
+    }
+    frames: dict[str, dict[str, Any]] = {}
+
+    def add(label: str, method: str, **params: Any) -> None:
+        frames[label] = {"jsonrpc": "2.0", "id": 12 + len(frames), "method": method, "params": params}
+
+    aid = "fan-kuan-travelers-1000"
+    call = {"name": "atelier_export_css_tokens", "arguments": {"id": aid}}
+    add("discover", "server/discover", _meta=modern)
+    add("tools", "tools/list", _meta=modern)
+    add("resources", "resources/list", _meta=modern)
+    add("templates", "resources/templates/list", _meta=modern)
+    add("studio", "resources/read", _meta=modern, uri=UI_STUDIO)
+    add("palette", "resources/read", _meta=modern, uri=UI_PALETTE)
+    add("work", "resources/read", _meta=modern, uri="ui://atelier/palette/" + aid)
+    add("bad", "resources/read", _meta=modern, uri="ui://atelier/palette/../../README.md")
+    add("tokens", "tools/call", _meta=modern, **call)
+    add("query", "tools/call", _meta=modern, name="atelier_query_canon", arguments={"limit": 2})
+    add("plain", "tools/call", **call)
+    add("denied", "resources/read", uri=UI_STUDIO)
+    add("initialize", "initialize", protocolVersion="2025-11-25", capabilities=caps)
+    add("legacy", "tools/list")
+    add("legacy_ui", "resources/read", uri=UI_STUDIO)
+    add("legacy_tokens", "tools/call", **call)
+    add("modern_text", "tools/list", _meta={"io.modelcontextprotocol/clientCapabilities": {}})
+    add("reset", "initialize", protocolVersion="2025-11-25", capabilities={})
+    add("after", "tools/list")
+    add("blocked", "resources/read", uri=UI_PALETTE)
+    return frames
+
+
+def _assert_app_replies(responses: list[dict[str, Any]]) -> None:
+    names = _app_test_frames()
+    assert len(names) == len(responses)
+    replies = dict(zip(names, responses))
+    for label in ("bad", "denied", "blocked"):
+        assert replies.pop(label)["error"]["code"] == -32602, label
+    result = {label: reply["result"] for label, reply in replies.items()}
+    for label in ("discover", "initialize"):
+        assert result[label]["capabilities"]["extensions"][UI_EXTENSION]["mimeTypes"] == [UI_MIME]
+    for label in ("tools", "legacy"):
+        links = {}
+        for tool in result[label]["tools"]:
+            meta = tool.get("_meta", {})
+            assert "ui/resourceUri" not in meta
+            if "ui" in meta:
+                links[tool["name"]] = meta["ui"]["resourceUri"]
+        assert links == UI_LINKS
+    for label in ("modern_text", "after"):
+        assert result[label]["tools"] == TOOLS and result[label]["cacheScope"] == "public"
+    assert result["reset"]["capabilities"] == SERVER_CAPABILITIES
+    for label in ("discover", "tools", "resources", "templates", "work"):
+        assert result[label]["cacheScope"] == "private"
+    assert result["resources"]["resources"] == STATIC_RESOURCES + UI_RESOURCES
+    assert result["templates"]["resourceTemplates"] == RESOURCE_TEMPLATES + [UI_TEMPLATE]
+    for label in ("studio", "palette", "work", "legacy_ui"):
+        content = result[label]["contents"][0]
+        assert content["mimeType"] == UI_MIME and content["_meta"] == UI_META
+        html = content["text"]
+        assert "connect-src 'none'" in html and "%%BOOT%%" not in html and UI_PROTOCOL in html
+        assert "script-src 'sha256-" in html and "%%SCRIPT_HASH%%" not in html
+        for method in ("ui/initialize", "ui/notifications/initialized", "ui/notifications/tool-result",
+                       "ui/update-model-context"):
+            assert method in html
+        assert ("fan-kuan-travelers-1000" in html) == (label == "work")
+    assert len(result["query"]["_meta"][UI_WORKS]) == 2
+    assert result["tokens"]["_meta"][UI_WORKS][0]["id"] == "fan-kuan-travelers-1000"
+    assert result["tokens"] == result["legacy_tokens"]
+    assert result["plain"] == {**result["tokens"], "_meta": _server_meta()}
 
 
 def run_self_test() -> int:
@@ -1610,8 +1793,10 @@ def run_self_test() -> int:
             nan_rejected = True
         assert nan_rejected, f"Expected allow_nan=False rejection for {bad_float!r}"
 
+    session = ClientSession()
+    _assert_app_replies([handle_request(m, session) for m in _app_test_frames().values()])
     print(
-        "OK: Atelier MCP server self-test passed "
+        "OK: Atelier MCP server self-test passed (opt-in MCP Apps 2026-01-26 and text fallback) "
         "(MCP 2026-07-28 server/discover, legacy initialize, 4 tools, 7 resources, "
         "5 templates, 3 prompts, 6 cacheable methods, -32700/-32600/-32022/-32602/-32601 error handling)."
     )
@@ -1708,6 +1893,7 @@ def run_stdio_smoke_test() -> int:
         },
     ]
 
+    frames.extend(_app_test_frames().values())
     wire_in = "\n".join(json.dumps(f, ensure_ascii=False, separators=(",", ":")) for f in frames) + "\n"
     env = os.environ.copy()
     env["PYTHONUTF8"] = "1"
@@ -1740,7 +1926,7 @@ def run_stdio_smoke_test() -> int:
     assert quiet.stdout == proc.stdout, "stdout changed with stderr suppressed"
     assert proc.stdout.endswith("\n"), "stdout must end with newline"
     raw_lines = proc.stdout[:-1].split("\n")
-    assert len(raw_lines) == 11, f"Expected 11 response lines for 12 frames (1 notification), got {len(raw_lines)}"
+    assert len(raw_lines) == len(frames) - 1, "Expected a response for each non-notification frame"
 
     responses: list[dict[str, Any]] = []
     for idx, line in enumerate(raw_lines, start=1):
@@ -1749,9 +1935,10 @@ def run_stdio_smoke_test() -> int:
         assert isinstance(parsed, dict) and parsed.get("jsonrpc") == "2.0", parsed
         responses.append(parsed)
 
-    assert [r["id"] for r in responses] == list(range(1, 12)), [r.get("id") for r in responses]
+    assert [r["id"] for r in responses] == list(range(1, len(frames))), [r.get("id") for r in responses]
 
-    # Verify all 11 frames semantically
+    _assert_app_replies(responses[11:])
+    # Verify the original text-only frames semantically.
     r1 = responses[0]["result"]
     assert r1["supportedVersions"] == ["2026-07-28"] and r1["ttlMs"] == CACHE_TTL_MS and r1["cacheScope"] == "public"
     assert r1["resultType"] == "complete" and r1["_meta"]["io.modelcontextprotocol/serverInfo"]["version"] == SERVER_INFO["version"]
@@ -1814,7 +2001,8 @@ def run_stdio_smoke_test() -> int:
 
     print(
         "OK: Atelier MCP stdio smoke test passed "
-        "(12 frames -> 11 pure JSON-RPC 2.0 stdout lines, zero stray bytes, exit 0)."
+        f"(MCP Apps + text, {len(frames)} frames -> {len(raw_lines)} pure JSON-RPC 2.0 stdout lines, "
+        "zero stray bytes, exit 0)."
     )
     return 0
 
@@ -1850,6 +2038,7 @@ def _write_rpc(rpc_out: Any, payload: dict[str, Any]) -> None:
 
 def serve_stdio() -> int:
     rpc_out = _configure_stdio_streams()
+    session = ClientSession()
     for raw_line in sys.stdin:
         line = raw_line.strip()
         if not line:
@@ -1865,7 +2054,7 @@ def serve_stdio() -> int:
             continue
 
         try:
-            response = handle_request(message)
+            response = handle_request(message, session)
             if response is not None:
                 _write_rpc(rpc_out, response)
         except Exception as exc:  # noqa: BLE001
@@ -1892,7 +2081,7 @@ def main() -> int:
     parser.add_argument(
         "--stdio-smoke-test",
         action="store_true",
-        help="Spawn a subprocess and verify 12 JSON-RPC frames over stdio with strict stdout purity.",
+        help="Spawn a subprocess and verify MCP Apps and text-only JSON-RPC frames over stdio with strict stdout purity.",
     )
     args = parser.parse_args()
     if args.self_test or args.stdio_smoke_test:
