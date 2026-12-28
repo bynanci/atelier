@@ -1,0 +1,2 @@
+# Development only. Use the runner's Chrome, no bundled browser download.
+playwright==1.62.0

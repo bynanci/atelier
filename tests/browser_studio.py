@@ -1,0 +1,263 @@
+"""Exercise the served studio and its standalone edition in a real browser.
+
+Install tests/requirements-browser.txt and use installed Chrome or Chromium.
+The test server binds to loopback on a random port and never serves user text.
+"""
+
+from __future__ import annotations
+
+import shutil
+import struct
+import threading
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+from playwright.sync_api import Page, expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+WORDS = "星期三是濕的。樓梯往海底長。\n媽媽的聲音是一顆紅色方塊。"
+COMMENT = "我想留住的是聲音停了以後，那短短的一秒。"
+
+
+class QuietServer(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+@contextmanager
+def serve():
+    handler = partial(QuietServer, directory=str(ROOT / "gallery"))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}/"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def fits(page: Page) -> None:
+    width, scroll = page.evaluate("[innerWidth, document.documentElement.scrollWidth]")
+    assert scroll <= width, f"{scroll}px content exceeds {width}px viewport"
+
+
+def nonempty(page: Page, selector: str) -> bool:
+    return page.locator(selector).evaluate(
+        "c => c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x => x !== 0)"
+    )
+
+
+def stamp(page: Page, selector: str) -> int:
+    # Compare the pixels of two editions in this browser, independent of fonts.
+    return page.locator(selector).evaluate("""c => {
+      const a = c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      let s = 0;
+      for (let i=0; i<a.length; i+=13) s = (s*31 + a[i]) >>> 0;
+      return s;
+    }""")
+
+
+def load_collection(context, page, selector, count):
+    with context.expect_page() as new:
+        page.click(selector)
+    tab = new.value
+    expect(tab.locator("article.work")).to_have_count(count)
+    return tab
+
+
+def studio(page: Page):
+    expect(page.locator("html")).to_have_attribute("lang", "zh-Hant")
+    ids = page.locator("[id]").evaluate_all("elements => elements.map(e => e.id)")
+    assert len(ids) == len(set(ids)), "Duplicate ID may bind controls to the wrong element"
+    assert nonempty(page, "#print")
+    page.click("#sample")
+    inserted = page.input_value("#words")
+    assert "鯨" in inserted
+    page.click("#next")
+    expect(page.locator("#piece")).to_have_attribute("aria-busy", "false")
+    assert page.input_value("#words") == inserted
+    page.fill("#words", WORDS)
+    page.locator("#words").press("Control+Enter")
+    expect(page.locator("#reading")).to_be_visible()
+    assert page.text_content("#original") == WORDS
+    assert "四個角" in page.inner_text("#perspective")
+    assert "細線" in page.inner_text("#decisions")
+    assert "上村松園" in page.inner_text("#note")
+    assert not any(q in page.inner_text("#reading") for q in ("？", "?"))
+    before = stamp(page, "#print")
+    page.click("#process")
+    expect(page.locator("#excerpt")).to_have_text("星期三是濕的")
+    stage_one = stamp(page, "#proof")
+    page.keyboard.press("ArrowRight")
+    expect(page.locator("#excerpt")).to_have_text("樓梯往海底長")
+    assert stage_one != stamp(page, "#proof")
+    page.click("#later")
+    assert before == stamp(page, "#proof")
+    page.keyboard.press("Escape")
+    page.click("#rewrite")
+    page.fill("#comment", COMMENT)
+    page.click("#apply")
+    page.click("#en")
+    expect(page.locator("#perspective")).to_have_text(COMMENT)
+    assert page.text_content("#original") == WORDS
+    assert stamp(page, "#print") == before
+    page.click("#zh")
+    page.click("#pen")
+    page.locator(".swatch").nth(1).click()
+    box = page.locator("#marks").bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x - 15, y + 33, steps=4)
+    page.mouse.move(x + 46, y + 27, steps=7)
+    page.mouse.up()
+    assert nonempty(page, "#marks")
+    hand = stamp(page, "#marks")
+    page.click("#undo")
+    assert not nonempty(page, "#marks")
+    page.click("#redo")
+    page.click("#done")
+    assert stamp(page, "#marks") == hand
+    page.click("#edition")
+    expect(page.locator("#piece")).to_have_attribute("aria-busy", "false")
+    assert stamp(page, "#print") != before
+    assert stamp(page, "#marks") == hand
+    expect(page.locator("#perspective")).to_have_text(COMMENT)
+    page.click("#enlarge")
+    expect(page.locator("#zoom")).to_be_visible()
+    assert stamp(page, "#zoomed") != stamp(page, "#print")
+    page.keyboard.press("Escape")
+    with page.expect_download() as dl:
+        page.click("#download")
+    image = dl.value.path().read_bytes()
+    assert image[:8] == b"\x89PNG\r\n\x1a\n"
+    assert struct.unpack(">II", image[16:24]) == (1500, 1620)
+    assert WORDS.encode() not in image and COMMENT.encode() not in image
+    with page.expect_download() as dl:
+        page.click("#saveNote")
+    note = dl.value.path().read_text(encoding="utf-8")
+    assert (
+        "逐句看畫" in note and WORDS in note and COMMENT in note and "上村松園" in note and "https://" in note
+    )
+    page.click("#copy")
+    copied = page.evaluate("navigator.clipboard.readText()")
+    assert WORDS in copied and COMMENT not in copied
+    page.click("#revise")
+    expect(page.locator("#prior")).to_be_visible()
+    assert page.input_value("#words") == WORDS
+    page.fill("#words", WORDS.replace("紅色", "藍色"))
+    page.click("#make")
+    expect(page.locator("#reading")).to_be_visible()
+    assert stamp(page, "#marks") == hand
+    assert "藍色" in page.text_content("#original")
+    assert COMMENT == page.text_content("#perspective")
+    page.click("#alternative summary")
+    assert "藍色" in page.inner_text("#autoNote")
+    page.click("#start")
+    expect(page.locator("#words")).to_have_value("")
+    raw = '<img src="https://example.invalid/tracker" onerror="alert(1)">\n…'
+    page.fill("#words", raw)
+    page.click("#make")
+    expect(page.locator("#reading")).to_be_visible()
+    assert raw == page.text_content("#original")
+    assert page.locator("#reading img").count() == 0
+    assert COMMENT not in page.text_content("#perspective")
+    assert not nonempty(page, "#marks")
+    assert not page.evaluate("localStorage.length || sessionStorage.length")
+    assert not urlparse(page.url).query
+
+
+def standalone(page: Page):
+    page.set_content((ROOT / "dist/atelier.html").read_text(encoding="utf-8"))
+    fits(page)
+    page.click("#how")
+    expect(page.locator("#info")).to_be_visible()
+    page.keyboard.press("Escape")
+    page.fill("#words", "mm … mm … k")
+    page.click("#make")
+    expect(page.locator("#reading")).to_be_visible()
+    expect(page.locator("#artist")).to_be_hidden()
+    assert "2 次" in page.inner_text("#perspective")
+    page.click("#en")
+    assert "“mm” appears 2 times" in page.inner_text("#perspective")
+    fits(page)
+    page.click("#process")
+    fits(page)
+    page.keyboard.press("Escape")
+    page.click("#pen")
+    page.locator("#marks").tap()
+    assert nonempty(page, "#marks")
+    page.click("#done")
+    fits(page)
+    tab = load_collection(page.context, page, "#collection", 3)
+    expect(tab.locator("html")).to_have_attribute("lang", "en")
+    tab.click("#quiet-toggle")
+    expect(tab.locator("article.work")).to_have_count(48)
+    tab.fill("#search-input", "歲寒圖")
+    expect(tab.locator("article.work")).to_have_count(1)
+    tab.click(".tactile-study-btn")
+    expect(tab.locator(".tactile-canvas-slot canvas")).to_be_visible()
+    tab.close()
+    assert nonempty(page, "#marks")
+
+
+def main():
+    with serve() as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            executable_path=shutil.which("google-chrome") or shutil.which("chromium"),
+            headless=True,
+        )
+        for offline in (False, True):
+            viewport = {"width": 360, "height": 800} if offline else {"width": 1366, "height": 850}
+            context = browser.new_context(
+                viewport=viewport,
+                locale="zh-TW",
+                has_touch=offline,
+                offline=offline,
+                permissions=[] if offline else ["clipboard-read", "clipboard-write"],
+            )
+            context.set_default_timeout(12_000)
+            errors = []
+            external = []
+
+            def network(route):
+                parsed = urlparse(route.request.url)
+                if parsed.scheme in ("http", "https") and (offline or not route.request.url.startswith(url)):
+                    external.append(route.request.url)
+                    route.abort()
+                else:
+                    route.continue_()
+
+            context.route("**/*", network)
+            context.on("page", lambda p: p.on("pageerror", lambda error: errors.append(str(error))))
+            page = context.new_page()
+            if offline:
+                standalone(page)
+            else:
+                page.goto(url)
+                fits(page)
+                page.fill("#words", WORDS)
+                page.click("#make")
+                tab = load_collection(context, page, "#archive", 1)
+                assert "母子" in tab.inner_text("article.work")
+                tab.close()
+                page.reload()
+                context.set_offline(True)
+                studio(page)
+            assert not errors, errors
+            assert not external, external
+            print(
+                "PASS",
+                "standalone mobile" if offline else "served desktop",
+                "no external requests or page errors",
+            )
+            context.close()
+        browser.close()
+
+
+if __name__ == "__main__":
+    main()
