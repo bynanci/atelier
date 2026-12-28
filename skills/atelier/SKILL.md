@@ -16,7 +16,7 @@ compatibility: >-
   filtering (scripts/query_canon.py) and optional dual-era stdio MCP server
   (mcp/atelier_mcp.py) require only Python 3.10+ standard library.
 metadata:
-  version: "2.0.0"
+  version: "2.1.0"
   author: "bynanci"
   repository: "https://github.com/bynanci/atelier"
 ---
@@ -49,7 +49,7 @@ Detect the user's intent and run the matching mode (or blend gently when both ap
 A free description is enough, even a single sensation, an unfinished memory, invented syllables or an impossible combination. Read `references/description-to-painting.md` for examples. **Make the work in this turn. No interview, questionnaire, clarification round, mood selection or closing question.** Never require art skills, a logical story or an emotion label.
 
 1. **Keep the speaker's reality.** Notice a specific lived detail, the relationships between fragments, a negation, a repetition or a shift in rhythm. Carry contradictions into the composition. Let a voice be a red square. Keep grief, delight, anger and numbness at their given temperature. Leave private history unknown unless stated.
-2. **Compose directly.** In the speaker's language, give one provisional visual or verbal sketch that could only follow from these words. Let sound alter texture, distance bend scale or a pause leave bare paper. Name what is actually visible or audible. Keep the speaker's own words distinct from your additions. If an image was requested, make the original image with the available image tool. A text-only request is complete with the words. Preserve the Hard No-Beautification rule.
+2. **Compose directly.** In the speaker's language, give one provisional visual or verbal sketch that could only follow from these words. Let sound alter texture, distance bend scale or a pause leave bare paper. Name what is actually visible or audible. Keep the speaker's own words distinct from your additions. For an image request, make the original draft with the available image tool. In the generation prompt, ground a visible choice in each of four layers from `references/material-directions.json`. Give the support, pigment and binder, motion of the tool and a boundary that appears or disappears. Borrow handling only. Preserve explicit media, colours, incongruous objects, omissions and unfinished marks, even when a reference suggests otherwise. Apply this only to newly made marks. Keep these decisions backstage unless they help tell the story. A text-only request is complete with the words. Preserve the Hard No-Beautification rule.
 3. **Tell the story of making it.** After the work, include a short *創作手記* in ordinary language, unless the user wants only the picture, their words alone or no commentary. Quote one precise detail. Describe how attention moves around the person, event or object, what the speaker explicitly values or disputes, and what another viewer could reasonably see. Explain how that reading changed one visible decision and what you chose to leave open. A detail may be a pause. Never force all three categories. Label this reading as yours, separate from the author’s own words. Let them disagree freely. This is a public artist’s note about the work, without hidden deliberation, process logs or psychological profiling.
 4. **Connect lives and decisions.** When helpful, bring in one artist alongside the draft. Ground one choice in an actual experience, material or studio habit and the work's historical context. Preserve artist, years, title, date, collection, rights and source. Use `references/canon.json` and `references/emotions/resonances.json`. Optionally use `scripts/query_canon.py --describe - --lang zh` via stdin or `atelier_query_canon` with `description`. These suggest a reference, never a diagnosis. Skip weak matches. Do not turn the result into a lesson.
 5. **Leave room.** Close on an image, sound or gap. Avoid decoding a symbol, supplying a personal moral, forcing realism or writing the speaker's last diary line. Never add a VTS question. Future descriptions can freely contradict earlier ones.
@@ -82,7 +82,7 @@ Load reference files **only when needed** for the current turn:
 | Structured bilingual (`zh-TW` & `en`) canon metadata (with `artist_thinking`, `physical_medium`, `palette` & opt-in IIIF) | `references/canon.json` |
 | Deterministic backstage filtering (`--lang zh\|en\|both`, `--search`, `--format markdown\|json\|citation\|css\|dtcg\|tailwind`, cap 1–3) | `scripts/query_canon.py` |
 | Physical media & hand-painted tactility methodology + 5 procedural algorithms (Kubelka–Munk, capillary ink, *feibai*, impasto, lost-edge) | `references/techniques/physical-media-and-tactility.md` |
-| Zero-dependency procedural painting tactility engine (`--id`, `--format markdown\|css\|svg\|json`, `--self-test`) | `scripts/tactile_paint.py` |
+| Zero-dependency procedural painting tactility engine (`--id`, `--format markdown\|css\|svg\|json\|brief`, `--self-test`) | `scripts/tactile_paint.py` |
 | Mapping spoken everyday feelings (`zh-TW` & `en`) to 1–3 resonant artworks | `references/emotions/emotion-tensions.md` |
 | Curated quiet East–West diptych pairings (16 diptychs across all 6 emotion groups) | `references/curatorial-pairings.md` |
 | Translating painting craft into light, space, color, CSS, or photo grammar | `references/techniques/visual-grammar.md` |
@@ -110,7 +110,7 @@ When running inside a cloud sandbox, web IDE, or restricted agent runtime where 
 ## Pre-Flight Self-Audit (Before Every Output)
 
 - [ ] Did I deliver a draft from the description alone, with no interview or closing question, and attach a concise note linking the speaker’s perspective to an actual mark unless they opted out?
-- [ ] Did I preserve concrete or impossible relationships in the original words, avoiding stock props (pier wanderer, chipped bowl, ancient robes, red-lantern alley)?
+- [ ] Did I preserve concrete or impossible relationships in the original words, leaving out stock props unless the speaker explicitly named them?
 - [ ] For painterly/visual direction, did I specify **physical support tooth, binder sheen, tool kinematics, and lost-and-found edges** instead of letting output drift into smooth photographic CGI?
 - [ ] Did I preserve the user's true emotional temperature without toxic positivity, over-polished museum sheen, or default cream-plus-teal sameness?
 - [ ] Is the output 100% free of banned 1st-order keyword soup (`8k`, `masterpiece`, `trending on artstation`, `ultra-detailed`, `photorealistic`)?

@@ -1,5 +1,6 @@
 """Optional shader parity on local SwiftShader. Only repository code runs offline."""
 
+import base64
 import shutil
 from pathlib import Path
 
@@ -12,8 +13,16 @@ SHADERS = """async () => {
   ctx.fillRect(0,0,191,137);
   ctx.fillStyle = "#142a39";
   ctx.fillRect(55,20,70,82);
-  const backend = await AtelierPaper.apply(ctx,[241,233,215],0);
-  return [backend, Array.from(ctx.getImageData(0,0,191,137).data)];
+  const source = ctx.getImageData(0,0,191,137), passes = [];
+  for (const preset of [null,...Object.keys(AtelierMaterialData.physical)]) {
+    ctx.putImageData(source,0,0);
+    const backend = await AtelierPaper.apply(ctx,[241,233,215],0,AtelierMaterials.profile(preset));
+    const pixels = ctx.getImageData(0,0,191,137).data;
+    let bytes="";
+    for(let i=0; i<pixels.length; i+=8192) bytes+=String.fromCharCode(...pixels.subarray(i,i+8192));
+    passes.push([backend,btoa(bytes)]);
+  }
+  return passes;
 }"""
 
 
@@ -47,21 +56,31 @@ def main():
                 ),
             )
             page.goto("http://127.0.0.1/paper")
-            page.add_script_tag(content=PAPER.read_text(encoding="utf8"))
+            for name in ("material-data.js", "materials.js", "paper.js"):
+                page.add_script_tag(content=(PAPER.parent / name).read_text(encoding="utf8"))
             if expected == "webgl2":
                 page.evaluate("Object.defineProperty(navigator,'gpu',{value:undefined})")
-            backend, pixels = page.evaluate(SHADERS)
+            samples = page.evaluate(SHADERS)
+            assert len({b64 for _, b64 in samples}) == 10
+            assert samples == page.evaluate(SHADERS), "Nondeterministic pass"
+            profiles = []
+            for backend, b64 in samples:
+                pixels = base64.b64decode(b64)
+                assert backend == expected and not errors, (expected, backend, errors)
+                assert all(alpha == 255 for alpha in pixels[3::4])
+                profiles.append(pixels)
+            backend, pixels = samples[0][0], profiles[0]
             assert backend == expected and not errors, (expected, backend, errors)
-            assert (backend, pixels) == tuple(page.evaluate(SHADERS)), "Nondeterministic pass"
             reds = pixels[0::4]
             assert len(set(reds[:191])) > 10 and min(reds) < 30 and max(reds) > 230
-            assert all(alpha == 255 for alpha in pixels[3::4])
-            results.append(pixels)
+            results.append(profiles)
             page.close()
         browser.close()
-    delta = sum(abs(a - b) for a, b in zip(*results)) / len(results[0])
+    delta = max(sum(abs(a - b) for a, b in zip(x, y)) / len(x) for x, y in zip(*results))
     assert delta < 1, delta
-    print(f"PASS WebGPU and WebGL 2 on SwiftShader, deterministic strokes, mean byte difference {delta:.4f}")
+    print(
+        f"PASS WebGPU and WebGL 2 on SwiftShader, 9 media + neutral, maximum mean byte difference {delta:.4f}"
+    )
 
 
 if __name__ == "__main__":

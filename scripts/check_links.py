@@ -202,6 +202,7 @@ def check_one(item: dict[str, Any], timeout: float, verify_met_api: bool = False
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 out.update(status=resp.getcode(), state="ok")
         except urllib.error.HTTPError as exc:
+            exc.close()  # HTTPError owns the response stream, including on a HEAD retry.
             if method == "HEAD" and exc.code != 429:
                 continue
             out.update(status=exc.code)
@@ -294,6 +295,7 @@ def probe_iiif_endpoint(
                 "state": state,
             }
     except urllib.error.HTTPError as exc:
+        exc.close()
         code = exc.code
         ct = exc.headers.get("Content-Type", "")
         corp = exc.headers.get("Cross-Origin-Resource-Policy")

@@ -62,7 +62,7 @@ tp.CANON_PATH = REFS_DIR / "canon.json"
 
 SUPPORTED_MODERN_VERSIONS = ["2026-07-28"]
 SUPPORTED_LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-SERVER_INFO = {"name": "atelier-canon", "version": "2.0.0"}
+SERVER_INFO = {"name": "atelier-canon", "version": "2.1.0"}
 SERVER_CAPABILITIES: dict[str, Any] = {"tools": {}, "resources": {}, "prompts": {}}
 SERVER_INSTRUCTIONS = (
     "Atelier read-only public-domain art history canon (48 East Asian & Western masters, "
@@ -741,6 +741,25 @@ def _read_resource(uri: str) -> tuple[str, str] | None:
     return None
 
 
+_MATERIAL_GUIDANCE = (
+    "For a painting, carry four decisions into the image prompt: support, pigment and binder, "
+    "tool motion, and which edge stays sharp or gets lost. Let the speaker's colours, medium, "
+    "negations and impossible relationships override any reference. Keep a named object even if it "
+    "would otherwise be a cliché. Add no stock symbols. Preserve original hand marks exactly. "
+    "Leave deliberate smoothness, saturated colour and bare space alone. Skip this guidance for words alone."
+)
+
+
+def _material_context(text: str, lang: str, work: dict[str, Any] | None) -> str:
+    choice = tp.choose_material(text, work)
+    if not choice:
+        return ""
+    preset, work_id = choice
+    brief = " ".join(tp.material_brief(preset, code, work_id)
+                     for code in ("zh", "en") if lang in ("both", code))
+    return f"\nOptional surface study for painted marks only. Keep the speaker's subject. {brief}"
+
+
 def _spoken_prompt(speaker: str, lang: str, context: str) -> str:
     return (
         "Make one provisional visual or verbal sketch directly from the speaker’s words. "
@@ -748,6 +767,7 @@ def _spoken_prompt(speaker: str, lang: str, context: str) -> str:
         "repetition and impossible relationships. Use the material, edges and blank space "
         "of the picture to express these details. Keep the speaker's words distinct from "
         "your own interpretation. Never invent biography, a diagnosis or a moral. "
+        f"{_MATERIAL_GUIDANCE} "
         "If an image was requested, render an original draft. If words alone were requested, "
         "honour that. Unless asked for only the work, follow the draft with a short studio note "
         "(創作手記). Quote a detail, describe one possible way of seeing a person, event, object "
@@ -774,7 +794,7 @@ def _direction_prompt(brief: str, emotion_line: str) -> str:
         "2. Output a Transferable Grammar Sheet covering Light & Contrast, Space & Ma, "
         "3-5 grounded mineral hex swatches (plus WCAG AA `:root` CSS tokens via "
         "`atelier://artwork/{id}/tokens.css` or `atelier_export_css_tokens` when targeting UI), "
-        "and honest unpolished Texture & Edge.\n"
+        f"and honest unpolished Texture & Edge. {_MATERIAL_GUIDANCE}\n"
         "3. Explicitly list 2-3 literal stock props or over-polish traps to omit, and include "
         "verified public-domain museum citations."
     )
@@ -789,7 +809,9 @@ def _audit_prompt(draft: str) -> str:
         "1. 1st-order banned keyword soup (`8k`, `masterpiece`, `trending on artstation`, "
         "`ultra-detailed`, `in the style of [artist]`, purple-blue SaaS gradients).\n"
         "2. 2nd-order AI slop (literal stock props, exhibition-grade over-polish, default "
-        "cream-plus-teal sameness, toxic positivity, visual orientalism).\n"
+        "cream-plus-teal sameness, toxic positivity, visual orientalism). Honour explicitly named props. "
+        "Check the speaker's words and hand marks before physical handling. "
+        "Do not infer success from colour or texture statistics alone.\n"
         "3. Pretty Picture Trap & Hard No-Beautification (provisional draft framing, leaving "
         "human traces unsmoothed, tentative non-clinical phrasing, final 10% left open).\n"
         "4. 1-3 artwork cap, public-domain safety (`death_year <= 1955`), and full artist/year/"
@@ -844,7 +866,9 @@ def _build_prompt(name: str, p_args: dict[str, Any]) -> tuple[str | None, str | 
             match = qc.find_resonance(qc.load_canon(), feeling)
         except ValueError as exc:
             return None, str(exc)
-        return _spoken_prompt(json.dumps(feeling, ensure_ascii=False), lang, qc.format_resonance(match, lang)), None
+        work = _find_artwork(match["id"]) if match else None
+        context = qc.format_resonance(match, lang) + _material_context(feeling, lang, work)
+        return _spoken_prompt(json.dumps(feeling, ensure_ascii=False), lang, context), None
 
     if name == "atelier_visual_direction":
         brief = p_args.get("brief")
@@ -862,7 +886,7 @@ def _build_prompt(name: str, p_args: dict[str, Any]) -> tuple[str | None, str | 
             if emotion
             else "Select the best-fitting `emotion_group` from `atelier://canon/emotions` or `atelier_query_canon`.\n"
         )
-        return _direction_prompt(brief, emotion_line), None
+        return _direction_prompt(brief, emotion_line) + _material_context(brief, "both", None), None
 
     if name == "atelier_anti_slop_audit":
         draft = p_args.get("draft")
@@ -1583,6 +1607,10 @@ def run_self_test() -> int:
     )
     assert p1 and p1["result"]["resultType"] == "complete" and p1["result"]["messages"], p1
 
+    for phrase in ("pigment and binder", "tool motion", "Preserve original hand marks"):
+        assert phrase in p1["result"]["messages"][0]["content"]["text"], phrase
+    assert "馬連" in _material_context("木版畫的紅方塊", "zh", None)
+    assert not _material_context("不要油畫", "zh", None)
     p2 = handle_request(
         {
             "jsonrpc": "2.0",

@@ -1,0 +1,817 @@
+{
+  "experiment": "visual-v2.1",
+  "prompt_sha256": "13873d949f11e13959157c179a5facb59b0663219483d4597fd4b955585f2c7f",
+  "images": 24,
+  "pairs": 12,
+  "target_pairs": 12,
+  "direction": "material - control",
+  "bootstrap_iterations": 5000,
+  "paired": {
+    "texture": {
+      "n": 12,
+      "mean_delta": 0.2807606879303687,
+      "bootstrap_95": [
+        -0.09969568420136173,
+        0.6503739696309837
+      ],
+      "nonzero": 12,
+      "w": 24.0,
+      "p": 0.26611328125,
+      "holm_p": 0.9609375
+    },
+    "colorfulness": {
+      "n": 12,
+      "mean_delta": -14.747516012930221,
+      "bootstrap_95": [
+        -28.669531817293077,
+        -2.3842836288846985
+      ],
+      "nonzero": 12,
+      "w": 14.0,
+      "p": 0.05224609375,
+      "holm_p": 0.26123046875
+    },
+    "saturation_pct": {
+      "n": 12,
+      "mean_delta": -0.9090470679012349,
+      "bootstrap_95": [
+        -25.149837540991513,
+        24.073848017939813
+      ],
+      "nonzero": 11,
+      "w": 19.0,
+      "p": 0.240234375,
+      "holm_p": 0.9609375
+    },
+    "ma_pct": {
+      "n": 12,
+      "mean_delta": -0.36248101128472204,
+      "bootstrap_95": [
+        -11.947047857590663,
+        10.679551112798995
+      ],
+      "nonzero": 12,
+      "w": 39.0,
+      "p": 1.0,
+      "holm_p": 1.0
+    },
+    "hard_pct": {
+      "n": 12,
+      "mean_delta": 0.16168665002893506,
+      "bootstrap_95": [
+        -0.7352099006558642,
+        1.4161474910783174
+      ],
+      "nonzero": 12,
+      "w": 28.0,
+      "p": 0.423828125,
+      "holm_p": 0.9609375
+    }
+  },
+  "review": {
+    "preference": "pending",
+    "labels": "pending"
+  },
+  "cases": [
+    {
+      "id": "v01",
+      "work": "hokusai-great-wave-1831",
+      "text": "星期三是濕的。媽媽的聲音是一顆鮮紅色正方塊，卡在往上走的雨裡。不要畫人。",
+      "composition": "雨從左下逆行至右上，紅方塊在偏左的半空，右側留空。",
+      "expect": "刀口和漸層並存。鮮紅是原話，不因 M 高而扣分。",
+      "group": "awe_tension",
+      "region": "east_asian",
+      "preset": "woodblock_bokashi",
+      "brief": "手抄楮紙，馬連壓過的長纖維微微起伏。米糊調水性色料，薄色透出紙地。以刀刻出主線，在濕木版手拭漸層，分次壓印。主線留銳角，另一側色帶退入未印的紙地。",
+      "control": {
+        "prompt_sha256": "cb9da4adb44ee7556a0a1c98be04aa1775b4b1c6d31b0bf27b24da7f6fe6fd51",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "165dccdba4ee4c55f2d9d50c9e2312c0e672d3a2a369044811cf94bd3c8a5ec1",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 1.2035337373073973,
+          "colorfulness": 57.95770605262913,
+          "saturation_pct": 6.7263002748842595,
+          "ma_pct": 83.55848524305556,
+          "hard_pct": 2.2711859809027777
+        }
+      },
+      "material": {
+        "prompt_sha256": "70d6dc072568728af083b8cc2f929f2da4afe615d8f7b78a71920a786b8750b5",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "0759d2d493a7b162bb4d03bc14e3637e5ea82102541fbe657ffbcf8d19222934",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 1.8389488362242818,
+          "colorfulness": 48.509828210704356,
+          "saturation_pct": 4.017921730324074,
+          "ma_pct": 63.963035300925924,
+          "hard_pct": 2.2176106770833335
+        }
+      }
+    },
+    {
+      "id": "v02",
+      "work": "georges-de-la-tour-penitent-magdalen-1640",
+      "text": "The last train is inside my key. The light is still on in one window. I am scared to turn it. No hands.",
+      "composition": "近看橫放的單把鑰匙，車廂縮在匙身裡，唯一亮窗偏右，四周暗。",
+      "expect": "油釉吸光，亮暗交界局部清楚。暗部平滑可以成立。",
+      "group": "awe_tension",
+      "region": "western",
+      "preset": "oil_impasto_glaze",
+      "brief": "細平織亞麻布，透出暗赤褐底層。深琥珀油釉薄疊吸光，僅一小處點上不透明亮色。軟筆沿體面緩緩轉腕，收住粗筆痕。亮部保留一線銳邊，大片暗緣隱入深褐。",
+      "control": {
+        "prompt_sha256": "2f638e30770509ec88f516015f2b47aa26acc9b4099f9574f2d2a01cd25406bd",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "6d2d34716d68c98ec4a25a42200cb631598c8262b5053317d5f9682986b2bc8f",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 0.5811927856353278,
+          "colorfulness": 11.965969436500721,
+          "saturation_pct": 1.910400390625,
+          "ma_pct": 91.88639322916667,
+          "hard_pct": 1.1716489438657407
+        }
+      },
+      "material": {
+        "prompt_sha256": "9d1eb7e8cda640257aeb07d8d7ed8e06fa7ae156c1c34b049058ea53d716c401",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "328e6bf980954ea3d62c8edf8f7b8f77fff94d0f4d33900b42a17661e60eeb47",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 0.6549390024583125,
+          "colorfulness": 21.248171569738606,
+          "saturation_pct": 99.89737051504629,
+          "ma_pct": 96.4515968605324,
+          "hard_pct": 0.3646285445601852
+        }
+      }
+    },
+    {
+      "id": "v03",
+      "work": "huang-gongwang-fuchun-1350",
+      "text": "坪林的山在我下班後才慢慢攤開。山和山之間，我留了一段沒人可以排班的空白。不要小路。",
+      "composition": "兩段山勢由畫面兩側展開，中央保留寬而未接合的一段。",
+      "expect": "乾濕筆相接，局部飛白和中央空白同時可見。",
+      "group": "spaciousness_sanctuary",
+      "region": "east_asian",
+      "preset": "raw_xuan_ink",
+      "brief": "微吸水的長纖皮紙，保留紙色。水帶煙墨先滲，墨粒在水線後沉澱。先以長鋒側拖淡墨，乾透再用渴筆擦出飛白。轉折處收住一線，外緣讓水暈自行中斷。",
+      "control": {
+        "prompt_sha256": "aa0abc293aed594b246ebc9f99e8c40177ed970e4b43738d91f3c3c63443a3bb",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "6700f0d0f51cb34710e1b0f12dc13467e215aea8956c2c41165d01d581ea6bb5",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 0.5241482910856271,
+          "colorfulness": 53.476933093991455,
+          "saturation_pct": 1.1429398148148149,
+          "ma_pct": 92.40519205729167,
+          "hard_pct": 0.32936378761574076
+        }
+      },
+      "material": {
+        "prompt_sha256": "c37bc13e771ca3c1ebd77c6b2a086d42ac1ca8913b67ef74413f65bb32a036f8",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "8620dbaa9f9abc53075b0e170beac1410d64fcb260d7fce0345fd0626ba9b874",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 1.1545788758416184,
+          "colorfulness": 13.559042284758146,
+          "saturation_pct": 0.0,
+          "ma_pct": 85.75597692418981,
+          "hard_pct": 1.1962890625
+        }
+      }
+    },
+    {
+      "id": "v04",
+      "work": "fra-angelico-annunciation-san-marco-1443",
+      "text": "I can breathe in the stairwell at noon. One triangle of sun stops a step short of the blue door. Nobody there.",
+      "composition": "從樓梯轉角望向藍門，三角光與門檻之間隔著一階。",
+      "expect": "石灰的粉質與一處幾何交界可共存，無須滿版高頻。",
+      "group": "spaciousness_sanctuary",
+      "region": "western",
+      "preset": "buon_fresco_plaster",
+      "brief": "細濕石灰牆，隱約一條分日接縫。水調土色隨石灰凝結，表面粉啞。寬刷趁濕一次鋪開，在轉向處露出刷尾。只讓交界的一段收緊，其餘色面吃進灰泥。",
+      "control": {
+        "prompt_sha256": "fb1ee9c5e7e4b4b98654e43d20df1419d80600742f607d7e656a8443f2315ce3",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "06a960f147710cb4f1e45055430315dc4eae7bbc72aa2da3c5f8e6ddcd587075",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 1.1151158161037804,
+          "colorfulness": 24.71057230181445,
+          "saturation_pct": 0.3228081597222222,
+          "ma_pct": 80.73685257523148,
+          "hard_pct": 2.769187644675926
+        }
+      },
+      "material": {
+        "prompt_sha256": "56c2463dab3f0ea0042a7d7f613d6b203a660ff045716bca0cba3d8e576e99d6",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "439016da7af0f054c10824648f1b753c7b31785b59adef10bf746a07863d13f9",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 0.7950830540900187,
+          "colorfulness": 36.33574178366615,
+          "saturation_pct": 0.0,
+          "ma_pct": 93.21808991608796,
+          "hard_pct": 0.45346860532407407
+        }
+      }
+    },
+    {
+      "id": "v05",
+      "work": "ma-yuan-angler-1195",
+      "text": "我和他只剩左下角一隻空鞋。海很大，沒有人，也沒有船。",
+      "composition": "左下角一隻小鞋面向水面，其餘幾乎全空。",
+      "expect": "少數準確邊線，大面積安靜，低紋理符合小幅留白。",
+      "group": "solitude_distance",
+      "region": "east_asian",
+      "preset": "sized_silk_ink",
+      "brief": "細平織熟絹，大部分素絹不敷粉。煙墨加極薄青色水痕，只染很小一片。尖鋒以微顫的細線輕觸即提。一隅留幾段準確的邊，其餘在空絹上消失。",
+      "control": {
+        "prompt_sha256": "4f9146d06807dc675d0af28d37eb419b7fda20cac319da03118c66fc80c044ee",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "38d86d46577b812c0ed7a5b9269cbca5907ed81013671645223484ee9dbaeae9",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 1.3561454389932466,
+          "colorfulness": 45.23950668556723,
+          "saturation_pct": 4.910617404513889,
+          "ma_pct": 70.07966218171296,
+          "hard_pct": 0.9498878761574074
+        }
+      },
+      "material": {
+        "prompt_sha256": "aebfd15dcc096b048aedf96bbb0058348688b0b6d64cb206fc611c9e2f779d4a",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "5995f1d64d82e9ad76aedb8d2ca3f9671e31aea1f05e2f9b329c9453a6f2d6e7",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 0.49390290893361216,
+          "colorfulness": 15.376823781020141,
+          "saturation_pct": 0.0,
+          "ma_pct": 99.07068323206019,
+          "hard_pct": 0.08409288194444445
+        }
+      }
+    },
+    {
+      "id": "v06",
+      "work": "whistler-nocturne-battersea-1872",
+      "text": "The light across the river is my old address. That single amber dot feels farther away tonight. Leave the bridge out.",
+      "composition": "低矮的橫向河面，對岸一個極小的琥珀光點，其餘靛藍。",
+      "expect": "薄油膜讓邊界相融，小暖點有意識地突出。",
+      "group": "solitude_distance",
+      "region": "western",
+      "preset": "chalk_matte_oil",
+      "brief": "平織亞麻布，局部布紋透光。極稀薄的靛藍油彩，僅一點暖色浮在表層。極寬平刷橫掃，讓稀薄油膜靜靜相融。僅一個小轉折清晰，遠處邊界在暮色中相接。",
+      "control": {
+        "prompt_sha256": "ab518d10409b13a38ed7182e29c3c54c42760cc6377ebc3684632147c6a0849f",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "0e2cb1961b79b37efbeaebe6994e1eb89d1d2dc32a54927bb4f7482b2e63f72e",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 0.19330404802356838,
+          "colorfulness": 30.171402916390747,
+          "saturation_pct": 99.97196903935185,
+          "ma_pct": 99.67809606481481,
+          "hard_pct": 0.003390842013888889
+        }
+      },
+      "material": {
+        "prompt_sha256": "95732cbaa4a7658811be5c2d9a9ef23812a35182a29074d5993cc54b409aed12",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "720805c880ee0e35fa9cbd96edcdaecb51a46010b6c0c17ab371cbac72ded101",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 0.8685559988987263,
+          "colorfulness": 17.347959546060828,
+          "saturation_pct": 0.4649974681712963,
+          "ma_pct": 95.28017397280092,
+          "hard_pct": 0.002712673611111111
+        }
+      }
+    },
+    {
+      "id": "v07",
+      "work": "hishida-shunso-fallen-leaves-1909",
+      "text": "窗上的霧還沒退。靠近我的一片葉子很清楚，後面那片快要不見了。先別擦。",
+      "composition": "近葉偏右下，遠葉淡到幾乎和窗霧一樣，上方大面積留空。",
+      "expect": "清晰小前緣配大片朦朧。低殘差、高 Ma 都可能符合原意。",
+      "group": "stillness_ma",
+      "region": "east_asian",
+      "preset": "sized_silk_ink",
+      "brief": "細手工和紙上的薄胡粉底，保留寬闊素地。細研岩彩與淡墨相融，粉質水暈層層透出。近處以筆尖點少許礦物顆粒，遠處輕染即停。一小段近緣清楚，其餘逐次消失在霧狀素地裡。",
+      "control": {
+        "prompt_sha256": "20b20713577fe20ad93d7a924c11a005ecb0c26ae7fe85626a27d1a028ae2347",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "4c8b77ebd580999245f0d28a67c9e1c7301a261bd3092706e10535dbae1304da",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 0.6191393154922364,
+          "colorfulness": 22.770285817439447,
+          "saturation_pct": 0.2251519097222222,
+          "ma_pct": 93.5447410300926,
+          "hard_pct": 0.12003580729166667
+        }
+      },
+      "material": {
+        "prompt_sha256": "3cd6f3cc728792eee7f28e92f171f01a0b594ad5b05fc9a76eb116036bd68e1f",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "cce2714812bfef381e59745db4d0ccc1b32a6238877487533ce91b8bfe19b9cb",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 0.7924670127828974,
+          "colorfulness": 10.239357098082552,
+          "saturation_pct": 0.0,
+          "ma_pct": 96.12924081307871,
+          "hard_pct": 0.08341471354166667
+        }
+      }
+    },
+    {
+      "id": "v08",
+      "work": "hammershoi-interior-sunlight-1906",
+      "text": "台北租屋處退租那天，空房的地板留了一格淡光。我想留住空的樣子。別補家具。",
+      "composition": "低視點沿地板望向空牆，左下只有一格斜落的光。",
+      "expect": "短筆交疊，光邊略顫，留住無家具的空間。",
+      "group": "stillness_ma",
+      "region": "western",
+      "preset": "chalk_matte_oil",
+      "brief": "吸油的亞麻布，仍見布紋。偏乾少油的粉質礦物色，無亮光澤。短筆輕輕交叉薄擦，讓底色從筆縫透氣。近處輪廓微顫，遠側灰階逐漸併合。",
+      "control": {
+        "prompt_sha256": "de626cbacbe51e0cebcbd0f74bebb8cecec4e364b6d39f04b0c639ca74213eb7",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "da66b5de464c4e23368a6d462dcd0a2d298d647bb7d8ace27ef68ef2e0e0339b",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 0.3649724934163529,
+          "colorfulness": 11.621374171674447,
+          "saturation_pct": 0.0,
+          "ma_pct": 95.98953812210648,
+          "hard_pct": 0.4055447048611111
+        }
+      },
+      "material": {
+        "prompt_sha256": "35e3fdba97c88974db93f4a1222b38ce12549c30d30aaf68b781cc071f20a7b3",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "a037c6935fde0a9467c034e8f3f4051056bb8f0e1cd74ca52611bf28271fa36f",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 0.9863528276936081,
+          "colorfulness": 12.619912424554961,
+          "saturation_pct": 0.0,
+          "ma_pct": 93.26578776041667,
+          "hard_pct": 0.00022605613425925926
+        }
+      }
+    },
+    {
+      "id": "v09",
+      "work": "sakai-hoitsu-summer-autumn-grasses-1821",
+      "text": "阿嬤縫的綠線歪了兩次。我穿著這兩個彎去見人，不用替我拉直。",
+      "composition": "一條綠縫線橫過下半部，保留兩處不等大的歪折，其餘簡單。",
+      "expect": "沉澱環順著兩個不規則轉折，箔面低反射。",
+      "group": "vulnerability_dignity",
+      "region": "east_asian",
+      "preset": "silver_foil_tarashikomi",
+      "brief": "氧化成冷灰色的銀箔，接縫若隱若現。膠調礦物色在不吸水的箔面聚散。趁底色半濕再滴入第二層顏料，讓它沉降。只在相遇處留沉澱環，另一側融開，露出啞銀底。",
+      "control": {
+        "prompt_sha256": "c288cd7d2ab46c878b62a9778eaa5f54684a88725810efabf79ca06df96c0447",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "6ffd04dac6259e0a3b4fb689ad9881b63728bbc3fcbd35f88d97f3735249bd06",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 1.7400209146659922,
+          "colorfulness": 12.48458763097408,
+          "saturation_pct": 0.48511646412037035,
+          "ma_pct": 54.57741066261574,
+          "hard_pct": 0.8895308883101852
+        }
+      },
+      "material": {
+        "prompt_sha256": "3a35588c407231c6b1e25fdefeb0509b23647ec7d305338cc4a869d717e7f3bb",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "8bc9cb631afee528a948299388cf98f7c9c7d924cf50a6bcd68005a45d890bd0",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 1.5845457899857933,
+          "colorfulness": 17.779887752347697,
+          "saturation_pct": 0.08793583622685185,
+          "ma_pct": 73.29508463541667,
+          "hard_pct": 1.3043438946759258
+        }
+      }
+    },
+    {
+      "id": "v10",
+      "work": "kathe-kollwitz-self-portrait-1915",
+      "text": "My signature today is three rough strokes. The third stops halfway. Leave it unfinished, no letters, no portrait.",
+      "composition": "由左而右三道粗糙的直向痕跡，第三道在一半截停，露出下方空處。",
+      "expect": "壓痕、跳白與中途停住可辨。描述的痕跡不代表有原稿可供像素比對。",
+      "group": "vulnerability_dignity",
+      "region": "western",
+      "preset": "lithograph_laid_paper",
+      "brief": "粗羅紋紙，紙肋清楚承墨。油性石版墨在紙峰留下斷續炭粒。以石版蠟筆側面反覆施壓，保留回筆、停頓與跳白。重壓處邊緣密實，鬆手處散回紙白。",
+      "control": {
+        "prompt_sha256": "40158850d7778b86a82d98a85dcd0d398a28a88a35e1c62fe850276ee5f1173e",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "9c6d835bbd8c659d68cbf628a35d9aef6104f9c2b783e1d77e5819947aa199ec",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 2.9411323434023187,
+          "colorfulness": 92.20060241033393,
+          "saturation_pct": 32.71959092881944,
+          "ma_pct": 66.60653573495371,
+          "hard_pct": 10.01315646701389
+        }
+      },
+      "material": {
+        "prompt_sha256": "93f12d545552eb6d1982487eceb1df48865e47ffed4de815dfd36d6b8066c1ae",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "1a0c3de6a3df7dac6b8b07b1c31e11bf50ac84d42d0734a094a39e8a56e277c3",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 4.189273806251515,
+          "colorfulness": 18.861333672888655,
+          "saturation_pct": 0.0,
+          "ma_pct": 25.361463758680557,
+          "hard_pct": 16.07598198784722
+        }
+      }
+    },
+    {
+      "id": "v11",
+      "work": "huang-tu-shui-water-buffalo-1930",
+      "text": "小時候我和弟弟的兩雙拖鞋只有鞋尖碰著。現在那個碰到的地方還是溫的。",
+      "composition": "俯看兩雙小拖鞋在平面上相向，各有一隻鞋尖輕觸，其他位置分開。",
+      "expect": "起伏在接觸處形成陰影，平面仍安靜。",
+      "group": "transience_tenderness",
+      "region": "east_asian",
+      "preset": "plaster_bas_relief",
+      "brief": "整塊細孔象牙白石膏淺浮雕。保留素石膏本色，明暗只由起伏在側光下形成。以指腹推起薄脊，再以刮刀側面輕刮，保留指痕。僅在接觸面留一線投影，另一側漸平，融回牆面。",
+      "control": {
+        "prompt_sha256": "def9741a7a253809ca96e1c6d2f8b37b8a3efa6549a5d38f55aa67febc296f9c",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "18a62adaee6add4279475323eea01604038829dee7c78b9cfa29e3f5caffd032",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 1.6893889979189654,
+          "colorfulness": 34.05492701254639,
+          "saturation_pct": 0.6062825520833334,
+          "ma_pct": 62.520797164351855,
+          "hard_pct": 0.9146231192129629
+        }
+      },
+      "material": {
+        "prompt_sha256": "e4e7126abf382b1db4c3b0a029886a5abb8931e690d9cdda0cb01e719f005f2f",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "016d3969f48e8900ede428ca361fa462edf77b6169748b17d0988f9fa5c9ec1b",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 1.0146664852858556,
+          "colorfulness": 9.724394503824776,
+          "saturation_pct": 0.0,
+          "ma_pct": 89.74790219907408,
+          "hard_pct": 0.05063657407407408
+        }
+      }
+    },
+    {
+      "id": "v12",
+      "work": "chardin-soap-bubbles-1734",
+      "text": "I saved the chipped bowl because it still fits the ring it left on the table. No flowers, no hands. Keep the chip.",
+      "composition": "桌上單獨一只缺口碗，略偏離它留下的圓形水痕，兩道弧局部重合。",
+      "expect": "近看見碎筆，遠看弧線相接。缺口碗是明說的物件，§3A 應保留。",
+      "group": "transience_tenderness",
+      "region": "western",
+      "preset": "oil_impasto_glaze",
+      "brief": "中粗紋亞麻布，暖褐底色吸光。褐赭與不透明白的油彩薄厚相間。用將乾的圓頭筆層層輕點，近看留細砂般碎觸。交疊處留一段實邊，邊角處碎筆退入半明暗。",
+      "control": {
+        "prompt_sha256": "ce2980ae783d73d666af8ff3690759f85a833c9610afcaf3410ea9a7fc80e31a",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "48edab5a27f27e979a18f62befbeecbb619dbf315fd937715ab02b3c3c784fc7",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 1.1517896870447795,
+          "colorfulness": 30.653587036349663,
+          "saturation_pct": 16.02715386284722,
+          "ma_pct": 73.87152777777777,
+          "hard_pct": 1.0308159722222223
+        }
+      },
+      "material": {
+        "prompt_sha256": "235c5b7035157cd9e68c2b1305a754211ba1d4099059231bf5a8719e5c92dca9",
+        "family": "gpt",
+        "model": null,
+        "seed": null,
+        "tool": "image_gen",
+        "status": "ready",
+        "sha256": "dcd7ca1a00eed776e239611ce68c85ec08a2de79dad5be75ebf681a8d8d1a3fb",
+        "attempts": 1,
+        "source_size": [
+          1448,
+          1086
+        ],
+        "measured_size": [
+          768,
+          576
+        ],
+        "metrics": {
+          "texture": 2.475697525807777,
+          "colorfulness": 28.73480978340217,
+          "saturation_pct": 49.6715404369213,
+          "ma_pct": 49.56642433449074,
+          "hard_pct": 0.9752061631944444
+        }
+      }
+    }
+  ],
+  "canon": {
+    "works": 48,
+    "aa": 43,
+    "aaa": 35,
+    "mean_best": 8.647722110002771,
+    "min_best": 1.8588168040271162,
+    "max_best": 14.602376589218036
+  }
+}

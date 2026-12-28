@@ -1,5 +1,7 @@
 # Evaluating Atelier
 
+For picture comparisons, use the [separate visual study](../visual/README.md). The 24 images do not fill any clean-room text slot. The image runner checks source identity both when preparing the blind packet and when reading decisions.
+
 Start with a description. A finished draft and an account of the choices behind it can follow directly. A request for more information at the end fails the current direct-expression checks. A passing score alone cannot tell whether a reader felt understood.
 
 ## What the numbers cover

@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="./studio.css">
   <script defer src="./canon-data.js"></script>
   <script defer src="./resonances.js"></script>
+  <script defer src="./material-data.js"></script>
+  <script defer src="./materials.js"></script>
   <script defer src="./reading.js"></script>
   <script defer src="./journal.js"></script>
   <script defer src="./pigment.js"></script>
@@ -112,6 +114,10 @@
             <button type="button" id="process" aria-haspopup="dialog"><span data-i="process">逐句看畫</span><svg><use href="#icon-external"/></svg></button>
           </div>
           <p id="decisions"></p>
+          <details id="material" hidden>
+            <summary data-i="materials">這一筆的質地</summary>
+            <p id="surface"></p>
+          </details>
         </div>
         <aside id="artist">
           <h2><svg><use href="#icon-book"/></svg><span data-i="studioNote">畫家的來處</span></h2>

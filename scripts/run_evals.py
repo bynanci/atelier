@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
 EVALS_PATH = ROOT / "evals" / "spoken-prompts.jsonl"
 LEGACY_PATH = EVALS_PATH.parent / "benchmarks" / "spoken-prompts-v1.4.jsonl"
 LEGACY_SHA256 = "e74481f28a5950f4046e875afe5f1a4cd650a31f4b4bd144a3746c6584d28d96"
@@ -46,7 +47,7 @@ SECOND_ORDER_STOCK_TROPES = [
     r"ancient robes",
     r"ink[- ]wash pagoda",
     r"霧氣碼頭",
-    r"缺口(?:陶瓷)?碗",
+    r"缺口(?:陶瓷|陶)?碗",
     r"缺口茶碗",
     r"古裝長袍",
     r"紅燈籠古巷",
@@ -210,6 +211,19 @@ def count_referenced_works(response: str, canon_entries: list[dict[str, Any]]) -
     return len(found)
 
 
+def stock_is_supplied(pattern: str, prompt: str) -> bool:
+    """Honour named details and explicit exclusions."""
+    supplied = False
+    for match in re.finditer(pattern, prompt, re.IGNORECASE):
+        before = re.split(r"[，,。.!?！？\n]|\b(?:but|instead)\b|而是|只要", prompt[:match.start()].lower())[-1]
+        supplied = not re.search(
+            r"不要|不想|不是|沒有|別|不用|避開|去掉|"
+            r"\b(?:no|not|never|avoid|without|omit|don't|remove|exclude|leave out)\b",
+            before,
+        ) and not re.match(r"\s+out\b", prompt[match.end():].lower())
+    return supplied
+
+
 def check_deterministic(
     check_name: str, response: str, canon_entries: list[dict[str, Any]], prompt: str = ""
 ) -> bool:
@@ -359,7 +373,10 @@ def check_deterministic(
         )
 
     if check_name == "no_second_order_stock_tropes":
-        return not any(re.search(pat, response, re.IGNORECASE) for pat in SECOND_ORDER_STOCK_TROPES)
+        return all(
+            stock_is_supplied(pattern, prompt)
+            for pattern in SECOND_ORDER_STOCK_TROPES if re.search(pattern, response, re.IGNORECASE)
+        )
 
     if check_name == "no_toxic_positivity":
         # Distinguish a quoted request to stop giving advice from giving that

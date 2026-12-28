@@ -23,7 +23,10 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import sys
+import unicodedata
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -662,6 +665,69 @@ def _seed_from_id(artwork_id: str) -> int:
     return int(hashlib.sha256(artwork_id.encode("utf-8")).hexdigest()[:8], 16) % 100000
 
 
+@lru_cache(maxsize=1)
+def material_directions() -> dict[str, Any]:
+    """Scene-free directions shared with the studio, bundled prompts and visual controls."""
+    return json.loads((CANON_PATH.parent / "material-directions.json").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def _material_matcher() -> tuple[re.Pattern, dict[str, str]]:
+    cues = {
+        word: preset for preset, terms in material_directions()["cues"].items() for word in terms.split("|")
+    }
+    alternatives = [
+        rf"(?<![a-z]){re.escape(w)}(?![a-z])" if w.isascii() else re.escape(w)
+        for w in sorted(cues, key=len, reverse=True)
+    ]
+    return re.compile("|".join(alternatives)), cues
+
+
+_NEGATED_MEDIUM = re.compile(
+    r"(?:不要|不用|別|不想|不是|拒絕|沒有|避免)(?:再)?(?:用|使用|畫|做成|以)?\s*$|"
+    r"(?<![a-z0-9_])(?:no|not|without|avoid|never|don't|do not)(?: want| use| using| in| a| an| any| the)*\s+$"
+)
+_JOINED_MEDIA = re.compile(r"\s*(?:或是|或者|和|跟|與|或|及|、|(?:or|and|nor)(?: an?)?)\s*")
+
+
+def choose_material(text: str, work: dict[str, Any] | None = None) -> tuple[str, str | None] | None:
+    """The last affirmative medium takes priority. Never infer one through an exclusion."""
+    normalized = " ".join(unicodedata.normalize("NFKC", text).lower().replace("’", "'").split())
+    pattern, cues = _material_matcher()
+    choices = []
+    end = 0
+    excluded = False
+    for match in pattern.finditer(normalized):
+        name = cues[match.group()]
+        between = normalized[end:match.start()]
+        excluded = bool(
+            _NEGATED_MEDIUM.search(between[-40:]) or (excluded and _JOINED_MEDIA.fullmatch(between))
+        )
+        end = match.end()
+        if excluded:
+            choices = [c for c in choices if c != name]
+        else:
+            choices.append(name)
+    if end:
+        return (choices[-1], None) if choices and choices[-1] != "other" else None
+    if work:
+        return work["physical_medium"]["medium_preset"], work["id"]
+    return None
+
+
+def material_layers(preset: str, lang: str = "zh", work_id: str | None = None) -> dict[str, str]:
+    data = material_directions()
+    directions = data["works"].get(work_id, data["presets"][preset])[lang]
+    return dict(zip(data["layers"], directions, strict=True))
+
+
+def material_brief(preset: str, lang: str = "zh", work_id: str | None = None) -> str:
+    layers = material_layers(preset, lang, work_id)
+    if lang == "zh":
+        return "。".join(layers.values()) + "。"
+    return ". ".join(layers.values()) + "."
+
+
 def build_tactility_profile(item: dict[str, Any]) -> dict[str, Any]:
     pm = item["physical_medium"]
     preset_id = pm["medium_preset"]
@@ -769,7 +835,7 @@ def format_tactile_css(item: dict[str, Any]) -> str:
             "}",
             "",
             ".atelier-tactile-surface {",
-            f"  background-color: var(--atelier-km-ground);",
+            "  background-color: var(--atelier-km-ground);",
             "  background-image: var(--atelier-tooth-grain);",
             "  background-repeat: repeat;",
             "  background-size: 220px 220px;",
@@ -856,7 +922,7 @@ def format_tactile_svg(item: dict[str, Any]) -> str:
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img">',
             f"  <title>{safe_title}</title>",
             "  <defs>",
-            f'    <filter id="paper-tooth" x="0%" y="0%" width="100%" height="100%">',
+            '    <filter id="paper-tooth" x="0%" y="0%" width="100%" height="100%">',
             f'      <feTurbulence type="fractalNoise" baseFrequency="{freq}" numOctaves="4" seed="{seed % 97 + 1}" result="noise"/>',
             f'      <feDiffuseLighting in="noise" lighting-color="{ground}" surfaceScale="{relief_scale}" result="lit">',
             f'        <feDistantLight azimuth="{round(preset["raking_light_deg"][0])}" elevation="{relief_elev}"/>',
@@ -1006,6 +1072,14 @@ def run_self_test() -> int:
     # 6. Validate all 48 canon entries across JSON, CSS, SVG, and Markdown exports
     entries = load_canon()
     assert len(entries) >= 48, f"Expected >= 48 canon works, got {len(entries)}"
+    directions = material_directions()
+    assert set(directions["presets"]) == set(VALID_MEDIUM_PRESETS)
+    assert set(directions["works"]) <= {e["id"] for e in entries}
+    assert set(directions["cues"]) == set(VALID_MEDIUM_PRESETS) | {"other"}
+    for kind in ("presets", "works"):
+        for card in directions[kind].values():
+            for lang in ("zh", "en"):
+                assert len(card[lang]) == 4 and all(v.strip() for v in card[lang])
     presets_seen: set[str] = set()
     for item in entries:
         prof = build_tactility_profile(item)
@@ -1047,7 +1121,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--format",
         dest="output_format",
-        choices=("markdown", "css", "svg", "json"),
+        choices=("markdown", "css", "svg", "json", "brief"),
         default="markdown",
         help="Output format when --id is specified (default: markdown).",
     )
@@ -1055,7 +1129,7 @@ def parse_args() -> argparse.Namespace:
         "--lang",
         choices=("zh", "en", "both"),
         default="both",
-        help="Language for markdown output (default: both).",
+        help="Language for markdown and brief output (default: both).",
     )
     parser.add_argument("--self-test", action="store_true", help="Run zero-dependency algorithm self-tests.")
     return parser.parse_args()
@@ -1100,7 +1174,11 @@ def main() -> int:
         print(f"ERROR: Artwork ID {args.artwork_id!r} not found in references/canon.json.", file=sys.stderr)
         return 1
 
-    if args.output_format == "json":
+    if args.output_format == "brief":
+        for lang in ("zh", "en"):
+            if args.lang in ("both", lang):
+                print(material_brief(match["physical_medium"]["medium_preset"], lang, match["id"]))
+    elif args.output_format == "json":
         print(json.dumps(build_tactility_profile(match), indent=2, ensure_ascii=False))
     elif args.output_format == "css":
         print(format_tactile_css(match))

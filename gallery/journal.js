@@ -67,6 +67,16 @@ const AtelierJournal = (() => {
         "I read a pause. The time my eyes spend waiting on the sheet belongs in the piece.",
       );
     const revision = marks.find((m) => m.revision)?.revision;
+    const stopped = marks.find((m) => m.stop);
+    if (stopped) {
+      const at = quote(stopped.stop.raw);
+      return say(
+        "讀到" + at + "，我的眼睛還順著筆勢往前走，手卻先停了。那一小段距離，我想留給看畫的人。",
+        "At " +
+          at +
+          " my hand stops while my eye keeps following the stroke. I would leave that small distance to the viewer.",
+      );
+    }
     if (revision)
       return say(
         "我把" +

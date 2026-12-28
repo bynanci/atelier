@@ -47,7 +47,11 @@ Whenever directing illustration, painting study, digital brushes, shaders, or Mo
 
 ## 3. Nine Physical Medium Presets Across the 48 Masters
 
-Every entry in `references/canon.json` declares `physical_medium.medium_preset`, mapping directly to physically calibrated simulation parameters in `scripts/tactile_paint.py`:
+Every entry in `references/canon.json` declares `physical_medium.medium_preset`, which selects a group of simulation parameters in `scripts/tactile_paint.py`.
+
+Presets describe a family of handling choices. Use the individual work’s `physical_medium.support` for its actual historical surface. Hishida uses washi with shell white, even though this simulation groups his controlled washes with `sized_silk_ink`. A nearly bare wash, a dense field of Fan Kuan’s raindrop strokes and Ma Yuan’s handful of precise lines can all be appropriate. Read edge placement in relation to what the speaker chose. A blanket texture minimum or colour cap would erase these differences.
+
+For concise instructions without borrowing the original subject, use `scripts/tactile_paint.py --id <id> --format brief --lang en` or read `references/material-directions.json` directly. Protect supplied traces. In a new draft, adapt each layer to the stated medium and colours. A reference never licenses a change to a named detail.
 
 | `medium_preset` | Support & Binder | Key Tactile Behavior | Representative Masters |
 | :--- | :--- | :--- | :--- |

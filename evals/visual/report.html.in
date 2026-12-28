@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>讓畫面忠於說話的人 · Atelier 2.1</title>
+<style>
+  :root{--ink:#1d333a;--rust:#a23c28;--soft:#526464;--line:#c5ccc4;--ivory:#f7f5ed;--serif:Georgia,"Noto Serif CJK TC","Songti TC",serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ivory);color:var(--ink);font:16px/1.8 system-ui,sans-serif}
+  header,main,footer{width:min(1210px,91vw);margin:auto}
+  header,footer,nav,.row,.choices,figcaption,.brand{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+  header,footer{font-size:.91rem;padding:1.1rem 0;border-bottom:1px solid var(--line)}
+  .brand{font:1.95rem var(--serif);letter-spacing:-.04em;gap:.8rem}
+  .seal{background:var(--rust);height:1.28rem;width:1.28rem;transform:rotate(-4deg);box-shadow:inset -2px -1px 0 #742a20}
+  nav{gap:1.8rem}
+  nav a{color:var(--ink);text-decoration:none}
+  a,summary{color:var(--rust);text-underline-offset:.3em;cursor:pointer}
+  a:hover{text-decoration:underline}
+  h1,h2,blockquote{font:normal 2.2rem/1.35 var(--serif);margin:.8rem 0 1.3rem;letter-spacing:.015em;text-wrap:balance}
+  h1{font-size:clamp(2.6rem,4.4vw,4.85rem);line-height:1.24;letter-spacing:.025em}
+  h2{font-size:clamp(1.72rem,3vw,2.5rem)}
+  h3{font:normal 1.42rem/1.6 var(--serif);margin:1rem 0}
+  p{margin:.5rem 0 1rem;max-width:48em;text-wrap:pretty}
+  small,.note,footer,figcaption,code{font-size:.88rem;color:var(--soft)}
+  code{overflow-wrap:anywhere}
+  section{border-bottom:1px solid var(--line);padding:clamp(2rem,4vw,4.5rem) 0}
+  [hidden]{display:none!important}
+  .intro,.pair,.split{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1rem,2.5vw,2.75rem)}
+  .intro{grid-template-columns:0.88fr 1.35fr;align-items:center}
+  .intro p:not(.eyebrow){max-width:25em;line-height:1.86;margin-bottom:1.6rem}
+  .intro figure{position:relative}
+  .intro img{box-shadow:0 9px 32px #58493214}
+  .intro a{display:inline-block;color:var(--rust);font-weight:600;margin-top:.3rem}
+  .eyebrow{font:600 .78rem/1.6 system-ui,sans-serif;letter-spacing:.14em;margin:0;color:var(--rust)}
+  figure{margin:0;min-width:0}
+  figcaption{margin-top:.6rem;gap:.25rem}
+  img{display:block;width:100%;height:auto}
+  .choices{gap:.45rem;margin:.8rem 0}
+  button,select{font:inherit;cursor:pointer;color:inherit;background:transparent;border:1px solid #9ca9a6;border-radius:3px;padding:.35rem .85rem;min-height:44px}
+  button:enabled:hover,select:hover{border-color:var(--rust)}
+  button:disabled{opacity:.4;cursor:default}
+  button:focus-visible,summary:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #0d5b92;outline-offset:3px}
+  blockquote{border-left:3px solid var(--rust);padding-left:1.25rem;font-size:clamp(1.25rem,2.1vw,1.65rem);line-height:1.7;max-width:46em;margin:1.5rem 0 1.7rem}
+  .mat{width:100%;aspect-ratio:4/3;display:grid;place-items:center;background:#e9e7de;overflow:hidden}
+  .mat img{height:100%;object-fit:contain;min-height:0;cursor:zoom-in}
+  .pair figcaption strong{color:var(--ink);font-weight:550;font-size:1rem}
+  .pair figure:nth-child(2) strong{color:var(--rust)}
+  .split{margin:1.4rem 0 0;align-items:start;gap:4vw}
+  .row{align-items:baseline}
+  .reading{font:1.12rem/1.9 var(--serif)}
+  .table{max-width:100%;overflow-x:auto;margin:1rem 0}
+  table{border-collapse:collapse;font-size:.94rem;font-variant-numeric:tabular-nums;width:100%;text-align:right;white-space:nowrap}
+  th,td{padding:.48rem .72rem;border-bottom:1px solid var(--line)}
+  th{font-weight:500;color:var(--soft);font-size:.86rem}
+  th:first-child,td:first-child{text-align:left;padding-left:.1rem}
+  #stats td:nth-child(2),#caseStats td:nth-child(3){color:var(--rust)}
+  #caseStats{margin:.3rem 0}
+  details{padding:.7rem 0}
+  summary{width:fit-content}
+  .measure{display:inline-block;min-width:10rem}
+  .bar{width:135px;height:8px;background:#dedfd6;display:inline-block;margin-right:1em;position:relative;vertical-align:middle}
+  .bar i{position:absolute;top:0;height:100%;background:#ad503c}
+  .bar:after{content:"";width:1px;position:absolute;left:50%;height:200%;top:-50%;background:var(--ink)}
+  .bar b{position:absolute;width:8px;height:8px;background:var(--ink);border-radius:50%;transform:translateX(-4px)}
+  #canvas .mat{aspect-ratio:1000/1080}
+  #canvas .pair{max-width:910px;margin:1.5rem auto 0}
+  #evidence p{margin-bottom:.6rem}
+  dialog{border:none;background:transparent;max-width:min(95vw,1200px);padding:0}
+  dialog img{object-fit:contain;max-height:87vh}
+  dialog::backdrop{background:#0c1619e8}
+  dialog button{color:#fff;float:right;margin-bottom:.4rem}
+  footer{padding:1.8rem 0 3rem;border:none}
+  @media(max-width:800px){
+    nav{gap:1rem;font-size:.84rem}
+    .intro,.split{grid-template-columns:1fr}
+    .intro p:not(.eyebrow){margin-bottom:.85rem}
+    .intro h1 br{display:none}
+    .intro h1{font-size:clamp(1.87rem,6.7vw,2.9rem)}
+    .split{gap:.6rem}
+    .row{gap:.3rem}
+    .choices{margin:.2rem 0}
+    .bar{width:70px}
+    .intro{gap:1.8rem}
+    h2{margin:.45rem 0 .88rem}
+  }
+  @media(max-width:610px){
+    .pair{grid-template-columns:1fr;gap:1.45rem}
+    nav{width:100%;gap:.5rem}
+    .choices{width:100%;gap:.35rem}
+    select{min-width:0;flex:1}
+    th,td{font-size:.84rem;padding:.44rem .36rem}
+    #stats table,#history table,#stats tbody,#history tbody{display:block}
+    #stats thead,#history thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+    #stats tr,#history tr{display:block;border-top:1px solid var(--line);padding:.65rem 0}
+    #stats td,#history td{display:flex;justify-content:space-between;align-items:center;padding:0;border:none}
+    #stats td:first-child,#history td:first-child{font-size:1rem;font-weight:600;margin-bottom:.25rem}
+    #stats td:not(:first-child)::before,#history td:not(:first-child)::before{content:attr(data-label);color:var(--soft);text-align:left}
+    .measure{min-width:8rem}
+    .bar{margin:0 0 0 auto;width:clamp(24px,13vw,70px)}
+  }
+  @media print{.choices,nav,dialog,footer a{display:none}figure,table{break-inside:avoid}section{padding:1rem 0}}
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="brand"><span class="seal"></span>atelier</div>
+  <nav><a href="#plates">配對圖版</a><a href="#stats">量測結果</a><a id="toCanvas" href="#canvas">離線畫室</a><a id="toHistory" href="#history">歷史對照</a></nav>
+</header>
+<main>
+  <section class="intro">
+    <div>
+      <p class="eyebrow">ATELIER　/　2.1　　視覺研究手記</p>
+      <h1>讓畫面忠於<br>說話的人</h1>
+      <p>有人說，媽媽的聲音是一顆鮮紅色正方塊。畫面裡的紅，來自這句話。即使量到很高的彩度，也沒有理由把它調淡。</p>
+      <p id="total" class="note"></p>
+      <a href="#plates">從原話開始看　↓</a>
+    </div>
+    <figure id="cover"><img alt="第一題的媒材草稿，紅色方塊與斜向的雨"><figcaption><span>01　／　卡在往上走的雨裡</span><span>木版拭染 · AI 草稿</span></figcaption></figure>
+  </section>
+  <section id="plates">
+    <div class="row">
+      <div><p class="eyebrow">01　/　同一句話，兩張草稿</p><h2>配對圖版</h2></div>
+      <div class="choices"><button id="prev" aria-label="上一組">←</button><select id="item" aria-label="挑選題目"></select><button id="next" aria-label="下一組">→</button></div>
+    </div>
+    <blockquote id="words" aria-live="polite"></blockquote>
+    <div id="paintings" class="pair"></div>
+    <div class="split">
+      <div><h3>哪些條件相同</h3><p id="layout"></p><p id="technique" class="note"></p>
+        <h3>讀這組數字前</h3><p id="expect" class="reading"></p>
+        <details><summary>查看樣本來源與原檔指紋</summary><div id="source"></div></details>
+      </div>
+      <div>
+        <h3>這一組的五項量測</h3>
+        <div class="table" id="caseStats"><table><thead><tr><th>指標</th><th>對照</th><th>媒材</th><th>差值</th></tr></thead><tbody></tbody></table></div>
+        <p class="note">差值為媒材版減去對照版。百分比的差值以百分點表示。按圖可放大預覽。</p>
+      </div>
+    </div>
+  </section>
+  <section id="stats">
+    <p class="eyebrow">02　/　只計入本次生成</p>
+    <h2>哪些地方變了</h2>
+    <p id="finding" class="reading"></p>
+    <div class="table"><table><thead><tr><th>指標</th><th>平均差</th><th>95% 配對區間</th><th>升 / 降 / 同</th><th>雙尾 p</th><th>Holm p</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">圖中豎線為零，圓點為平均差。各行依量測單位獨立縮放。這是小樣本研究，每題每種條件各一張，構圖指示固定，實際成像仍有隨機差異。</p>
+    <div class="split">
+      <div><h3>為什麼紋理少也可能合理</h3><p>筆觸、強邊和雜訊都會改變殘差。馬遠的角落與菱田春草的霧，各有理由讓畫面大半沉靜。這裡的 Ma 量到低梯度區域，也會把平坦的暗色算進去。</p>
+        <p>接近黑色的深藍或深褐仍可能有很高的 HSV 飽和度。單獨的高飽和比例無法識別過度加工。</p></div>
+      <div><h3>把判斷留給看畫的人</h3><p id="review"></p><p>逐張看原意、是否加進慣用象徵，以及媒材是否可信。另做兩次換位比較。這批題目沒有上傳手稿，原筆跡保留這一項無法評定。</p></div>
+    </div>
+    <details><summary>計算方式與限制</summary>
+      <p>按 EXIF 方向解碼，透明處合成白底。以 sRGB 數值分析，長邊超過 768 px 時用 Lanczos 縮小。此頁圖版是預覽，量測從原檔解碼。殘差為亮度與 σ = 1.2 高斯平滑結果之差的絕對值均值乘 100。彩度 M 採 Hasler–Süsstrunk，高飽和比例取 HSV S &gt; 0.65。Sobel 梯度除以四，低於 0.04 和高於 0.18 分別計入 Ma 與硬邊。</p>
+      <p>每次抽整組題目，共 5,000 次配對重抽樣，取第 2.5 與 97.5 百分位。雙尾精確 Wilcoxon 符號秩檢定略去零差值，同秩取平均，五項指標一起做 Holm 校正。區間和檢定量不同，兩者可能呈現不同的訊息。</p>
+    </details>
+  </section>
+  <section id="canvas" hidden>
+    <div class="row">
+      <div><p class="eyebrow">03　/　分開檢查渲染器</p><h2>離線畫室的筆觸</h2></div>
+      <div class="choices"><select id="canvasItem" aria-label="瀏覽器測試題目"></select></div>
+    </div>
+    <p>固定原話、色盤、尺寸、初稿和 Canvas2D。測試直接指定對應作品的材質，方便觀察同一個圖形換紙、換筆以後的差異。這些圖不計入上方的生成樣本，也無法衡量自動選材的準確度。</p>
+    <blockquote id="canvasWords"></blockquote>
+    <div class="pair" id="prints"></div><p class="note" id="version"></p>
+  </section>
+  <section id="history" hidden>
+    <p class="eyebrow">04　/　V2.0 附件複核</p>
+    <h2>回看舊研究</h2>
+    <div class="split">
+      <p id="historicText"></p>
+      <p>舊研究只有三組相同題目的比較。三組變化都同向時，雙尾符號秩檢定最小 p 值仍為 0.25。原報告的 32 張原檔未附上，以下只複測內嵌 JPEG。縮圖的尺寸和壓縮會影響結果。</p>
+    </div>
+    <div class="table"><table><thead><tr><th>原報告案例</th><th>原報告殘差</th><th>縮圖殘差</th><th>原報告 M</th><th>縮圖 M</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">舊研究另以 13 張有媒材感與 19 張被標成攝影漂移的圖比較，殘差均值相差 +0.65，Holm p 為 0.337。這個分組與前後版本的分組不同。</p>
+  </section>
+  <section id="evidence">
+    <p class="eyebrow">資料與出處</p>
+    <h2>查核紀錄</h2>
+    <p id="canon"></p><p>典藏維持東亞與西方各 24 件。介面文字仍採 WCAG 2.1 AA 4.5∶1，APCA 僅供參考。原作色票的可讀性與畫面品質分開計算。</p>
+    <p class="note">本檔可離線閱讀，不含分析追蹤。只使用虛構測試描述。這是研究者的對照頁，會顯示組別，請讓獨立評閱者使用匿名評閱頁。</p>
+    <code id="hash"></code>
+  </section>
+</main>
+<footer><span>Atelier　·　心裡的畫</span><a href="#top">回到頁首　↑</a></footer>
+<dialog id="zoom" aria-label="放大圖版"><button id="close">關閉　×</button><img alt=""></dialog>
+<script id="study" type="application/json">%%STUDY%%</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), data=JSON.parse($("study").textContent);
+const {report:r,metrics,history:old,canvas}=data;
+const label=(id,text)=>{$(id).textContent=text};
+const names=["逆行的雨","鑰匙裡的末班車","排不了班的空白","差一階的光","左下角的空鞋","對岸的舊地址","霧後的葉子","退租那天","兩個歪折","停在半路的第三筆","鞋尖的溫度","桌上的碗印"];
+const media={raw_xuan_ink:"吸水紙本",sized_silk_ink:"絹本與淡彩",silver_foil_tarashikomi:"銀箔垂込",woodblock_bokashi:"木版拭染",buon_fresco_plaster:"濕壁畫",oil_impasto_glaze:"厚塗與罩染",chalk_matte_oil:"粉霧油彩",lithograph_laid_paper:"石版畫",plaster_bas_relief:"石膏淺浮雕"};
+const title=(c,i)=>c.id.slice(1)+"　"+names[i]+" · "+(c.id==="v07"?"朦朧體":media[c.preset]);
+const fmt=(v,n=3)=>v==null?"待測":v.toFixed(n);
+const sign=v=>(v>0?"+":"")+fmt(v);
+const node=(type,text)=>{const e=document.createElement(type);e.textContent=text;return e};
+const body=id=>$(id).querySelector("tbody");
+function row(id,values){
+  const tr=node("tr","");
+  const heads=$(id).querySelectorAll("th");
+  values.forEach((value,i)=>{
+    const td=node("td",value);td.dataset.label=heads[i].textContent;tr.append(td);
+  });
+  body(id).append(tr);return tr;
+}
+function picture(target,url,name,details,alt){
+  const fig=node("figure",""),box=node("div",""),title=node("figcaption","");
+  box.className="mat";
+  if(url){
+    const img=new Image();img.src=url;img.alt=alt;img.tabIndex=0;
+    img.setAttribute("role","button");
+    img.setAttribute("aria-label","放大"+alt);
+    img.onclick=()=>{
+      const large=$("zoom").querySelector("img");large.src=img.src;large.alt=img.alt;
+      $("zoom").showModal();
+    };
+    img.onkeydown=e=>{if(["Enter"," "].includes(e.key)){e.preventDefault();img.click()}};
+    box.append(img);
+  }else box.textContent="尚未生成";
+  title.append(node("strong",name),node("span",details));
+  fig.append(box,title);$(target).append(fig);
+}
+$("close").onclick=()=>$("zoom").close();
+$("zoom").onclick=e=>{if(e.target===$("zoom"))$("zoom").close()};
+label("total",r.images+" 張新圖　／　"+r.pairs+" 組完整配對　／　9 種媒材");
+if(data.plates["v01-material"])$("cover").querySelector("img").src=data.plates["v01-material"];
+else $("cover").hidden=true;
+function select(id,fn){
+  r.cases.forEach((c,i)=>$(id).add(new Option(title(c,i),String(i))));
+  $(id).onchange=()=>fn(Number($(id).value));fn(0);
+}
+const arms=["control","material"];
+function show(i){
+  const c=r.cases[i];
+  $("item").selectedIndex=i;
+  $("prev").disabled=!i;$("next").disabled=i===r.cases.length-1;
+  label("words",c.text);label("layout",c.composition);
+  label("technique","媒材版另外加入四項指示。"+c.brief);
+  label("expect",c.expect);
+  $("source").replaceChildren();$("paintings").replaceChildren();body("caseStats").replaceChildren();
+  for (const arm of arms){
+    const d=c[arm], name=arm==="control"?"對照 · 原話與構圖":"媒材 · "+(c.id==="v07"?"朦朧體":media[c.preset]);
+    picture("paintings",data.plates[c.id+"-"+arm],name,d.source_size?.join(" × ")||"待補",names[i]+" · "+name);
+    if(!d.metrics)continue;
+    $("source").append(node("p",name+"　"+d.family+" / "+d.tool+"　模型版本 "+(d.model??"未知")+"　種子 "+(d.seed??"未知")),node("code",d.sha256));
+  }
+  for(const [key,name] of Object.entries(metrics)){
+    const a=c.control.metrics?.[key],b=c.material.metrics?.[key];
+    row("caseStats",[name,fmt(a),fmt(b),a==null||b==null?"—":sign(b-a)]);
+  }
+}
+select("item",show);
+$("prev").onclick=()=>show($("item").selectedIndex-1);
+$("next").onclick=()=>show($("item").selectedIndex+1);
+if(r.paired){
+  const sig=Object.values(r.paired).filter(d=>d.holm_p<.05).length;
+  label("finding",sig===0?"五項指標經 Holm 校正後，沒有一項達到 0.05 的顯著水準。這批圖可以用來看差異，仍不足以說明哪一版更貼近作者。":"五項指標中有 "+sig+" 項經 Holm 校正後達到 0.05 顯著水準。差異本身無法判斷哪一版更貼近作者。");
+  for(const [k,name] of Object.entries(metrics)){
+    const d=r.paired[k], [lo,hi]=d.bootstrap_95, delta=r.cases.map(c=>c.material.metrics[k]-c.control.metrics[k]);
+    const counts=[delta.filter(x=>x>0).length,delta.filter(x=>x<0).length,delta.filter(x=>x===0).length];
+    const tr=row("stats",[name,sign(d.mean_delta),sign(lo)+" 至 "+sign(hi),counts.join(" / "),fmt(d.p,5),fmt(d.holm_p,5)]);
+    const bar=node("span",""),range=node("i",""),dot=node("b",""),max=Math.max(Math.abs(lo),Math.abs(hi),.000001);
+    bar.setAttribute("aria-hidden","true");bar.className="bar";
+    range.style.left=(50+47*lo/max)+"%";range.style.width=47*(hi-lo)/max+"%";
+    dot.style.left=(50+47*d.mean_delta/max)+"%";
+    const interval=node("span",tr.children[2].textContent);
+    interval.className="measure";
+    bar.append(range,dot);tr.children[2].replaceChildren(bar,interval);
+  }
+}else label("finding","等 12 組配齊後再做配對推論。目前缺少的數值皆留空。");
+const pref=r.review.preference, tags=r.review.labels;
+label("review",(pref==="pending"?"換位盲評仍待進行。":"換位後一致的選擇有 "+pref.stable+" 組。")+
+  (tags==="pending"?"逐張標記也尚無結果。":"逐張標記另見資料檔。")+" 同一家族模型不得評自己產出的圖。");
+$("toCanvas").hidden=$("canvas").hidden=!canvas;
+if(canvas){
+  select("canvasItem",i=>{
+    const c=r.cases[i];label("canvasWords",c.text);$("prints").replaceChildren();
+    for(const arm of arms){
+      const name=arm==="control"?"固定底稿":"套用作品的媒材設定";
+      const m=canvas.rows.find(d=>d.id===c.id&&d.arm===arm).metrics;
+      picture("prints",canvas.plates[c.id+"-"+arm],name,"殘差 "+fmt(m.texture)+"　Ma "+fmt(m.ma_pct,1)+"%",names[i]+" · "+name);
+    }
+  });
+  label("version","Chrome "+canvas.chrome+"　／　Canvas2D　／　1000 × 1080　／　初稿");
+}
+$("toHistory").hidden=$("history").hidden=!old;
+if(old){
+  label("historicText","原報告內部初審的媒材符合數，前期為 7/26，後期為 6/6。由次數重算雙尾 Fisher p 為 "+fmt(old.fisher.physical,5)+"。同時避開慣用象徵的數目為 4/26 和 6/6，p 為 "+fmt(old.fisher.joint,5)+"。這些判定尚未取得跨家族複核。");
+  const titles=["台北空房 · 前","台北空房 · 後","深夜書桌 · 前","深夜書桌 · 後","雨後山坡 · 前","雨後山坡 · 後","徐渭","黃土水","菱田春草","霧堤孤影","手與缺口碗"];
+  old.thumbnails.forEach((v,i)=>row("history",[titles[i],fmt(v.reported.texture),fmt(v.measured.texture),fmt(v.reported.colorfulness,2),fmt(v.measured.colorfulness,2)]));
+}
+label("canon","典藏原色中有 "+r.canon.aa+"/48 件含至少一對達 AA 的顏色，"+r.canon.aaa+"/48 件達 AAA。每件最佳對比度的平均值為 "+fmt(r.canon.mean_best,2)+"∶1。");
+label("hash","固定提示詞 SHA-256　"+r.prompt_sha256);
+</script>
+</body>
+</html>

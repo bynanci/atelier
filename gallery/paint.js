@@ -35,7 +35,13 @@ const AtelierPrint = (() => {
 
   // Sparse pinholes, changes in pressure and a very small registration drift.
   // Value noise is sampled on the paper, not on the current silhouette.
-  function finish(ctx, w, h, rand, paper) {
+  function finish(ctx, w, h, rand, paper, material) {
+    const [bleed, pigment, skip, softness] = material?.flow ?? [0.62, 1, 0.5, 0.54];
+    const [pitch, bias, relief, kind] = material?.support ?? [2.4, 0.6, 0, 0];
+    const drift = 0.24 + bleed * 1.22,
+      lateral = 0.25 + 0.14 * bias;
+    const weave = kind === 2 || kind === 6 || kind === 7;
+    const thread = weave ? Float32Array.from({ length: Math.max(w, h) }, (_, i) => Math.sin(i * 2.4)) : null;
     const image = ctx.getImageData(0, 0, w, h);
     const data = image.data,
       src = new Uint8ClampedArray(data),
@@ -62,7 +68,7 @@ const AtelierPrint = (() => {
     const stain = grain(83),
       wash = grain(22),
       salt = grain(5),
-      fibre = grain(2.4);
+      fibre = grain(pitch);
     for (let y = 0, i = 0; y < h; y++) {
       const a = stain(y),
         b = wash(y),
@@ -72,18 +78,39 @@ const AtelierPrint = (() => {
       for (let x = 0; x < w; x++, i += 4) {
         const grit = rand(-1, 1),
           fleck = rand(-1, 1);
-        tuft = tuft * 0.76 + grit * 0.24;
+        tuft = tuft * bias + grit * (1 - bias);
         const dx = (b[x] * 2.3 + c[x] * 1.85 + fleck * 0.72) * scale;
         const dy = (a[x] * 2.1 + d[x] * 1.5 + grit * 0.74) * scale;
-        const sx = clamp(Math.round(x + dx), 0, w - 1),
-          sy = clamp(Math.round(y + dy), 0, h - 1);
+        const sx = clamp(Math.round(x + dx * drift), 0, w - 1),
+          sy = clamp(Math.round(y + dy * drift), 0, h - 1);
         const j = (sy * w + sx) * 4;
-        const load = Math.abs(src[j] - base[0]) * 0.0037;
-        const tooth = (grit * 13 + fleck * 7 + tuft * 7 + d[x] * 8 + c[x] * 6) * (0.6 + load * 0.85);
+        const west = sx ? j - 4 : j,
+          east = sx + 1 < w ? j + 4 : j;
+        const north = sy ? j - 4 * w : j,
+          south = sy + 1 < h ? j + 4 * w : j;
+        const load =
+          (Math.abs(src[j] - base[0]) + Math.abs(src[j + 1] - base[1]) + Math.abs(src[j + 2] - base[2])) /
+          765;
+        let tooth = grit * 12 + fleck * 4 + tuft * 6 + d[x] * 8 + c[x] * 5;
+        if (weave) tooth += 3.6 * thread[x] * thread[y];
+        else if (kind === 3) tooth = tooth * 0.32 + (x % 136 === 135 || y % 136 === 135 ? 7 : 0);
+        else if (kind === 4 || kind === 8) tooth += 5.6 * Math.sin(y * 0.89 + b[x] * 1.1);
+        else if (kind === 5 || kind === 9) tooth = tooth * 0.64 + 4.6 * b[x];
         const lift = grit + d[x] * 0.47 + c[x] * 0.22 + b[x] * 0.14 + fleck * 0.23;
-        const voids = lift > 1.18 ? Math.min(0.9, (lift - 1.18) * 1.42) : 0;
-        const shade = a[x] * (3 + load * 9) + b[x] * (3 + load * 7) + tooth;
-        for (let k = 0; k < 3; k++) data[i + k] = src[j + k] + (base[k] - src[j + k]) * voids + shade;
+        const voids = clamp((lift - 1.68 + skip) * 1.42, 0, 0.9);
+        const margin = Math.sqrt((x / w - 0.5) ** 2 + (y / h - 0.5) ** 2);
+        const diffuse = bleed * (0.2 + 0.12 * d[x]) + softness * margin * 0.36;
+        let slope = 0;
+        if (relief)
+          for (let k = 0; k < 3; k++)
+            slope += src[west + k] + src[north + k] - src[east + k] - src[south + k];
+        const shade = (a[x] * 4.6 + b[x] * 5 + tooth) * (0.46 + load) * pigment + slope * 0.12 * relief;
+        for (let k = 0; k < 3; k++) {
+          const seep =
+            (src[east + k] + src[west + k]) * lateral + (src[north + k] + src[south + k]) * (0.5 - lateral);
+          const wet = src[j + k] + (seep - src[j + k]) * diffuse;
+          data[i + k] = wet + (base[k] - wet) * voids + shade;
+        }
       }
     }
     ctx.putImageData(image, 0, 0);
@@ -95,8 +122,14 @@ const AtelierPrint = (() => {
     const ctx = canvas.getContext("2d", { willReadFrequently: true, alpha: false });
     ctx.scale(width / W, width / W);
     const { dark, quiet, dense, marks, counts } = model;
-    const paper = dark ? "#182738" : "#f1e9d7";
-    const ink = dark ? "#dfd9c5" : "#142a39";
+    const material = model.material;
+    const ground = material?.ground ?? "#f1e9d7";
+    const sculpted = material?.preset === "plaster_bas_relief";
+    const paper = dark ? "#182738" : ground;
+    const ink = dark ? "#dfd9c5" : sculpted ? "#827668" : "#142a39";
+    const tooth = material?.tooth ?? 1;
+    const pressure = material?.pressure ?? 1;
+    canvas.dataset.medium = material?.preset ?? "";
     const source = (model.link?.work.palette || []).map((p) => p.hex);
     const byLightness = source
       .slice()
@@ -123,7 +156,7 @@ const AtelierPrint = (() => {
       });
     function stroke(c, w = 1, a = 1) {
       layer(a, () => {
-        ctx.lineWidth = w;
+        ctx.lineWidth = w * pressure;
         ctx.strokeStyle = c;
         ctx.stroke();
       });
@@ -152,6 +185,7 @@ const AtelierPrint = (() => {
       });
     }
     function inkLine(x, y, X, Y, c, w = 2, a = 1, jitter = 0.8) {
+      jitter *= tooth;
       const length = Math.hypot(X - x, Y - y);
       const n = Math.max(4, Math.ceil(length / 6));
       ctx.beginPath();
@@ -168,7 +202,7 @@ const AtelierPrint = (() => {
       ctx.translate(x, y);
       ctx.rotate(angle);
       const steps = 32,
-        feel = contour(rand, 0, 0, steps, ry * 0.36);
+        feel = contour(rand, 0, 0, steps, ry * 0.36 * tooth);
       ctx.beginPath();
       for (let k = 0; k <= steps; k++) {
         const t = k / steps;
@@ -180,6 +214,15 @@ const AtelierPrint = (() => {
       }
       ctx.closePath();
       fill(c, alpha * (dry ? 0.77 : 1));
+      // A loaded oil brush leaves a raised lip on one side. Keep the other side open.
+      if (material?.glint && ry > 4) {
+        const glint = material.glint * alpha;
+        for (let k = 3; k < 16; k++) {
+          const t = k / steps,
+            y = feel[k] - ry * Math.sin(t * pi) ** 0.48 * 0.77;
+          line(-rx + 2 * rx * t, y, -rx + 2 * rx * (t + 1 / steps), y - 0.4, paper, 1.3, glint);
+        }
+      }
       if (dry || ry > 8) {
         for (let s = 0; s < Math.min(65, ry * 1.2 + 6); s++) {
           const j = rand(-0.98, 0.98),
@@ -190,7 +233,7 @@ const AtelierPrint = (() => {
             const t = k / steps;
             ctx.lineTo((2 * t - 1) * rx, feel[k] + j * ry * Math.sin(t * pi) ** 0.42 + rand(-0.5, 0.5));
           }
-          stroke(s % 5 === 0 && dry ? paper : c, rand(0.25, 1.6), alpha * rand(0.15, 0.76));
+          stroke(s % 5 === 0 && dry ? paper : c, rand(0.25, 1.6), alpha * rand(0.15, 0.76) * tooth);
         }
       }
       ctx.restore();
@@ -214,7 +257,7 @@ const AtelierPrint = (() => {
         }
         ctx.closePath();
         fill(c, (a * 1.6) / n);
-        if (i % 4 === 0) stroke(c, rand(0.4, 1.5), a * 0.32);
+        if (i % 4 === 0) stroke(c, rand(0.4, 1.5), a * (material?.pattern === 3 ? 0.94 : 0.32));
       }
     }
     function specks(x, y, rx, ry, c, n = 70, a = 1) {
@@ -234,6 +277,7 @@ const AtelierPrint = (() => {
     }
     function flavour(m, fallback) {
       if (m.colour) return palette[m.colour][0];
+      if (sculpted) return m.kind === "light" ? "#fffaf0" : mix(ink, paper, 0.28);
       if (m.kind === "trace" && byLightness.length)
         return byLightness[(m.ordinal + (dark ? 2 : 0)) % byLightness.length];
       return fallback;
@@ -262,7 +306,7 @@ const AtelierPrint = (() => {
         rand(180, 650),
         rand(15, 150),
         washColour,
-        rand(0.018, 0.059),
+        rand(0.018, 0.059) * (material?.wash ?? 1),
         rand(-0.15, 0.15),
       );
     }
@@ -973,7 +1017,7 @@ const AtelierPrint = (() => {
       }
     }
     function shoe(m, col) {
-      const pair = !/一隻鞋|一隻拖鞋|single shoe|one shoe/i.test(m.raw);
+      const pair = !/一隻(?:空|拖)?鞋|(?:single|one) (?:empty )?shoe/i.test(m.raw);
       const outward = /屋外|門外|朝外|向外|outside|outward|toward the door/i.test(m.raw);
       const inward = /屋裡|屋內|朝內|向內|inside|inward/i.test(m.raw);
       ctx.rotate(outward && !inward ? pi + 0.18 : m.right ? pi * 0.45 : -0.14);
@@ -1013,7 +1057,7 @@ const AtelierPrint = (() => {
         ctx.restore();
       }
     }
-    function key(col) {
+    function key(col, inside) {
       ctx.rotate(-0.61);
       poly(
         [
@@ -1032,7 +1076,11 @@ const AtelierPrint = (() => {
       );
       oval(-0.7, 0, 0.41, 0.32, col);
       oval(-0.76, 0, 0.23, 0.19, paper);
-      line(-0.32, -0.03, 0.95, -0.02, paper, 0.022, 0.67);
+      if (inside?.kind === "train") {
+        const carriage = flavour(inside, paper);
+        box(-0.46, -0.046, 1.38, 0.087, carriage, 0.94);
+        for (let i = 0; i < 10; i++) box(-0.41 + i * 0.13, -0.032, 0.082, 0.048, i === 7 ? accent : col);
+      } else line(-0.32, -0.03, 0.95, -0.02, paper, 0.022, 0.67);
     }
 
     function shape(m, x, y, r) {
@@ -1060,7 +1108,7 @@ const AtelierPrint = (() => {
       if (n === "chair" || n === "shoe" || n === "key") {
         if (n === "chair") chair(col);
         if (n === "shoe") shoe(m, col);
-        if (n === "key") key(col);
+        if (n === "key") key(col, m.inside);
         ctx.restore();
         return;
       }
@@ -1153,6 +1201,12 @@ const AtelierPrint = (() => {
           ctx.ellipse(-0.33, -0.04, 0.55, 0.83, 0.6, 0, TAU);
         } else {
           ctx.moveTo(-1, -0.58);
+          if (m.chipped) {
+            ctx.lineTo(-0.5, -0.58);
+            ctx.lineTo(-0.39, -0.41);
+            ctx.lineTo(-0.34, -0.47);
+            ctx.lineTo(-0.22, -0.58);
+          }
           ctx.lineTo(1, -0.58);
           ctx.quadraticCurveTo(0.86, 0.85, 0, 0.82);
           ctx.quadraticCurveTo(-0.9, 0.82, -1, -0.58);
@@ -1234,6 +1288,25 @@ const AtelierPrint = (() => {
       ctx.restore();
       if (m.dry) specks(x, y, r * 1.35, r * 1.35, paper, 220, 0.92);
     }
+    // A count and a stopping point belong to the gesture, even before any
+    // surface treatment. Anchor the start so a shorter stroke ends mid-air.
+    function strokes(m) {
+      const horizontal = /橫|\bhorizontal\b/i.test(m.raw);
+      const originX = m.x ?? 500,
+        originY = m.y ?? 526;
+      const span = (m.groupSize > 1 ? 380 : 618) * Math.min(m.scale, 1.08);
+      const weight = /細|\b(?:fine|thin)\b/i.test(m.raw) ? 7 : m.dry || /粗|\bthick\b/i.test(m.raw) ? 41 : 23;
+      const col = flavour(m, ink);
+      for (let j = 0; j < m.strokes; j++) {
+        const d = (j - (m.strokes - 1) / 2) * (span * 0.34) + rand(-12, 12);
+        const half = m.stop?.index === j + 1;
+        const mid = half ? -span / 4 : 0;
+        const x = originX + (horizontal ? mid : d);
+        const y = originY + (horizontal ? d : mid);
+        const angle = (horizontal ? 0 : pi / 2) + rand(-0.063, 0.063);
+        sweep(x, y, span / (half ? 4 : 2), weight * pressure, col, 0.97, angle, m.dry);
+      }
+    }
     const depth = {
       mist: 0,
       moon: 1,
@@ -1260,6 +1333,7 @@ const AtelierPrint = (() => {
       // Local streams keep a changed adjective from moving unrelated marks.
       rand = stream(printSeed + "|" + m.kind + "|" + m.ordinal);
       layer(m.transparent ? 0.46 : 1, () => {
+        if (m.strokes) return strokes(m);
         switch (m.kind) {
           case "mist":
           case "rain":
@@ -1380,11 +1454,11 @@ const AtelierPrint = (() => {
         line(x, y(x), x + step, y(x + step), ink, 1 + weight * 1.55, 0.45 + 0.05 * weight);
       }
     }
-    return { ctx, paper, seed: printSeed + "|paper" };
+    return { ctx, paper, material, seed: printSeed + "|paper" };
   }
 
-  function onPaper(canvas, { ctx, paper, seed }) {
-    finish(ctx, canvas.width, canvas.height, stream(seed), paper);
+  function onPaper(canvas, { ctx, paper, material, seed }) {
+    finish(ctx, canvas.width, canvas.height, stream(seed), paper, material);
     canvas.dataset.renderer = "canvas2d";
     return canvas;
   }
@@ -1395,7 +1469,7 @@ const AtelierPrint = (() => {
   // composited at export, and is never passed to a shader or texture filter.
   async function drawTactile(canvas, model, edition = 0, width = 1500) {
     const layer = composeLayer(canvas, model, edition, width);
-    const renderer = await AtelierPaper.apply(layer.ctx, rgb(layer.paper), edition);
+    const renderer = await AtelierPaper.apply(layer.ctx, rgb(layer.paper), edition, layer.material);
     if (!renderer) return onPaper(canvas, layer);
     canvas.dataset.renderer = renderer;
     return canvas;

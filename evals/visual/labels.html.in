@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Atelier · 逐張看畫</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0 auto;max-width:1420px;padding:0 4vw 3rem;background:#f5f3ec;color:#203337;font:16px/1.65 system-ui,sans-serif}
+  header,nav,.tools{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+  header,nav{padding:1.3rem 0;border-bottom:1px solid #bdbcb3}
+  header strong,h1{font:normal clamp(1.3rem,2.1vw,2.1rem)/1.6 Georgia,"Noto Serif CJK TC",serif}
+  h1,legend{overflow-wrap:anywhere;white-space:pre-wrap} main>section{min-width:0}
+  button{padding:.43rem .85rem;color:inherit;border:1px solid #9faba5;border-radius:3px;background:none;cursor:pointer;font:inherit}
+  button:disabled{opacity:.52;cursor:default}
+  button:enabled:hover{border-color:#a3351b}
+  button:focus-visible,h1:focus-visible{outline:3px solid #16699b;outline-offset:4px}
+  button[aria-pressed=true]{color:white;background:#94351c;border-color:#94351c}
+  #next{color:white;background:#193538}
+  main{display:grid;grid-template-columns:1.65fr 1fr;gap:3.8vw;align-items:start}
+  img{display:block;width:100%;height:auto}
+  p,fieldset{margin:0 0 1rem}
+  fieldset{padding:0;border:0;min-width:0}
+  legend{margin-bottom:.45rem;padding:0}
+  fieldset button{margin:0 .4rem .2rem 0;font-size:.94rem}
+  #status{color:#94351c}
+  #count{font-variant-numeric:tabular-nums;color:#94351c}
+  .note,#status,.tools{font-size:.9rem}
+  .note{color:#53615c}
+  @media(max-width:840px){main{grid-template-columns:1fr}header,nav{padding:.8rem 0}body{padding:0 5vw 1.5rem}}
+</style>
+<header>
+  <strong>Atelier <span data-en="· Single image review">· 逐張看畫</span></strong>
+  <div class="tools">
+    <input type="file" id="file" accept=".jsonl,.txt" hidden>
+    <button id="resume" data-en="Resume">接續檔案</button>
+    <button id="save" data-en="Save progress" disabled>儲存進度</button>
+    <button id="lang">English</button>
+  </div>
+</header>
+<h1 id="prompt" tabindex="-1"></h1>
+<main>
+  <img id="art" alt="待評圖像">
+  <section>
+    <p id="count"></p>
+    <div id="tags"></div>
+    <p class="note" data-en="Original marks · N/A. There is no source sketch in these fictional cases. Judge this image on its own, without inferring the maker's biography.">原筆跡保留 · 不適用。這批虛構題目沒有上傳的原稿。請單獨看這一張，無須猜測作者的經歷。</p>
+    <nav><button id="back" data-en="← Back">← 上一張</button><button id="next" disabled></button></nav>
+    <p id="status" role="status"></p>
+    <p class="note" data-en="Offline. Download progress before closing. Only anonymous IDs and tags leave this tab when saved.">離線評閱。關閉前可下載進度。檔案只含匿名編號和標記。</p>
+  </section>
+</main>
+<script id="cards" type="application/json">%%CARDS%%</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id), cards=JSON.parse(el("cards").textContent);
+const ids=new Set(cards.map(c=>c.id)), answers=["pass","fail","skip"];
+const rules={
+  faithful:"原話裡的物件、關係、否定與重點都有留下來嗎？",
+  no_stock:"§3A　有避開擅自加入的陳腔意象嗎？原話明說的缺口碗等物件應當保留。",
+  physical:"§3E　能感受到基底、顏料、工具動作及邊緣虛實的關係嗎？刻意的素淨、柔和、平滑都可以成立。"
+};
+const tags=Object.keys(rules), labels=[...document.querySelectorAll("[data-en]")];
+labels.forEach(x=>x.dataset.zh=x.textContent);
+let i=0, en=false, decisions=new Map();
+const t=(zh,english)=>en?english:zh;
+const complete=id=>tags.every(k=>decisions.get(id)?.[k]);
+function progress(){
+  const done=cards.filter(c=>complete(c.id)).length;
+  el("count").textContent=(i+1)+" / "+cards.length+t("　已標記 ","　Reviewed ")+done;
+  el("next").disabled=!complete(cards[i].id);
+  el("next").textContent=i<cards.length-1?t("下一張 →","Next →"):t("下載結果 ↓","Download ↓");
+  el("back").disabled=i===0;el("save").disabled=!decisions.size;
+}
+function render(move=false){
+  const card=cards[i];
+  el("prompt").textContent=card.text;
+  el("art").alt=t("待評圖像","Image under review");
+  el("art").src=card.image;
+  el("tags").replaceChildren();el("status").textContent="";
+  for(const k of tags){
+    const row=document.createElement("fieldset"), title=document.createElement("legend");
+    title.textContent=t(rules[k],card.criteria[k]);row.append(title);
+    answers.forEach((v,j)=>{
+      const b=document.createElement("button");b.dataset.tag=k;b.dataset.value=v;
+      b.textContent=t(["符合","不符","難判斷"][j],["Pass","Fail","Skip"][j]);
+      b.setAttribute("aria-pressed",String(decisions.get(card.id)?.[k]===v));
+      b.onclick=()=>{
+        const d=decisions.get(card.id)||{id:card.id,trace:"n/a"};d[k]=v;decisions.set(card.id,d);
+        for(const a of row.querySelectorAll("button"))a.setAttribute("aria-pressed",String(a===b));
+        progress();
+      };
+      row.append(b);
+    });
+    el("tags").append(row);
+  }
+  progress();
+  if(move){el("prompt").focus({preventScroll:true});window.scrollTo(0,0)}
+}
+function save(){
+  const data=Array.from(decisions.values(),row=>JSON.stringify(row)).join("\n")+"\n";
+  const link=document.createElement("a");link.href=URL.createObjectURL(new Blob([data],{type:"application/x-ndjson"}));
+  link.download="atelier-labels.jsonl";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  el("status").textContent=t("已匯出標記。","Saved labels.");
+}
+el("lang").onclick=()=>{
+  en=!en;document.documentElement.lang=t("zh-Hant","en");el("lang").textContent=t("English","繁體中文");
+  labels.forEach(x=>x.textContent=t(x.dataset.zh,x.dataset.en));render();
+};
+el("back").onclick=()=>{i--;render(true)};
+el("next").onclick=()=>{
+  if(!complete(cards[i].id))return;
+  const next=i+1<cards.length?i+1:cards.findIndex(c=>!complete(c.id));
+  if(next<0)return save();
+  i=next;render(true);
+};
+el("save").onclick=save;el("resume").onclick=()=>el("file").click();
+el("file").onchange=async()=>{
+  const file=el("file").files[0];if(!file)return;
+  try{
+    if(file.size>1048576)throw Error();
+    const next=new Map();
+    for(const line of (await file.text()).trim().split(/\r?\n/)){
+      const row=JSON.parse(line);
+      if(!ids.has(row.id)||next.has(row.id)||row.trace!=="n/a"||
+        Object.keys(row).some(k=>!["id","trace",...tags].includes(k))||
+        tags.some(k=>k in row&&!answers.includes(row[k])))throw Error();
+      const previous=decisions.get(row.id);
+      if(previous && tags.some(k=>previous[k] && row[k] && previous[k]!==row[k]))throw Error();
+      next.set(row.id,{...previous,...row});
+    }
+    for(const [token,value] of next)decisions.set(token,value);
+    i=cards.findIndex(c=>!complete(c.id));if(i<0)i=cards.length-1;render(true);
+    el("status").textContent=t("已接續進度。","Restored progress.");
+  }catch{el("status").textContent=t("這份檔案不符合本次評閱。","This file does not match this review.")}
+  el("file").value="";
+};
+render();
+</script>
+</html>

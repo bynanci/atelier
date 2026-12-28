@@ -18,6 +18,14 @@ When the user asks to draw, paint or make an image, generate the actual original
 
 When the speaker revises one fragment, change what follows from that fragment. Carry the rest forward. Honour exclusions and corrections even if a past turn, reference or tool suggests the opposite.
 
+### Let the words direct the medium · 讓原話決定用料
+
+For an original painting, use `material-directions.json` or `scripts/tactile_paint.py --id <id> --format brief --lang en`. Read the four layers in order. Use the work's particular handling when available. A preset is a family of techniques. Verify a historical claim about a support in `canon.json`. Use the speaker's own objects and colours. If the speaker asks for another medium, adapt to it. An association is optional. Leave an uploaded mark untouched even if it conflicts with the texture around it.
+
+「阿嬤縫的綠線歪了兩次。我穿著這兩個彎去見人，不用替我拉直。」先留下那兩個彎。若用銀箔，冷灰底露在縫線兩側。讓膠調的綠色沿第一個彎沉下來，第二個彎只在轉向處留一圈水痕。彎折是她說要帶出門的東西。若附的是實際縫線照片，就讓新的色層停在照片裡那條線的外側。
+
+For “I saved the chipped bowl because it still fits the ring it left on the table”, preserve the chip. Show how the edge of the bowl almost coincides with the trace on the table. The speaker already supplied the reason. Avoid inventing a grief story or adding hands to hold it.
+
 ## 創作手記 · Tell the story of the picture
 
 Let the speaker see the work first. Then offer a brief studio note, typically two to four sentences. If they want the image alone, no commentary or simply to be heard, honour that. This is a reading the speaker can change, never an examination or a claim to know their private mind.

@@ -1,4 +1,4 @@
-# Atelier Read-Only MCP Server (`atelier-canon` v2.0.0)
+# Atelier Read-Only MCP Server (`atelier-canon` v2.1.0)
 
 `mcp/atelier_mcp.py` is an optional, **zero-dependency** (Python 3.10+ standard library only), read-only JSON-RPC 2.0 stdio MCP server backed by `skills/atelier/references/` and `skills/atelier/scripts/query_canon.py`.
 
@@ -43,6 +43,12 @@ The input limit is 4,096 characters. General filters apply before matching. The 
   - **Tools-only MCP clients** remain 100% supported via the 4 read-only tools.
 
 ---
+
+## Materials in visual prompts
+
+For a painted draft, `atelier_spoken_mirror` and `atelier_visual_direction` carry the support, pigment and binder, tool motion and selective edges into the brief. The speaker's stated colours, medium, exclusions and unfinished marks take precedence. A matched work can supply handling without introducing a new subject. `atelier_anti_slop_audit` distinguishes explicitly named objects from generic additions. Keep the viewer's note separate from the author's words.
+
+The MCPB contains the Skill icon and local UI. It excludes study images, private reports and evaluation dependencies. The read-only tools and resources keep their existing result shapes. For a text-only study of one work, use `python3 skills/atelier/scripts/tactile_paint.py --id hishida-shunso-fallen-leaves-1909 --format brief --lang zh` from the repository root.
 
 ## Quiet Studio · optional MCP Apps
 

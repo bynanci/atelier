@@ -50,6 +50,7 @@ jobs:
           python3 scripts/benchmark_evals.py --self-test
           python3 scripts/eval_2afc.py --self-test
           python3 scripts/audit_no_beautification.py --self-test
+          python3 -IS scripts/eval_visual.py --self-test
 
       - name: Verify MCP compatibility and pure JSON-RPC stdout on Python 3.10 and 3.14
         run: |
@@ -89,11 +90,13 @@ jobs:
           python3 tests/browser_mcp.py
           python3 tests/browser_voice.py
 
-      - name: Cross-check local WebGPU and WebGL 2 shader output on synthetic paper
-        run: python3 tests/browser_paper.py
+      - name: Check nine media on Canvas2D, WebGPU and WebGL 2
+        run: |
+          python3 tests/browser_materials.py
+          python3 tests/browser_paper.py
 
       - name: Reproduce all 18 Mode A note downloads offline
         run: python3 tests/browser_benchmark.py
 
-      - name: Exercise offline review, downloads and mobile resume
+      - name: Exercise offline text and image review, downloads and mobile resume
         run: python3 tests/browser_blind.py
