@@ -882,7 +882,7 @@ def validate_gallery_sync(errors: list[str]) -> None:
     except (OSError, ValueError) as exc:
         errors.append(f"Invalid or missing resonances.json: {exc}")
         return
-    for target, build in ((sync.OUT_PATH, sync.build_payload), (sync.NOTES_OUT, sync.build_notes)):
+    for target, build in ((sync.OUT_PATH, sync.build_payload), (sync.NOTES_OUT, sync.build_notes), (sync.MATERIAL_OUT, sync.build_materials)):
         if not target.is_file() or target.read_text(encoding="utf-8") != build():
             errors.append(f"Stale or missing {target.name}. Run python3 scripts/sync_gallery_data.py")
 
@@ -1255,7 +1255,7 @@ def validate_iiif_fields(errors: list[str]) -> tuple[int, int]:
 
 def validate_gallery_offline_purity(errors: list[str]) -> None:
     gallery = ROOT / "gallery"
-    for name in ("index.html", "collection.html", "studio.css", "reading.js", "journal.js", "pigment.js", "paper.js", "paint.js", "voice.js", "studio.js", "seal.svg"):
+    for name in ("index.html", "collection.html", "studio.css", "material-data.js", "materials.js", "reading.js", "journal.js", "pigment.js", "paper.js", "paint.js", "voice.js", "studio.js", "seal.svg"):
         path = gallery / name
         if not path.is_file():
             errors.append(f"Missing gallery/{name}")

@@ -1,6 +1,8 @@
 // Literal clues, never a diagnosis. A missing word still has a duration and a shape.
 "use strict";
 const AtelierReading = (() => {
+  const materials =
+    typeof module !== "undefined" && module.exports ? require("./materials.js") : AtelierMaterials;
   const normalise = (s) => s.normalize("NFKC").toLowerCase().replace(/’/g, "'").replace(/\s+/g, " ").trim();
   const negated =
     /(?:不是|不要|不像|沒有|并非|並非|不再|不想|不太|不|没|沒有了|别|別)(?:要|有|很|那麼|感到|覺得|是|再)?\s*$|\b(?:no|not|without|never|don't|do not|isn't|aren't|wasn't|is not|don't want)(?: (?:a|an|any|really|so|that|very|feel|feeling|like|to be))?\s+$/;
@@ -93,7 +95,7 @@ const AtelierReading = (() => {
     mountain:
       "山脈|山峰|山頂|山腰|山谷|山丘|群山|遠山|大山|高山|座山|山|mountain|mountains|hills|hill|ridge|peaks|peak|valley",
     sea: "大海|海洋|海水|海面|海底|海邊|深海|海浪|海|湖泊|湖水|水面|水底|河流|河面|長河|江水|河|湖|浪潮|潮水|波浪|池塘|溪流|ocean|sea|water|river|lake|waves|wave|pond|tide|seabed|underwater",
-    stairs: "樓梯|階梯|石階|梯子|階梯間|台階|stairs|staircase|stairway|steps|ladder",
+    stairs: "樓梯|階梯|石階|梯子|階梯間|台階|stairs|staircase|stairwell|stairway|steps|ladder",
     sound:
       "聲音|聲響|喧嘩|太吵|好吵|吵|回音|低語|低鳴|呼吸|噪音|雜音|心跳|鈴聲|耳鳴|回聲|風聲|歌聲|哭聲|笑聲|鳴叫|說話聲|腳步聲|滴答|沙沙|嗡嗡|sound|loud|voice|voices|noise|noisy|echo|echoes|breathing|heartbeat|hum|buzz|ringing",
     rain: "雨滴|下雨|下著雨|雨水|雨天|大雨|淋雨|落雨|細雨|雨|rain|raining|raindrops|drizzle",
@@ -201,22 +203,40 @@ const AtelierReading = (() => {
     }
   }
 
+  // Count only strokes the speaker actually names. A numbered follow-up
+  // can shorten one of them without adding a stray mark of its own.
+  function countedStrokes(text) {
+    const match = text.match(
+      /([一兩二三123])(?:筆(?!記|錢|帳)|[道條][^，。]{0,7}(?:線|筆痕))|\b(one|two|three|[123])\s+(?:[a-z]+\s+){0,3}(?:brush\s*)?(?:strokes?|lines?)\b/,
+    );
+    if (!match) return 0;
+    const amount = match[1] ?? match[2];
+    // A single thread can be a keepsake, not an instruction about brush count.
+    if (/一|1|one/.test(amount) && /條|line/.test(match[0])) return 0;
+    return /三|3|three/.test(amount) ? 3 : /兩|二|2|two/.test(amount) ? 2 : 1;
+  }
+
   function readPiece(raw, original = normalise(raw)) {
     const text = original
+      .replace(/\bleave\s+(?:out\b.*|[^.!?,]{1,70}\s+out\b)/g, "")
       .replace(
         /(?:燈(?:光)?(?:沒開|關著|關了|不亮|熄了)|關(?:掉|了)?燈|熄燈)|\b(?:lights? (?:is |are |were |was )?(?:off|out)|turn(?:ed)? off (?:the )?lights?)\b/g,
         "",
       )
       .replace(/(?:沒有|沒有了|無)(?:聲音|光線|顏色|星星|樹|燈|窗戶|眼睛|人)的/g, "")
       .replace(
-        /(?:不要|別畫|不用畫|沒有|不想|不開|沒開|不像|不是|並非|不需要|不畫).*?(?=只要|只剩|只想|而是|只有|但是|卻|反而|換成|改成|$)/g,
+        /(?:不要|別畫|別補|別加|不用畫|沒有|不想|不開|沒開|不像|不是|並非|不需要|不畫).*?(?=只要|只剩|只想|而是|只有|但是|卻|反而|換成|改成|$)/g,
         "",
       )
       .replace(
-        /\b(?:without|no|not|don't want|do not want|don't draw|do not draw|lights off|isn't)\b.*?(?=\b(?:but|just|only|instead|except)\b|$)/g,
+        /\b(?:without|omit|exclude|avoid|no|not|(?:don't|do not) (?:want|draw|paint|add|show)|lights off|isn't)\b.*?(?=\b(?:but|just|only|instead|except)\b|$)/g,
         "",
       );
-    const hits = locate(text, forms);
+    let hits = locate(text, forms);
+    const strokes = countedStrokes(text);
+    if (strokes && hits.every((h) => h.kind === "dry" || h.kind === "thread")) {
+      hits = [{ kind: "trace", strokes, i: text.length, end: text.length }];
+    }
     const lit = has(text, "亮著|發亮|透光|lit|glowing|glows|shining");
     const coloursHere = locate(text, colours).filter(
       (col) =>
@@ -297,6 +317,7 @@ const AtelierReading = (() => {
     };
     const parts = hits.map((hit) => ({ ...hit, ...flags, raw }));
     for (const part of parts) {
+      if (part.kind === "cup" && /缺口|有缺角|\bchipped\b/.test(text)) part.chipped = true;
       if (part.kind === "floor" && /陽光|日光|日照|一塊光|\b(?:sunlight|sunlit|sunbeam)\b/i.test(text))
         part.sunlit = true;
       if (part.kind === "snow") {
@@ -376,7 +397,8 @@ const AtelierReading = (() => {
       if (
         !receptacle.inside &&
         (beforeIn || afterIn) &&
-        ["cup", "window", "circle", "block", "moon", "eye", "fish", "house"].includes(receptacle.kind)
+        (["cup", "window", "circle", "block", "moon", "eye", "fish", "house"].includes(receptacle.kind) ||
+          (receptacle.kind === "key" && enclosed.kind === "train"))
       ) {
         receptacle.inside = enclosed;
         enclosed.hidden = true;
@@ -388,7 +410,30 @@ const AtelierReading = (() => {
       if (receptacle.kind === "sea" && (beforeIn || afterIn)) enclosed.low = true;
       if (join.includes("往") && b.kind === "sea" && text.includes("海底")) b.depth = true;
     }
-    return { raw, parts: parts.filter((m) => !m.hidden) };
+    return { raw, parts: parts.filter((m) => !m.hidden), text };
+  }
+
+  function stopStroke(mark, piece) {
+    if (!mark?.strokes) return false;
+    const text = piece.text;
+    if (/^(?:leave it unfinished|keep it unfinished|別補完|不用補完|不要補完)$/.test(text))
+      return !!mark.stop;
+    if (!/一半|半途|中途|半截|\bhalf(?:way| way)?\b/.test(text)) return false;
+    if (/不要|不會|別|不能|\b(?:not|never|don't|doesn't|shouldn't|won't)\b/.test(normalise(piece.raw)))
+      return true;
+    const ordinal = text.match(/第[一二三123]|最後一|\b(?:first|second|third|last)\b/)?.[0];
+    if (!ordinal && mark.strokes > 1) return false;
+    const index =
+      !ordinal || /最後|last/.test(ordinal)
+        ? mark.strokes
+        : /一|1|first/.test(ordinal)
+          ? 1
+          : /二|2|second/.test(ordinal)
+            ? 2
+            : 3;
+    if (index > mark.strokes) return false;
+    mark.stop = { index, raw: piece.raw };
+    return true;
   }
 
   // Only bind a colour to a preceding noun when the speaker corrects
@@ -455,7 +500,12 @@ const AtelierReading = (() => {
     const contextRequest =
       /^(?:(?:請|也請|幫我|請幫我)?(?:帶入|加入|附上|談談|說說|介紹|結合|帶進).*(?:畫家|藝術家).*(?:經歷|故事|經驗|生平|背景)|(?:please )?(?:include|add|bring|share|explain|draw on)\b.*\b(?:painter|artist)(?:['’]s|s)?\b.*\b(?:experience|life|practice|background|story)\b)/i;
     const scene = divisions.filter((s) => !contextRequest.test(s));
-    const pieces = (scene.length ? scene : divisions.length ? divisions : [raw]).map((s) => readPiece(s));
+    const scenes = scene.length ? scene : divisions.length ? divisions : [raw];
+    const pieces = scenes.flatMap((s) => {
+      const subject = materials.subject(normalise(s));
+      return subject ? [readPiece(s, subject)] : [];
+    });
+    if (!pieces.length) pieces.push(readPiece(raw, ""));
     pieces.forEach((_, i) => reviseColour(pieces, i));
     const subject = scene.length < divisions.length && scene.length ? scene.join("。") : raw;
     const text = normalise(subject);
@@ -465,6 +515,13 @@ const AtelierReading = (() => {
       const single = p.parts.length === 1 && p.parts[0];
       if (single?.modifier) continue;
       const previous = layers.at(-1);
+      if (single?.kind === "trace") {
+        if (single.strokes && !/^(?:第|最後一)/.test(p.text)) stopStroke(single, p);
+        else if (stopStroke(previous, p)) {
+          single.modifier = true;
+          continue;
+        }
+      }
       if (
         single &&
         previous &&
@@ -541,7 +598,8 @@ const AtelierReading = (() => {
       mark.x = mark.left ? 225 : mark.right ? 775 : mark.middle ? 500 : null;
       mark.y = mark.high ? 230 : mark.low ? 765 : mark.middle ? 500 : null;
     }
-    return { raw, link, pieces, marks: active, quiet, dense, dark, counts };
+    const material = materials.read(text, link?.work);
+    return { raw, link, material, pieces, marks: active, quiet, dense, dark, counts };
   }
   // Follow the order of the description without recomposing the other shapes.
   // A modifying phrase belongs to the same stage as its subject.

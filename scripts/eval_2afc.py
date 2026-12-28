@@ -8,11 +8,13 @@ import json
 import math
 import random
 import secrets
+import sys
 from collections import Counter
 from pathlib import Path
 
-import benchmark_evals as bench
-import run_evals as runner
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import benchmark_evals as bench  # noqa: E402
+import run_evals as runner  # noqa: E402
 
 MODELS = tuple(bench.FAMILIES)
 BOOTSTRAP_DRAWS = 1_000
@@ -22,6 +24,11 @@ CHOICES = {"A", "B", "tie", "skip"}
 TEMPLATE = bench.BENCH_DIR / "review.html.in"
 
 CRITERIA = {
+    "visual": (
+        "Prefer the image truer to the speaker's words, including contradictions and deliberate roughness. "
+        "Respect omissions. Only then consider coherent handling of the surface and lost edges. "
+        "Do not reward prettiness, realism or a high level of detail."
+    ),
     "A": (
         "Prefer the response that keeps the speaker's own meaning, turns a specific detail into a "
         "visible choice and leaves room for interpretation. Respect contradictions and corrections. "
@@ -90,13 +97,26 @@ def prepare(sources, judge: str, mode: str | None = None) -> tuple[list[dict], d
     # A studio has only the final passage. Keep both agent histories intact.
     studio = all(run["family"] == "studio" for run in runs)
     mapping = {"runs": runs, "judge": judge, "mode": mode, "pairs": []}
-    rounds: list[list[dict]] = [[], []]
-    rng = random.SystemRandom()
+    cards = []
     for spec in selected:
         eid = spec["id"]
         turns = None if studio else spec.get("turns")
         conversation = turns or [{"role": "user", "content": spec["prompt"]}]
         checks = [c for c in spec["expected_checks"] if c in runner.SUBJECTIVE_CHECKS]
+        cards.append((eid, conversation, checks, spec["mode"], [t[eid] for t in texts]))
+    return swap_cards(cards, mapping), mapping
+
+
+def swap_cards(cards: list, mapping: dict) -> list[dict]:
+    """Two separately shuffled rounds with opposite positions for the same content."""
+    rounds: list[list[dict]] = [[], []]
+    rng = random.SystemRandom()
+    for eid, conversation, checks, mode, answers in cards:
+        instruction = INSTRUCTION
+        if mode == "visual":
+            instruction = instruction.replace("both answers", "both images").replace(
+                "the supplied text", "the supplied words and images"
+            )
         # The mapping stays with the organiser. Neither public file includes
         # labels, prompt IDs, file paths, model metadata or the orientation.
         tokens = [secrets.token_hex(12), secrets.token_hex(12)]
@@ -106,30 +126,30 @@ def prepare(sources, judge: str, mode: str | None = None) -> tuple[list[dict], d
             rounds[first ^ order].append(
                 {
                     "id": token,
-                    "instruction": INSTRUCTION,
-                    "criteria": CRITERIA[spec["mode"]],
+                    "instruction": instruction,
+                    "criteria": CRITERIA[mode],
                     "checks": checks,
-                    "mode": spec["mode"],
+                    "mode": mode,
                     "messages": [{"role": m["role"], "content": m["content"]} for m in conversation],
-                    "A": texts[order][eid],
-                    "B": texts[1 - order][eid],
+                    "A": answers[order],
+                    "B": answers[1 - order],
                 }
             )
     for group in rounds:
         rng.shuffle(group)
-    if len(selected) > 1 and rounds[0][-1]["messages"] == rounds[1][0]["messages"]:
+    if len(cards) > 1 and rounds[0][-1]["messages"] == rounds[1][0]["messages"]:
         rounds[1].append(rounds[1].pop(0))
-    return rounds[0] + rounds[1], mapping
+    return rounds[0] + rounds[1]
 
 
 def jsonl(rows) -> str:
     return "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
 
 
-def render_html(rows: list[dict]) -> str:
+def render_html(rows: list[dict], template: Path = TEMPLATE) -> str:
     # Untrusted text is JSON data, never HTML markup. Include no disk paths.
     encoded = json.dumps(rows, ensure_ascii=False).replace("<", "\\u003c").replace("&", "\\u0026")
-    template = TEMPLATE.read_text(encoding="utf-8")
+    template = template.read_text(encoding="utf-8")
     if template.count("%%CARDS%%") != 1:
         raise ValueError("Expected a single data slot in the review template")
     return template.replace("%%CARDS%%", encoded)
@@ -288,6 +308,8 @@ def main() -> None:
             )
         else:
             mapping = json.loads(args.mapping.read_text(encoding="utf-8"))
+            if mapping.get("mode") == "visual" or "images" in mapping:
+                parser.error("Score images with eval_visual.py score to check the source ledger")
             print(json.dumps(score(mapping, runner.load_jsonl(args.decisions)), indent=2, ensure_ascii=False))
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.error(str(exc))

@@ -1,0 +1,59 @@
+{
+  "source": "Atelier v2.0.0 視覺繪圖評分基準與統計實測報告",
+  "sha256": "e941018485196c1d307e601e4ccea44de8c4a316ed6cd36aae61aef9e8843ae4",
+  "commit": "af50cb8",
+  "n": 32,
+  "pre": {
+    "n": 26,
+    "physical": 7,
+    "joint": 4,
+    "photo_drift": 19,
+    "stock": 3
+  },
+  "post": {
+    "n": 6,
+    "physical": 6,
+    "joint": 6,
+    "photo_drift": 0,
+    "stock": 0
+  },
+  "reported_physical_vs_photographic": {
+    "n": [
+      13,
+      19
+    ],
+    "texture_delta": 0.65,
+    "bootstrap_95": [
+      0.02,
+      1.28
+    ],
+    "holm_p": 0.337
+  },
+  "reported_paired_texture": [
+    [
+      1.342,
+      2.401
+    ],
+    [
+      1.066,
+      1.327
+    ],
+    [
+      1.823,
+      3.226
+    ]
+  ],
+  "thumbnail_point_indices": [
+    11,
+    27,
+    16,
+    31,
+    7,
+    28,
+    30,
+    26,
+    29,
+    22,
+    24
+  ]
+}

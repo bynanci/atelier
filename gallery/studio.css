@@ -547,6 +547,19 @@ h2 {
   letter-spacing: 0.028em;
   text-wrap: pretty;
 }
+#material {
+  margin-top: 12px;
+  color: var(--ink);
+}
+#material summary {
+  cursor: pointer;
+  color: var(--rust);
+  font-size: .9rem;
+}
+#surface {
+  font-size: .96rem;
+  margin-top: 8px;
+}
 #artist {
   margin-top: 24px;
   border-top: 1px solid var(--rule);

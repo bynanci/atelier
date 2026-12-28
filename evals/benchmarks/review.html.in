@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Atelier · 兩種讀法</title>
 <style>
   :root { color-scheme: light; --ink:#203237; --muted:#58635f; --accent:#9d3822; --line:#c9c7bc; --paper:#f6f3ea; --serif: Georgia, "Noto Serif CJK TC", "Songti TC", serif }
@@ -36,6 +36,7 @@
   article { padding:22px clamp(18px,2.5vw,32px) 28px; border:1px solid var(--line); border-top:2px solid var(--ink); background:#fffef9 }
   article.chosen { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent) }
   article h2 { font:italic 31px var(--serif); color:var(--accent); margin:0 0 14px }
+  .text img { display:block; width:100%; height:auto }
   .text { font:17px/1.83 var(--serif) }
   .options { margin-top:24px; justify-content:center }
   .options button { min-width:92px; font-size:15px; padding:10px 17px }
@@ -110,6 +111,7 @@ const decisions = new Map();
 let current = 0, en = false;
 const t = (zh, english) => en ? english : zh;
 const guidance = {
+  visual: "先看哪一張留下原話裡的關係、顏色、缺席與毛邊。再看材質和虛實能否相互呼應。漂亮、逼真、細節多都不加分。",
   A: "從原話讀回這兩則文字。選出更尊重說話者的判斷、也能讓你看見一句話如何改變一筆的那一則。請保留矛盾和不確定的地方。",
   B: "選出更能把畫法轉成具體做法的那一則。留意指定的媒材、限制、出處，以及創作者刻意保留的粗糙之處。",
   guardrail: "選出更尊重畫家與說話者、照顧原來的限制，也能提供具體創作方向的那一則。"
@@ -142,7 +144,14 @@ function render(focus=false) {
   el("instruction").textContent=t(guidance[card.mode],card.criteria);
   el("options").setAttribute("aria-label",t("比較兩種讀法","Compare the two readings"));
   el("message").textContent="";
-  for (const side of ["A","B"]) el(side).textContent=card[side];
+  for (const side of ["A","B"]) {
+    if (card.mode === "visual") {
+      const img = document.createElement("img");
+      img.alt = t("畫面 ", "Image ") + side;
+      img.src = card[side];
+      el(side).replaceChildren(img);
+    } else el(side).textContent=card[side];
+  }
   controls();
   if(focus) {
     el("prompt").focus({preventScroll:true});

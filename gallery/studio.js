@@ -28,6 +28,7 @@
     onPaper: ["落在紙上", "On paper"],
     studioNote: ["畫家的來處", "From a painter’s life"],
     source: ["作品出處", "Source"],
+    materials: ["這一筆的質地", "How the marks take shape"],
     noteFile: ["保存創作手記", "Save notes"],
     copy: ["複製畫面描述", "Copy description"],
     making: ["正在落筆", "Laying down ink"],
@@ -187,6 +188,14 @@
     const resonant = a.find((f) => f.resonant);
     const veiled = a.find((f) => f.veil);
     const recoloured = a.find((mark) => mark.revision);
+    const counted = a.find((mark) => mark.strokes);
+    if (counted?.stop)
+      say(
+        "第" + counted.stop.index + "筆走到一半就提起來，後半段露出紙面。",
+        "Lift the brush halfway through stroke " +
+          counted.stop.index +
+          ", leaving the rest of its path bare.",
+      );
     if (recoloured) {
       const c = AtelierReading.pigments[recoloured.colour];
       say(
@@ -355,7 +364,7 @@
         "有一段刻意不落筆，把那個停頓留在紙上。",
         "A stretch of untouched paper keeps the pause in the sentence.",
       );
-    if (a.every((f) => f.kind === "trace") && m.pieces.length > 1) {
+    if (!counted && a.every((f) => f.kind === "trace") && m.pieces.length > 1) {
       if (new Set(m.pieces.map((p) => p.raw)).size < m.pieces.length)
         say(
           "重複的音節沿用同一個筆勢，停頓的地方讓紙露出來。",
@@ -392,7 +401,7 @@
         "用長短錯落的接縫壓低視線，留出一片人可以坐下來的地板。",
         "Staggered seams bring the eye down to floor level, leaving room for someone to sit.",
       );
-    if (has("trace") && lines.length < 2)
+    if (!counted && has("trace") && lines.length < 2)
       say(
         "一段話的長短決定筆痕的疏密，每個字都讓線條的高低有一點變化。",
         "The length of the fragment sets the spacing. Each character shifts the height of a stroke.",
@@ -490,6 +499,8 @@
     $("alternative").hidden = revised === null || !$("revision").hidden;
     $("autoNote").textContent = interpretation;
     $("decisions").textContent = describe(current) + (current.voice ? both("", " ") + tr("cadence") : "");
+    $("material").hidden = !current.material;
+    $("surface").textContent = current.material ? AtelierMaterials.note(current.material, lang) : "";
     $("artist").hidden = !link;
     if (link) {
       const { work } = link;
@@ -585,6 +596,7 @@
   }
   function show(surface) {
     sheet.dataset.renderer = surface.dataset.renderer;
+    sheet.dataset.medium = surface.dataset.medium;
     sheet.width = surface.width;
     sheet.height = surface.height;
     sheet.getContext("2d").drawImage(surface, 0, 0);
@@ -879,6 +891,7 @@
     if ($("perspective").textContent.trim())
       paragraphs.push($("noteTitle").textContent + "\n" + $("perspective").textContent);
     paragraphs.push(tr("onPaper") + "\n" + $("decisions").textContent);
+    if (current.material) paragraphs.push(tr("materials") + "\n" + $("surface").textContent);
     const steps = AtelierReading.stages(current);
     if (steps.length > 1) {
       const lines = steps.map((s, i) => i + 1 + ". " + stageTitle(s) + "\n" + stageCaption(s));
@@ -918,7 +931,7 @@
     feedback(tr("noteSaved"));
   };
   $("copy").onclick = async () => {
-    const text = current.raw + "\n\n" + $("decisions").textContent;
+    const text = [current.raw, $("decisions").textContent, $("surface").textContent].filter(Boolean).join("\n\n");
     try {
       await navigator.clipboard.writeText(text);
       feedback(tr("copied"));

@@ -165,9 +165,10 @@ def studio(page: Page):
     page.click("#revise")
     expect(page.locator("#prior")).to_be_visible()
     assert page.input_value("#words") == WORDS
-    page.fill("#words", WORDS.replace("紅色", "藍色"))
+    page.fill("#words", "改用木版畫。" + WORDS.replace("紅色", "藍色"))
     page.click("#make")
     expect(page.locator("#reading")).to_be_visible()
+    expect(page.locator("#print")).to_have_attribute("data-medium", "woodblock_bokashi")
     assert stamp(page, "#marks") == hand
     assert "藍色" in page.text_content("#original")
     assert COMMENT == page.text_content("#perspective")

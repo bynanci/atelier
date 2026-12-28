@@ -60,6 +60,8 @@ Models collapse abstract moods into literal props. **Never default to these over
 
 ---
 
+**Read the surface in context.** A voice the speaker calls bright red stays bright red. A distant wash can have almost no measurable texture. A tightly worked foreground can have plenty. Keep the author's judgment and any original marks intact before considering surface, colour or composition. A visual comparison measures what changed. It cannot decide whether a person expressed themself. Never give the author a score.
+
 ## 4. Defeating the Pretty Picture Trap (Authorship Preservation)
 
 - **Provisional Mirror, Not Final Art**: Present generated images as rough, negotiable drafts (*"一版未完成的氛圍草稿"*), explicitly inviting the user to disagree, strip elements out, or ignore the image entirely. *"No image needed — just talking"* is always an equal success.

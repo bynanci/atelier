@@ -4,7 +4,7 @@
 "use strict";
 const AtelierPaper = (() => {
   const wgsl = `
-    struct Settings { extent: vec2u, seed: u32, paper: u32 }
+    struct Settings { extent: vec2u, seed: u32, paper: u32, flow: vec4f, support: vec4f }
     @group(0) @binding(0) var<storage,read> pixels: array<u32>;
     @group(0) @binding(1) var<storage,read_write> outputPixels: array<u32>;
     @group(0) @binding(2) var<uniform> settings: Settings;
@@ -30,20 +30,42 @@ const AtelierPaper = (() => {
       let p = vec2f(id.xy);
       let paper = unpack4x8unorm(settings.paper).rgb;
       let grit = grain(id.xy);
-      let fibre = field(p / vec2f(6.0,2.4));
+      let flow = settings.flow;
+      let support = settings.support;
+      let kind = i32(support.w);
+      let fibre = field(p / (vec2f(1.0+support.y*2.5,1.0)*support.x));
       let wash = field(p / 31.0);
       let tide = field(p / 116.0);
-      let at = vec2i(id.xy)+vec2i(round(vec2f(2.2*wash+1.5*fibre,2.1*tide+0.9*grit)));
+      let drift = 0.24 + flow.x * 1.22;
+      let at = vec2i(id.xy)+vec2i(round(vec2f(2.2*wash+1.5*fibre,2.1*tide+0.9*grit)*drift));
       let wet = ink(at);
       let dx = vec2i(1,0);
       let dy = vec2i(0,1);
-      let seep = (ink(at+dx)+ink(at-dx))*0.37 + (ink(at+dy)+ink(at-dy))*0.13;
+      let east = ink(at+dx);
+      let west = ink(at-dx);
+      let north = ink(at-dy);
+      let south = ink(at+dy);
+      let lateral = 0.25 + 0.14*support.y;
+      let seep = (east+west)*lateral + (north+south)*(0.5-lateral);
       let load = length(wet-paper)*0.58;
-      let colour = mix(wet,seep,0.21+0.14*fibre);
-      let tooth = (grit*0.062+fibre*0.053+wash*0.020+tide*0.018)*(0.58+load);
-      let lift = smoothstep(1.05,1.75,grit+fibre*0.55+wash*0.23);
-      let result = mix(colour,paper,lift)+vec3f(tooth);
-      outputPixels[id.x+id.y*settings.extent.x] = pack4x8unorm(vec4f(result,1.0));
+      let margin = length(p/vec2f(settings.extent)-vec2f(0.5));
+      let diffuse = flow.x*(0.20+0.12*fibre)+flow.w*margin*0.36;
+      let colour = mix(wet,seep,diffuse);
+      var tooth = grit*0.062+fibre*0.053+wash*0.020+tide*0.018;
+      if (kind == 2 || kind == 6 || kind == 7) {
+        tooth += 0.014*sin(p.x*2.4)*sin(p.y*2.4);
+      } else if (kind == 3) {
+        tooth = tooth*0.32 + 0.027*step(0.992,max(fract(p.x/136.0),fract(p.y/136.0)));
+      } else if (kind == 4 || kind == 8) {
+        tooth += 0.022*sin(p.y*0.89 + wash*1.1);
+      } else if (kind == 5 || kind == 9) {
+        tooth = tooth*0.64 + 0.018*wash;
+      }
+      let relief = dot(west+north-east-south,vec3f(0.12))*support.z;
+      let shade = tooth*(0.46+load)*flow.y + relief;
+      let lift = smoothstep(1.6-flow.z,2.15-flow.z,grit+fibre*0.55+wash*0.23);
+      let pigment = mix(colour,paper,lift)+vec3f(shade);
+      outputPixels[id.x+id.y*settings.extent.x] = pack4x8unorm(vec4f(pigment,1.0));
     }`;
 
   const vertex = `#version 300 es
@@ -56,7 +78,7 @@ const AtelierPaper = (() => {
     precision highp int;
     uniform sampler2D pixels;
     uniform vec3 paper;
-    uniform uint seed;
+    uniform uint seed;\n    uniform vec4 flow, support;
     out vec4 result;
 
     vec3 ink(ivec2 at) {
@@ -76,19 +98,40 @@ const AtelierPaper = (() => {
     void main() {
       vec2 p = floor(gl_FragCoord.xy);
       float grit = grain(uvec2(p));
-      float fibre = field(p / vec2(6.0,2.4));
+      int kind = int(support.w);
+      float fibre = field(p / (vec2(1.0+support.y*2.5,1.0)*support.x));
       float wash = field(p / 31.0);
       float tide = field(p / 116.0);
-      ivec2 at = ivec2(p)+ivec2(round(vec2(2.2*wash+1.5*fibre,2.1*tide+0.9*grit)));
+      float drift = 0.24 + flow.x * 1.22;
+      ivec2 at = ivec2(p)+ivec2(round(vec2(2.2*wash+1.5*fibre,2.1*tide+0.9*grit)*drift));
       vec3 wet = ink(at);
-      ivec2 dx = ivec2(1,0), dy = ivec2(0,1);
-      vec3 seep = (ink(at+dx)+ink(at-dx))*0.37 + (ink(at+dy)+ink(at-dy))*0.13;
+      ivec2 dx = ivec2(1,0);
+      ivec2 dy = ivec2(0,1);
+      vec3 east = ink(at+dx);
+      vec3 west = ink(at-dx);
+      vec3 north = ink(at-dy);
+      vec3 south = ink(at+dy);
+      float lateral = 0.25 + 0.14*support.y;
+      vec3 seep = (east+west)*lateral + (north+south)*(0.5-lateral);
       float load = length(wet-paper)*0.58;
-      vec3 colour = mix(wet,seep,0.21+0.14*fibre);
-      float tooth = (grit*0.062+fibre*0.053+wash*0.020+tide*0.018)*(0.58+load);
-      float lift = smoothstep(1.05,1.75,grit+fibre*0.55+wash*0.23);
-      result = vec4(mix(colour,paper,lift)+vec3(tooth),1.);
-    }`;
+      float margin = length(p/vec2(textureSize(pixels,0))-vec2(0.5));
+      float diffuse = flow.x*(0.20+0.12*fibre)+flow.w*margin*0.36;
+      vec3 colour = mix(wet,seep,diffuse);
+      float tooth = grit*0.062+fibre*0.053+wash*0.020+tide*0.018;
+      if (kind == 2 || kind == 6 || kind == 7) {
+        tooth += 0.014*sin(p.x*2.4)*sin(p.y*2.4);
+      } else if (kind == 3) {
+        tooth = tooth*0.32 + 0.027*step(0.992,max(fract(p.x/136.0),fract(p.y/136.0)));
+      } else if (kind == 4 || kind == 8) {
+        tooth += 0.022*sin(p.y*0.89 + wash*1.1);
+      } else if (kind == 5 || kind == 9) {
+        tooth = tooth*0.64 + 0.018*wash;
+      }
+      float relief = dot(west+north-east-south,vec3(0.12))*support.z;
+      float shade = tooth*(0.46+load)*flow.y + relief;
+      float lift = smoothstep(1.6-flow.z,2.15-flow.z,grit+fibre*0.55+wash*0.23);
+      vec3 pigment = mix(colour,paper,lift)+vec3(shade);
+      result = vec4(pigment,1.);\n    }`;
 
   async function webGPU() {
     const adapter = await navigator.gpu?.requestAdapter();
@@ -110,7 +153,7 @@ const AtelierPaper = (() => {
       if ((await device.popErrorScope()) || !pipeline) device.destroy();
     }
 
-    return async ({ width, height, data }, paper, seed) => {
+    return async ({ width, height, data }, paper, seed, flow, support) => {
       if (lost || data.byteLength > device.limits.maxStorageBufferBindingSize) return null;
       const buffers = [],
         usage = GPUBufferUsage;
@@ -125,11 +168,12 @@ const AtelierPaper = (() => {
       try {
         const input = buffer(usage.STORAGE | usage.COPY_DST);
         const output = buffer(usage.STORAGE | usage.COPY_SRC);
-        const uniforms = buffer(usage.UNIFORM | usage.COPY_DST, 16);
+        const uniforms = buffer(usage.UNIFORM | usage.COPY_DST, 48);
         const staging = buffer(usage.MAP_READ | usage.COPY_DST);
         const colour = paper[0] | (paper[1] << 8) | (paper[2] << 16);
         device.queue.writeBuffer(input, 0, data);
         device.queue.writeBuffer(uniforms, 0, new Uint32Array([width, height, seed, colour]));
+        device.queue.writeBuffer(uniforms, 16, new Float32Array([...flow, ...support]));
         const bind = device.createBindGroup({
           layout: pipeline.getBindGroupLayout(0),
           entries: [input, output, uniforms].map((buffer, binding) => ({ binding, resource: { buffer } })),
@@ -175,7 +219,7 @@ const AtelierPaper = (() => {
       return null;
     }
     const capacity = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-    return ({ width, height, data }, paper, seed) => {
+    return ({ width, height, data }, paper, seed, flow, support) => {
       if (gl.isContextLost() || Math.max(width, height) > capacity) return null;
       board.width = width;
       board.height = height;
@@ -187,6 +231,8 @@ const AtelierPaper = (() => {
         paper.map((v) => v / 255),
       );
       gl.uniform1ui(gl.getUniformLocation(program, "seed"), seed);
+      gl.uniform4fv(gl.getUniformLocation(program, "flow"), flow);
+      gl.uniform4fv(gl.getUniformLocation(program, "support"), support);
       const texture = gl.createTexture();
       try {
         gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -225,7 +271,9 @@ const AtelierPaper = (() => {
     });
     return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
   }
-  async function apply(ctx, paper, edition) {
+  async function apply(ctx, paper, edition, material) {
+    const flow = material?.flow ?? [0.62, 1, 0.5, 0.54];
+    const support = material?.support ?? [2.4, 0.6, 0, 0];
     const { width, height } = ctx.canvas;
     let frame;
     for (const backend of ["webgpu", "webgl2"]) {
@@ -233,7 +281,7 @@ const AtelierPaper = (() => {
         const compute = backend === "webgpu" ? await (gpu ??= limited(webGPU(), 1800)) : (gl ??= webGL());
         if (!compute) continue;
         frame ??= ctx.getImageData(0, 0, width, height);
-        const output = await limited(compute(frame, paper, (edition + 1) * 13873), 2500);
+        const output = await limited(compute(frame, paper, (edition + 1) * 13873, flow, support), 2500);
         if (output) {
           ctx.putImageData(new ImageData(output, width, height), 0, 0);
           return backend;

@@ -137,6 +137,16 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
+## v2.1 · Visual fidelity and independent review
+
+- [x] Share scene-free support, pigment and binder, tool motion and edge directions across the Skill, MCP prompts and [offline studio](gallery/index.html). Let named materials, colours and exclusions take precedence. Keep the hand layer separate.
+- [x] Exercise all nine material settings on Canvas2D, WebGL 2 and WebGPU with no tracking, external runtime packages or change to the 48 works.
+- [x] Freeze [12 matched prompts](evals/visual/cases.jsonl), collect 24 new images and publish [descriptive measurements](evals/visual/REPORT.md) with paired intervals, exact signed ranks and Holm adjustment. Keep the earlier report, its 11 embedded previews and local renderer controls separate.
+- [x] Prepare offline image review, independent labels, family checks on preparation and scoring, swapped positions and paired binary tests. Include the reproducible study tools in the [v2.1.0 toolkit](docs/releases/v2.1.0.md).
+- [ ] Collect independent human or eligible cross-family decisions. Keep preference separate from fidelity and report abstentions. No reviewer outcome has been recorded.
+
+---
+
 ## Non-Goals (Permanent Guardrails)
 
 `atelier` intentionally refuses to become:
