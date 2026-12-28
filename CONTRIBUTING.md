@@ -36,11 +36,14 @@ The core checks use Python 3.12 in CI and the runner's Node.js for the drawing r
 
 ```bash
 python3 scripts/validate_canon.py
-node --test tests/reading.test.cjs
+node --test tests/*.test.cjs
 python3 -m unittest discover -s tests -v
 python3 skills/atelier/scripts/tactile_paint.py --self-test
 python3 scripts/run_evals.py --self-test
 python3 scripts/benchmark_evals.py --self-test
+python3 scripts/eval_2afc.py --self-test
+python3 scripts/audit_no_beautification.py --self-test
+python3 scripts/check_design_examples.py
 python3 mcp/atelier_mcp.py --self-test
 python3 mcp/atelier_mcp.py --stdio-smoke-test
 python3 scripts/build_mcpb.py --check-server-json --verify
@@ -53,9 +56,12 @@ python3 -m pip install -r tests/requirements-browser.txt
 python3 scripts/build_studio.py
 python3 tests/browser_studio.py
 python3 tests/browser_benchmark.py
+python3 tests/browser_blind.py
 ```
 
 The tests start a loopback server on a free port. They check the drawing, reading, source links, mobile viewport, offline use, hand marks and separate downloads. The Skill Spec workflow uses the pinned official `skills-ref` validator. If installed locally, run `skills-ref validate skills/atelier`.
+
+The studio tests simulate denied adapters and missing GPU APIs. For a separate shader parity check, run `python3 tests/browser_paper.py` on Chromium with SwiftShader support. The isolated test enables software WebGPU and WebGL 2, denies external traffic and runs only the repository shader on synthetic strokes. Keep those test flags out of daily browsing.
 
 ## Review evidence
 

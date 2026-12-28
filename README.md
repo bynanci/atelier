@@ -28,6 +28,14 @@ python3 scripts/build_studio.py
 - **修改原話** 或「另一版」會保留親手加的筆跡和改寫的手記。「另起一幅」再送出新描述時會換一張紙。下載畫稿是 1500 × 1620 PNG，原話和手記另存 TXT。
 - **典藏畫廊** 在 `gallery/collection.html`，有 48 件公版作品的雙語資料、16 組東西方對讀、色票與筆觸試驗。點選館方連結或開啟局部圖才會連到外部網站。
 
+## 紙面和館藏 · Paper and brushstrokes
+
+混色使用與 Python 一致的十波段 Kubelka–Munk 算法。鈷藍和黃色疊起來時，會在綠色波段留下反射。初稿的紙紋和滲墨可由 WebGPU 或 WebGL 2 處理。裝置不支援時自動使用 Canvas2D。親手畫的線獨立保存，所有紙紋處理都在它下方完成。
+
+典藏可離線查閱全部 48 件作品。10 件有「載入館方筆觸細節」，點擊才向館方送出一次匿名 CORS 圖片請求。館方能看見網際網路位址，請求不夾帶來源頁、描述、手記或筆跡。放大至四倍都使用同一張圖。離線或無跨站授權時保留原館藏連結。故宮 100 萬像素下載版為 CC0，600 萬像素版依 CC BY 4.0 署名。縮圖沿用來源授權。
+
+The collection fetches no museum images on entry. Open a detail explicitly, then zoom with the slider and pan by touch or keyboard. The browser requests a bounded anonymous image with `no-referrer`. It never retries an opaque image. For the Art Institute of Chicago the gallery spaces requests at least one second apart per open page. The automated link checker includes `AIC-User-Agent` and observes the 60 requests/minute limit. A browser image cannot attach that custom header, and scripted requests with it require a CORS preflight. Tate and other catalog-only records keep a direct link.
+
 The studio uses local Canvas drawing rules. Phrases about colour, position, sound, material and containment guide the composition. Unfamiliar fragments also make marks through their length, characters, recurrence and spacing. For example, the ocean inside a spoon and a spoon inside the ocean have different bounds. The browser accepts up to 600 UTF-16 code units and selects up to 18 motifs across a long passage. The original passage stays whole. A rule-based reader can miss an object, nuance or negation. The sketch and the note are both revisable.
 
 The standalone page needs no account, API key, external font or network service. It keeps drafts in page memory. Download before closing or reloading. Text is absent from the exported PNG. Device dictation and any AI client you choose have their own privacy settings.
@@ -75,6 +83,8 @@ python3 mcp/atelier_mcp.py
 ```
 
 `--describe -` reads until EOF. Pipe a local text file or finish with Ctrl+D on Unix or Ctrl+Z then Enter on Windows. It returns a curatorial note when a cue matches. For no match, `--format json` returns `[]`. Painting and interpretation happen in the studio or the agent.
+
+[Design token starters](examples/design-tokens/README.md) cover native DTCG 2025.10 OKLCH in Style Dictionary ≥5.3.1, the v4 hex adapter, Tailwind v4 and [Figma Variables / TokensBrücke](examples/design-tokens/figma-variables.md). The normative text contrast gate is WCAG 2.1 AA ≥4.5:1. APCA-W3 `0.0.98G-4g` Lc is informational.
 
 The [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.bynanci%2Fatelier/versions/latest) lists `io.github.bynanci/atelier`. A client with MCPB support can also install `atelier.mcpb` from the matching [GitHub Release](https://github.com/bynanci/atelier/releases). Release versions and the working tree can differ.
 

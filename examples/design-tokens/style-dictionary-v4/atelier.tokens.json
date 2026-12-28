@@ -1,0 +1,225 @@
+{
+  "$description": "Atelier Mode B tokens — 詹姆斯・惠斯勒 (James McNeill Whistler) (1834–1903), 藍與金的夜曲：舊巴特西橋 (Nocturne: Blue and Gold — Old Battersea Bridge) (c. 1872–1875). Tate, London. Public Domain (Reference collection link) (https://www.tate.org.uk/art/artworks/whistler-nocturne-blue-and-gold-old-battersea-bridge-n01959)",
+  "$extensions": {
+    "dev.bynanci.atelier": {
+      "spec": "dtcg-compat-hex",
+      "mediaType": "application/design-tokens+json",
+      "compat": "hex",
+      "id": "whistler-nocturne-battersea-1872",
+      "artist": "詹姆斯・惠斯勒 (James McNeill Whistler)",
+      "title": "藍與金的夜曲：舊巴特西橋 (Nocturne: Blue and Gold — Old Battersea Bridge)",
+      "year": "c. 1872–1875",
+      "region": "western",
+      "emotion_group": "solitude_distance",
+      "collection": "Tate, London",
+      "rights_status": "Public Domain (Reference collection link)",
+      "source_url": "https://www.tate.org.uk/art/artworks/whistler-nocturne-blue-and-gold-old-battersea-bridge-n01959",
+      "ground": "dark",
+      "contrast": {
+        "wcag_ratio": 12.2,
+        "wcag_tier": "WCAG AAA",
+        "apca_ink_lc": -88.3,
+        "apca_ink_abs_lc": 88.3,
+        "apca_ink_band": "body text",
+        "apca_accent_lc": -54.4,
+        "apca_accent_abs_lc": 54.4,
+        "apca_accent_band": "headings/UI only",
+        "apca_polarity": "WoB",
+        "normative": "WCAG 2.1 AA (>= 4.5:1); APCA-W3 0.0.98G-4g Lc is informational"
+      }
+    }
+  },
+  "color": {
+    "$type": "color",
+    "atelier": {
+      "surface": {
+        "$type": "color",
+        "$value": "#1B2632",
+        "$description": "Primary matte mineral ground",
+        "$extensions": {
+          "dev.bynanci.atelier": {
+            "oklch": {
+              "colorSpace": "oklch",
+              "components": [
+                0.264,
+                0.0274,
+                251.05
+              ]
+            },
+            "css": "oklch(0.2640 0.0274 251.05)"
+          }
+        }
+      },
+      "muted": {
+        "$type": "color",
+        "$value": "#2C3E4F",
+        "$description": "Secondary quiet mineral surface",
+        "$extensions": {
+          "dev.bynanci.atelier": {
+            "oklch": {
+              "colorSpace": "oklch",
+              "components": [
+                0.3559,
+                0.0377,
+                247.49
+              ]
+            },
+            "css": "oklch(0.3559 0.0377 247.49)"
+          }
+        }
+      },
+      "accent": {
+        "$type": "color",
+        "$value": "#C7A86B",
+        "$description": "Restrained focal mineral accent",
+        "$extensions": {
+          "dev.bynanci.atelier": {
+            "oklch": {
+              "colorSpace": "oklch",
+              "components": [
+                0.7454,
+                0.0871,
+                83.5
+              ]
+            },
+            "css": "oklch(0.7454 0.0871 83.50)"
+          }
+        }
+      },
+      "ink": {
+        "$type": "color",
+        "$value": "#EAE5DA",
+        "$description": "Verified primary ink (12.20:1 WCAG AAA, APCA Lc -88.3 / body text)",
+        "$extensions": {
+          "dev.bynanci.atelier": {
+            "oklch": {
+              "colorSpace": "oklch",
+              "components": [
+                0.9228,
+                0.0157,
+                86.43
+              ]
+            },
+            "css": "oklch(0.9228 0.0157 86.43)"
+          }
+        }
+      },
+      "hairline": {
+        "$type": "color",
+        "$value": "#495057",
+        "$description": "Quiet 1px structural divider",
+        "$extensions": {
+          "dev.bynanci.atelier": {
+            "oklch": {
+              "colorSpace": "oklch",
+              "components": [
+                0.4276,
+                0.0147,
+                248.17
+              ]
+            },
+            "css": "oklch(0.4276 0.0147 248.17)"
+          }
+        }
+      }
+    },
+    "palette": {
+      "swatch-1": {
+        "$type": "color",
+        "$value": "#4B6378",
+        "$description": "Mineral swatch: 河霧群青 (River-Mist Indigo)",
+        "$extensions": {
+          "dev.bynanci.atelier": {
+            "oklch": {
+              "colorSpace": "oklch",
+              "components": [
+                0.4887,
+                0.0444,
+                245.29
+              ]
+            },
+            "css": "oklch(0.4887 0.0444 245.29)"
+          }
+        }
+      },
+      "swatch-2": {
+        "$type": "color",
+        "$value": "#2C3E4F",
+        "$description": "Mineral swatch: 暮潮青灰 (Twilight Slate Blue)",
+        "$extensions": {
+          "dev.bynanci.atelier": {
+            "oklch": {
+              "colorSpace": "oklch",
+              "components": [
+                0.3559,
+                0.0377,
+                247.49
+              ]
+            },
+            "css": "oklch(0.3559 0.0377 247.49)"
+          }
+        }
+      },
+      "swatch-3": {
+        "$type": "color",
+        "$value": "#1B2632",
+        "$description": "Mineral swatch: 橋柱夜影 (Bridge-Timber Umbra)",
+        "$extensions": {
+          "dev.bynanci.atelier": {
+            "oklch": {
+              "colorSpace": "oklch",
+              "components": [
+                0.264,
+                0.0274,
+                251.05
+              ]
+            },
+            "css": "oklch(0.2640 0.0274 251.05)"
+          }
+        }
+      },
+      "swatch-4": {
+        "$type": "color",
+        "$value": "#C7A86B",
+        "$description": "Mineral swatch: 遠燈舊金 (Distant Spark Gold)",
+        "$extensions": {
+          "dev.bynanci.atelier": {
+            "oklch": {
+              "colorSpace": "oklch",
+              "components": [
+                0.7454,
+                0.0871,
+                83.5
+              ]
+            },
+            "css": "oklch(0.7454 0.0871 83.50)"
+          }
+        }
+      }
+    }
+  },
+  "spacing": {
+    "atelier": {
+      "ma-section": {
+        "$type": "dimension",
+        "$value": "4rem",
+        "$description": "Minimum breathing space between sections (fluid: clamp(4rem, 9vw, 7rem))",
+        "$extensions": {
+          "dev.bynanci.atelier": {
+            "fluid": "clamp(4rem, 9vw, 7rem)"
+          }
+        }
+      },
+      "ma-gutter": {
+        "$type": "dimension",
+        "$value": "1.5rem",
+        "$description": "Minimum horizontal gutter (fluid: clamp(1.5rem, 4vw, 3.5rem))",
+        "$extensions": {
+          "dev.bynanci.atelier": {
+            "fluid": "clamp(1.5rem, 4vw, 3.5rem)"
+          }
+        }
+      }
+    }
+  }
+}

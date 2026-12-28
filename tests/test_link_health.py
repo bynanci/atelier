@@ -38,6 +38,12 @@ class LinkHealth(unittest.TestCase):
         self.open = client.start()
         self.addCleanup(client.stop)
 
+    def test_chicago_has_its_own_header_and_at_most_one_request_per_second(self):
+        for host in ("www.artic.edu", "api.artic.edu"):
+            self.assertGreaterEqual(links._min_gap_for_host(host),1)
+            self.assertEqual(links._build_headers("https://"+host)["AIC-User-Agent"], links.USER_AGENT)
+        self.assertNotIn("AIC-User-Agent", links._build_headers("https://www.tate.org.uk"))
+
     def test_npm_does_not_depend_on_head(self):
         self.work["rights"]["source_url"] = "https://digitalarchive.npm.gov.tw/Collection/Detail/33?dep=P"
         self.open.return_value = Response()

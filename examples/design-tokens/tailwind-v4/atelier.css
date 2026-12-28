@@ -1,0 +1,27 @@
+/* atelier Tailwind v4 @theme — 詹姆斯・惠斯勒 (James McNeill Whistler) (1834–1903), 藍與金的夜曲：舊巴特西橋 (Nocturne: Blue and Gold — Old Battersea Bridge) (c. 1872–1875) */
+/* Collection: Tate, London | https://www.tate.org.uk/art/artworks/whistler-nocturne-blue-and-gold-old-battersea-bridge-n01959 */
+/* Dark chiaroscuro/nocturne mineral ground (no neon/SaaS gradients) */
+/* Verified surface/ink contrast: 12.20:1 (WCAG AAA) | APCA ink Lc -88.3 (|Lc| 88.3, body text), accent Lc -54.4 (headings/UI only) [informational] */
+@theme {
+  /* 河霧群青 (River-Mist Indigo): #4B6378 (oklch(0.4887 0.0444 245.29)) */
+  /* 暮潮青灰 (Twilight Slate Blue): #2C3E4F (oklch(0.3559 0.0377 247.49)) */
+  /* 橋柱夜影 (Bridge-Timber Umbra): #1B2632 (oklch(0.2640 0.0274 251.05)) */
+  /* 遠燈舊金 (Distant Spark Gold): #C7A86B (oklch(0.7454 0.0871 83.50)) */
+  --color-atelier-surface: oklch(0.2640 0.0274 251.05); /* #1B2632 */
+  --color-atelier-muted: oklch(0.3559 0.0377 247.49); /* #2C3E4F */
+  --color-atelier-accent: oklch(0.7454 0.0871 83.50); /* #C7A86B */
+  --color-atelier-ink: oklch(0.9228 0.0157 86.43); /* #EAE5DA */
+  --color-atelier-hairline: oklch(0.4276 0.0147 248.17); /* #495057 */
+  --spacing-atelier-ma-section: clamp(4rem, 9vw, 7rem);
+  --spacing-atelier-ma-gutter: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+@supports not (color: oklch(0 0 0)) {
+  :root {
+    --color-atelier-surface: #1B2632;
+    --color-atelier-muted: #2C3E4F;
+    --color-atelier-accent: #C7A86B;
+    --color-atelier-ink: #EAE5DA;
+    --color-atelier-hairline: #495057;
+  }
+}

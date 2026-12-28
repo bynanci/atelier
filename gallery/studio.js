@@ -574,6 +574,7 @@
     return AtelierPrint.draw(document.createElement("canvas"), model, index, width);
   }
   function show(surface) {
+    sheet.dataset.renderer = surface.dataset.renderer;
     sheet.width = surface.width;
     sheet.height = surface.height;
     sheet.getContext("2d").drawImage(surface, 0, 0);
@@ -589,12 +590,16 @@
     try {
       await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
       const result = !!raw;
-      if (!result && isRevising()) show(newSurface(current, edition, overlay.width));
+      if (!result && isRevising()) {
+        show(await AtelierPrint.drawTactile(document.createElement("canvas"), current, edition, overlay.width));
+      }
       else if (!result) showSample();
       else {
         const changed = raw !== current?.raw;
         const next = changed ? compose(raw) : current;
-        const surface = newSurface(next, index, overlay.width);
+        const surface = await AtelierPrint.drawTactile(
+          document.createElement("canvas"), next, index, overlay.width,
+        );
         if (!resume) {
           revised = null;
           strokes = [];

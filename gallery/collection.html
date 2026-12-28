@@ -2,6 +2,9 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="x-dns-prefetch-control" content="off" />
+  <link rel="icon" href="data:," />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>atelier — Quiet Gallery</title>
   <meta name="description" content="Zero-tracker, offline-capable public-domain reference gallery for bynanci/atelier." />
@@ -384,14 +387,25 @@
     .iiif-figure {
       margin: 0.35rem 0 0;
     }
-    .iiif-figure img {
-      display: block;
-      width: 100%;
-      max-height: 320px;
-      object-fit: cover;
+    .iiif-viewport {
+      max-height: min(52vh, 24rem);
+      overflow: auto;
+      overscroll-behavior: contain;
       border: 1px solid var(--atelier-hairline);
       background: var(--atelier-muted);
     }
+    .iiif-figure img { display: block; width: 100%; max-width: none; height: auto; }
+    .iiif-figure label {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin: 0.7rem 0;
+      font-size: 0.85rem;
+    }
+    .iiif-figure input { flex: 1; min-width: 3rem; accent-color: var(--atelier-ink); }
+    .iiif-viewer-credit { line-height: 1.55; font-size: 0.79rem; }
+    .iiif-box :focus-visible { outline: 2px solid var(--atelier-ink); outline-offset: 2px; }
+    .iiif-box { min-width: 0; overflow-wrap: anywhere; }
     .iiif-caption {
       margin-top: 0.4rem;
       font-family: var(--atelier-mono);
@@ -549,6 +563,7 @@
   </div>
 
   <script src="./canon-data.js"></script>
+  <script src="./pigment.js"></script>
   <script>
     (function () {
       const DATA = Array.isArray(window.ATELIER_CANON) ? window.ATELIER_CANON : [];
@@ -922,39 +937,7 @@
         plaster_bas_relief: { absorbency: 0.55, bleed: 0.05, feibai: 0.15, impasto: 0.94, freq: "0.065 0.065", op: 0.07, pattern: "plaster" }
       };
 
-      const SPEC_R = [0.00, 0.00, 0.00, 0.00, 0.04, 0.28, 0.78, 1.00, 1.00, 1.00];
-      const SPEC_G = [0.00, 0.00, 0.08, 0.44, 0.80, 0.72, 0.22, 0.00, 0.00, 0.00];
-      const SPEC_B = [1.00, 1.00, 0.92, 0.56, 0.16, 0.00, 0.00, 0.00, 0.00, 0.00];
-      const SPEC_DUAL = (function () {
-        const cs = [SPEC_R, SPEC_G, SPEC_B];
-        const g = cs.map((ci) => cs.map((cj) => ci.reduce((acc, v, k) => acc + v * cj[k], 0)));
-        const [a, b, c] = g[0], [d, e, f] = g[1], [h, i, j] = g[2];
-        const det = a * (e * j - f * i) - b * (d * j - f * h) + c * (d * i - e * h);
-        const inv = [
-          [(e * j - f * i) / det, (c * i - b * j) / det, (b * f - c * e) / det],
-          [(f * h - d * j) / det, (a * j - c * h) / det, (c * d - a * f) / det],
-          [(d * i - e * h) / det, (b * h - a * i) / det, (a * e - b * d) / det]
-        ];
-        return inv.map((row) => SPEC_R.map((_, k) => row[0] * SPEC_R[k] + row[1] * SPEC_G[k] + row[2] * SPEC_B[k]));
-      })();
-
-      function kubelkaMunkMix(hexA, hexB, w = 0.5) {
-        if (w <= 0) return hexA.toUpperCase();
-        if (w >= 1) return hexB.toUpperCase();
-        const toLin = (hx) => hexToSrgb(hx).map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
-        const ks = (r) => { const rc = Math.max(0.004, Math.min(0.996, r)); return ((1 - rc) * (1 - rc)) / (2 * rc); };
-        const invKs = (k) => Math.max(0, Math.min(1, 1 + k - Math.sqrt(k * k + 2 * k)));
-        const [ra, ga, ba] = toLin(hexA), [rb, gb, bb] = toLin(hexB);
-        const spec = SPEC_R.map((_, k) => invKs(
-          (1 - w) * ks(ra * SPEC_R[k] + ga * SPEC_G[k] + ba * SPEC_B[k]) +
-          w * ks(rb * SPEC_R[k] + gb * SPEC_G[k] + bb * SPEC_B[k])
-        ));
-        return "#" + SPEC_DUAL.map((proj) => {
-          const lin = Math.max(0, Math.min(1, proj.reduce((acc, v, k) => acc + v * spec[k], 0)));
-          const s = lin <= 0.0031308 ? lin * 12.92 : 1.055 * Math.pow(lin, 1 / 2.4) - 0.055;
-          return Math.round(Math.max(0, Math.min(1, s)) * 255).toString(16).padStart(2, "0").toUpperCase();
-        }).join("");
-      }
+      const { kubelkaMunkMix } = AtelierPigment;
 
       function buildTactileCssSnippet(item) {
         const presetId = (item.physical_medium && item.physical_medium.medium_preset) || "oil_impasto_glaze";
@@ -1170,77 +1153,139 @@
         `).join("");
       }
 
-      let iiifReqSeq = 0;
+      const cropHosts = {
+        "digitalarchive.npm.gov.tw": "iiifod.npm.gov.tw",
+        "www.rijksmuseum.nl": "iiif.micr.io",
+        "www.nga.gov": "api.nga.gov",
+        "www.artic.edu": "www.artic.edu"
+      };
+      let lastChicago = -Infinity;
+      function cropFor(item) {
+        const rights = item.rights;
+        if (!rights.detail_crop_url || !rights.iiif_attribution || !rights.iiif_license) return null;
+        try {
+          const source = new URL(rights.source_url);
+          const url = new URL(rights.detail_crop_url);
+          if (source.protocol !== "https:" || url.protocol !== "https:" ||
+              url.host !== cropHosts[source.host] || url.username || url.password ||
+              url.search || url.hash || !url.pathname.endsWith("/800,/0/default.jpg")) return null;
+          return url;
+        } catch { return null; }
+      }
 
-      function attachIiifCropLoader(btn, item, isZh) {
+      function museumTerms(item, zh) {
+        const host = new URL(item.rights.source_url).host;
+        if (host === "digitalarchive.npm.gov.tw") return zh
+          ? "臺北故宮開放資料 · 100 萬像素版 CC0，600 萬像素版 CC BY 4.0。此處依館方標示署名，縮放不改變授權。"
+          : "Taipei NPM · 1 MP downloads are CC0. 6 MP downloads require CC BY 4.0 credit. Resizing a detail preserves its source terms.";
+        if (host === "www.artic.edu") return zh
+          ? "芝加哥藝術博物館 · 每分鐘上限 60 次。只在按下時載入 800 像素版，放大不再連線。"
+          : "Art Institute of Chicago · Limit 60 requests/min. Load the 800 px image once and zoom locally.";
+        return "";
+      }
+
+      function inspectCrop(img, item, zh) {
+        const figure = document.createElement("figure");
+        const viewport = document.createElement("div");
+        const credit = document.createElement("figcaption");
+        const label = document.createElement("label");
+        const zoom = document.createElement("input");
+        const scale = document.createElement("output");
+        figure.className = "iiif-figure";
+        viewport.className = "iiif-viewport";
+        viewport.setAttribute("role", "region");
+        viewport.setAttribute("aria-label", zh ? "筆觸細節，放大後可捲動" : "Brushstrokes, scroll to pan after zooming");
+        viewport.tabIndex = 0;
+        viewport.append(img);
+        zoom.type = "range";
+        zoom.min = 100;
+        zoom.max = 400;
+        zoom.step = 25;
+        zoom.value = 100;
+        zoom.setAttribute("aria-label", zh ? "局部放大" : "Detail zoom");
+        scale.value = "100%";
+        zoom.oninput = () => {
+          const x = (viewport.scrollLeft + viewport.clientWidth / 2) / img.clientWidth;
+          const y = (viewport.scrollTop + viewport.clientHeight / 2) / img.clientHeight;
+          img.style.width = scale.value = zoom.value + "%";
+          viewport.scrollLeft = x * img.clientWidth - viewport.clientWidth / 2;
+          viewport.scrollTop = y * img.clientHeight - viewport.clientHeight / 2;
+        };
+        label.append(zh ? "放大" : "Zoom", zoom, scale);
+        credit.className = "iiif-caption";
+        credit.textContent = `${item.title} · ${item.rights.object_id} · ${item.rights.iiif_attribution}`;
+        figure.append(viewport, label, credit);
+        return figure;
+      }
+
+      function attachIiifCropLoader(btn, item, zh) {
         const slot = btn.parentElement.querySelector(".iiif-slot");
-        if (!slot) return;
-        if (slot._iiifTimer) {
-          clearTimeout(slot._iiifTimer);
-          slot._iiifTimer = null;
-        }
+        const url = cropFor(item);
+        if (!slot || !url) return;
         if (slot.dataset.open === "1") {
-          slot.dataset.reqId = String(++iiifReqSeq);
-          slot.innerHTML = "";
+          slot.cancel?.();
+          slot.replaceChildren();
           slot.dataset.open = "0";
-          btn.textContent = isZh
-            ? "檢視館方筆觸細節（點擊將向館方伺服器發送 1 次請求）"
-            : "Load museum brushstroke detail (1 external request)";
+          btn.setAttribute("aria-expanded", "false");
+          btn.textContent = btn.dataset.original;
           return;
         }
-
-        const reqId = String(++iiifReqSeq);
-        slot.dataset.reqId = reqId;
         slot.dataset.open = "1";
-        slot.innerHTML = `<div class="iiif-note">${isZh ? "正在向館方 IIIF 伺服器載入筆觸細節…" : "Loading museum IIIF detail crop…"}</div>`;
-        btn.textContent = isZh ? "收起筆觸細節" : "Hide detail crop";
-
-        let settled = false;
-        const showFallback = () => {
-          if (settled || slot.dataset.reqId !== reqId) return;
-          settled = true;
-          slot._iiifTimer = null;
-          const manifestLink = item.rights.iiif_manifest
-            ? ` · <a href="${escapeHtml(item.rights.iiif_manifest)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">IIIF Manifest ↗</a>`
-            : "";
-          slot.innerHTML = `<div class="iiif-fallback">${
-            isZh
-              ? "無法直接載入館方裁切圖（可能處於離線模式，或館方 WAF／Cloudflare 阻擋跨站圖片請求）。請直接開啟原館藏頁："
-              : "Could not load the museum detail crop (offline mode or institutional WAF/Cloudflare challenge). Open the official museum record directly:"
-          } <a href="${escapeHtml(item.rights.source_url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${isZh ? "前往館藏頁面 ↗" : "Museum Catalog ↗"}</a>${manifestLink}</div>`;
-        };
-
-        const timer = setTimeout(showFallback, 8000);
-        slot._iiifTimer = timer;
+        btn.dataset.original = btn.textContent;
+        btn.textContent = zh ? "收起筆觸細節" : "Hide detail";
+        btn.setAttribute("aria-expanded", "true");
+        function fallback(rateLimited = false) {
+          const message = document.createElement("div");
+          message.className = "iiif-fallback";
+          message.textContent = rateLimited
+            ? (zh ? "請稍候再試，或直接查看館藏。" : "Please wait before retrying or open the record.")
+            : (zh ? "目前離線或館方未允許跨站載入。" : "Offline or cross-origin access unavailable.");
+          const link = document.createElement("a");
+          link.href = item.rights.source_url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.referrerPolicy = "no-referrer";
+          link.textContent = zh ? "查看原館藏 ↗" : "Museum record ↗";
+          message.append(" ", link);
+          slot.replaceChildren(message);
+        }
+        if (navigator.onLine === false) return fallback();
+        if (url.host === "www.artic.edu") {
+          // One anonymous image GET. AIC-User-Agent is set by check_links.py.
+          // HTML image elements cannot set it. A scripted header would preflight.
+          if (performance.now() - lastChicago < 1000) return fallback(true);
+          lastChicago = performance.now();
+        }
+        slot.textContent = zh ? "正在載入筆觸細節…" : "Loading brushstrokes…";
         const img = document.createElement("img");
+        img.crossOrigin = "anonymous";
         img.referrerPolicy = "no-referrer";
-        img.loading = "lazy";
         img.decoding = "async";
         img.alt = item.rights.detail_crop_alt || item.title;
-
-        img.addEventListener("load", () => {
-          if (settled || slot.dataset.reqId !== reqId) return;
-          settled = true;
+        const timer = setTimeout(() => finish(false), 8000);
+        slot.cancel = () => {
           clearTimeout(timer);
-          slot._iiifTimer = null;
-          slot.innerHTML = "";
-          const fig = document.createElement("figure");
-          fig.className = "iiif-figure";
-          fig.appendChild(img);
-          const cap = document.createElement("figcaption");
-          cap.className = "iiif-caption";
-          cap.textContent = `${item.rights.iiif_attribution} (${item.rights.iiif_license})`;
-          fig.appendChild(cap);
-          slot.appendChild(fig);
-        });
-        img.addEventListener("error", () => {
+          img.onload = img.onerror = null;
+          img.removeAttribute("src");
+          slot.cancel = null;
+        };
+        function finish(ok) {
           clearTimeout(timer);
-          showFallback();
-        });
-        img.src = item.rights.detail_crop_url;
+          img.onload = img.onerror = null;
+          if (!slot.isConnected || !slot.cancel) return;
+          if (!ok || !img.naturalWidth) {
+            slot.cancel();
+            return fallback();
+          }
+          slot.replaceChildren(inspectCrop(img, item, zh));
+        }
+        img.onload = () => finish(true);
+        img.onerror = () => finish(false);
+        img.src = url.href;
       }
 
       function render() {
+        document.querySelectorAll(".iiif-slot").forEach((slot) => slot.cancel?.());
         const isZh = state.lang === "zh";
         document.documentElement.lang = isZh ? "zh-Hant" : "en";
         document.getElementById("studio-link").textContent = isZh ? "← 心裡的畫" : "← Paint in words";
@@ -1327,8 +1372,8 @@
                 copy: "複製色票",
                 cite: "複製館藏引註",
                 catalog: "前往館藏頁面",
-                iiifBtn: "檢視館方筆觸細節（點擊將向館方伺服器發送 1 次請求）",
-                iiifNote: "預設 0 網路請求 · Zero-referrer"
+                iiifBtn: "載入館方筆觸細節（一次外部請求）",
+                iiifNote: "點擊後館方會收到 IP 位址，不傳送來源頁。"
               }
             : {
                 thinkingHead: "Artist Thinking & Studio Practice",
@@ -1351,7 +1396,7 @@
                 cite: "Copy Citation",
                 catalog: "Museum Catalog",
                 iiifBtn: "Load museum brushstroke detail (1 external request)",
-                iiifNote: "0 requests by default · Zero-referrer"
+                iiifNote: "On click the museum receives your IP address. No referrer is sent."
               };
 
           const thinkingBlock = at ? `
@@ -1372,15 +1417,16 @@
             </div>
           ` : "";
 
-          const hasCrop = Boolean(item.rights.detail_crop_url);
+          const hasCrop = Boolean(cropFor(item));
           const hasManifest = Boolean(item.rights.iiif_manifest);
           const iiifBlock = (hasCrop || hasManifest) ? `
             <div class="iiif-box">
-              ${hasCrop ? `<button type="button" class="copy-css-btn iiif-load-btn" data-id="${escapeHtml(item.id)}">${labels.iiifBtn}</button>` : ""}
-              <div class="iiif-note">${labels.iiifNote}${hasManifest ? ` · <a href="${escapeHtml(item.rights.iiif_manifest)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" style="color:var(--atelier-accent);text-decoration:none;border-bottom:1px solid rgba(45,90,71,0.35);">IIIF Manifest ↗</a>` : ""}</div>
-              <div class="iiif-slot" data-open="0"></div>
+              ${hasCrop ? `<button type="button" class="copy-css-btn iiif-load-btn" aria-expanded="false" aria-controls="iiif-${escapeHtml(item.id)}" data-id="${escapeHtml(item.id)}">${labels.iiifBtn}</button>` : ""}
+              <div class="iiif-viewer-credit">${escapeHtml(item.rights.iiif_attribution)}<br>${museumTerms(item, isZh)}</div>
+              <div class="iiif-note">${hasCrop ? labels.iiifNote : (isZh ? "僅提供館方清單" : "Manifest only")}${hasManifest ? ` · <a href="${escapeHtml(item.rights.iiif_manifest)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" style="color:var(--atelier-accent);text-decoration:none;border-bottom:1px solid rgba(45,90,71,0.35);">IIIF Manifest ↗</a>` : ""}</div>
+              <div class="iiif-slot" aria-live="polite" id="iiif-${escapeHtml(item.id)}" data-open="0"></div>
             </div>
-          ` : "";
+          ` : `<div class="iiif-note">${isZh ? "此件僅提供原館藏連結。" : "Museum record only."}</div>`;
 
           return `
             <article class="work">

@@ -120,11 +120,11 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 - [x] Add opt-in [Promptfoo routing checks](evals/promptfoo.yaml) for Claude Agent SDK, Codex SDK and OpenCode. Include indirect speech and near misses.
 - [ ] Collect independent 28-case model runs, live routing traces and actual reader preferences. Keep missing evidence pending. Ask readers how a specific mark follows from the speaker's words and where the note leaves interpretation open.
 
-## v1.7 · Materials and design exports
+## v1.7 · Materials, design tokens and museum details
 
-- [ ] Test subtractive pigment mixing in the browser with a license-compatible implementation and a fixed palette. Keep a small offline Canvas 2D fallback when testing WebGPU acceleration.
-- [ ] Exercise DTCG exports through Style Dictionary and Figma Variables. Verify contrast against WCAG 2.2 AA in each target.
-- [ ] Prototype an opt-in IIIF magnifier with per-museum access and licensing checks. Always keep a catalog link available.
+- [x] Share ten-band Kubelka–Munk mixing across the gallery and studio. Verify 1,450 test vectors against Python. Add WebGPU and WebGL 2 paper and ink passes with an independent Canvas2D fallback.
+- [x] Ship [Style Dictionary v5.3.1+ and v4, Tailwind v4 and Figma Variables examples](examples/design-tokens/README.md) and verify generated inputs in CI. Keep WCAG 2.1 AA ≥4.5:1 normative and APCA-W3 0.0.98G-4g Lc informational.
+- [x] Inspect IIIF details using one opt-in, anonymous, no-referrer image and local zoom. Show museum attribution, honour the NPM licence split and AIC limits and keep the catalogue available when CORS fails. Account for all 48 object IDs, 11 manifests and ten image endpoints.
 
 ---
 

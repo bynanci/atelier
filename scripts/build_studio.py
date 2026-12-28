@@ -45,6 +45,7 @@ def build_html() -> str:
     collection = read("collection.html")
     marker = '<script src="./canon-data.js"></script>'
     before, after = collection.split(marker)
+    after = after.replace('<script src="./pigment.js"></script>', script(read("pigment.js")))
     before = before.replace('href="./index.html" id="studio-link"', 'href="#" id="studio-link"')
     after = after.replace(
         'document.getElementById("studio-link").href = isZh ? "./index.html" : "./index.html#en";',

@@ -248,6 +248,72 @@ def standalone(page: Page):
     assert nonempty(page, "#marks")
 
 
+def inspect_museum(browser, url):
+    """Simulate museum responses locally. No test may contact a real collection."""
+    context = browser.new_context(viewport={"width": 390, "height": 860})
+    requests, errors = [], []
+    page = context.new_page()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    png = (ROOT / "skills/atelier/assets/seal-512.png").read_bytes()
+
+    def intercept(route):
+        request = route.request
+        if request.url.startswith(url):
+            return route.continue_()
+        requests.append((request.url, request.all_headers()))
+        # A different allowed origin on the second image. It must not be retried without CORS.
+        headers = {"Access-Control-Allow-Origin": "https://other.invalid" if len(requests) == 2 else "*"}
+        route.fulfill(status=200, content_type="image/png", body=png, headers=headers)
+
+    context.route("**/*", intercept)
+    page.goto(url + "collection.html#en")
+    page.click("#quiet-toggle")
+    expect(page.locator("article.work")).to_have_count(48)
+    expect(page.locator(".iiif-load-btn")).to_have_count(10)
+    assert not requests
+    tate = page.locator("article.work").filter(has=page.locator('.credit a[href*="tate.org.uk"]'))
+    assert tate.count() and tate.locator(".iiif-load-btn").count() == 0
+    assert "Museum record only" in tate.first.inner_text()
+    page.fill("#search-input", "fan-kuan-travelers-1000")
+    assert "1 MP" in page.inner_text(".iiif-box") and "CC BY 4.0" in page.inner_text(".iiif-box")
+    assert not requests
+    page.click(".iiif-load-btn")
+    image = page.locator(".iiif-figure img")
+    expect(image).to_be_visible()
+    expect(image).to_have_attribute("referrerpolicy", "no-referrer")
+    expect(image).to_have_attribute("crossorigin", "anonymous")
+    assert "國立故宮博物院" in page.inner_text(".iiif-caption")
+    assert len(requests) == 1 and requests[0][0].startswith("https://iiifod.npm.gov.tw/")
+    headers = requests[0][1]
+    assert "referer" not in headers and "cookie" not in headers and headers["origin"] == url.rstrip("/")
+    zoom = page.locator(".iiif-figure input")
+    zoom.press("End")
+    expect(page.locator(".iiif-figure output")).to_have_text("400%")
+    assert page.locator(".iiif-viewport").evaluate("v=>v.scrollWidth > 3*v.clientWidth")
+    assert len(requests) == 1
+    fits(page)
+    page.click(".iiif-load-btn")
+    expect(image).to_have_count(0)
+    page.evaluate("Object.defineProperty(performance, 'now', {value: () => 4000})")
+    page.fill("#search-input", "monet-water-lilies-1906")
+    assert "60 requests/min" in page.inner_text(".iiif-box")
+    page.click(".iiif-load-btn")
+    expect(page.locator(".iiif-fallback a")).to_be_visible()
+    expect(image).to_have_count(0)
+    assert len(requests) == 2 and "referer" not in requests[1][1]
+    # Keep repeated AIC loads within the documented budget.
+    page.evaluate("() => { const b=document.querySelector('.iiif-load-btn'); b.click(); b.click(); }")
+    expect(page.locator(".iiif-fallback")).to_contain_text("Please wait")
+    assert len(requests) == 2
+    context.set_offline(True)
+    page.fill("#search-input", "vermeer-milkmaid-1658")
+    page.click(".iiif-load-btn")
+    expect(page.locator(".iiif-fallback a")).to_be_visible()
+    assert len(requests) == 2 and not errors, (requests, errors)
+    context.close()
+    print("PASS 48 records, click-only anonymous CORS, local zoom, attribution, throttling and offline fallback")
+
+
 def main():
     with serve() as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch(
@@ -264,6 +330,20 @@ def main():
                 permissions=[] if offline else ["clipboard-read", "clipboard-write"],
             )
             context.set_default_timeout(12_000)
+            # Exercise both missing and denied WebGPU adapters, including a
+            # complete no-GPU mobile run where WebGL 2 is unavailable as well.
+            if offline:
+                context.add_init_script("""Object.defineProperty(navigator, 'gpu', {configurable: true, value: undefined});
+                    (() => {
+                      const get = HTMLCanvasElement.prototype.getContext;
+                      HTMLCanvasElement.prototype.getContext = function(type, ...rest) {
+                        return type === 'webgl2' ? null : get.call(this, type, ...rest);
+                      };
+                    })();""")
+            else:
+                context.add_init_script("""Object.defineProperty(navigator, 'gpu', {
+                  configurable: true, value: { requestAdapter: async () => { throw Error('denied'); } }
+                });""")
             errors = []
             external = []
 
@@ -276,10 +356,12 @@ def main():
                     route.continue_()
 
             context.route("**/*", network)
+            context.on("console", lambda msg: errors.append((msg.text, msg.location)) if msg.type == "error" else None)
             context.on("page", lambda p: p.on("pageerror", lambda error: errors.append(str(error))))
             page = context.new_page()
             if offline:
                 standalone(page)
+                expect(page.locator("#print")).to_have_attribute("data-renderer", "canvas2d")
             else:
                 page.goto(url)
                 fits(page)
@@ -299,6 +381,7 @@ def main():
                 "no external requests or page errors",
             )
             context.close()
+        inspect_museum(browser, url)
         browser.close()
 
 
