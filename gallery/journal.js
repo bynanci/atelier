@@ -6,7 +6,12 @@ const AtelierJournal = (() => {
     const say = (zh, en) => (language === "zh" ? zh : en);
     const quote = (text) => {
       const chars = Array.from(text);
-      const excerpt = chars.length > 72 ? chars.slice(0, 70).join("") + "…" : text;
+      let excerpt = chars.slice(0, 72).join("");
+      if (chars.length > 72 && /[—–]/.test(excerpt)) {
+        excerpt = excerpt.split(/[—–]/)[0].trim() || excerpt;
+      } else if (chars.length > 72 && /[a-z]/i.test(chars[71] + chars[72])) {
+        excerpt = excerpt.replace(/\s+\S*$/, "");
+      }
       return say("「" + excerpt + "」", "“" + excerpt + "”");
     };
     const { pieces, marks, raw } = model;
@@ -18,7 +23,7 @@ const AtelierJournal = (() => {
     const people = bits.find((s) => person.test(s));
     const kin = people?.match(person)[0];
     const negative =
-      /不是|沒有|並非|不想|不開|不再|不要|別畫|不需要|沒開|\b(?:no|not|never|isn't|didn't|don't|without|lights off)\b/i;
+      /不是|不像|沒有|並非|不想|不開|不再|不要|別畫|不需要|沒開|\b(?:no|not|never|isn't|didn't|don't|without|lights off)\b/i;
     const negIndex = bits.findIndex((s) => negative.test(s));
     const still = bits.findIndex((s) =>
       /依舊|一直|還是|仍然|還在|仍舊|還[有亮朝穿留抱放等剩說記掛沒坐站開響著]|照舊|\b(?:still|keeps?|remains?)\b/i.test(
@@ -61,23 +66,191 @@ const AtelierJournal = (() => {
         "我讀到的是一段停頓。讓眼睛在紙上多等一會兒，這段時間也算在畫裡。",
         "I read a pause. The time my eyes spend waiting on the sheet belongs in the piece.",
       );
-    const correction =
-      negIndex < 0
-        ? null
-        : bits
-            .slice(negIndex)
-            .find((s) => /而是|只是|只想|只剩|就是|比較像|\b(?:just|instead|rather|only)\b/i.test(s));
-    if (correction && /不是|並非|\b(?:not|isn't)\b/i.test(bits[negIndex])) {
-      const two =
-        correction === bits[negIndex]
-          ? quote(correction)
-          : quote(bits[negIndex]) + say("和", " and ") + quote(correction);
+    const revision = marks.find((m) => m.revision)?.revision;
+    if (revision)
       return say(
-        "我在" + two + "這裡停了一下。話裡有一次很仔細的分辨，前面那個說法被推開，才聽得清後面留下的意思。",
-        "I paused at " +
-          two +
-          ". The speaker makes a careful distinction. Setting the first description aside lets me hear what follows on its own terms.",
+        "我把" +
+          quote(revision.original) +
+          "和" +
+          quote(revision.replacement) +
+          "接起來讀。我沿用前一句的位置，等讀到後一句才沾顏色。",
+        "I read " +
+          quote(revision.original) +
+          " together with " +
+          quote(revision.replacement) +
+          ". I kept the placement from the first phrase and waited for the second to pick up the colour.",
       );
+    // A literal detail such as lights being off can precede the actual correction.
+    const dispute = bits.findIndex((s) =>
+      /不是|不像|並非|不等於|\b(?:not|isn't|wasn't|rather than)\b/i.test(s),
+    );
+    if (dispute >= 0) {
+      const correction = bits
+        .slice(dispute)
+        .find((s) => /而是|只是|只想|只剩|就是|比較像|更像|\b(?:just|instead|rather|only)\b/i.test(s));
+      if (correction) {
+        const two =
+          correction === bits[dispute]
+            ? quote(correction)
+            : quote(bits[dispute]) + say("和", " and ") + quote(correction);
+        const trace = marks.some((m) => m.kind === "sound")
+          ? say(
+              "留下來的聲音，我用幾條錯開的細線畫。",
+              "I let the sound that remains spill into a few lines, each slightly out of step.",
+            )
+          : marks.some((m) => m.kind === "pause")
+            ? say(
+                "我把線提早收住，讓這片空白保有你給它的意思。",
+                "I lifted the line early, leaving the stillness as you described it.",
+              )
+            : say(
+                "我把兩筆分開，讓後來的說法有自己的位置。",
+                "I left a gap between two strokes so the later description has room of its own.",
+              );
+        return say(
+          "我在" + two + "這裡停了一下。你把兩種讀法分得很仔細。" + trace,
+          "I paused at " + two + ". You draw a careful distinction here. " + trace,
+        );
+      }
+    }
+    const boundary = bits.find((s) =>
+      /(?:不要|別|不用|不必).*(?:跟我講|勸我|叫我|安慰我|鼓勵我)|\b(?:don't|do not|please stop) (?:tell me|cheer me up|try to comfort me)\b/i.test(
+        s,
+      ),
+    );
+    if (boundary && marks.some((m) => m.kind === "dry")) {
+      const edge = quote(marks.find((m) => m.kind === "dry").raw);
+      return say(
+        "我先讀到" +
+          edge +
+          "。再看到" +
+          quote(boundary) +
+          "，也許讓筆在這裡停下來就夠了。側鋒留下的毛邊，我沒有回頭補齊。",
+        "I first read " +
+          edge +
+          ". At " +
+          quote(boundary) +
+          " I thought perhaps the brush could stop here. I left the broken edge where it caught on the paper.",
+      );
+    }
+    const veiled = marks.find((m) => m.veil);
+    if (veiled) {
+      const echoes = pieces.filter((p) =>
+        p.parts.some((part) => part.kind === "trace" && part.colour === veiled.veil),
+      );
+      const repeat = echoes.length
+        ? say(
+            "後來的" + quote(echoes[0].raw) + "又落了 " + echoes.length + " 筆，像是那層顏色的回聲。",
+            "Each return of " + quote(echoes[0].raw) + " leaves another stroke, an echo of the wash.",
+          )
+        : "";
+      const rim =
+        shape && shape.kind === "cup" && shape.inside.kind === "sea"
+          ? say(
+              "讀到" + quote(shape.raw) + "，我沿著器皿的邊緣走完一圈海岸。",
+              "At " + quote(shape.raw) + " I traced a whole coastline along a rim. ",
+            )
+          : "";
+      return (
+        rim +
+        say(
+          "在" + quote(veiled.raw) + "裡，顏色有了背面。先落筆的形狀隔著水色，還能看見一小截。",
+          "In " +
+            quote(veiled.raw) +
+            " the colour itself has a far side. A little of the shape still shows through. ",
+        ) +
+        repeat
+      );
+    }
+    const snow = marks.find((m) => m.kind === "snow" && m.settled);
+    if (
+      snow &&
+      /看不清|看不見|看不到|瞧不見|無法看|分不清|\b(?:can(?:not|'t)|could(?:n't| not)) (?:see|tell|make out)\b/i.test(
+        raw,
+      )
+    ) {
+      return say(
+        "我在" +
+          quote(snow.raw) +
+          "裡注意到看不清的那一處。於是我讓雪光覆過一筆深色，只透出很短的一截。被遮住的部分，我讓它留在光裡。",
+        "In " +
+          quote(snow.raw) +
+          " my eye stops where the view gives out. I laid snow across a dark stroke and let the glare hide most of its edge. I left what I could not see in the light.",
+      );
+    }
+    const hesitant = marks.find((m) => m.hesitant);
+    if (hesitant) {
+      const fog = marks.find((m) => m.kind === "mist" && /霧|\b(?:mist|fog|foggy|haze)\b/i.test(m.raw));
+      const gesture = say(
+        "讀到" + quote(hesitant.raw) + "，我讓筆尖慢慢離開紙面。這筆沒有往回折，也沒有替下一步定方向。",
+        "At " +
+          quote(hesitant.raw) +
+          " I lifted the brush slowly. The stroke stops short of turning back. Where the next one might go is open.",
+      );
+      return fog && fog.raw !== hesitant.raw
+        ? say(
+            "在" + quote(fog.raw) + "裡，水色把遠近暈在一起。",
+            "In " + quote(fog.raw) + " the wash lets near and far run together. ",
+          ) + gesture
+        : gesture;
+    }
+    const weighted = marks.find((m) => m.weighted);
+    if (weighted)
+      return say(
+        "讀到" +
+          quote(weighted.raw) +
+          "，我先想到的是手壓在紙上的力道。顏色在這一筆的下緣積起來，眼睛讀到那裡也慢了些。",
+        "At " +
+          quote(weighted.raw) +
+          " I noticed the pressure of my hand on the paper. Colour gathers at the foot of a mark. My eye slows there too.",
+      );
+    const wall = marks.find((m) => m.kind === "wall");
+    if (wall && people && (wall.raw === people || before.test(raw)))
+      return say(
+        "讀到" +
+          quote(wall.raw) +
+          "，我的視線沿著磚縫移動，彷彿指腹能摸到水泥凹下去的地方。想著" +
+          kin +
+          "，我在那裡多停了一會兒。",
+        "Reading " +
+          quote(wall.raw) +
+          ", I follow the joints in the wall with my eyes, as if I could feel each one under my fingers. That is how a person comes into view for me here.",
+      );
+    if (model.dense && model.quiet && marks.some((m) => m.kind === "train")) {
+      const crowd = bits.find((s) => /擠|密密麻麻|\b(?:packed|crowded)\b/i.test(s));
+      const quiet = bits.find((s) => /安靜|寂靜|好空|很空|空蕩|\b(?:quiet|silent|empty|hollow)\b/i.test(s));
+      if (crowd && quiet)
+        return say(
+          "讀到" +
+            quote(crowd) +
+            "，我把車窗一格挨一格地排。" +
+            (quiet === crowd ? "同一句話裡也有空處。" : "再看" + quote(quiet) + "，眼睛往上移。") +
+            "車窗上方的紙很寬，兩種距離都在這趟車上。",
+          "At " +
+            quote(crowd) +
+            " I set the carriage windows close together. " +
+            (quiet === crowd
+              ? "The same words made me look up."
+              : "Then " + quote(quiet) + " made me look up.") +
+            " There is a long stretch of paper above them. Both distances belong to this ride.",
+        );
+    }
+    const litFloor = marks.find((m) => m.kind === "floor" && m.sunlit);
+    if (litFloor && bits.length > 1) {
+      const other = bits.find((s) => s !== litFloor.raw);
+      if (other)
+        return say(
+          "讀到" +
+            quote(litFloor.raw) +
+            "，我一格一格數著地板上的光。再看" +
+            quote(other) +
+            "，我把最靠近自己的幾道接縫拉開了些，讓眼睛多走一小段。",
+          "At " +
+            quote(litFloor.raw) +
+            " I counted the boards crossed by the light. Reading " +
+            quote(other) +
+            " I let the nearest seams drift farther apart so the eye would take a little longer to cross.",
+        );
     }
     if (still >= 0 && before.test(raw)) {
       const earlier = bits.slice(0, still + 1).find((s) => before.test(s));
@@ -317,6 +490,21 @@ const AtelierJournal = (() => {
         ". I would let it stand for a while and notice how the surrounding space changes its weight.",
     );
   }
-  return { read };
+  function artistNote(model, language) {
+    if (!model.link) return "";
+    const { work, note } = model.link;
+    let text = note[language];
+    if (
+      work.id === "bruegel-hunters-in-the-snow-1565" &&
+      model.marks.some((m) => m.kind === "snow" && m.settled)
+    ) {
+      text +=
+        language === "zh"
+          ? "我從獵人肩頭借了那個斜度，只用它畫積雪的下緣。"
+          : " I borrowed the slope of those shoulders for the lower edge of the snow.";
+    }
+    return text;
+  }
+  return { read, artistNote };
 })();
 if (typeof module !== "undefined") module.exports = AtelierJournal;

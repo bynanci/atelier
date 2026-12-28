@@ -45,7 +45,7 @@
     "collection": { "type": "string", "minLength": 2 },
     "rights": {
       "type": "object",
-      "required": ["status", "death_year", "source_url"],
+      "required": ["status", "death_year", "object_id", "source_url"],
       "properties": {
         "status": { "type": "string", "minLength": 4 },
         "death_year": { "type": "integer", "maximum": 1955 },

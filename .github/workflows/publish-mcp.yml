@@ -1,158 +1,188 @@
-name: Publish Atelier MCP Bundle & Registry
+name: Build and publish Atelier
 
 on:
   push:
-    tags:
-      - "v*"
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       version:
-        description: "Release semver (without leading v, e.g. 1.2.0)"
+        description: "Version without v, matching this checkout"
         required: true
         type: string
       dry_run:
-        description: "Build, verify .mcpb, and validate server.json without publishing"
-        required: false
+        description: "Only build and verify all downloads"
         default: true
         type: boolean
+      create_release:
+        description: "Create a new GitHub Release from main. Existing downloads are never overwritten."
+        default: false
+        type: boolean
       publish_registry:
-        description: "Publish server.json to official MCP Registry via GitHub OIDC (ignored when dry_run is true)"
-        required: false
+        description: "Register an already public GitHub MCPB via GitHub OIDC"
         default: false
         type: boolean
 
 permissions:
-  contents: write
-  id-token: write
+  contents: read
+
+concurrency:
+  group: atelier-release-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
 
 env:
-  # Live-verified mcp-publisher release tag + Sigstore Cosign bundle
   MCP_PUBLISHER_VERSION: "v1.8.45"
 
 jobs:
-  build-and-publish:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v7
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tests/requirements-browser.txt
 
-      - name: Resolve release version and publish mode
+      - name: Require a matching version and an explicit destination
         id: meta
-        shell: bash
         env:
-          INPUT_VERSION: ${{ inputs.version }}
-          INPUT_DRY_RUN: ${{ inputs.dry_run }}
-          INPUT_PUBLISH_REGISTRY: ${{ inputs.publish_registry }}
+          VERSION: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          RELEASE: ${{ inputs.create_release }}
+          REGISTRY: ${{ inputs.publish_registry }}
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
-            VERSION="${INPUT_VERSION}"
-            DRY_RUN="${INPUT_DRY_RUN}"
-            DO_PUBLISH="false"
-            if [[ "${DRY_RUN}" != "true" && "${INPUT_PUBLISH_REGISTRY}" == "true" ]]; then
-              DO_PUBLISH="true"
-            fi
-          else
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
-            DRY_RUN="false"
-            DO_PUBLISH="true"
+          elif [[ "$DRY_RUN" != true ]]; then
+            if [[ "$GITHUB_REF" != refs/heads/main || ( "$RELEASE" != true && "$REGISTRY" != true ) ]]; then
+              echo "::error::Manual publication needs main and at least one destination."
+              exit 1
+            fi
           fi
-          if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "ERROR: release version must match X.Y.Z semver, got '${VERSION}'." >&2
-            exit 1
-          fi
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "dry_run=${DRY_RUN}" >> "$GITHUB_OUTPUT"
-          echo "do_publish=${DO_PUBLISH}" >> "$GITHUB_OUTPUT"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$VERSION" = "$(python3 -c 'import json; print(json.load(open("server.json"))["version"])')"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Verify canon, design token exports, MCP server, and version parity
+      - name: Check committed hashes, protocols and install manifests
         run: |
           python3 scripts/validate_canon.py
-          python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format css > /dev/null
-          python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format dtcg | python3 -m json.tool > /dev/null
-          python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format dtcg --dtcg-compat hex | python3 -m json.tool > /dev/null
-          python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format tailwind > /dev/null
-          python3 mcp/atelier_mcp.py --self-test
-          python3 mcp/atelier_mcp.py --stdio-smoke-test
-          python3 -c '
-          import json, os
-          from pathlib import Path
-          expected = os.environ["RELEASE_VERSION"]
-          plugin_ver = json.loads(Path(".claude-plugin/plugin.json").read_text())["version"]
-          server_ver = json.loads(Path("server.json").read_text())["version"]
-          assert plugin_ver == expected and server_ver == expected, (
-              f"Release version {expected!r} must match plugin.json ({plugin_ver!r}) and server.json ({server_ver!r})"
-          )
-          print(f"OK: release version v{expected} matches repository manifests.")
-          '
-        env:
-          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          python3 scripts/build_mcpb.py --check-server-json --verify
+          python3 scripts/build_mcpb.py
+          unzip -p dist/atelier.mcpb manifest.json > "$RUNNER_TEMP/manifest.json"
+          npm exec --yes --ignore-scripts --package=@anthropic-ai/mcpb@2.1.2 -- mcpb validate "$RUNNER_TEMP/manifest.json"
+          python3 scripts/build_studio.py
+          python3 -m unittest discover -s tests
+          node --test tests/reading.test.cjs
+          python3 scripts/benchmark_evals.py --self-test
 
-      - name: Build and verify deterministic zero-dependency atelier.mcpb
+      - name: Build the full toolkit with verified offline examples
         env:
-          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          python3 scripts/build_mcpb.py \
-            --version "${RELEASE_VERSION}" \
-            --update-server-json \
-            --verify
-          python3 scripts/build_mcpb.py --version "${RELEASE_VERSION}" --check-server-json
+          python3 -m pip install --disable-pip-version-check -r tests/requirements-browser.txt
+          python3 tests/browser_studio.py
+          python3 tests/browser_benchmark.py --examples
+          python3 scripts/build_release.py --version "$VERSION"
+          (cd "dist/releases/v$VERSION" && sha256sum -c SHA256SUMS.txt)
 
-      - name: Upload .mcpb build artifact
-        uses: actions/upload-artifact@v4
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Verify publisher identity and Registry metadata
+        run: |
+          bash scripts/install_mcp_publisher.sh
+          ./mcp-publisher validate server.json
+
+      - name: Keep checked release files together
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: atelier-mcpb-${{ steps.meta.outputs.version }}
-          path: |
-            dist/atelier.mcpb
-            dist/atelier.mcpb.sha256
-            server.json
+          name: atelier-${{ steps.meta.outputs.version }}
+          path: dist/releases/v${{ steps.meta.outputs.version }}/
+          compression-level: 0
+          if-no-files-found: error
 
-      - name: Install Cosign (pinned commit SHA)
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Retrieve the artifact in a dry run
+        if: inputs.dry_run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: atelier-${{ steps.meta.outputs.version }}
+          path: ${{ runner.temp }}/verified-artifact
+      - name: Compare every artifact file to the originals
+        if: inputs.dry_run
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          diff -qr "dist/releases/v$VERSION" "$RUNNER_TEMP/verified-artifact"
+          (cd "$RUNNER_TEMP/verified-artifact" && sha256sum -c SHA256SUMS.txt)
 
-      - name: Download and Sigstore-verify pinned mcp-publisher CLI
-        shell: bash
+  release:
+    needs: build
+    if: github.event_name == 'push' || (!inputs.dry_run && inputs.create_release && github.ref == 'refs/heads/main')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: atelier-${{ needs.build.outputs.version }}
+      - name: Upload a draft and compare every download before publishing
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
-          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
-          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
-          archive="mcp-publisher_${os}_${arch}.tar.gz"
-          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
-          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
-          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
-          cosign verify-blob \
-            --bundle "$archive.sigstore.json" \
-            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
-            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
-            "$archive"
-          tar xzf "$archive" mcp-publisher
-          chmod +x mcp-publisher
-          rm -f "$archive" "$archive.sigstore.json"
-          ./mcp-publisher --version
-
-      - name: Validate server.json with mcp-publisher
-        run: ./mcp-publisher validate server.json
-
-      - name: Attach atelier.mcpb to GitHub Release BEFORE Registry publish (on tag push)
-        if: startsWith(github.ref, 'refs/tags/v') && steps.meta.outputs.dry_run != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            gh release upload "${GITHUB_REF_NAME}" dist/atelier.mcpb dist/atelier.mcpb.sha256 --clobber
-          else
-            gh release create "${GITHUB_REF_NAME}" dist/atelier.mcpb dist/atelier.mcpb.sha256 \
-              --title "Atelier ${GITHUB_REF_NAME}" \
-              --generate-notes
+          tag="v$VERSION"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "::error::Release $tag already exists. Use a registry-only run if needed."
+            exit 1
           fi
+          if [[ "$GITHUB_EVENT_NAME" != push ]]; then
+            test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+            if existing="$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha 2>/dev/null)"; then
+              test "$existing" = "$GITHUB_SHA"
+            fi
+          fi
+          sha256sum -c SHA256SUMS.txt
+          gh release create "$tag" "atelier-$VERSION.zip" atelier-skill.zip atelier.mcpb SHA256SUMS.txt \
+            --draft --target "$GITHUB_SHA" --title "Atelier $tag · 心裡的畫" --notes-file release.md
+          gh release download "$tag" --dir verified
+          cmp SHA256SUMS.txt verified/SHA256SUMS.txt
+          (cd verified && sha256sum -c SHA256SUMS.txt)
+          gh release edit "$tag" --draft=false
+          test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
 
-      - name: Publish to official MCP Registry (GitHub OIDC, idempotent)
-        if: steps.meta.outputs.do_publish == 'true'
+  registry:
+    needs: [build, release]
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      (needs.release.result == 'success' || needs.release.result == 'skipped') &&
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      !inputs.dry_run && inputs.publish_registry
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Match the public download to the committed server.json
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: python3 scripts/verify_publication.py "$VERSION"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Publish with OIDC and check the exact active version
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
+          bash scripts/install_mcp_publisher.sh
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish --skip-existing
+          python3 scripts/verify_publication.py "$VERSION" --registry

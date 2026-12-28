@@ -5,10 +5,22 @@ on:
     branches: [main]
     paths:
       - "skills/atelier/**"
+      - ".claude-plugin/**"
+      - "plugin.json"
+      - "gemini-extension.json"
+      - "scripts/build_mcpb.py"
+      - "mcp/**"
+      - "server.json"
       - ".github/workflows/validate-skill-spec.yml"
   pull_request:
     paths:
       - "skills/atelier/**"
+      - ".claude-plugin/**"
+      - "plugin.json"
+      - "gemini-extension.json"
+      - "scripts/build_mcpb.py"
+      - "mcp/**"
+      - "server.json"
       - ".github/workflows/validate-skill-spec.yml"
   workflow_dispatch:
 
@@ -46,3 +58,15 @@ jobs:
       - name: Validate skills/atelier against agentskills.io specification
         run: |
           .venv-skills-ref/bin/skills-ref validate skills/atelier
+
+      - name: Verify agent interface YAML and official MCPB 0.3 schema
+        run: |
+          .venv-skills-ref/bin/python - <<'PY'
+          from pathlib import Path
+          from strictyaml import load
+          ui = load(Path("skills/atelier/agents/openai.yaml").read_text(encoding="utf-8")).data["interface"]
+          assert "$atelier" in ui["default_prompt"] and ui["display_name"]
+          PY
+          python3 scripts/build_mcpb.py
+          unzip -p dist/atelier.mcpb manifest.json > "$RUNNER_TEMP/manifest.json"
+          npm exec --yes --ignore-scripts --package=@anthropic-ai/mcpb@2.1.2 -- mcpb validate "$RUNNER_TEMP/manifest.json"

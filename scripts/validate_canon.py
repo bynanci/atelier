@@ -16,8 +16,8 @@ Checks:
 9. Both offline data files are in sync. Each artwork has a bilingual studio note.
 10. mcp/mcp_config.example.json validity (PYTHONUTF8=1, PYTHONUNBUFFERED=1), server.json
     (2025-12-11 MCP Registry schema + deterministic .mcpb SHA-256 sync), evals/evals.json
-    sync with spoken-prompts.jsonl, and 4-file version parity
-    (.claude-plugin/plugin.json == SKILL.md metadata.version == atelier_mcp.SERVER_INFO["version"] == server.json["version"]).
+    sync with spoken-prompts.jsonl, and 6-file version parity
+    (Antigravity, Gemini, Claude, SKILL.md, atelier_mcp.SERVER_INFO and server.json).
 11. Pure-stdlib OKLCH & APCA 0.0.98G-4g reference vectors, WCAG 2.1 AA contrast across CSS/DTCG/SDv4/Tailwind v4,
     default-deny IIIF host allowlist/hard-deny/<=1200px crop bounds, and offline purity across both gallery pages.
 """
@@ -43,6 +43,8 @@ SKILL_PATH = SKILL_ROOT / "SKILL.md"
 EVALS_PATH = ROOT / "evals" / "spoken-prompts.jsonl"
 EVALS_JSON_PATH = ROOT / "evals" / "evals.json"
 AGY_PLUGIN_PATH = ROOT / "plugin.json"
+GEMINI_PATH = ROOT / "gemini-extension.json"
+MARKETPLACE_PATH = ROOT / ".claude-plugin" / "marketplace.json"
 CLAUDE_PLUGIN_PATH = ROOT / ".claude-plugin" / "plugin.json"
 MCP_CONFIG_PATH = ROOT / "mcp" / "mcp_config.example.json"
 MCP_SERVER_PATH = ROOT / "mcp" / "atelier_mcp.py"
@@ -175,25 +177,39 @@ def validate_min_str(errors: list[str], label: str, field: str, value: object, m
         errors.append(f"[{label}] {field} must be a string with minLength >= {min_len}.")
 
 
-def validate_plugins(errors: list[str]) -> None:
-    for path, req_keys in (
-        (AGY_PLUGIN_PATH, {"name"}),
-        (CLAUDE_PLUGIN_PATH, {"name", "description", "version", "license"}),
-    ):
-        if not path.exists():
-            errors.append(f"Missing plugin manifest: {path.relative_to(ROOT)}")
-            continue
+def validate_plugins(errors: list[str]) -> dict[str, str]:
+    versions = {}
+    for path in (AGY_PLUGIN_PATH, GEMINI_PATH, CLAUDE_PLUGIN_PATH, MARKETPLACE_PATH):
+        label = path.relative_to(ROOT).as_posix()
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
-            errors.append(f"[{path.relative_to(ROOT)}] Invalid JSON: {exc}")
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"[{label}] Unreadable plugin manifest: {exc}")
             continue
         if not isinstance(data, dict):
-            errors.append(f"[{path.relative_to(ROOT)}] Must be a JSON object.")
+            errors.append(f"[{label}] Must be a JSON object.")
             continue
-        missing = sorted(req_keys - set(data.keys()))
-        if missing:
-            errors.append(f"[{path.relative_to(ROOT)}] Missing required keys: {missing}")
+        if path == MARKETPLACE_PATH:
+            plugins = data.get("plugins")
+            if (data.get("name") != "bynanci" or not data.get("owner")
+                    or not isinstance(plugins, list) or len(plugins) != 1
+                    or not isinstance(plugins[0], dict)
+                    or plugins[0].get("name") != "atelier" or plugins[0].get("source") != "./"
+                    or "version" in plugins[0]):
+                errors.append(f"[{label}] Expected atelier@bynanci sourced from ./ with version in plugin.json.")
+            continue
+        versions[label] = data.get("version")
+        if data.get("name") != "atelier":
+            errors.append(f"[{label}] Expected plugin name 'atelier'.")
+        validate_min_str(errors, label, "description", data.get("description"), 10)
+        if path == CLAUDE_PLUGIN_PATH:
+            validate_min_str(errors, label, "license", data.get("license"), 1)
+        if path == AGY_PLUGIN_PATH and data.get("repository") != "https://github.com/bynanci/atelier":
+            errors.append(f"[{label}] Antigravity expects a repository URL string.")
+
+    if not (SKILL_ROOT / "agents/openai.yaml").is_file():
+        errors.append("Missing Codex interface in skills/atelier/agents/openai.yaml.")
+    return versions
 
 
 def validate_provenance_url(errors: list[str], label: str, collection: str, source_url: str) -> None:
@@ -343,8 +359,7 @@ def validate_canon(errors: list[str]) -> tuple[set[str], dict[str, int]]:
                 errors.append(
                     f"[{label}] Fails global PD gate: death_year={death_year!r} (must be <= {MAX_DEATH_YEAR})."
                 )
-            if "object_id" in rights:
-                validate_min_str(errors, label, "rights.object_id", rights["object_id"], 1)
+            validate_min_str(errors, label, "rights.object_id", rights.get("object_id"), 1)
             validate_provenance_url(errors, label, item["collection"], rights.get("source_url", ""))
 
         palette = item["palette"]
@@ -1072,18 +1087,10 @@ def validate_mcp_config(errors: list[str]) -> None:
 
 def validate_version_parity(
     errors: list[str],
+    plugin_versions: dict[str, str],
     skill_version: str | None,
-    server_version: str | None = None,
+    server_version: str | None,
 ) -> str:
-    plugin_version: str | None = None
-    if CLAUDE_PLUGIN_PATH.exists():
-        try:
-            pdata = json.loads(CLAUDE_PLUGIN_PATH.read_text(encoding="utf-8"))
-            if isinstance(pdata, dict) and isinstance(pdata.get("version"), str):
-                plugin_version = pdata["version"]
-        except json.JSONDecodeError:
-            pass
-
     mcp_version: str | None = None
     if MCP_SERVER_PATH.exists():
         spec = importlib.util.spec_from_file_location("atelier_mcp_parity_check", MCP_SERVER_PATH)
@@ -1106,27 +1113,18 @@ def validate_version_parity(
                     os.environ["ATELIER_ROOT"] = prev_atelier_root
                 sys.path[:] = prev_sys_path
 
-    for label, ver in (
-        (".claude-plugin/plugin.json:version", plugin_version),
-        ("skills/atelier/SKILL.md:metadata.version", skill_version),
-        ("mcp/atelier_mcp.py:SERVER_INFO['version']", mcp_version),
-        ("server.json:version", server_version),
-    ):
+    versions = {
+        **plugin_versions,
+        "skills/atelier/SKILL.md": skill_version,
+        "mcp/atelier_mcp.py": mcp_version,
+        "server.json": server_version,
+    }
+    for label, ver in versions.items():
         if not isinstance(ver, str) or not SEMVER_RE.fullmatch(ver):
-            errors.append(f"[version-parity] {label} must be a valid semver string (X.Y.Z), got {ver!r}.")
-
-    if plugin_version and skill_version and mcp_version and server_version:
-        if not (plugin_version == skill_version == mcp_version == server_version):
-            errors.append(
-                "[version-parity] Mismatch across 4 manifests: "
-                f".claude-plugin/plugin.json={plugin_version!r}, "
-                f"SKILL.md metadata.version={skill_version!r}, "
-                f"atelier_mcp.SERVER_INFO['version']={mcp_version!r}, "
-                f"server.json={server_version!r}."
-            )
-            return "mismatch"
-        return plugin_version
-    return "unknown"
+            errors.append(f"[version-parity] {label} requires X.Y.Z, got {ver!r}.")
+        elif ver != skill_version:
+            errors.append(f"[version-parity] {label} has {ver!r}, expected SKILL.md {skill_version!r}.")
+    return skill_version or "unknown"
 
 
 IIIF_KEYS = ("iiif_manifest", "detail_crop_url", "detail_crop_alt", "iiif_license", "iiif_attribution")
@@ -1378,7 +1376,7 @@ def validate_css_contrast(errors: list[str]) -> None:
 def main() -> int:
     errors: list[str] = []
 
-    validate_plugins(errors)
+    plugin_versions = validate_plugins(errors)
     canon_ids, region_counts = validate_canon(errors)
     group_status = validate_canon_group_balance(errors)
     if canon_ids:
@@ -1392,7 +1390,7 @@ def main() -> int:
     validate_v1_artifacts(errors)
     validate_mcp_config(errors)
     server_version = validate_server_json(errors, skill_version)
-    verified_version = validate_version_parity(errors, skill_version, server_version)
+    verified_version = validate_version_parity(errors, plugin_versions, skill_version, server_version)
     validate_css_contrast(errors)
 
     if errors:
@@ -1407,7 +1405,7 @@ def main() -> int:
         f"max death_year <= {MAX_DEATH_YEAR}, 0 banned AI-slop keywords, "
         f"WCAG AA + OKLCH/APCA/DTCG/Tailwind OK, opt-in IIIF crops={iiif_crops}/manifests={iiif_manifests} OK, "
         f"plugin manifests OK, provenance & cross-refs synced, SKILL.md & No-Shell fallback OK, "
-        f"MCP config/server.json/.mcpb SHA-256 & 4-file version parity v{verified_version} OK, "
+        f"MCP config/server.json/.mcpb SHA-256 & 6-file version parity v{verified_version} OK, "
         f"doctrine/MCP/RFC/benchmarks OK, gallery offline-pure & synced, evals.json synced, {eval_count} evals OK)."
     )
     return 0

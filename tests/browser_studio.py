@@ -6,6 +6,7 @@ The test server binds to loopback on a random port and never serves user text.
 
 from __future__ import annotations
 
+import base64
 import shutil
 import struct
 import threading
@@ -117,6 +118,11 @@ def studio(page: Page):
     page.mouse.up()
     assert nonempty(page, "#marks")
     hand = stamp(page, "#marks")
+    original_hand = page.locator("#marks").evaluate_handle("""ink => {
+        const copy = ink.cloneNode();
+        copy.getContext("2d").drawImage(ink, 0, 0);
+        return copy;
+    }""")
     page.click("#undo")
     assert not nonempty(page, "#marks")
     page.click("#redo")
@@ -137,6 +143,16 @@ def studio(page: Page):
     assert image[:8] == b"\x89PNG\r\n\x1a\n"
     assert struct.unpack(">II", image[16:24]) == (1500, 1620)
     assert WORDS.encode() not in image and COMMENT.encode() not in image
+    comparison = page.evaluate(
+        (ROOT / "tests/mark_fidelity.js").read_text(encoding="utf-8"),
+        [original_hand, base64.b64encode(image).decode("ascii")],
+    )
+    original_hand.dispose()
+    actual, blurred = comparison["exported"], comparison["blurredControl"]
+    assert actual["inkPixels"] > 0 and actual["insideChanges"] == actual["outsideChanges"] == 0, actual
+    assert abs(actual["ssim"] - 1) < 1e-8 and actual["residual"] == 0, actual
+    assert blurred["insideChanges"] > 0 and blurred["ssim"] < 0.999 and blurred["residual"] > 0, blurred
+    print("Verified PNG and detected the blurred control", comparison)
     with page.expect_download() as dl:
         page.click("#saveNote")
     note = dl.value.path().read_text(encoding="utf-8")
@@ -169,6 +185,33 @@ def studio(page: Page):
     assert not nonempty(page, "#marks")
     assert not page.evaluate("localStorage.length || sessionStorage.length")
     assert not urlparse(page.url).query
+
+    # A pigment correction is one subject. Check the actual canvas and
+    # separate original passage, reading and pigment decisions in the download.
+    page.click("#start")
+    correction = "不是紅色的月亮，是藍色。"
+    page.fill("#words", correction)
+    page.click("#make")
+    expect(page.locator("#reading")).to_be_visible()
+    assert page.text_content("#original") == correction
+    assert page.inner_text("#decisions").count("群青") == 1
+    expect(page.locator("#process")).to_be_hidden()
+    blue, red = page.locator("#print").evaluate("""canvas => {
+        const {width, height} = canvas;
+        const pixels = canvas.getContext("2d").getImageData(0, 0, width, height).data;
+        let blue=0, red=0;
+        for (let i=0; i<pixels.length; i+=4) {
+          if (pixels[i+2] - pixels[i] > 60) blue++;
+          if (pixels[i] - pixels[i+2] > 60) red++;
+        }
+        return [blue/(width*height),red/(width*height)];
+    }""")
+    assert blue > 0.025 and red < 0.001, (blue,red)
+    with page.expect_download() as dl:
+        page.click("#saveNote")
+    note = dl.value.path().read_text(encoding="utf-8")
+    assert correction in note and "前一句的位置" in note and note.count("群青") == 1
+    print("PASS the corrected moon keeps only blue pigment and the note preserves both phrases")
 
 
 def standalone(page: Page):

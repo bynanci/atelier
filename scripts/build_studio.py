@@ -76,6 +76,7 @@ def build_html() -> str:
 
 def build_skill() -> bytes:
     files = [SKILL / "SKILL.md", *sorted((SKILL / "scripts").glob("*.py"))]
+    files.extend([SKILL / "agents/openai.yaml", SKILL / "assets/seal.png", SKILL / "assets/seal-512.png"])
     files.extend(sorted(f for f in (SKILL / "references").rglob("*") if f.suffix in {".md", ".json"}))
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w") as archive:

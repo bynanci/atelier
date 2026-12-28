@@ -14,7 +14,9 @@
 
 ## 直接作畫 · Browser studio
 
-Download the repository and open `gallery/index.html` in a modern browser. For a single file, build locally with Python 3.10 or newer.
+從 [GitHub Releases](https://github.com/bynanci/atelier/releases/latest) 下載完整工具包，解壓縮後開啟 `atelier.html`。不需安裝 Python。參閱[繁中使用說明](docs/guide.zh-Hant.md)。
+
+To work from source, open `gallery/index.html` in a modern browser. For a single file, build locally with Python 3.10 or newer.
 
 ```bash
 python3 scripts/build_studio.py
@@ -32,11 +34,17 @@ The standalone page needs no account, API key, external font or network service.
 
 ## 在對話中使用 · Agent Skill
 
-```bash
-npx skills add bynanci/atelier
-```
+選一種安裝方式即可。所有入口共用 [`skills/atelier/SKILL.md`](skills/atelier/SKILL.md) 和同一套雙語資料。單獨使用 Skill 無須啟動 MCP。
 
-You can also extract `dist/atelier-skill.zip` into the skills directory of a compatible agent, or copy `skills/atelier/` there. The archive puts `SKILL.md` under `atelier/`. Instructions and references work without shell access. For the Google Antigravity plugin, use `agy plugin install https://github.com/bynanci/atelier`.
+| 用戶端 | 安裝 |
+| --- | --- |
+| Codex 與支援 Agent Skills 的工具 | `npx skills add bynanci/atelier --skill atelier` |
+| Claude Code 2.1.275+ | `/plugin install atelier --marketplace bynanci/atelier` |
+| Claude Code CLI | `claude plugin marketplace add bynanci/atelier` 後執行 `claude plugin install atelier@bynanci` |
+| Gemini CLI | `gemini extensions install https://github.com/bynanci/atelier` |
+| Antigravity CLI | `agy plugin install https://github.com/bynanci/atelier` |
+
+For manual installation, extract `atelier-skill.zip` into the client's skills directory, or copy `skills/atelier/`. Keep the `atelier/SKILL.md` structure and adjacent folders. Instructions and references work without shell access. The installer commands use the repository. Download a release ZIP for a specific version.
 
 **Mode A** starts with a description. For example, send one passage to an agent with the skill enabled.
 
@@ -48,7 +56,7 @@ The agent can use the client's image tool or give a verbal sketch. A short studi
 
 ## 選用的本機工具 · Optional local tools
 
-Python 3.10+ and the standard library are sufficient for the CLI, MCP server and packaging. From the repository root, run the commands below.
+Python 3.10+ and the standard library are sufficient for the CLI, the MCP server and the offline builds. The browser tests and release examples use Chrome and a development-only driver. From the repository root, run the commands below.
 
 ```bash
 # Find one optional painter's note without putting private input in a command argument.
@@ -68,11 +76,13 @@ python3 mcp/atelier_mcp.py
 
 `--describe -` reads until EOF. Pipe a local text file or finish with Ctrl+D on Unix or Ctrl+Z then Enter on Windows. It returns a curatorial note when a cue matches. For no match, `--format json` returns `[]`. Painting and interpretation happen in the studio or the agent.
 
+The [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.bynanci%2Fatelier/versions/latest) lists `io.github.bynanci/atelier`. A client with MCPB support can also install `atelier.mcpb` from the matching [GitHub Release](https://github.com/bynanci/atelier/releases). Release versions and the working tree can differ.
+
 The [MCP server](mcp/README.md) provides four read-only tools, seven resources, five resource templates and three prompts. `atelier_spoken_mirror` takes the description in the existing `feeling` argument. `atelier_query_canon` accepts `description` as an optional lookup. Clients can use stateless MCP `2026-07-28` or legacy `initialize`. See [configuration](mcp/mcp_config.example.json) and [registry metadata](server.json). Build `dist/atelier.mcpb` locally for this checkout. A merge to `main` does not publish a release or update the registry.
 
 ## Development and verification
 
-The [contributing guide](CONTRIBUTING.md) lists sync commands, packaging, and tests. The current [28 evaluation prompts](evals/spoken-prompts.jsonl) cover direct expression, negative constraints, impossible relationships, visual direction and reference rights. [Recorded benchmark results](evals/benchmarks/README.md) use a frozen earlier set of 22 prompts. Human judgment of any interpretation remains separate from the automated checks.
+The [contributing guide](CONTRIBUTING.md) lists sync commands, packaging, and tests. The current [28 evaluation prompts](evals/spoken-prompts.jsonl) cover direct expression, negative constraints, impossible relationships, visual direction and reference rights. The [current scorecard](evals/benchmarks/BENCHMARK_REPORT.md) separates 28 editorial references from 18 actual browser downloads. The [historical Gemini run](evals/benchmarks/BENCHMARK_REPORT-v1.4.md) uses the original 22 prompts. [Reproduce or contribute a run](evals/benchmarks/README.md). A passing check cannot judge what a painting means to its author.
 
 - [Skill and routing](skills/atelier/SKILL.md) · [artist thinking](skills/atelier/references/artists-and-thinking.md) · [studio notes](skills/atelier/references/emotions/resonances.json)
 - [Curatorial RFC](.github/ISSUE_TEMPLATE/curatorial-rfc.yml) · [criteria and museum credits](skills/atelier/references/rights-and-citations.md) · [roadmap](ROADMAP.md)

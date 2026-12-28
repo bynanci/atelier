@@ -1,8 +1,16 @@
-# Atelier Read-Only MCP Server (`atelier-canon` v1.5.0)
+# Atelier Read-Only MCP Server (`atelier-canon` v1.5.1)
 
 `mcp/atelier_mcp.py` is an optional, **zero-dependency** (Python 3.10+ standard library only), stateless, read-only JSON-RPC 2.0 stdio MCP server backed by `skills/atelier/references/` and `skills/atelier/scripts/query_canon.py`.
 
+Each stdio line contains one JSON-RPC message. The server accepts at most 128 nested arrays or objects and 4,300 decimal digits per integer. Brackets inside quoted descriptions do not count. A malformed or over-limit message returns `-32700` and leaves the session ready for the next line.
+
 ---
+
+## Installation and registry
+
+Search for [`io.github.bynanci/atelier`](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.bynanci%2Fatelier/versions/latest) or install `atelier.mcpb` from a matching [GitHub Release](https://github.com/bynanci/atelier/releases). Check the version before comparing digests. A checkout can be ahead of the public registry.
+
+The v1.5.0 Registry entry is valid. Its bundle omitted required `prompts[].text` fields in the static MCPB manifest. If a client rejects that file, build v1.5.1 or newer from source or use stdio directly. The corrected MCPB 0.3 manifest shares its three templates with the server and includes a seal and `zh-Hant` UI strings. Clients choose whether to display translated metadata. A runtime prompt can add relevant local catalogue context.
 
 ## From one passage
 

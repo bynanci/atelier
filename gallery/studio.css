@@ -684,6 +684,9 @@ html:lang(en) h1 {
   line-height: 1.1;
   letter-spacing: -0.04em;
 }
+html:lang(en) {
+  --serif: "Iowan Old Style", Baskerville, Georgia, "Liberation Serif", "Times New Roman", serif;
+}
 html:lang(en) .kicker {
   text-transform: uppercase;
   font-size: 12px;

@@ -65,7 +65,7 @@ Every entry in `references/canon.json` declares `physical_medium.medium_preset`,
 
 ## 4. Five Mathematical & Procedural Painting Algorithms
 
-All five algorithms below are implemented with **zero external dependencies** (pure Python 3.10+ stdlib) in `scripts/tactile_paint.py` and mirrored client-side in `gallery/index.html` for offline inspection.
+All five algorithms below are implemented with **zero external dependencies** (pure Python 3.10+ stdlib) in `scripts/tactile_paint.py` and mirrored client-side in `gallery/collection.html` for offline inspection.
 
 ### Algorithm A — Kubelka–Munk Subtractive Pigment Mixing (`K/S` Optics)
 Linear RGB interpolation (`0.5 * Blue + 0.5 * Yellow`) averages light additively into lifeless grey. Real paint mixes **subtractively** via absorption `K` and scattering `S` coefficients per spectral channel `c ∈ {R, G, B}`:

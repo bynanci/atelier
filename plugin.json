@@ -1,12 +1,18 @@
 {
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "atelier",
+  "displayName": "Atelier · 心裡的畫",
+  "version": "1.5.1",
+  "description": "Turn a memory, sound or impossible combination into a sketch and a short studio note.",
+  "logo": "skills/atelier/assets/seal.png",
+  "suggestedPrompts": [
+    "星期三是濕的。樓梯往海底長。請畫下這兩句話，附上創作手記。"
+  ],
   "author": {
     "name": "bynanci",
     "url": "https://github.com/bynanci"
   },
   "homepage": "https://github.com/bynanci/atelier",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/bynanci/atelier"
-  }
+  "repository": "https://github.com/bynanci/atelier",
+  "license": "MIT AND CC-BY-4.0"
 }

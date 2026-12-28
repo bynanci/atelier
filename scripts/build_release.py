@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Package verified studio exports, Skill and MCPB as a single GitHub release.
+
+Generate fresh public examples with tests/browser_benchmark.py --examples first.
+Only explicitly named inputs enter the archive. Do not sweep the user's dist/.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import struct
+import zipfile
+import zlib
+from pathlib import Path
+
+import build_mcpb
+import build_studio
+
+ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT / "dist"
+EXAMPLES = ("whale", "wednesday", "shoes")
+
+
+def verify_png(data: bytes) -> None:
+    if not data.startswith(b"\x89PNG\r\n\x1a\n") or data[12:16] != b"IHDR":
+        raise ValueError("Expected a PNG with an IHDR header")
+    if data[16:24] != struct.pack(">II", 1500, 1620):
+        raise ValueError("Expected a 1500 × 1620 studio export")
+    offset, image = 8, False
+    while offset + 12 <= len(data):
+        size = int.from_bytes(data[offset : offset + 4], "big")
+        kind = data[offset + 4 : offset + 8]
+        end = offset + 8 + size
+        if end + 4 > len(data) or zlib.crc32(data[offset + 4 : end]) != int.from_bytes(
+            data[end : end + 4], "big"
+        ):
+            raise ValueError("Damaged PNG chunk")
+        if kind in (b"iTXt", b"tEXt", b"zTXt", b"eXIf"):
+            raise ValueError("Unexpected text or metadata in example")
+        if kind == b"IDAT" and size:
+            image = True
+        offset = end + 4
+        if kind == b"IEND":
+            if image and offset == len(data) and size == 0:
+                return
+            break
+    raise ValueError("Truncated or invalid PNG")
+
+
+def collect(version: str) -> dict[str, bytes]:
+    mcpb, digest, _ = build_mcpb.build_mcpb_bytes(ROOT, version)
+    errors = build_mcpb.check_server_json(ROOT, version, digest)
+    if errors:
+        raise ValueError("\n".join(errors))
+    files = {
+        "atelier.mcpb": mcpb,
+        "atelier.mcpb.sha256": f"{digest}  atelier.mcpb\n".encode(),
+        "atelier.html": build_studio.build_html().encode(),
+        "atelier-skill.zip": build_studio.build_skill(),
+    }
+    for name, expected in files.items():
+        if (DIST / name).read_bytes() != expected:
+            raise ValueError(f"Regenerate stale dist/{name} before packaging")
+    files["使用說明.md"] = (ROOT / "docs/guide.zh-Hant.md").read_bytes()
+    files["LICENSE"] = (ROOT / "LICENSE").read_bytes()
+    files["examples/wednesday-steps.webp"] = (ROOT / "docs/wednesday.webp").read_bytes()
+    for name in EXAMPLES:
+        png = f"examples/{name}.png"
+        note = f"examples/{name}.txt"
+        files[png] = (DIST / png).read_bytes()
+        verify_png(files[png])
+        files[note] = (DIST / note).read_bytes()
+        text = files[note].decode("utf-8")
+        if any(word not in text for word in ("創作手記", "你的原話", "落在紙上", "逐句看畫")):
+            raise ValueError(f"Missing studio content in {note}")
+    return files
+
+
+def package(version: str, files: dict[str, bytes]) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as archive:
+        for name, data in sorted(files.items()):
+            build_mcpb._write_deterministic_entry(archive, f"Atelier-{version}/{name}", data)
+    with zipfile.ZipFile(buf) as archive:
+        if archive.testzip() is not None:
+            raise ValueError("Damaged toolkit archive")
+    return buf.getvalue()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", default=build_mcpb._default_version(ROOT))
+    args = parser.parse_args()
+    version = args.version
+    build_mcpb._validate_semver(version)
+    if version != build_mcpb._default_version(ROOT):
+        parser.error("The release version must match the checkout.")
+    files = collect(version)
+    toolkit = f"atelier-{version}.zip"
+    tag = f"v{version}"
+    assets = {
+        toolkit: package(version, files),
+        "atelier-skill.zip": files["atelier-skill.zip"],
+        "atelier.mcpb": files["atelier.mcpb"],
+    }
+    checksums = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in assets.items())
+    base = f"https://github.com/bynanci/atelier/releases/download/{tag}"
+    notes = (ROOT / f"docs/releases/{tag}.md").read_text(encoding="utf-8")
+    notes += (
+        f"\n[完整工具包]({base}/{toolkit}) · [Agent Skill]({base}/atelier-skill.zip) · "
+        f"[MCP 安裝包]({base}/atelier.mcpb) · [SHA-256]({base}/SHA256SUMS.txt)\n"
+    )
+    out = DIST / "releases" / tag
+    out.mkdir(parents=True, exist_ok=True)
+    for name, data in assets.items():
+        (out / name).write_bytes(data)
+    (out / "SHA256SUMS.txt").write_bytes(checksums.encode())
+    (out / "release.md").write_bytes(notes.encode())
+    print(f"Verified {len(files)} toolkit files for {tag} in {out}")
+    print(checksums, end="")
+
+
+if __name__ == "__main__":
+    main()
