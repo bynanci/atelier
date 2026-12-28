@@ -49,7 +49,7 @@ def checked_sdk():
 
 
 def build_manifest() -> dict:
-    """C2PA 2.5 ``16.5, 16.8.2. No original bytes, prompt, source path or model identifier."""
+    """C2PA 2.5 §§16.4, 16.5, 16.8.2. No original bytes, prompt, source path or model identifier."""
     # For claim v2 the SDK serializes this typed input as c2pa.ingredient.v3.
     # No embedded or remote model is required for a private model ingredient.
     return {
@@ -70,7 +70,12 @@ def build_manifest() -> dict:
             {
                 "label": "c2pa.actions.v2",
                 "data": {
-                    "actions": [{"action": "c2pa.created", "digitalSourceType": SOURCE, "description": TITLE}]
+                    # §16.4.1.3 requires a boolean. The signer receives a
+                    # draft without a complete history of the model's edits.
+                    "allActionsIncluded": False,
+                    "actions": [
+                        {"action": "c2pa.created", "digitalSourceType": SOURCE, "description": TITLE}
+                    ],
                 },
             },
             {
@@ -117,7 +122,7 @@ def strip_metadata(data: bytes) -> bytes:
 
 
 def check_draft_profile(manifest: dict) -> None:
-    """Check our strict subset of C2PA 2.5 §§16.5, 16.8.2 and G.5.14.
+    """Check our strict subset of C2PA 2.5 §§16.4, 16.5, 16.8.2 and G.5.14.
 
     ValidationResults.specVersion describes the SDK validator. Its generic
     signature checks alone do not enforce the 2.5 AI disclosure vocabulary.
@@ -139,7 +144,10 @@ def check_draft_profile(manifest: dict) -> None:
         "contentProfile": {"humanOversightLevel": "prompt_guided"},
     }:
         raise ValueError("Missing or unexpected C2PA 2.5 AI disclosure.")
-    actions = assertions.get("c2pa.actions.v2", {}).get("actions", [])
+    history = assertions.get("c2pa.actions.v2", {})
+    if history.get("allActionsIncluded") is not False:
+        raise ValueError("The draft must declare that its action history may be incomplete.")
+    actions = history.get("actions", [])
     if (
         len(actions) != 1
         or actions[0].get("action") != "c2pa.created"

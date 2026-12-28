@@ -116,6 +116,7 @@ class ManifestTests(unittest.TestCase):
         ai = assertions["c2pa.ai-disclosure"]
         self.assertEqual(ai["modelType"], "c2pa.types.model")
         self.assertEqual(ai["contentProfile"]["humanOversightLevel"], "prompt_guided")
+        self.assertIs(assertions["c2pa.actions.v2"]["allActionsIncluded"], False)
         self.assertTrue(
             assertions["c2pa.actions.v2"]["actions"][0]["digitalSourceType"].endswith(
                 "trainedAlgorithmicMedia"
@@ -142,6 +143,9 @@ class ManifestTests(unittest.TestCase):
             lambda m: m["assertions"][2]["data"].update(museumOriginal=True),
             lambda m: m["assertions"][2]["data"].update(finishedArtwork=True),
             lambda m: m["assertions"][0]["data"]["actions"][0].update(digitalSourceType="digitalCapture"),
+            lambda m: m["assertions"][0]["data"].pop("allActionsIncluded"),
+            lambda m: m["assertions"][0]["data"].update(allActionsIncluded=True),
+            lambda m: m["assertions"][0]["data"].update(allActionsIncluded=0),
         ):
             sample = fixture()
             change(sample)
@@ -221,6 +225,13 @@ class SigningTests(unittest.TestCase):
         self.assertIn(b"c2pa.ai-disclosure", signed)
         self.assertNotIn(b"PRIVATE-", signed)
         self.assertNotIn(key, signed)
+        with (
+            c2pa.Context.from_dict(draft.SETTINGS) as context,
+            c2pa.Reader(draft.MIME, io.BytesIO(signed), context=context) as reader,
+        ):
+            assertions = reader.get_active_manifest()["assertions"]
+            actions = next(a["data"] for a in assertions if a["label"] == "c2pa.actions.v2")
+            self.assertIs(actions["allActionsIncluded"], False)
         with (
             Image.open(io.BytesIO(signed)) as im,
             Image.open(io.BytesIO(draft.strip_metadata(source))) as ref,
