@@ -41,6 +41,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "北宋初期戰亂初平，隱居終南山的范寬深感「與其師人，不若師造化」，用整幅巨碑式山體回應人對自然秩序的敬畏。",
+    "artist_thinking": {
+      "core_philosophy": "「師心不若師造化」：繪畫不是複製前人的筆墨公式，而是把整個人放進真實山林裡，讓岩石的重力與時間感重塑人的傲慢。",
+      "primary_voice_or_text": "《宣和畫譜》載其自言：「前人之法，未嘗不近取諸物；吾與其師於人者，未若師諸物也；吾與其師諸物者，未若師諸心。」",
+      "lived_context_and_habit": "長期隱居終南山與太華山，常在雪月或雲霧之際獨坐終日凝視山骨，直到巖壁的光影與呼吸內化為手腕的雨點皴節奏。"
+    },
     "emotional_tensions": [
       "感到自己渺小卻因此獲得釋懷",
       "面對巨大現實時的安靜敬畏"
@@ -55,6 +60,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "強調巨碑垂直量感、霧帶分層與極小人物尺度，切忌寫成奇幻史詩山景。",
     "en": {
       "historical_moment": "As the Northern Song settled after decades of upheaval, the recluse Fan Kuan concluded that 'it is better to learn from nature itself than from other painters,' answering human restlessness with a single monumental granite face.",
+      "artist_thinking": {
+        "core_philosophy": "Learning directly from living nature and inner perception rather than copying inherited brush formulas, letting geological mass quiet human restlessness.",
+        "primary_voice_or_text": "Recorded in the Xuanhe Huapu: 'Better than learning from past masters is learning from things themselves; better still is learning from the mind that meets them.'",
+        "lived_context_and_habit": "Lived as a recluse in the Zhongnan and Taihua mountains, sitting outdoors all day through snow, mist, and moonlight before touching ink to silk."
+      },
       "emotional_tensions": [
         "Feeling small in a way that brings quiet relief",
         "Standing in hushed awe before something larger than oneself"
@@ -109,6 +119,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "北宋山水高峰，郭熙在《林泉高致》主張畫作不該只是遠觀的裝飾，而要讓心靈「可行、可望、可遊、可居」。",
+    "artist_thinking": {
+      "core_philosophy": "山水畫存在的核心意義，是替被世俗職務困住的人建造一座「可居可遊」的精神棲所，而非僅供炫技或遠觀的擺設。",
+      "primary_voice_or_text": "《林泉高致》：「世之篤論，謂山水有可行者，有可望者，有可遊者，有可居者……但可行可望，不如可居可遊之為得。」",
+      "lived_context_and_habit": "身為北宋宮廷畫院待詔，每次落筆前必先淨几焚香、洗淨雙手與心緒，認為「心不靜則筆不靈」，並由其子郭思整理成山水畫論經典。"
+    },
     "emotional_tensions": [
       "想在喧囂裡替心靈找一處可深呼吸的遠方",
       "寒冬過後對微弱生機的平靜期待"
@@ -123,6 +138,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "轉譯為霧氣留白、三層視角距離與手感墨線，避免空泛東方奇景關鍵詞。",
     "en": {
       "historical_moment": "At the height of Northern Song landscape painting, Guo Xi wrote that a painting should not sit as distant ornament, but invite the mind to walk, gaze, wander, and dwell inside it.",
+      "artist_thinking": {
+        "core_philosophy": "A landscape succeeds not when it dazzles from afar, but when an exhausted person can mentally walk into it, wander, and dwell in peace.",
+        "primary_voice_or_text": "From Lofty Ambition in Forests and Streams (Linquan Gaozhi): 'Landscapes that can be walked or viewed are good, yet those fit for wandering and dwelling attain the highest truth.'",
+        "lived_context_and_habit": "Before painting at the Song court, he wiped his desk spotless, washed his hands, and sat quietly until mental clutter subsided—teachings compiled by his son Guo Si."
+      },
       "emotional_tensions": [
         "Needing a wide horizon inside daily noise where the mind can exhale",
         "Quiet anticipation of new life just after a hard winter"
@@ -172,6 +192,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "南宋偏安臨安，馬遠以極度克制的「馬一角」構圖，把整個湖面交給空白絹面，映照亂世文人的內斂孤守。",
+    "artist_thinking": {
+      "core_philosophy": "以大膽的「邊角」減法對抗填滿畫面的焦慮：不畫水卻讓整張素絹都成為水與霧，讓留白自己說話。",
+      "primary_voice_or_text": "南宋院體名號「馬一角」——不以繁複取勝，而以一隅實景引出無垠虛空，呼應禪宗「一葦渡江、萬慮皆空」的凝定。",
+      "lived_context_and_habit": "出身五代繪畫世家、任職南宋臨安畫院；在偏安江南的湖煙水氣中，把北方巨碑山水收斂為咫尺扇面與冊頁裡的親密獨處。"
+    },
     "emotional_tensions": [
       "身處空曠中的清冷獨處",
       "不急著被理解的安靜專注"
@@ -186,6 +211,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "以 90% 留白與偏心小主體呈現減法，不要塞進多餘遠山或夕陽。",
     "en": {
       "historical_moment": "During the Southern Song retreat to Hangzhou, Ma Yuan pared the landscape down to one solitary corner, handing nearly the entire silk surface to open water as a mirror of inward composure.",
+      "artist_thinking": {
+        "core_philosophy": "Radical subtraction ('one-corner' composition): leaving nine-tenths of the silk untouched so blank material itself turns into water, mist, and breathing room.",
+        "primary_voice_or_text": "Known in Song criticism as 'One-Corner Ma' (Ma Yijiao)—anchoring weight in a single corner so emptiness carries the emotional center.",
+        "lived_context_and_habit": "Born into five generations of court painters in Hangzhou, he distilled vast northern monumentality into intimate lakeside quietude along West Lake's mists."
+      },
       "emotional_tensions": [
         "Cool, unhurried solitude inside wide open space",
         "Quiet focus that feels no urgency to be explained"
@@ -240,6 +270,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "年逾八十的黃公望歷時數年隨興提筆、倦則停筆，把晚年定居富春江的日常節奏寫成長卷。",
+    "artist_thinking": {
+      "core_philosophy": "褪去宮廷戲劇性與匠氣，追求「平淡天真」——畫不是一口氣趕出來的成品，而是隨歲月心境慢慢生長的生活紀錄。",
+      "primary_voice_or_text": "《寫山水訣》強調去邪、甜、俗、賴四病；卷末題跋自述此卷興之所至、斷續添筆三四年方成。",
+      "lived_context_and_habit": "早年曾遭冤獄入牢，出獄後入全真道、雲遊富春江畔；隨身攜帶紙筆見好景即速寫，年近八旬仍在長卷上從容補筆。"
+    },
     "emotional_tensions": [
       "不趕時間的長距離散步感",
       "歷盡世事後的從容與寬和"
@@ -254,6 +289,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "強調水平捲動節奏與乾濕鬆弛筆觸，拒絕過度銳利對比。",
     "en": {
       "historical_moment": "In his eighties, Huang Gongwang worked on this handscroll across several years whenever the mood arrived, turning the unhurried pace of life along the Fuchun River into ink.",
+      "artist_thinking": {
+        "core_philosophy": "Plainness and unforced truth (pingdan tianzhen): purging theatrical sweetness and haste so a painting grows at the pace of lived years.",
+        "primary_voice_or_text": "In Secrets of Landscape Painting he warned against 'heterodox, sweet, vulgar, and mechanical' brushwork; his colophon notes adding strokes over three to four unhurried years.",
+        "lived_context_and_habit": "Imprisoned unjustly in middle age, he later became a Daoist wanderer along the Fuchun River, carrying paper in his sleeve and finishing this scroll around age eighty."
+      },
       "emotional_tensions": [
         "The relief of a long walk with no clock running",
         "Easy warmth and steadiness after living through changing seasons"
@@ -308,6 +348,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "元末動盪散盡家財、泛舟太湖的倪瓚，只畫「一河兩岸、幾棵枯樹、一座空亭」，名言「聊寫胸中逸氣耳」。",
+    "artist_thinking": {
+      "core_philosophy": "「逸筆草草，不求形似」：繪畫不為討好買家或描摹熱鬧世相，而是用最乾渴極簡的筆墨守住內心的潔淨與距離。",
+      "primary_voice_or_text": "《答張藻仲書》：「僕之所謂畫者，不過逸筆草草，不求形似，聊以自娛耳。」《容膝齋圖》題詩亦寄託「屋小僅容膝」的安頓。",
+      "lived_context_and_habit": "元末亂世前散盡家財、泛舟太湖二十年；一生有潔癖且畫中幾乎絕不畫人，只留一亭、兩岸、數株疏樹。"
+    },
     "emotional_tensions": [
       "徹底放空、拒絕被俗事打擾的清淨",
       "淡淡疏離卻無怨的平靜"
@@ -322,6 +367,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "強調「空無一人」與極少墨量的克制，不要補畫人物或繁茂葉片。",
     "en": {
       "historical_moment": "Having given away his estate during the turbulent Yuan–Ming transition to live by boat on Lake Tai, Ni Zan painted little more than two banks, spare dry trees, and an empty pavilion—writing simply to release quiet spirit.",
+      "artist_thinking": {
+        "core_philosophy": "Unfettered sparse strokes without chasing outward likeness: painting purely to air out one's inner spirit rather than please an audience.",
+        "primary_voice_or_text": "Letter to Zhang Zaozhong: 'What I call painting is no more than carefree strokes sketched without seeking likeness, done simply to console myself.'",
+        "lived_context_and_habit": "Gave away his family estate before late-Yuan uprisings to live twenty years on a houseboat across Lake Tai, consistently omitting human figures from his austere shores."
+      },
       "emotional_tensions": [
         "Clearing away noise and refusing needless interruption",
         "Cool, gentle detachment without bitterness"
@@ -371,6 +421,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "室町禪僧雪舟七十六歲時送給弟子的道別作，用幾筆豪邁潑墨證明「不求工整、直見本心」。",
+    "artist_thinking": {
+      "core_philosophy": "放下過度控制的完美主義：先讓水與淡墨自由滲化，再以果決乾筆點醒結構，在失控與覺察之間見證禪機。",
+      "primary_voice_or_text": "畫上親筆長題追述遠渡大明求法，體悟「吾邦祖如雪、周文兩翁」與自然造化方為真師，並以此卷付予弟子宗淵。",
+      "lived_context_and_habit": "日本室町禪僧，曾隨遣明使入中國遊歷名山與禪寺；七十六歲高齡時在山口雲谷庵以一氣呵成的破墨法完成此作。"
+    },
     "emotional_tensions": [
       "放下完美主義的釋放感",
       "在混亂與不確定中相信直覺"
@@ -385,6 +440,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "保留墨水自然滲化與飛白破綻，不要修整成平滑數位漸層。",
     "en": {
       "historical_moment": "At seventy-six, the Zen monk Sesshū gifted this swift farewell painting to his departing student Sōen, proving through spilled ink that honesty outlives tight perfection.",
+      "artist_thinking": {
+        "core_philosophy": "Releasing rigid control: letting pooled ink and water bloom freely first, then waking structure with a few decisive dark strokes.",
+        "primary_voice_or_text": "In his signed inscription above the painting for his pupil Sōen, Sesshū reflects on traveling to Ming China only to realize true teachers lived in direct observation and Zen lineage.",
+        "lived_context_and_habit": "A Rinzai Zen monk-painter who sailed to China in middle age and splashed this scroll in a single breath at age seventy-six in his Yamaguchi studio, Unkoku-an."
+      },
       "emotional_tensions": [
         "Releasing the grip of perfectionism",
         "Trusting direct intuition amid uncertainty and mess"
@@ -434,6 +494,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "安土桃山時代，等伯融合牧谿水墨與日本大和繪於六曲一雙屏風；學者亦推測不規則紙接縫顯示其原為草稿，反而成就極致侘寂。",
+    "artist_thinking": {
+      "core_philosophy": "在金碧輝煌的權力時代裡逆向選擇素紙與水墨：把空氣、濕度與消逝的哀思畫成看得見的靜默（間）。",
+      "primary_voice_or_text": "口述畫論《等伯畫說》（日通上人筆錄）崇尚牧谿的「靜寂」與自然氣韻，反對僵硬刻板的粉本描摹。",
+      "lived_context_and_habit": "出身能登染坊之家，赴京都力抗狩野派壟斷；五十五歲痛失愛子長谷川久藏後，以粗麻紙與濃淡墨刷出如夢似霧的松林。"
+    },
     "emotional_tensions": [
       "在霧氣與停頓裡重新聽見呼吸",
       "接受未完成與無常的平靜"
@@ -448,6 +513,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "把空白紙面當作有重量的霧氣與停頓，切忌把畫面填滿細節。",
     "en": {
       "historical_moment": "Working in the turbulent Momoyama era, Hasegawa Tōhaku blended Chinese ink wash with native Japanese sensibility across a pair of six-panel screens whose coarse paper and uneven seams may even trace back to a working draft.",
+      "artist_thinking": {
+        "core_philosophy": "Choosing bare paper and monochrome ink during an age of gilded power displays, turning damp air, grief, and silence (Ma) into structural weight.",
+        "primary_voice_or_text": "In Tōhaku Gasetsu (recorded conversations on painting), he praised Muqi's uncontrived quietude over stiff workshop templates.",
+        "lived_context_and_habit": "Raised in a provincial dyer's family before challenging the Kanō school in Kyoto; painted after losing his gifted son Kyūzō at twenty-six, brushing coarse paper rapidly like an ink draft."
+      },
       "emotional_tensions": [
         "Hearing your own breath again inside fog and pause",
         "Making peace with impermanence and unfinished things"
@@ -497,6 +567,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "明室遺民朱耷歷經家國劇變、一度裝啞拒言，在極度精簡的幾筆水墨裡畫出姿態奇倔、眼神如人的水鳥與殘荷。",
+    "artist_thinking": {
+      "core_philosophy": "以怪誕、留白與翻白眼的孤鳥承載亡國之痛——不哭訴、不討好，把骨氣藏在搖搖欲墜卻絕不倒下的構圖平衡裡。",
+      "primary_voice_or_text": "晚年署名「八大山人」連綴字形似「哭之」又似「笑之」，題畫詩常帶冷雋禪機與無言孤傲。",
+      "lived_context_and_habit": "明寧王朱權後裔，甲申國變後剃髮為僧、一度裝瘋避禍於南昌；在極度簡省的殘荷與單足孤禽中安放遺民尊嚴。"
+    },
     "emotional_tensions": [
       "不想討好世界的倔強與孤獨",
       "用極少的話守住內心尊嚴"
@@ -511,6 +586,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "強調極致刪減與微帶幽默的孤傲張力，避免畫成可愛精緻工筆鳥。",
     "en": {
       "historical_moment": "A descendant of the fallen Ming house who once feigned muteness to survive, Bada Shanren used stark, pared-down ink on satin to give tiny birds and drooping lotus leaves unmistakable human stubbornness.",
+      "artist_thinking": {
+        "core_philosophy": "Holding historical trauma and refusal without melodrama—tucking unbroken dignity into eccentric, off-axis balance and silent, upturned eyes.",
+        "primary_voice_or_text": "His late cipher signature 'Bada Shanren' compresses characters to read simultaneously like 'weeping' (kuzhi) and 'laughing' (xiaozhi).",
+        "lived_context_and_habit": "A Ming imperial prince who survived dynastic collapse as a Buddhist monk and feigned mute madness, painting one-legged birds and broken lotus stems in Nanchang."
+      },
       "emotional_tensions": [
         "Refusing to flatter the world just to fit in",
         "Guarding quiet dignity with very few words"
@@ -560,6 +640,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "石濤寫下《苦瓜和尚畫語錄》，提出「筆墨當隨時代」與「一畫論」，反對僵化臨摹古人，主張每一筆都應長自當下真性情。",
+    "artist_thinking": {
+      "core_philosophy": "「一畫論」與「搜盡奇峰打草稿」：每一根真實有生命的線條都必須從當下的感受重新出發，絕不做古人筆墨的奴隸。",
+      "primary_voice_or_text": "《苦瓜和尚畫語錄》：「一畫者，眾有之本，萬象之根……借古以開今也」、「筆墨當隨時代」。",
+      "lived_context_and_habit": "明靖江王後裔，幼年國破出家，半生雲遊黃山、敬亭山與揚州；晚年定居揚州大滌堂，以濕潤淋漓的水墨與率真設色打破摹古風氣。"
+    },
     "emotional_tensions": [
       "想掙脫制式模板、說出真正屬於自己的話",
       "在低谷裡重新長出生命力"
@@ -574,6 +659,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "聚焦「個人真性情與打破公式」，切忌套用制式水墨濾鏡。",
     "en": {
       "historical_moment": "Author of 'Recorded Sayings on Painting,' Shitao championing the 'single-stroke' method insisted that brush and ink must belong to the living artist's own era and honesty rather than hollow mimicry.",
+      "artist_thinking": {
+        "core_philosophy": "The 'Single Brushstroke' (Yihua): every authentic mark starts fresh from lived perception in one's own era rather than enslaving the hand to antique models.",
+        "primary_voice_or_text": "From Remarks on Painting by Monk Bitter Gourd (Huayulu): 'Brush and ink must belong to their own age' and 'search all extraordinary peaks to make drafts.'",
+        "lived_context_and_habit": "Orphaned by the fall of the Ming court, he wandered Mount Huangshan and Nanjing as a monk before settling in Yangzhou's Dadi Hall."
+      },
       "emotional_tensions": [
         "Breaking free of borrowed templates to speak in your own voice",
         "Growing quiet resilience after a hard season"
@@ -623,6 +713,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "七十歲才自覺剛懂繪畫的北齋，引進當時新傳入日本的普魯士藍（柏林藍），把驚濤駭浪與遠方靜止的富士山框在同一瞬間。",
+    "artist_thinking": {
+      "core_philosophy": "永不自滿的職人凝視：把天地萬物——從滔天巨浪的碎沫到遠方安靜的富士山——看作幾何動能與生命節律的交織。",
+      "primary_voice_or_text": "《富嶽百景》自跋（署名「畫狂老人卍」）：「自六歲癖好畫物之形……願至百歲方臻神妙，百有十歲則一點一格皆如生動。」",
+      "lived_context_and_habit": "一生搬家逾九十次、改號三十餘回，在貧困、雷擊與家變中仍每日黎明即起作畫；七十歲後大膽引入舶來普魯士藍革新浮世繪。"
+    },
     "emotional_tensions": [
       "外在風浪巨大，內心卻緊盯著一個不動的錨點",
       "對自然力量與生命韌性的敬畏"
@@ -637,6 +732,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "善用動靜框架對比與普魯士藍層次，不要流於俗套觀光紀念品版畫。",
     "en": {
       "historical_moment": "Claiming he only began to understand drawing in his seventies, Hokusai adopted newly imported Prussian blue to frame towering motion against the calm stillness of Mount Fuji.",
+      "artist_thinking": {
+        "core_philosophy": "Relentless lifelong curiosity: seeing rolling ocean claws and an unmoving mountain through interlocking geometry and living rhythm.",
+        "primary_voice_or_text": "Postscript to One Hundred Views of Mount Fuji (signed 'Old Man Mad About Painting'): 'At seventy-three I finally grasp a little of the structure of birds, beasts, and water; at a hundred and ten, every dot and line will be alive.'",
+        "lived_context_and_habit": "Moved house over ninety times in Edo, rising at dawn through poverty and family misfortune, adopting imported Prussian blue in his seventies."
+      },
       "emotional_tensions": [
         "Holding sight of one unmoving anchor while outward waves roar",
         "Awe at natural force alongside quiet human persistence"
@@ -686,6 +786,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "廣重晚年記錄江戶庶民日常天氣變化，一場突如其來的午後陣雨讓橋上行人倉促低頭，展現對平凡生活的溫柔凝視。",
+    "artist_thinking": {
+      "core_philosophy": "抒情不在遙遠仙境，而在市井百姓趕路躲雨、暮色微涼的尋常瞬間——把無常的天氣化作人與季節的溫柔共感。",
+      "primary_voice_or_text": "辭世句：「東路留筆跡，今往西方淨土遊，飽覽彼方名勝景。」一生以旅人與市民的平視目光記錄江戶風土。",
+      "lived_context_and_habit": "出身江戶定火消同心（消防武士）世家，早年喪親後投身浮世繪；晚年與雕師、摺師密切合作，以拭去漸層（拭きぼかし）和交錯雨線刻出空氣濕度。"
+    },
     "emotional_tensions": [
       "生活突然下起一陣雨時的慌亂與真實感",
       "過客彼此擦肩卻共享同一場天氣的溫柔"
@@ -700,6 +805,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "聚焦斜雨節奏與日常共感，避免高飽和賽博雨夜霓虹感。",
     "en": {
       "historical_moment": "In his late Edo print series, Hiroshige turned everyday city weather into empathy—catching ordinary commuters hurrying beneath a sudden downpour on Shin-Ōhashi Bridge.",
+      "artist_thinking": {
+        "core_philosophy": "Finding poetry not in heroic myths, but in ordinary townspeople caught under passing weather—treating rain, dusk, and snow as shared human intimacy.",
+        "primary_voice_or_text": "Farewell verse: 'I leave my brush in the East, and set forth to sightsee the famous places of the Western Land.'",
+        "lived_context_and_habit": "Inherited a hereditary Edo fire-warden post before turning full-time print designer, collaborating closely with carvers and printers on hand-wiped bokashi atmospheric gradations."
+      },
       "emotional_tensions": [
         "The abrupt scramble when an unexpected storm breaks across ordinary plans",
         "Shared human warmth among strangers caught in the same rain"
@@ -749,6 +859,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "陳澄波於 1926 年以《嘉義街外（一）》入選第七回日本帝展，成為第一位以油畫入選帝展的台灣畫家；第一版原作在二二八事件後佚失，現存 1927 年冬作的第二版與同系列畫作延續了那條帶著書法筆勢與陽光溫度的嘉義街景。",
+    "artist_thinking": {
+      "core_philosophy": "以北回歸線下熾烈誠實的陽光與樸拙筆觸擁抱故鄉街巷——融合西洋寫生與東洋水墨線條，拒絕殖民凝視下的異國獵奇。",
+      "primary_voice_or_text": "自述創作心志：最傾心梵谷的真摯生命力與倪瓚、八大山人的筆墨骨氣，立志畫出屬於臺灣土地與常民的陽光與呼吸。",
+      "lived_context_and_habit": "生於嘉義清寒家庭，二十九歲考入東京美術學校，以《嘉義街外》成為首位入選日本帝展的臺灣油畫家；常頂著烈日在嘉義街頭架畫架寫生，一九四七年於二二八事件中為和平協商罹難。"
+    },
     "emotional_tensions": [
       "對故鄉土地與日常煙火氣的深切眷戀",
       "不修飾的真誠與滾燙人味"
@@ -763,6 +878,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "保留樸拙筆勢與台灣土地暖色調，切忌修成冷冰冰的精緻商業明信片。",
     "en": {
       "historical_moment": "Selected for Japan's 7th Teiten in 1926 as the first Taiwanese oil painting so honored, the original 'Outside Chiayi Street I' was lost after the 228 Incident; the surviving 1927 second version keeps that sunlit Chiayi alley alive.",
+      "artist_thinking": {
+        "core_philosophy": "Painting hometown streets under honest Tropic-of-Cancer sunlight—braiding Western plein-air impasto with East Asian calligraphic line rather than colonial exoticism.",
+        "primary_voice_or_text": "Wrote that he drew twin nourishment from Van Gogh's unguarded sincerity and the structural brush-bone of Ni Zan and Bada Shanren.",
+        "lived_context_and_habit": "Entered Tokyo Fine Arts School at twenty-nine, set up his easel outdoors along Chiayi's utility poles and red-brick lanes, and died in 1947 while serving as a civilian peace envoy in Chiayi."
+      },
       "emotional_tensions": [
         "Deep fondness for home ground and unpolished neighborhood life",
         "Sincere human warmth that refuses to be airbrushed"
@@ -811,6 +931,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "顛覆文藝復興理想化神聖人物，卡拉瓦喬直接把市井普通人請進畫室，讓一道斜光切進昏暗酒館般的稅關房間。",
+    "artist_thinking": {
+      "core_philosophy": "把神聖與尊嚴拉回滿是灰塵的真實街角：不畫理想化的雲端天使，只用一道斜切入暗室的光，照見凡人猶豫與覺醒的瞬間。",
+      "primary_voice_or_text": "早期傳記（Bellori）記載其宣言：大自然本身已提供足夠的模特兒，無須模仿古代石膏雕像的空洞姿態。",
+      "lived_context_and_habit": "在羅馬街頭直接找市井百姓、酒館常客與疲憊旅人入畫；不打傳統粉筆素描稿，直接在深暗底色上用畫筆柄刻出構圖記號。"
+    },
     "emotional_tensions": [
       "在平凡甚至混亂的日常裡，突然被某件事叫住的瞬間",
       "明暗交界處的猶豫與轉折"
@@ -825,6 +950,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "聚焦斜向單一光束與真實平凡神情，切忌過度戲劇化的電影特效光。",
     "en": {
       "historical_moment": "Setting aside idealized Renaissance saints, Caravaggio invited everyday Roman townspeople into a dim tavern-like tax room and let one sharp beam of daylight interrupt their routine.",
+      "artist_thinking": {
+        "core_philosophy": "Radical unvarnished realism: stripping away airborne halos to stage human reckoning inside a dusty room lit by one uncompromising shaft of light.",
+        "primary_voice_or_text": "Early biographers record his refusal of antique marble casts, insisting street passersby and living flesh were his only honest models.",
+        "lived_context_and_habit": "Painted directly onto dark primed canvas in Rome without preparatory chalk cartoons, scoring compositional guides into wet ground with the butt of his brush."
+      },
       "emotional_tensions": [
         "Being abruptly called awake inside ordinary clutter",
         "Hesitation poised directly on the line between shadow and light"
@@ -879,6 +1009,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "17 世紀荷蘭共和國市民日常，維梅爾用近乎光學儀器般的耐心凝視一位倒牛奶的女僕，賦予微小家務永恆的寧靜尊嚴。",
+    "artist_thinking": {
+      "core_philosophy": "把全副專注力獻給最平凡的家務勞動——讓晨光停在粗糙麵包屑、陶壺與緩緩流下的牛奶上，賦予日常安靜的紀念碑尊嚴。",
+      "primary_voice_or_text": "一生未留長篇畫論，卻以極少量的三十餘幅傳世畫作實踐「光線即秩序」：用群青與鉛錫黃的微光點取代戲劇化敘事。",
+      "lived_context_and_habit": "終生居住荷蘭台夫特，在岳母家的樓上北窗畫室慢工細作（一年僅完成兩三幅），甚至在消失點釘入細針拉粉線以精準拿捏空間靜謐感。"
+    },
     "emotional_tensions": [
       "全心投入一件小事時的安靜幸福",
       "時間被溫柔凝固的日常神聖感"
@@ -893,6 +1028,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "轉譯為左側窗光、斑駁白牆與微光點觸，禁止使用浮誇超清詞彙。",
     "en": {
       "historical_moment": "In 17th-century Delft, Vermeer watched a kitchen maid pour milk with almost optical patience, lending quiet everyday labor the poise of a monument.",
+      "artist_thinking": {
+        "core_philosophy": "Bestowing monumental stillness on ordinary domestic labor—letting north-window daylight rest on bread crusts, clay, and pouring milk without theatrical plot.",
+        "primary_voice_or_text": "Left no written manifesto; his surviving ~35 canvases speak through optical patience, costly lapis lazuli underlayers, and quiet pointille light.",
+        "lived_context_and_habit": "Worked slowly in an upstairs north-lit room in Delft (two or three paintings a year), pressing a tiny pin at the horizon vanishing point to chalk calm perspective lines."
+      },
       "emotional_tensions": [
         "Quiet contentment in giving full attention to one small task",
         "Time held still inside an unremarkable domestic moment"
@@ -947,6 +1087,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "晚年歷經破產與喪親之痛的林布蘭，筆觸不再討好貴族平滑品味，而是用厚重如雕塑的顏料描繪一雙輕輕貼在胸口的深情之手。",
+    "artist_thinking": {
+      "core_philosophy": "拒絕宮廷肖像光滑討好的表皮修飾，相信唯有厚重斑駁的筆觸與深沉暗影，才能盛裝經歷過滄桑後的溫柔與親密。",
+      "primary_voice_or_text": "致贊助人惠更斯（Constantijn Huygens）信中強調，他追求的是「最自然而深切的內在動靜（die meeste ende die naetuereelste beweechgelickheijt）」。",
+      "lived_context_and_habit": "晚年歷經破產、拍賣家產、喪妻與喪子之痛，在阿姆斯特丹寒素畫室裡用畫刀、手指與粗筆層層堆疊金紅厚塗，畫下兩隻輕輕相觸的手。"
+    },
     "emotional_tensions": [
       "歷經風霜後依然溫柔相待的真摯",
       "在暗影中緊緊握住彼此的脆弱與莊嚴"
@@ -961,6 +1106,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "保留厚塗肌理與暗部釉層對比，不要磨平臉部與布料的真實粗糙感。",
     "en": {
       "historical_moment": "Late in life after bankruptcy and personal loss, Rembrandt abandoned polished court taste, sculpting raw thick pigment so two hands resting gently over a chest could radiate quiet tenderness.",
+      "artist_thinking": {
+        "core_philosophy": "Refusing slick aristocratic flattery in favor of weathered impasto and warm shadow, trusting rough paint to hold hard-won human tenderness.",
+        "primary_voice_or_text": "Wrote to Constantijn Huygens that his aim was 'the deepest and most lifelike inner emotion' (die meeste ende die naetuereelste beweechgelickheijt).",
+        "lived_context_and_habit": "Painted in his final impoverished years in Amsterdam after bankruptcy and losing Hendrickje and Titus, working pigment with palette knife and fingers."
+      },
       "emotional_tensions": [
         "Gentle devotion that endures long after life grows weathered",
         "Holding fragility and quiet dignity together in the dark"
@@ -1010,6 +1160,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "拿破崙戰後與工業化前夕，弗里德里希把主角背對觀者（Rückenfigur），讓每個站在畫前的人都能親自站上那塊霧海前的岩石。",
+    "artist_thinking": {
+      "core_philosophy": "風景不是外在地理的寫生，而是內在靈魂面對未知的鏡像——以「背影人物（Rückenfigur）」邀請觀者自己站上霧海邊緣。",
+      "primary_voice_or_text": "畫論札記：「畫家不應只畫眼前所見，更應畫心中所見；若心中一無所見，便連眼前之物也不必動筆。」",
+      "lived_context_and_habit": "長年徒步德勒斯登與波希米亞山區以鉛筆細膩速寫岩石樹木，但真正作畫時必回到空無一物的簡樸畫室，閉眼醞釀後才將不同速寫組合成精神風景。"
+    },
     "emotional_tensions": [
       "站在未知門檻前的茫然與清醒",
       "獨自面對龐大未來時的內在孤寂"
@@ -1024,6 +1179,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "聚焦背影留白與霧氣門檻感，避免拍成熱血征服山峰的戶外廣告。",
     "en": {
       "historical_moment": "In post-Napoleonic Europe on the cusp of industrialization, Friedrich turned his traveler away from us (Rückenfigur) so anyone standing before the canvas inherits that cliff edge over the fog.",
+      "artist_thinking": {
+        "core_philosophy": "Landscape as an inward threshold: using the turned back (Rückenfigur) not to glorify conquest, but to invite the viewer into honest uncertainty.",
+        "primary_voice_or_text": "Studio aphorism: 'Close your bodily eye so that you may see your picture first with the spiritual eye. Then bring to the light of day what you have seen in the darkness.'",
+        "lived_context_and_habit": "Hiked the Elbe Sandstone Mountains making precise pencil studies, then painted strictly indoors in a bare Dresden room containing only chair, table, and easel."
+      },
       "emotional_tensions": [
         "Standing clear-eyed yet uncertain at an unknown threshold",
         "Inward solitude while facing a vast future alone"
@@ -1073,6 +1233,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "工業革命火車剛切開英國鄉野，年近七十的透納據說把頭伸出暴雨中的車窗九分鐘，不畫零件細節，只畫速度、水氣與光線交融的震撼。",
+    "artist_thinking": {
+      "core_philosophy": "世界不是靜止輪廓的集合，而是光、水氣、風暴與現代時間彼此吞吐的能量場——把固體溶解進大氣的呼吸裡。",
+      "primary_voice_or_text": "據傳年輕旅人西蒙（Lady Simon）回憶，透納曾在暴風雨夜把頭探出火車車窗整整九分鐘，只為親眼記住雨與蒸汽交織的光感。",
+      "lived_context_and_habit": "倫敦理髮師之子，晚年常化名獨自住進海邊小客棧觀察風暴，在皇家藝術學院開展前的「上光日（Varnishing Days）」當場用刮刀與手指把整幅畫改得煙霧瀰漫。"
+    },
     "emotional_tensions": [
       "時代飛速前進時的暈眩與敬畏",
       "想在混亂加速的世界裡抓住一絲光感"
@@ -1087,6 +1252,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "刻意保留邊界溶解與水氣暈染，不要把火車與橋樑補成銳利機械圖。",
     "en": {
       "historical_moment": "As steam railways sliced across English fields, the aging Turner painted not bolts and rivets, but the dizzying blur of rain, furnace light, and velocity rushing across Maidenhead Bridge.",
+      "artist_thinking": {
+        "core_philosophy": "Treating matter as living weather—dissolving hard architectural outlines so rain, steam, light, and modern velocity fuse into one atmospheric pulse.",
+        "primary_voice_or_text": "According to a fellow passenger's account, the elderly Turner leaned his head out of a Great Western train window for nine minutes in a downpour just to observe rain meeting steam.",
+        "lived_context_and_habit": "A London barber's son who traveled incognito to coastal inns in storms and famously reworked canvases on Royal Academy Varnishing Days with palette knife and thumb."
+      },
       "emotional_tensions": [
         "Vertigo and awe inside a rapidly accelerating era",
         "Searching for one steady sliver of light inside blur and motion"
@@ -1135,6 +1305,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "米勒想起童年祖母在田間聽到遠方教堂暮鐘便停下手邊農活低頭默禱的記憶，在城市化浪潮下為平凡勞動留下一座安靜紀念碑。",
+    "artist_thinking": {
+      "core_philosophy": "在田野彎腰勞作的平凡人身上看見不假修飾的莊嚴——不美化貧苦，也不煽情催淚，只記錄黃昏鐘聲裡片刻停下手邊工作的靜默。",
+      "primary_voice_or_text": "米勒自述此畫源於童年記憶：外祖母在田裡聽見遠方晚禱鐘聲時，總會停下農活低頭默禱。他寫道：「我想讓人聽見田野與鐘聲的寂靜。」",
+      "lived_context_and_habit": "諾曼第農家出身，拒絕巴黎沙龍的華麗裸體神話，遷居巴比松村二十七年，在低矮畫室裡用泥土般的赭褐與逆光剪影畫下農人的疲憊與尊嚴。"
+    },
     "emotional_tensions": [
       "忙碌一整天後終於停下來的片刻感恩",
       "平凡日子裡低調卻厚實的陪伴"
@@ -1149,6 +1324,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "維持低飽和暮土色與逆光剪影，避免修成過度甜膩的黃金濾鏡夕陽。",
     "en": {
       "historical_moment": "Recalling how his grandmother paused fieldwork whenever the evening church bell sounded, Millet raised quiet rural labor into a modest dusk monument amid rapid urban change.",
+      "artist_thinking": {
+        "core_philosophy": "Honoring unglamorous rural labor without sentimentality or condescension—anchoring quiet dignity in earth pigments and a brief pause at dusk.",
+        "primary_voice_or_text": "Recalled his grandmother stopping work in the fields at the evening bell, remarking to Sensier that he wanted viewers 'to hear the silence of the plain and the distant chimes.'",
+        "lived_context_and_habit": "Born to Norman peasant farmers, he left Paris salon fashion for twenty-seven modest years in Barbizon, painting earth-toned figures backlit against level horizons."
+      },
       "emotional_tensions": [
         "A brief exhale of gratitude after a long tiring day",
         "Low-key companionship rooted firmly in ordinary ground"
@@ -1198,6 +1378,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "梵谷在聖雷米療養院得知弟弟西奧的孩子出生、並以自己的名字命名時，深受日本浮世繪啟發，親手畫下初春枝頭掛在新生命嬰兒床上方。",
+    "artist_thinking": {
+      "core_philosophy": "越是在精神困頓與幽閉的寒冬裡，越要用最清澈堅定的筆觸迎接初春第一枝開花——色彩與線條是對生命的誠實擁抱。",
+      "primary_voice_or_text": "致母親與弟弟西奧家書（1890年2月）：「我立刻動手為西奧的兒子畫一幅掛在臥室裡的畫——藍天下的白色大杏花枝。這是我在這裡最耐心、畫得最好的一幅。」",
+      "lived_context_and_habit": "在聖雷米療養院休養期間為慶祝姪子文森誕生而作；仰望果園樹枝並汲取日本浮世繪無陰影輪廓與不對稱裁切，畫完後不久再度病倒。"
+    },
     "emotional_tensions": [
       "在自身低谷裡，依然真心祝福另一個新開始",
       "脆弱卻倔強盛開的溫柔希望"
@@ -1212,6 +1397,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "強調青藍平塗天空與溫柔短筆觸，切勿套用浮誇旋轉星空濾鏡。",
     "en": {
       "historical_moment": "While recovering in the Saint-Rémy asylum, Vincent learned his brother Theo's newborn son had been named after him and painted Japanese-inspired spring blossoms to hang above the infant's bed.",
+      "artist_thinking": {
+        "core_philosophy": "Answering personal winter and confinement with patient, unguarded tenderness—using clear contours and sky-blue ground as an act of care rather than spectacle.",
+        "primary_voice_or_text": "Letters from Saint-Rémy (Feb–Apr 1890): 'I started right away to make a picture for Theo's boy, to hang in their bedroom—big branches of white almond blossom against a blue sky... perhaps the best, most patiently worked thing I had done.'",
+        "lived_context_and_habit": "Painted inside the asylum at Saint-Rémy to celebrate his newborn nephew's arrival, looking straight up through orchard branches with Japanese print clarity."
+      },
       "emotional_tensions": [
         "Wholeheartedly blessing a new beginning while standing in your own hard valley",
         "Fragile yet stubborn quiet hope"
@@ -1260,6 +1450,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "雷東走過早期全黑炭筆畫時期後，以裱於硬紙板上的霧面油彩畫出宛如粉彩般輕柔的向內凝視——閉上眼不是逃避，而是為了真正看見內在世界。",
+    "artist_thinking": {
+      "core_philosophy": "「把看不見的內在思緒放進看得見的自然邏輯裡」——當眼睛閉上時，外在喧囂退去，曖昧與沉默反而讓真實感受浮現。",
+      "primary_voice_or_text": "日記《致自己（À soi-même）》：「我的獨特性，在於盡可能把不可見的世界置於可見世界的法則之下……一切皆藉由暗示與留白生成。」",
+      "lived_context_and_habit": "前半生幾乎只畫深沉炭筆與石版畫（自稱「黑色時期 Noirs」）；一八八九年次子誕生與凝視妻子卡蜜兒睡顏後，才在五十歲迎來低彩度粉彩與霧光色調。"
+    },
     "emotional_tensions": [
       "想暫時關掉外界訊號、回到內心安靜對話",
       "清醒與夢境交界的溫柔停泊"
@@ -1274,6 +1469,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "保持紙板油彩特有的霧面鬆柔感與內斂安靜，避免畫成發光玄幻靈性海報。",
     "en": {
       "historical_moment": "Moving beyond his early all-black charcoal drawings, Odilon Redon painted this inward-gazing head in matte oil thinned across cardboard, creating a hushed pastel-like veil between waking and dream.",
+      "artist_thinking": {
+        "core_philosophy": "Suggestion over literal illustration: closing outward spectacle so inner stillness rises quietly at the threshold between water and air.",
+        "primary_voice_or_text": "Journal To Myself (À soi-même): 'My originality consists in putting the logic of the visible at the service of the invisible... through constructive ambiguity.'",
+        "lived_context_and_habit": "Worked almost exclusively in charcoal and lithography ('my Noirs') until age fifty, when the birth of his surviving son Jean and sketches of his sleeping wife Camille opened muted color."
+      },
       "emotional_tensions": [
         "Wanting to mute external noise and listen inward for a while",
         "Resting quietly on the threshold between waking and sleep"
@@ -1323,6 +1523,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "除了焦慮吶喊，孟克也描繪北歐夏夜裡的靜謐孤獨——月光照在黃色木屋牆面與白色柵欄上，把站在屋前的深衣身影與長影襯得分外安靜。",
+    "artist_thinking": {
+      "core_philosophy": "不畫客觀相機拍下的風景，而畫記憶與情緒在夜色裡留下的心理溫度——直面孤獨與不安，而不必急著用陽光驅散它。",
+      "primary_voice_or_text": "《聖克勞宣言（Saint-Cloud Manifesto, 1889）》：「我不再畫讀報的男人與織毛線的女人；我要畫呼吸、感受、受苦與相愛的活人。」",
+      "lived_context_and_habit": "童年接連經歷母親與姊姊病逝的陰影，每年夏天回到挪威奧斯陸峽灣畔的奧斯加德斯特蘭（Åsgårdstrand）木屋，在北方仲夏不落的幽藍月夜下凝視柵欄與黑影。"
+    },
     "emotional_tensions": [
       "深夜獨自清醒時的靜謐與微微不安",
       "與自己影子對話的誠實時刻"
@@ -1337,6 +1542,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "聚焦北歐冷靜夜色與長影幾何，不要套用誇張扭曲的尖叫符號。",
     "en": {
       "historical_moment": "Beyond the famous anxiety of 'The Scream,' Munch painted Norway's long summer nights as hushed solitude—moonlight illuminating a yellow timber house and white picket fence behind a still dark figure.",
+      "artist_thinking": {
+        "core_philosophy": "Painting not what the camera records, but how a room, fence, and night shadow feel inside lived memory—allowing unease and solitude to stand unmasked.",
+        "primary_voice_or_text": "Saint-Cloud Manifesto (1889): 'No longer shall interiors be painted with men reading and women knitting. They will be living people who breathe and feel and suffer and love.'",
+        "lived_context_and_habit": "Shaped by early family bereavement in Kristiania, he returned repeatedly to a small wooden fisherman's cabin in Åsgårdstrand during Nordic summer twilights."
+      },
       "emotional_tensions": [
         "Quiet lucidity mingled with faint unease late at night",
         "Honest silence shared with one's own shadow"
@@ -1386,6 +1596,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "哥本哈根公寓裡，哈默肖伊反覆畫著幾乎空無一物的房間、關著的門與斜照在舊木地板上的光塊，被譽為西方最接近東方侘寂靜觀的畫家。",
+    "artist_thinking": {
+      "core_philosophy": "把房間裡多餘的裝飾與敘事一件件搬走，直到斜射進來的塵光、灰白門框與空氣本身成為安靜的主角。",
+      "primary_voice_or_text": "一九〇七年罕見受訪時自言：「促使我選一個房間作畫的，永遠是線條——我所謂建築感的形式——以及光線，當然，光線決定了一切。」",
+      "lived_context_and_habit": "生性極度寡言內斂，與妻子伊達（Ida）住在哥本哈根老公寓（Strandgade 30）十年，刻意拿掉地毯與雜物，日復一日用僅有的灰、白、黑褐調色盤描繪空房斜光。"
+    },
     "emotional_tensions": [
       "在空房間裡聽見時間流動的極致安靜",
       "不需填滿、就這樣剛好的平靜"
@@ -1400,6 +1615,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "學習其灰米色階經濟學與光塊幾何，切忌加回多餘擺設或暖色濾鏡。",
     "en": {
       "historical_moment": "Inside his Copenhagen apartment, Hammershøi painted nearly empty rooms, closed doors, and slanting floor light over and over—becoming one of Europe's closest kin to East Asian contemplative stillness.",
+      "artist_thinking": {
+        "core_philosophy": "Stripping an apartment of clutter and anecdote until architectural proportion, muted lime-grey, and a silent square of floor sunlight become enough.",
+        "primary_voice_or_text": "In a rare 1907 interview: 'What makes me choose a motif are as much the lines in it—what I like to call the architectural attitude of the image—and then the light, of course. Light means so much.'",
+        "lived_context_and_habit": "Lived quietly for a decade with his wife Ida at Strandgade 30 in Copenhagen, clearing rooms of rugs and knickknacks to paint the same grey doors in hushed concentration."
+      },
       "emotional_tensions": [
         "Listening to time move across an unhurried empty room",
         "The calm discovery that nothing extra needs to be added"
@@ -1449,6 +1669,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "塞尚晚年回到家鄉普羅旺斯，反覆畫了同一座山超過六十次——不是為了畫得更像照片，而是想透過反覆凝視，摸到萬物背後最安穩的結構。",
+    "artist_thinking": {
+      "core_philosophy": "面對瞬息萬變的世界，不是追逐表面的光影閃爍，而是用一塊塊冷暖色彩磚石（色面調變 modulation），耐心地把時間蓋成穩固的秩序。",
+      "primary_voice_or_text": "晚年致貝爾納（Émile Bernard）書信：「繪畫不是盲目複製外物，而是實現自己對自然的感受（réaliser ses sensations），以自然的冷暖關係建構深度。」",
+      "lived_context_and_habit": "晚年退居普羅旺斯艾克斯故鄉，每天清晨背著畫具走上洛夫山丘（Les Lauves）畫室外的山徑，對著同一座聖維克多山反覆凝視超過六十次，留白處直接露出畫布呼吸。"
+    },
     "emotional_tensions": [
       "願意把同一件重要的小事慢慢做好",
       "在反覆日常裡建立內在秩序"
@@ -1463,6 +1688,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "保留色塊節奏與局部未塗滿的畫布呼吸感，不要修成平滑寫實風景。",
     "en": {
       "historical_moment": "Returning home to Provence late in life, Cézanne painted Mont Sainte-Victoire over sixty times—not to duplicate a camera lens, but to feel his way toward the quiet structure beneath shifting light.",
+      "artist_thinking": {
+        "core_philosophy": "Building calm permanence out of fleeting perception—constructing depth brick by brick with warm ochre and cool blue facets ('modulation') rather than fussy outline.",
+        "primary_voice_or_text": "Letters to Émile Bernard (1904–1905): 'To paint from nature is not to copy the object; it is to realize one's sensations,' letting bare primed canvas breathe where doubt remains.",
+        "lived_context_and_habit": "Walked daily up the Chemin des Lauves above Aix-en-Provence in his sixties, painting the same limestone ridge dozens of times until his final autumn storm."
+      },
       "emotional_tensions": [
         "Patiently returning to one meaningful craft day after day",
         "Finding calm internal order inside repetition"
@@ -1517,6 +1747,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "莫內在吉維尼親手造了一座日本橋與睡蓮池，晚年刻意拿掉地平線與天空邊界，讓人只剩下漂浮的水面倒影，在動盪年代築起一座冥想庇護所。",
+    "artist_thinking": {
+      "core_philosophy": "取消地平線與岸邊邊界，讓視線完全沉入水面的倒影——在一方小小池塘裡同時看見腳下的浮萍與頭頂流動的天空。",
+      "primary_voice_or_text": "一九〇九年受訪談及《水景》系列：「我花了很長時間才真正讀懂我的睡蓮……我希望它為疲憊的神經提供一處平靜冥想的庇護所，像一座安靜的水族館。」",
+      "lived_context_and_habit": "晚年定居吉維尼親手規劃水園，受白內障與完美主義折磨曾親手毀掉數十張畫布，仍每天黎明起在池畔依光線變化輪流推進多張畫作。"
+    },
     "emotional_tensions": [
       "想暫時放下方向感，讓思緒像水面一樣輕輕漂浮",
       "在光影變化裡接納時間流動"
@@ -1531,6 +1766,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "聚焦無地平線水面節奏與低飽和冷暖互襯，避免高飽和糖果粉紅。",
     "en": {
       "historical_moment": "In his Giverny garden, late-career Monet gradually stripped away horizon and sky until only water reflection remained—building a quiet floating sanctuary during restless years.",
+      "artist_thinking": {
+        "core_philosophy": "Erasing the horizon line so water surface and sky reflection merge into an unframed sanctuary where overtaxed nerves can rest.",
+        "primary_voice_or_text": "In 1909 he described his water landscapes as offering 'an asylum of peaceful meditation at the center of a flowering aquarium' after decades spent learning to truly see his pond.",
+        "lived_context_and_habit": "Tended his water garden at Giverny alongside a dedicated head gardener whose daily duty included rinsing dust off lily pads before Monet painted at dawn."
+      },
       "emotional_tensions": [
         "Setting down direction for a moment to let thoughts drift gently",
         "Accepting moving time through shifting reflections"
@@ -1583,6 +1823,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "元代書畫家管道昇突破「墨竹多為男性文人專利」的慣例，在素絹上以清潤秀逸的筆勢寫出風中竹石，兼備剛骨與內斂柔軟。",
+    "artist_thinking": {
+      "core_philosophy": "打破「女子只畫柔美花鳥」的成見，以書法飛白與晴竹風竹的清勁骨節，證明溫柔與剛毅本可同生於一筆之中。",
+      "primary_voice_or_text": "其夫趙孟頫題跋讚嘆女性畫墨竹極為罕見且神采天成；她著名的《我儂詞》亦以泥人重塑比喻生命中不可分割的深情與坦率。",
+      "lived_context_and_habit": "元代書畫大家，在主持大家族日常與隨趙孟頫南北往返大都、江南的舟車勞頓間，仍堅持研習晴竹、雨竹新法，並親筆撰寫《墨竹譜》傳世。"
+    },
     "emotional_tensions": [
       "柔韌而不討好的安靜定力",
       "在風聲裡依然守住呼吸節奏"
@@ -1597,6 +1842,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "強調書法提按與留白呼吸，不要畫成繁密裝飾竹林牆紙。",
     "en": {
       "historical_moment": "Working inside the male-dominated Yuan literati circle, Guan Daosheng brought crisp poise and quiet suppleness to ink bamboo, proving restraint can hold both backbone and tenderness.",
+      "artist_thinking": {
+        "core_philosophy": "Refusing gendered expectations of delicate ornament—using calligraphic bone-strength in monochrome bamboo to show that tenderness and resilience share one stem.",
+        "primary_voice_or_text": "Author of the Treatise on Ink Bamboo in Monochrome (Mozhu Pu) and the candid lyric 'You and I' (Wo Nong Ci) on inseparable human bond.",
+        "lived_context_and_habit": "Managed a large household while traveling between southern Jiangnan and the Yuan capital Dadu with Zhao Mengfu, carving out quiet hours to pioneer mist-and-bamboo landscapes."
+      },
       "emotional_tensions": [
         "Quiet resilience that bends without flattering",
         "Holding an even breath while the wind moves through"
@@ -1646,6 +1896,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "朝鮮畫家鄭敾於七十六歲時，在連日大雨初晴後描繪好友李秉淵居處旁的仁王山——捨棄想像山水，誠實記錄真實土地雨後吐氣的沉穩瞬間。",
+    "artist_thinking": {
+      "core_philosophy": "「真景山水（진경산수）」：不再照抄中國古畫譜裡的想像名山，而是走進自己每天抬頭看見的朝鮮花崗岩山峰，畫大雨剛停時的真實呼吸。",
+      "primary_voice_or_text": "英祖朝文人評謙齋畫風「擺脫粉本，直寫吾東山川真骨」，將朱子格物致知與對故土風物的深情合而為一。",
+      "lived_context_and_habit": "終生居住漢陽仁王山腳下；七十六歲那年盛夏久雨初晴，恰逢摯友病重（或思念老友李秉淵），遂以飽滿濃墨大筆橫掃出濕漉漉的黑色岩壁與谷底白霧。"
+    },
     "emotional_tensions": [
       "一場漫長大雨過後終於放晴的寬慰",
       "在厚實熟悉的地標旁重新感覺安心"
@@ -1660,6 +1915,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "聚焦雨後濕墨重量與真實朝鮮山脊，切忌套用夢幻飄渺仙山範本。",
     "en": {
       "historical_moment": "At seventy-six, Jeong Seon painted Seoul's Mount Inwang right after days of rain cleared, looking across from the home of his ailing lifelong friend Yi Byeong-yeon—grounding Korean 'true-view' painting in real weather and devotion.",
+      "artist_thinking": {
+        "core_philosophy": "True-View landscape (Jingyeong sansuhwa): laying aside idealized foreign manuals to paint the actual wet granite mountain outside one's own window.",
+        "primary_voice_or_text": "Praised by Joseon scholars for 'discarding borrowed copybooks to set down the living bone of our own land's rivers and peaks.'",
+        "lived_context_and_habit": "Lived his entire life at the foot of Mount Inwang in Seoul; at age seventy-five, immediately after a late-summer downpour cleared, he swept saturated black ink across wet paper as an urgent prayer for his ailing lifelong friend Yi Byeong-yeon."
+      },
       "emotional_tensions": [
         "Quiet relief as air finally clears after a long storm",
         "Finding steadiness beside a familiar landmark"
@@ -1709,6 +1969,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "上村松園是首位獲日本文化勳章的女性畫家；1934 年母親仲子逝世後，她在夏季竹簾與大片空白絹面之間畫下溫柔凝視幼子的母親，化思念為澄淨敬意。",
+    "artist_thinking": {
+      "core_philosophy": "「一點卑俗之氣亦無，清澄如珠玉（一点の卑俗なところもなく）」：美人畫不應是取悅男性視線的玩物，而是呈現女性內在尊嚴、靜氣與生活韌性的容器。",
+      "primary_voice_or_text": "隨筆集《青眉抄》：「我畫女性，從不只想畫漂亮的外貌，而是渴望畫出如寶玉般澄澈、毫無媚俗之氣的品格——這份力量很大程度來自我的母親。」",
+      "lived_context_and_habit": "京都茶商遺腹女，由母親獨力扶養支持習畫；在保守畫壇承受未婚生子流言與排擠卻從不辯解，於母親逝世同年將無盡感念凝鍊進這幅素淨《母子》屏風。"
+    },
     "emotional_tensions": [
       "把對親人的想念轉化成安靜不喧嘩的凝視",
       "歲月流逝裡依然被溫柔托住的日常溫度"
@@ -1723,6 +1988,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "強調澄澈線描與留白竹簾的涼意，切忌修成華麗浮誇和風動畫風。",
     "en": {
       "historical_moment": "The first woman to receive Japan's Order of Culture, Uemura Shōen painted this quiet summer portrait in 1934 shortly after losing her devoted mother Nakako—turning grief into serene remembrance.",
+      "artist_thinking": {
+        "core_philosophy": "Reclaiming bijinga from voyeuristic prettiness into 'a clarity free of the slightest vulgarity'—honoring women's quiet self-possession and inner poise.",
+        "primary_voice_or_text": "Essay collection Seibishō (Blue Eyebrow Notes): 'I never wished merely to paint pretty women, but a fragrance of character pure and unclouded like a jewel—a strength I learned from my mother.'",
+        "lived_context_and_habit": "Raised in Kyoto by her widowed mother running a tea shop, Shōen endured decades of conservative art-world ostracism as an unmarried mother, completing Mother and Child in 1934 shortly after her mother's death."
+      },
       "emotional_tensions": [
         "Turning longing for someone dear into calm, unhurried attention",
         "Quiet daily warmth that lingers even as seasons pass"
@@ -1771,6 +2041,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "莫里索是首位參加 1874 年首屆印象派展覽的女性畫家；她畫下姐姐艾瑪守望熟睡女兒的一瞬，用輕薄白紗隔出一段誰也不忍打擾的安靜。",
+    "artist_thinking": {
+      "core_philosophy": "用快速、未封閉的呼吸筆觸捕捉女性真實經歷的私密時刻——不把母職畫成甜膩神聖的宣傳畫，而是誠實保留疲憊、沉思與輕紗般的心理邊界。",
+      "primary_voice_or_text": "筆記本札記（1890）：「沒有任何事物比快速流逝的當下更難挽留……我渴望捕捉那稍縱即逝、卻無比真實的生命微光，而非僵硬的完成品。」",
+      "lived_context_and_habit": "十九世紀巴黎上層家庭女性無法獨自出入咖啡館與街頭寫生，她便將起居室與陽台化為實驗場，以姊姊艾德瑪凝視新生兒的瞬間，參加一八七四年第一屆印象派獨立畫展。"
+    },
     "emotional_tensions": [
       "用極輕柔的動作替脆弱生命撐起一個安靜結界",
       "凝視熟睡時那份既溫柔又捨不得眨眼的專注"
@@ -1785,6 +2060,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "聚焦透光紗簾與鬆柔短筆觸，避免拍成過度甜膩的柔焦母嬰棚拍。",
     "en": {
       "historical_moment": "The first woman to exhibit with the Impressionists in 1874, Berthe Morisot painted her sister Edma watching over sleeping baby Blanche—drawing a translucent gauze curtain between the viewer and quiet care.",
+      "artist_thinking": {
+        "core_philosophy": "Honoring domestic and maternal life with unsentimental psychological honesty—letting quick, open brushwork hold fatigue, protective distance, and fleeting presence.",
+        "primary_voice_or_text": "Notebook entry: 'Nothing is harder than fixing something transient... to catch life in flight without stiffening it into academic finish.'",
+        "lived_context_and_habit": "Barred by bourgeois Paris norms from café society and street wandering, she turned family rooms into modernist laboratories and exhibited The Cradle at the first Impressionist show of 1874."
+      },
       "emotional_tensions": [
         "Holding a gentle protective boundary around something fragile",
         "Soft, unblinking attention beside deep rest"
@@ -1834,6 +2114,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "1914 年小兒子彼得戰死沙場後，柯勒惠支在 1915 年以石版畫誠實面對自己：不加裝飾、不強裝堅強，把疲憊、哀傷與尊嚴並排留在粗糙紙紋上。",
+    "artist_thinking": {
+      "core_philosophy": "拒絕美學逃避主義：版畫的黑白炭線不是用來粉飾苦難或灌輸廉價安慰，而是陪受苦者並肩站立、不移開視線的誠實見證。",
+      "primary_voice_or_text": "日記與書信：「我不想畫空洞的美麗；只要世上還有哀傷與重擔，我的炭筆就必須與承受這一切的人同在。」",
+      "lived_context_and_habit": "長年與丈夫卡爾居住柏林工人區（Prenzlauer Berg）行醫助貧；一九一四年十月十八歲小兒子彼得戰死西線後，她在沉重悲慟中一次次對鏡刻畫不加修飾的自畫像。"
+    },
     "emotional_tensions": [
       "在巨大失落之後依然誠實看著自己",
       "不必假裝沒事，脆弱本身就有厚實尊嚴"
@@ -1848,6 +2133,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "保留石版炭色粗紋與直視的誠實重量，切忌磨皮美化或誇張成悲情海報。",
     "en": {
       "historical_moment": "Working one year after losing her youngest son Peter in World War I, Käthe Kollwitz turned her lithographic crayon onto her own face—refusing polish or bravado, leaving grief and quiet endurance side by side.",
+      "artist_thinking": {
+        "core_philosophy": "Art as unflinching companionship rather than cosmetic comfort—using stark lithographic black and raw paper white to look directly at grief without flinching or preaching.",
+        "primary_voice_or_text": "From her diaries (1915–1922): refusing decorative escapism, she wrote that her work had to bear honest witness alongside ordinary people carrying loss.",
+        "lived_context_and_habit": "Lived for fifty years above her husband Karl's clinic in working-class Berlin; drew this self-portrait months after her eighteen-year-old son Peter was killed in Flanders in October 1914."
+      },
       "emotional_tensions": [
         "Facing oneself honestly after heavy loss",
         "Letting exhaustion and dignity share the same unadorned room"
@@ -1896,6 +2186,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "早在主流抽象藝術史成形之前，克林特默默創作並交代逝世二十年後才公開；在《天鵝》系列第 17 號裡，黑白與粉藍的對立力量收斂成同心圓裡的安靜平衡。",
+    "artist_thinking": {
+      "core_philosophy": "幾何不是冰冷的工業機械語言，而是把生命中看似衝突的二元對立（光與暗、內與外、靜與動）溫柔收攏進同一個平衡圓心裡的冥想圖譜。",
+      "primary_voice_or_text": "工作室筆記（逾兩萬六千頁手稿）：以「+x」標記畫作封存規定，囑咐甥姪須待她逝世二十年後、世人準備好傾聽非再現的內在秩序時方可公開。",
+      "lived_context_and_habit": "受過斯德哥爾摩皇家藝術學院嚴謹植物與肖像訓練，卻在梅拉倫湖（Mälaren）小島畫室裡早於康丁斯基與蒙德里安展開大型抽象繪畫，以手繪圓規與蛋彩留下溫潤筆跡。"
+    },
     "emotional_tensions": [
       "內在矛盾與相反情緒終於找到暫時的平衡點",
       "把說不出口的悸動轉譯成安靜幾何秩序"
@@ -1910,6 +2205,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "保留手繪霧面不規則圓弧與陳舊礦物色，切忌畫成發光矢量曼陀羅。",
     "en": {
       "historical_moment": "Long before abstract painting was canonized, Hilma af Klint worked privately and requested her paintings stay hidden for twenty years after her death; in 'The Swan, No. 17,' opposing forces settle gently inside concentric rings.",
+      "artist_thinking": {
+        "core_philosophy": "Geometry as warm spiritual equilibrium rather than cold industrial formalism—holding light and dark, inward and outward poles inside one hand-drawn circle.",
+        "primary_voice_or_text": "Across 26,000 notebook pages she marked her abstract cycles '+x,' stipulating they remain sealed until twenty years after her death so future viewers could meet them without prejudice.",
+        "lived_context_and_habit": "Trained rigorously in botanical and portrait painting at Stockholm's Royal Academy, she worked privately on an island in Lake Mälaren years ahead of public European abstraction."
+      },
       "emotional_tensions": [
         "Two opposite feelings quietly learning to share one steady center",
         "Translating wordless inner weight into calm geometric order"
@@ -1959,6 +2259,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "流放濟州島期間，秋史金正喜感謝弟子李尚迪在眾人避諱時仍寄來書籍，於 1844 年以極度乾澀的枯筆畫下孤屋與老松，記錄寒冬裡不動聲色的情義。",
+    "artist_thinking": {
+      "core_philosophy": "「文字香、書卷氣」與「歲寒然後知松柏之後凋」：剝除一切潤澤渲染與討好技巧，只用最乾澀蒼勁的金石筆線檢驗患難中的真心。",
+      "primary_voice_or_text": "卷後親筆跋文引《論語》：「歲寒然後知松柏之後凋也……今君之於我，困厄之中不減疇昔，豈可以世俗炎涼例之哉！」",
+      "lived_context_and_habit": "朝鮮秋史體書法宗師，五十五歲遭黨爭流放濟州島荒僻棘圍近九年；在風雪孤島感念弟子李尚迪不畏權貴跨海寄書，以粗紙渴墨一筆畫出寒松孤屋。"
+    },
     "emotional_tensions": [
       "嚴寒孤寂中的清醒節制",
       "不需要熱鬧安慰的長久陪伴",
@@ -1974,6 +2279,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "拒絕過度裝飾的古風書卷與柔焦濾鏡；若轉譯到現代介面或攝影，可借用這種乾脆的灰黑對比與大量不加修飾的留白。",
     "en": {
       "historical_moment": "While exiled on Jeju Island in 1844, Kim Jeong-hui painted a stark house and weathered pines with dry, parched ink to thank his disciple Yi Sang-jeok for continuing to send books when others turned away.",
+      "artist_thinking": {
+        "core_philosophy": "Stripping away every moist, ingratiating flourish ('winter reveals which pines endure') so dry epigraphic ink tests loyalty and clarity when status vanishes.",
+        "primary_voice_or_text": "In his long colophon quoting Confucius's Analects: 'Only when the year grows cold do we see that pine and cypress are last to wither'—dedicated to his loyal pupil Yi Sang-jeok.",
+        "lived_context_and_habit": "Exiled for nearly nine years behind thorn hedges on Jeju Island during Joseon court purges, dragging dry pine-soot ink across joined sheets of coarse paper."
+      },
       "emotional_tensions": [
         "Lucid austerity inside winter solitude",
         "Quiet loyalty that asks for no loud reassurance",
@@ -2024,6 +2334,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "酒井抱一於 1821 年在尾形光琳《風神雷神圖》屏風背面繪製此作，不畫高高在上的神祇，而是將暴雨與秋風中低垂卻未折斷的野草放上氧化銀箔，讓柔弱成為真正的主角。",
+    "artist_thinking": {
+      "core_philosophy": "把莊嚴留給最脆弱不起眼的生命——不畫傲立的松鶴，而在冷冽氧化銀箔上凝視被驟雨打彎卻依然呼吸的野草與秋花。",
+      "primary_voice_or_text": "編纂《光琳百圖》並融合俳諧「侘・寂」詩心：「雨後野草低垂之姿，比晴日盛放更見生之哀憐與韌性。」",
+      "lived_context_and_habit": "出身姬路藩主名門卻在三十七歲剃度出家、隱居江戶根岸「雨華庵」；在尾形光琳《風神雷神圖》屏風背面畫下這對風雨洗禮後的夏秋草作為隔代對話。"
+    },
     "emotional_tensions": [
       "被現實風雨壓彎卻依然安住的尊嚴",
       "華麗退場後，銀箔上的微涼沉默",
@@ -2039,6 +2354,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "不要套用金光閃閃的和風屏風或觀光浮世繪裝飾；學習它在陰鬱金屬底色上保留水漬與彎折姿態的誠實節制。",
     "en": {
       "historical_moment": "Painted around 1821 on the reverse of Ogata Kōrin's Wind and Thunder Gods screens, Sakai Hōitsu answered booming deities with ordinary rain-soaked grasses and wind-bent autumn stalks on matte silver foil.",
+      "artist_thinking": {
+        "core_philosophy": "Turning attention away from heroic emblems toward rain-bent weeds and wildflowers—honoring fragile things that bow under storms without breaking.",
+        "primary_voice_or_text": "A haikai poet as well as Rinpa revivalist (compiler of One Hundred Paintings by Kōrin), uniting decorative clarity with seasonal mono no aware.",
+        "lived_context_and_habit": "Born lord-son of Himeji Domain, he renounced aristocratic rank to take Buddhist vows at thirty-six in his Edo studio Uke-an ('Rain-Flower Hermitage'), painting directly on the reverse of Kōrin's Wind and Thunder Gods screens."
+      },
       "emotional_tensions": [
         "Dignity kept while bending under hard weather",
         "Quiet cool silver stillness after the storm passes",
@@ -2094,6 +2414,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "北宋宣和六年（1124），高齡七十餘的李唐仍以剛健筆意寫下巨峰、松濤與溪流，在政局動盪的前夜，以石刻般的山骨記下內心無法被動搖的重量。",
+    "artist_thinking": {
+      "core_philosophy": "讓視覺帶出聽覺與體感重量：以刀劈斧砍般的岩石肌理承接風聲、泉聲與時代動盪前夕的肅穆定力。",
+      "primary_voice_or_text": "岩石縫隙暗藏親筆款識「皇宋宣和甲辰春河陽李唐筆」，南宋高宗曾嘆賞：「李唐可比唐李思訓。」",
+      "lived_context_and_habit": "完成此巨幅兩年後即逢靖康之變，年近八旬隨難民南渡臨安、一度在街頭賣畫維生，開創由北宋巨碑山水轉向南宋大斧劈皴的關鍵橋樑。"
+    },
     "emotional_tensions": [
       "萬籟松風與內心沉靜之間的巨大張力",
       "面對歲月與動盪時依然矗立的堅硬感",
@@ -2109,6 +2434,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "不要簡化成奇幻仙俠巨峰或微小旅人剪影；專注於剛硬岩面與一條狹窄水平霧帶之間的張力平衡。",
     "en": {
       "historical_moment": "In 1124, past seventy and on the eve of the Northern Song's fall, Li Tang carved towering cliffs, wind-bent pines, and rushing water in bold rock-hard ink—holding steady weight against approaching upheaval.",
+      "artist_thinking": {
+        "core_philosophy": "Making geological mass audible: pairing flint-hard rock facets with narrow mist bands so viewers feel rushing pine wind and spring water as physical presence.",
+        "primary_voice_or_text": "Signed discreetly inside a central peak ('Painted by Li Tang of Heyang in spring of Xuanhe jiachen, 1124'), bridging Northern Song monumentality and Southern Song intimacy.",
+        "lived_context_and_habit": "Two years after finishing this scroll, the Northern Song capital fell; nearly eighty, Li Tang fled south to Hangzhou and briefly sold paintings in street stalls before rebuilding the imperial academy."
+      },
       "emotional_tensions": [
         "Immense friction between roaring mountain wind and inner stillness",
         "Granite steadiness built late in life amid uncertain times",
@@ -2163,6 +2493,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "柯洛晚年反覆回到巴黎郊外熟悉的池塘與白樺林，不再急著記錄強烈戲劇光線，而是以幾乎低語的銀灰綠調，畫出記憶裡能夠安放疲憊呼吸的所在。",
+    "artist_thinking": {
+      "core_philosophy": "「色階（valeurs）先於鮮豔色彩」：真正的寧靜不在搶眼的彩度，而在銀灰晨霧裡每一層明暗深淺的細微呼吸。",
+      "primary_voice_or_text": "筆記本名言：「永遠不要丟掉你在面對自然第一秒時被觸動的那份最初感受（la première impression）——先確立明暗色調，色彩自然隨後安頓。」",
+      "lived_context_and_habit": "常在天亮前走進阿夫賴城池塘邊等第一縷薄霧升起，正午光線變硬即收工；對後輩極為慷慨（曾暗中買房照顧晚年目盲貧病的大米勒與杜米埃）。"
+    },
     "emotional_tensions": [
       "不喧鬧、不刻意的棲息與寬敞感",
       "晨霧還沒散去時的溫柔曖昧",
@@ -2178,6 +2513,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "拒絕高飽和度田園明信片與過份銳利的 HDR 樹葉；借用這種低對比珍珠灰霧感，替過度吵雜的畫面留出緩慢呼吸。",
     "en": {
       "historical_moment": "In his later years, Corot returned again and again to the quiet ponds and birches of Ville-d'Avray outside Paris, replacing dramatic light with hushed pearl-grey memories built for unhurried rest.",
+      "artist_thinking": {
+        "core_philosophy": "Tonal value (valeurs) before bright hue: trusting subtle steps of pearl grey, olive, and damp air to calm the eye more deeply than loud pigment.",
+        "primary_voice_or_text": "Studio notebook: 'Never lose the first impression that moved you... What there is to see in painting, or rather what I seek, is form, the whole, the value of tones.'",
+        "lived_context_and_habit": "Walked out before sunrise by the ponds at Ville-d'Avray and stopped painting once noon glare hardened edges; quietly bought a cottage for his blind, impoverished friend Daumier."
+      },
       "emotional_tensions": [
         "Unforced spaciousness and ordinary sanctuary",
         "Soft ambiguity while morning fog has not yet lifted",
@@ -2228,6 +2568,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "惠斯勒深受江戶浮世繪構圖啟發，刻意捨棄維多利亞時代繁複的寫實細節，把泰晤士河的夜晚抹成薄透的藍灰薄釉，讓這幅幾乎靜止的夜曲像深夜失眠時聽見的一首鋼琴低音。",
+    "artist_thinking": {
+      "core_philosophy": "繪畫如同音樂的「夜曲（Nocturne）」：不必講述道德故事或堆砌細節，只需用幾層極薄的暮色藍灰調諧出夜晚本身的寂靜共鳴。",
+      "primary_voice_or_text": "《十點鐘演講（Ten O'Clock Lecture, 1885）》：「當暮色將河岸包裹成低語的薄霧，高聳的煙囪化為鐘樓，整座城市便在夜空下懸成一首安靜的詩。」",
+      "lived_context_and_habit": "傍晚由船夫划船載他在倫敦泰晤士河上靜靜觀察夜霧（河上太暗無法寫生），回家後憑記憶將調得如醬汁般稀薄的油彩一次刷滿整面畫布。"
+    },
     "emotional_tensions": [
       "不悲情、也不討好的冷調夜間獨處",
       "城市喧囂退去後，空氣裡最後一點微弱光點",
@@ -2243,6 +2588,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "不要套用賽博龐克紫藍漸層或發光霓虹邊框；惠斯勒的藍是潮濕、霧啞、會吸收雜訊的夜間石青色。",
     "en": {
       "historical_moment": "Drawing directly on Edo woodblock framing, Whistler stripped away Victorian detail in the mid-1870s to glaze the Thames at night in hushed blue-slate washes—a quiet visual nocturne for waking hours after the city hushes.",
+      "artist_thinking": {
+        "core_philosophy": "Painting as tonal music ('Nocturne') freed from moralizing plot: letting thin indigo glazes and a single spark of gold carry the quiet of a sleeping city.",
+        "primary_voice_or_text": "From his Ten O'Clock Lecture (1885): 'When the evening mist clothes the riverside with poetry, as with a veil... Nature sings her exquisite song to the artist alone.'",
+        "lived_context_and_habit": "Rowed along the Thames at dusk with boatmen to memorize tonal intervals without sketching in the dark, then flooded horizontal canvases in his Chelsea studio with liquid 'sauce' glazes."
+      },
       "emotional_tensions": [
         "Cool, unsentimental night solitude free of melodrama",
         "One faint point of light lingering after urban noise subsides",
@@ -2298,6 +2648,11 @@ window.ATELIER_CANON = [
       }
     ],
     "historical_moment": "1893 年，受浮世繪平視生活場景啟發的瑪麗・卡薩特沒有美化母職的聖潔光環，而是俯身記錄下傍晚幫孩子洗腳這個再平凡不過、卻轉瞬即逝的日常動作。",
+    "artist_thinking": {
+      "core_philosophy": "以堅實的素描結構與俯視視角，把母親替孩子洗腳的日常勞動畫出不帶甜膩濾鏡的專注、親密與身體重量。",
+      "primary_voice_or_text": "一八九〇年參觀巴黎美術學院日本浮世繪大展後致信貝爾特・莫里索：「你一定要來看這些日本版畫——那種線條的簡潔與平面色塊徹底刷新了我的眼睛。」",
+      "lived_context_and_habit": "獨自旅居巴黎的美國女性畫家，受竇加邀請加入印象派；堅持以精準結構取代柔焦浪漫化，晚年視力衰退仍積極支持女性參政權與公共收藏。"
+    },
     "emotional_tensions": [
       "微不足道的重複日常裡藏著真實重量",
       "無需擺拍與表演的親密專注",
@@ -2313,6 +2668,11 @@ window.ATELIER_CANON = [
     "anti_slop_note": "拒絕聖潔光暈與柔焦母嬰廣告濾鏡；保留微亂日常地板與低頭專注的樸實姿態。",
     "en": {
       "historical_moment": "Inspired by Japanese woodblock framing of domestic life, Mary Cassatt painted this 1893 scene without sentimental halos—looking down gently at the plain, passing ritual of washing a child's feet in a porcelain basin.",
+      "artist_thinking": {
+        "core_philosophy": "Grounding caregiving in firm draftsmanship and cropped Japanese-print vantage points—replacing sugary Victorian motherhood clichés with tactile focus and weight.",
+        "primary_voice_or_text": "After seeing the 1890 Japanese ukiyo-e exhibition at Paris's École des Beaux-Arts, she wrote excitedly to Berthe Morisot about its bold flat pattern and tilted perspective.",
+        "lived_context_and_habit": "An independent American expatriate invited by Degas into the Impressionists, she worked disciplined studio hours in Paris and Oise while advising major public collections and women's suffrage."
+      },
       "emotional_tensions": [
         "Real emotional weight resting inside small repetitive chores",
         "Unperformed intimacy shaped by full quiet attention",
@@ -2326,6 +2686,885 @@ window.ATELIER_CANON = [
       },
       "vts_entry_question": "Thinking back on a moment when you felt quietly cared for, what tiny ordinary gesture comes to mind first rather than any big event?",
       "anti_slop_note": "Skip glowing greeting-card tenderness and over-smoothed portrait sheen; preserve unglamorous everyday clutter and attentive bent posture."
+    }
+  },
+  {
+    "id": "hishida-shunso-fallen-leaves-1909",
+    "title": "落葉 (Fallen Leaves / 落葉)",
+    "artist": "菱田春草 (Hishida Shunsō)",
+    "artist_years": "1874–1911",
+    "year": "1909",
+    "region": "east_asian",
+    "tradition": "Meiji Modern Nihonga",
+    "emotion_group": "stillness_ma",
+    "collection": "Eisei Bunko Museum, Tokyo (永青文庫 · 重要文化財)",
+    "rights": {
+      "status": "Public Domain (PD-Art / life + 70 yrs; death_year 1911)",
+      "death_year": 1911,
+      "object_id": "Important Cultural Property (1909 six-panel pair)",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Hishida_Shuns%C5%8D_-_Fallen_Leaves_(Eisei_Bunko_Museum)_2.jpg"
+    },
+    "palette": [
+      {
+        "name": "Bare Paper Mist",
+        "hex": "#EFE9DC"
+      },
+      {
+        "name": "Ginkgo Ochre Leaf",
+        "hex": "#C49A52"
+      },
+      {
+        "name": "Damp Cedar Bark",
+        "hex": "#6E6355"
+      },
+      {
+        "name": "Quiet Sapling Ink",
+        "hex": "#2E2B26"
+      }
+    ],
+    "historical_moment": "明治末年菱田春草因腎疾幾近失明，短暫復明休養於東京代代木林間時，將曾遭畫壇嘲諷的無輪廓「朦朧體」與清勁細線重新融合，在兩扇六曲屏風上只畫散步見到的雜木林與落葉。",
+    "artist_thinking": {
+      "core_philosophy": "把「線條」與「空氣」從對立中解放：不畫名勝奇景，只用樹幹退向空白紙面的遠近節奏，讓觀者聽見踩過秋日落葉的寂靜。",
+      "primary_voice_or_text": "《畫界漫言》與晚年口述主張：日本畫不應困於古法墨線套路，而應以色彩濃淡與空間留白直接傳達空氣的濕度與心緒。",
+      "lived_context_and_habit": "隨岡倉天心創立日本美術院、遠赴印歐美展覽；三十五歲面臨失明恐懼時每天在代代木自宅後林散步觀察樹影，三十六歲英年早逝。"
+    },
+    "emotional_tensions": [
+      "大病或疲憊初癒時對尋常散步的珍惜",
+      "在沒有終點標記的林間安靜呼吸"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "完全不畫地平線與地面陰影，整片素紙本身化為秋日林間溫潤透明的晨霧與光",
+      "brushwork_and_edge": "前景樹幹清晰細緻、往深處逐漸淡化為無輪廓色暈，視線自然被吸進寂靜深處",
+      "space_and_composition": "橫跨雙屏的不對稱韻律（Fukinsei）：大面積留白地面上只散落幾片赭黃與朽葉作為呼吸節點",
+      "color_restraint": "胡粉素紙底配低彩度赭石、灰褐、淡青綠與極少量山茶微紅"
+    },
+    "vts_entry_question": "如果順著這些越往深處越淡的樹幹走進去，你覺得腳下會是什麼聲音，又會在哪一棵樹旁停下來？",
+    "anti_slop_note": "學習其無地平線留白與前景至遠景的清晰度遞減，切忌堆滿鮮紅楓葉或觀光庭園燈籠。",
+    "en": {
+      "historical_moment": "Recovering briefly from kidney-induced near-blindness in what was then rural Yoyogi outside Tokyo, Hishida Shunsō reconciled his once-mocked lineless 'hazy style' (mōrōtai) with crisp botanical drawing across a quiet pair of six-panel screens.",
+      "artist_thinking": {
+        "core_philosophy": "Freeing line and air from opposition: omitting horizon lines and famous landmarks so bare paper turns into breathable autumn silence among ordinary saplings.",
+        "primary_voice_or_text": "In his essay 'Rambling Remarks on Painting' (Gakai Mangen), he argued Nihonga must move beyond rigid outline formulas to convey living air through tonal gradation and space.",
+        "lived_context_and_habit": "Co-founded the Japan Art Institute with Okakura Tenshin and traveled across India, America, and Europe; painted urgently during brief remissions of eye disease before dying at thirty-six."
+      },
+      "emotional_tensions": [
+        "Quiet gratitude for ordinary sight after a period of exhaustion or illness",
+        "Walking without hurry through a space that asks nothing of you"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "No drawn ground plane or horizon—untouched warm paper acts simultaneously as forest floor, morning mist, and diffused autumn light.",
+        "brushwork_and_edge": "Crisp mineral detail on near trunks dissolves gradually into soft lineless washes further back, guiding the eye gently inward.",
+        "space_and_composition": "Asymmetric rhythm across wide folding panels where scattered fallen leaves punctuate generous open Ma.",
+        "color_restraint": "Chalk-warm paper ground, muted ochre, weathered cedar grey-brown, and restrained moss green."
+      },
+      "vts_entry_question": "If you walked among these trunks as they fade into pale paper, what sound do you imagine underfoot, and where would you pause?",
+      "anti_slop_note": "Use horizonless paper ground and progressive edge-softening; never crowd with saturated tourist-poster crimson maples or garden lanterns."
+    }
+  },
+  {
+    "id": "gwen-john-dorelia-black-dress-1904",
+    "title": "穿黑裙的朵莉亞 (Dorelia in a Black Dress)",
+    "artist": "關・約翰 (Gwen John)",
+    "artist_years": "1876–1939",
+    "year": "c. 1903–1904",
+    "region": "western",
+    "tradition": "Early Modern British Intimate Realism",
+    "emotion_group": "stillness_ma",
+    "collection": "Tate, London",
+    "rights": {
+      "status": "Public Domain artwork (death_year 1939; Tate reference link)",
+      "death_year": 1939,
+      "object_id": "N05910",
+      "source_url": "https://www.tate.org.uk/art/artworks/john-dorelia-in-a-black-dress-n05910"
+    },
+    "palette": [
+      {
+        "name": "Chalk Plaster Grey",
+        "hex": "#D8D2C6"
+      },
+      {
+        "name": "Warm Buff Wall",
+        "hex": "#B5AA97"
+      },
+      {
+        "name": "Muted Rose Book",
+        "hex": "#9C6E63"
+      },
+      {
+        "name": "Matte Charcoal Dress",
+        "hex": "#282625"
+      }
+    ],
+    "historical_moment": "一九〇三年秋冬，關・約翰與摯友朵莉亞徒步穿越法國南下圖盧茲，睡過田野、靠路邊素描維生；在簡陋旅店房間的微光裡，她畫下好友手捧小書靜立的模樣。",
+    "artist_thinking": {
+      "core_philosophy": "「做一個安靜退後觀察的人」：拒絕兄長奧古斯都那種張揚奔放的波希米亞英雄姿態，用極窄的粉灰音階守住一個人獨處時的內斂尊嚴。",
+      "primary_voice_or_text": "巴黎梅東畫室筆記與書信：「一幅好畫必須帶有一種深沉的靜默……規則與秩序不是束縛，而是讓我能安心獨處呼吸的房間。」",
+      "lived_context_and_habit": "倫敦斯萊德藝術學院訓練出身，後獨居巴黎郊外梅東閣樓與貓為伴，將粉筆灰調入乾澀薄油彩，把每一格灰調都事先編號調配才落筆。"
+    },
+    "emotional_tensions": [
+      "不需要向世界大聲證明自己的安靜篤定",
+      "在陌生旅途或簡樸小房間裡擁有一本自己的書"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "柔和漫射的室內微光均勻落在粉灰牆面與衣褶上，毫無刺眼反光或戲劇化聚光",
+      "brushwork_and_edge": "近乎粉彩般乾爽亞光的細密短筆觸，吸去油畫常見的油亮表皮",
+      "space_and_composition": "人物略微偏離中心靜立於大片素牆前，僅以手中一抹暗紅書頁作為全畫唯一的低語焦點",
+      "color_restraint": "石灰白、暖灰褐、亞光黑與極克制的舊玫瑰紅"
+    },
+    "vts_entry_question": "看著她在素淨灰牆前低頭握著那本小書的神情，你覺得她是正準備開口說話，還是很享受此刻不必說話的安靜？",
+    "anti_slop_note": "取法其乾爽粉灰亞光質感與單一舊紅微焦點，避免光滑美顏肖像或復古蕾絲道具。",
+    "en": {
+      "historical_moment": "During the autumn and winter of 1903–1904, Gwen John and her friend Dorelia McNeill walked across France toward Toulouse, sleeping outdoors and sketching for meals; in a plain room there she painted Dorelia standing quietly with a small red book.",
+      "artist_thinking": {
+        "core_philosophy": "Choosing inwardness over bravura: rejecting loud bohemian theatricality for chalk-matte tonal restraint that protects a sitter's private interiority.",
+        "primary_voice_or_text": "From her Meudon notebooks and letters: she sought 'a quiet, collected life' where systematic numbered tonal mixtures freed the painting to hold 'a deep silence.'",
+        "lived_context_and_habit": "Trained at London's Slade School before living alone with her cats in a Meudon attic outside Paris, mixing chalky dry oil tones on numbered palettes."
+      },
+      "emotional_tensions": [
+        "Quiet self-possession that feels no need to perform for a room",
+        "Holding onto a small private sanctuary while life around you is in transit"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "Even, diffused room daylight across bare plaster without glossy highlights or melodramatic shadow.",
+        "brushwork_and_edge": "Dry, chalk-matte dabbed touches that absorb sheen and slow the viewer's eye.",
+        "space_and_composition": "A still three-quarter figure set slightly off-center against an unadorned wall, anchored by one muted rose book.",
+        "color_restraint": "Lime-plaster buff, warm ash grey, matte soot black, and faded rose."
+      },
+      "vts_entry_question": "Looking at how she holds that small book against the bare wall, does she seem about to speak, or content in not needing to say anything at all?",
+      "anti_slop_note": "Honor dry chalk-matte paint and unadorned plaster calm; avoid glossy skin-smoothing or Victorian costume props."
+    }
+  },
+  {
+    "id": "mi-youren-cloudy-mountains-1130",
+    "title": "雲山圖卷 (Cloudy Mountains)",
+    "artist": "米友仁 (Mi Youren)",
+    "artist_years": "1074–1151",
+    "year": "1130",
+    "region": "east_asian",
+    "tradition": "Southern Song Mi-Family Ink Landscape",
+    "emotion_group": "spaciousness_sanctuary",
+    "collection": "The Cleveland Museum of Art (Open Access CC0) / cf. The Met 1973.121.1",
+    "rights": {
+      "status": "Public Domain (Open Access CC0)",
+      "death_year": 1151,
+      "object_id": "1933.220",
+      "source_url": "https://www.clevelandart.org/art/1933.220"
+    },
+    "palette": [
+      {
+        "name": "River Mist Silk",
+        "hex": "#DDD1B8"
+      },
+      {
+        "name": "Warm Cloud Wash",
+        "hex": "#C5B596"
+      },
+      {
+        "name": "Damp Foothill Grey",
+        "hex": "#726D61"
+      },
+      {
+        "name": "Wet Mi-Dot Ink",
+        "hex": "#34322D"
+      }
+    ],
+    "historical_moment": "靖康之難後米友仁渡江南遷，於建炎四年（1130）暫棲浙江新昌；在戰亂流離後的片刻安頓裡，他以家傳「米家雲山」濕墨橫點畫下江南煙雨山川答謝留宿友人。",
+    "artist_thinking": {
+      "core_philosophy": "「心畫」與「墨戲」：山川不必用僵硬輪廓線框死，萬物在雲氣吞吐中本是流動的——用濕潤橫點與留白雲帶安放漂泊後的心神。",
+      "primary_voice_or_text": "承父親米芾「無一筆李成、關仝俗氣」之旨，常於卷上自題「墨戲」，視雲煙變幻為文人胸中丘壑的自然流露。",
+      "lived_context_and_habit": "北宋書畫名家米芾長子，歷經家國巨變南渡後主持南宋書畫鑑定；喜在雨後初晴江南水氣瀰漫時，以飽水羊毫橫臥層層積點成山。"
+    },
+    "emotional_tensions": [
+      "經歷動盪搬遷後終於能喘一口氣的濕潤安頓",
+      "接受眼前事物不必事事界線分明的寬容"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "橫貫山腰的潔白雲霧不是後加的白粉，而是預先留出的素絹底光，讓濕重山體輕盈浮起",
+      "brushwork_and_edge": "完全捨棄硬朗勾勒輪廓，改以大小濕潤橫墨點（「米點皴」）層層疊出雨後青山的茸茸水氣",
+      "space_and_composition": "水平手卷隨視線緩緩展開，平遠江渚、迷濛中景與浮現山頂構成柔和呼吸波形",
+      "color_restraint": "溫潤舊絹底色配濃淡五色水墨與極淡青赭水暈"
+    },
+    "vts_entry_question": "看著那些沒有硬邊界、被白雲輕輕托在半空的濕潤山頭，你的呼吸節奏有沒有跟著慢下來一點？",
+    "anti_slop_note": "掌握無輪廓濕墨橫點與中段留白雲帶的呼吸感，避免畫成乾硬仙山樓閣或合成雲海特效。",
+    "en": {
+      "historical_moment": "Fleeing south across the Yangzi after the 1127 fall of the Northern Song, Mi Youren found temporary shelter in Xinchang, Zhejiang in 1130 and painted this misty riverscape in gratitude to his host during a rare pause of peace.",
+      "artist_thinking": {
+        "core_philosophy": "'Ink play' (moxi) as inner sanctuary: dissolving rigid mountain outlines into layered wet horizontal dots so shifting mist and solid earth breathe together.",
+        "primary_voice_or_text": "Carrying forward his father Mi Fu's rejection of carved workshop mannerisms, Mi Youren inscribed his scrolls as 'ink plays' born directly from the mind's quiet contemplation.",
+        "lived_context_and_habit": "Eldest son of calligrapher-critic Mi Fu, displaced by war before serving as Southern Song imperial connoisseur, laying a water-heavy brush sideways across dampened silk."
+      },
+      "emotional_tensions": [
+        "Exhaling in a temporary safe harbor after upheaval or displacement",
+        "Allowing boundaries and plans to soften without losing your ground"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "Bands of luminous valley fog are formed by reserved bare silk rather than opaque white paint, floating dark hills on air.",
+        "brushwork_and_edge": "Zero hard contour lines—hundreds of soft horizontal wet ink dots ('Mi dots') build rain-soaked volume.",
+        "space_and_composition": "Unhurried horizontal handscroll rhythm alternating low riverbanks, drifting cloud bands, and emerging peaks.",
+        "color_restraint": "Aged warm silk, graded wet soot ink, and the faintest mineral wash."
+      },
+      "vts_entry_question": "As your eyes move across peaks with no hard outlines, held up gently by bands of mist, how does the pace of your breathing shift?",
+      "anti_slop_note": "Use soft horizontal wet-ink dotting and reserved silk mist bands; never add fantasy floating islands or dry synthetic smoke."
+    }
+  },
+  {
+    "id": "fra-angelico-annunciation-san-marco-1443",
+    "title": "聖馬可修道院北廊《天使報喜》(Annunciation, San Marco North Corridor)",
+    "artist": "安傑利科修士 (Fra Angelico)",
+    "artist_years": "c. 1395–1455",
+    "year": "c. 1442–1443",
+    "region": "western",
+    "tradition": "Early Italian Renaissance Wet Fresco",
+    "emotion_group": "spaciousness_sanctuary",
+    "collection": "Museo Nazionale di San Marco, Florence",
+    "rights": {
+      "status": "Public Domain (PD-Art / death_year 1455; reference link)",
+      "death_year": 1455,
+      "object_id": "San Marco North Corridor Fresco",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Angelico_-_Annunciation_-_San_Marco_north_corridor.jpg"
+    },
+    "palette": [
+      {
+        "name": "Lime Fresco Plaster",
+        "hex": "#EAE3D5"
+      },
+      {
+        "name": "Pietra Serena Stone",
+        "hex": "#9B9890"
+      },
+      {
+        "name": "Soft Terracotta Wing",
+        "hex": "#B87A62"
+      },
+      {
+        "name": "Deep Cypress Shadow",
+        "hex": "#2F352E"
+      }
+    ],
+    "historical_moment": "佛羅倫斯聖馬可修道院重建時，安傑利科修士在修士們每天拾級而上的二樓樓梯頂端白灰牆上，畫下這座敞開的拱廊與小花園，讓人在踏入各自靜室前先放下雜念。",
+    "artist_thinking": {
+      "core_philosophy": "建築空間本身就是安頓心靈的容器：捨棄金箔炫耀，讓清澈的透視拱廊、素白石灰牆與木柵外的一小片草地迎接每一個疲憊上樓的人。",
+      "primary_voice_or_text": "壁畫下緣拉丁銘文溫柔提醒經過樓梯的修士停步靜心；瓦薩里《藝苑名人傳》記載他深信「畫平靜之事者，自身必先處於平靜之中」。",
+      "lived_context_and_habit": "道明會修士畫家，在濕石灰泥（buon fresco）乾燥前的短短數小時「一日工（giornata）」內一氣呵成，讓礦物色料直接滲入牆體化為溫潤啞光。"
+    },
+    "emotional_tensions": [
+      "走上樓梯轉角時突然遇見一片安靜敞亮空間的安定感",
+      "在重大消息或責任降臨前，雙手交疊胸前的謙和鎮定"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "清透均勻的石灰壁畫晨光穿過開放式科林斯柱廊，沒有壓迫陰影或炫目金光",
+      "brushwork_and_edge": "濕壁畫特有的礦物粉質啞光與乾淨幾何拱弧，人物僅坐於一張樸素木凳上",
+      "space_and_composition": "左右分明卻彼此呼應的雙拱間距：左側花園綠意與右側素白空室形成內外呼吸平衡",
+      "color_restraint": "石灰白、佛羅倫斯灰砂岩（pietra serena）、淡赭粉與柏樹暗綠"
+    },
+    "vts_entry_question": "如果你剛走完一段長長的樓梯，抬頭看見這座沒有門鎖、微風吹得進來的素白拱廊，你會想坐在哪個角落歇一會兒？",
+    "anti_slop_note": "取法其素白石灰啞光、開放柱廊比例與極簡木凳，切忌加上巴洛克金邊雲彩或教堂彩繪玻璃特效。",
+    "en": {
+      "historical_moment": "Painted in wet lime plaster directly at the top of the dormitory stairs in Florence's Convent of San Marco so friars climbing up from daily duties met an open, breathable loggia before entering their bare cells.",
+      "artist_thinking": {
+        "core_philosophy": "Architecture as quiet threshold: trading gilded spectacle for pure lime-plaster vaulting, gentle perspective, and a plain wooden stool where serious news is received in stillness.",
+        "primary_voice_or_text": "Vasari recorded Fra Angelico's conviction that 'to paint things of peace, one must dwell in peace,' echoed by the quiet threshold inscription along the fresco's sill.",
+        "lived_context_and_habit": "A Dominican friar who worked in disciplined buon fresco day-sections (giornate), letting earth pigments bind permanently into matte lime plaster before it dried."
+      },
+      "emotional_tensions": [
+        "Reaching the top of a tiring staircase and meeting clear, uncluttered air",
+        "Receiving a life-changing responsibility with folded hands and quiet poise"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "Calm, shadowless morning clarity flowing evenly under slender stone vaults matched to San Marco's real architecture.",
+        "brushwork_and_edge": "Chalky matte buon fresco absorption with crisp architectural arcs and zero superfluous furniture.",
+        "space_and_composition": "Balanced two-bay loggia dividing enclosed white plaster calm on the right from a fenced cypress garden on the left.",
+        "color_restraint": "Lime-white plaster, pietra serena ash grey, muted terracotta-rose, and deep cypress green."
+      },
+      "vts_entry_question": "Imagine climbing a staircase at the end of a long day and meeting this open stone loggia—where would your eyes or footsteps settle first?",
+      "anti_slop_note": "Translate chalky lime-fresco matte surfaces and clean arcade proportions; avoid golden halos, clouds, or ornate stained-glass clichés."
+    }
+  },
+  {
+    "id": "shen-zhou-walking-with-staff-1485",
+    "title": "策杖圖軸 (Walking with a Staff)",
+    "artist": "沈周 (Shen Zhou)",
+    "artist_years": "1427–1509",
+    "year": "c. 1485",
+    "region": "east_asian",
+    "tradition": "Ming Wu School Literati Landscape",
+    "emotion_group": "solitude_distance",
+    "collection": "National Palace Museum, Taipei (國立故宮博物院)",
+    "rights": {
+      "status": "Public Domain (CC0 low-res / CC BY 4.0 text)",
+      "death_year": 1509,
+      "object_id": "cid=3238 (故宮書畫典藏)",
+      "source_url": "https://digitalarchive.npm.gov.tw/Collection/Detail/3238?dep=P",
+      "iiif_manifest": "https://digitalarchive.npm.gov.tw/opendata/Integrate/GetJson?cid=3238&dept=P&imageName=",
+      "iiif_license": "CC BY 4.0",
+      "iiif_attribution": "國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw"
+    },
+    "palette": [
+      {
+        "name": "Xuan Paper Buff",
+        "hex": "#E3DAC8"
+      },
+      {
+        "name": "Dry Stone Grey",
+        "hex": "#9B9384"
+      },
+      {
+        "name": "Blunt Hemp-Stroke Umber",
+        "hex": "#635B4E"
+      },
+      {
+        "name": "Hoary Pine Ink",
+        "hex": "#2B2925"
+      }
+    ],
+    "historical_moment": "明代吳門畫派開創者沈周終生不出仕，年近六旬於蘇州相城故里追慕倪瓚清逸構圖，卻以自己寬厚蒼勁的中鋒粗筆畫下溪山間一人獨自策杖徐行的自在。",
+    "artist_thinking": {
+      "core_philosophy": "把倪瓚冷冽孤絕的無人山水「暖」回來：獨行不等於憤世孤僻，只要心不為功名所縛，一個人拄杖慢走也能「微吟韻徐徐」。",
+      "primary_voice_or_text": "畫頂自題五言詩：「山靜似太古，人情亦澹如……獨行固無伴，微吟韻徐徐。」直白寫出不求旅伴亦不覺淒涼的清曠胸懷。",
+      "lived_context_and_habit": "一生辭謝官職、奉養老母於蘇州竹居，待人極為寬厚（曾笑而不究仿冒其畫籌錢救急的貧士），將元人乾筆轉化為渾厚樸實的吳門書卷氣。"
+    },
+    "emotional_tensions": [
+      "一個人散步卻完全不覺得缺少同伴的踏實獨處",
+      "放下外界頭銜與比較後的淡然自在"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "一河兩岸間留出寬闊潔淨的平遠水面，山靜如太古，空氣清朗不壓抑",
+      "brushwork_and_edge": "中鋒鈍筆渾厚蒼勁，兼具倪瓚折帶皴的簡淨與沈周特有的溫厚骨力",
+      "space_and_composition": "下段小橋策杖一人、中段大片空白溪水、上段遠山與工整行書題詩形成三段式舒緩呼吸",
+      "color_restraint": "純水墨於溫潤紙本上展開焦、濃、重、淡、清五層次，不設一絲浮豔色彩"
+    },
+    "vts_entry_question": "看著小橋上那個拄著木杖獨自慢慢走的人，你覺得他嘴裡正輕輕哼著什麼，還是單純在聽溪水聲？",
+    "anti_slop_note": "取法其「一河兩岸」寬闊留白與溫厚鈍筆水墨，切忌畫成孤傲仙俠背影或懸崖雲霧老者套路。",
+    "en": {
+      "historical_moment": "Declining official rank his entire life in Suzhou, Ming Wu-School founder Shen Zhou revisited Ni Zan's austere river-shore format around age fifty-eight—adding a single unhurried walker with a wooden staff and rounder, warmer brushwork.",
+      "artist_thinking": {
+        "core_philosophy": "Warming literati solitude into humane ease: walking alone need not mean bitterness or exile when one sheds status anxiety and moves at an unhurried human pace.",
+        "primary_voice_or_text": "His inscribed poem at top reads: 'The hills are quiet as remotest antiquity, human feeling likewise clear and light... Walking alone, naturally without companion, humming softly in an unhurried cadence.'",
+        "lived_context_and_habit": "Stayed home in Xiangcheng outside Suzhou caring for his aged mother, famous for generous temper (forgiving impoverished forgers who copied his work to survive)."
+      },
+      "emotional_tensions": [
+        "Walking alone without feeling lonely—companionable self-sufficiency",
+        "Stepping back from career competition into plain everyday rhythm"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "A broad blank expanse of river water separates near trees from distant hills, keeping the vertical scroll airy and uncrowded.",
+        "brushwork_and_edge": "Blunt, centered ink strokes that temper Ni Zan's flinty dryness with rounded calligraphic warmth.",
+        "space_and_composition": "Three-tier vertical cadence: small staff-bearer crossing below, open water Ma at center, quiet ridge and poem above.",
+        "color_restraint": "Pure monochrome soot ink graded from velvety black moss dots to pale dry stone washes on warm paper."
+      },
+      "vts_entry_question": "Watching the solitary walker crossing slowly with a staff, do they seem lost in a quiet hum, or simply listening to the stream?",
+      "anti_slop_note": "Anchor in three-tier open river Ma and blunt warm ink strokes; never turn the walker into a martial-arts sage on a dramatic cliff."
+    }
+  },
+  {
+    "id": "bruegel-hunters-in-the-snow-1565",
+    "title": "雪中獵人 (Hunters in the Snow / Winter)",
+    "artist": "老彼得・布勒哲爾 (Pieter Bruegel the Elder)",
+    "artist_years": "c. 1525–1569",
+    "year": "1565",
+    "region": "western",
+    "tradition": "Northern Renaissance Landscape",
+    "emotion_group": "solitude_distance",
+    "collection": "Kunsthistorisches Museum, Vienna",
+    "rights": {
+      "status": "Public Domain artwork (death_year 1569; KHM catalog link)",
+      "death_year": 1569,
+      "object_id": "GG 1838",
+      "source_url": "https://www.khm.at/en/artworks/hunters-in-the-snow-winter-327"
+    },
+    "palette": [
+      {
+        "name": "Overcast Snow Field",
+        "hex": "#E6E7E1"
+      },
+      {
+        "name": "Frozen Pond Ice-Green",
+        "hex": "#7D958B"
+      },
+      {
+        "name": "Hearth Brick Ochre",
+        "hex": "#8D5636"
+      },
+      {
+        "name": "Bare Oak Silhouette",
+        "hex": "#232522"
+      }
+    ],
+    "historical_moment": "十六世紀歐洲「小冰河期」嚴冬，布勒哲爾為安特衛普市民繪製季節組畫：三個獵人與垂頭疲憊的獵犬幾乎空手（只獵得一隻瘦狐）踏著厚雪下坡，俯瞰冰封山谷裡滑冰與生火的村落。",
+    "artist_thinking": {
+      "core_philosophy": "從宏大卻慈悲的俯瞰視角凝視人類勞碌：不歌頌凱旋英雄，而是誠實畫出空手而歸的疲憊步伐，並把它安放進浩瀚靜謐的冬日天地秩序裡。",
+      "primary_voice_or_text": "好友地理學家奧特柳斯（Abraham Ortelius）追悼文寫道：「布勒哲爾畫出了許多本無法被畫出的事物——他筆下永遠沒有矯飾，只有自然本身的呼吸。」",
+      "lived_context_and_habit": "早年翻越阿爾卑斯山時將群山「吞入胸中」，回安特衛普與布魯塞爾後常微服走入鄉村觀察農人步態，以木板油彩冷靜記錄常民四季。"
+    },
+    "emotional_tensions": [
+      "忙了一整天卻幾乎空手回家時，那份安靜不逞強的疲憊",
+      "站在高處遠望人間煙火，既保持距離又感到一絲溫暖"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "沒有太陽直射陰影的陰天漫射冷光，讓整片白雪與冰綠池塘散發清冽靜謐的寒氣",
+      "brushwork_and_edge": "前景枯枝、獵犬與雪地腳印輪廓銳利如剪影，與遠方迷濛鋸齒雪峰形成清晰層次",
+      "space_and_composition": "斜向遞降的四棵黑樹把視線從左上角疲憊的背影一路引向谷底開闊的冰池與海灣",
+      "color_restraint": "冷雪白、結冰青綠與墨黑枯木佔據九成畫面，僅左側客棧一簇橘褐柴火點出微溫"
+    },
+    "vts_entry_question": "看著前景這群低著頭踩雪下坡的人與狗，再看看遠處冰湖上嬉戲的小小人影，你此刻的心境比較靠近哪一邊？",
+    "anti_slop_note": "學習其無日照陰天冷白與青綠冰面色階，切忌畫成溫馨聖誕賀卡雪景或童話發光小屋。",
+    "en": {
+      "historical_moment": "Painted in Antwerp during one of Europe's bitterest Little Ice Age winters (1565) for a cycle of the months: three trudging hunters and their exhausted hounds return down a snowbank with only one lean fox, overlooking a frozen valley village.",
+      "artist_thinking": {
+        "core_philosophy": "Compassionate cosmic perspective: refusing heroic triumph to honor tired, nearly empty-handed human effort inside the vast, unhurried rhythm of winter.",
+        "primary_voice_or_text": "His humanist friend Abraham Ortelius wrote in tribute that Bruegel 'painted many things that cannot be painted,' capturing nature without a trace of artificiality.",
+        "lived_context_and_habit": "After crossing the Alps in youth ('swallowing all the mountains and cliffs,' wrote Van Mander), he observed Flemish villagers firsthand on oak panels in Antwerp and Brussels."
+      },
+      "emotional_tensions": [
+        "Trudging home tired and nearly empty-handed after a long season of effort",
+        "Looking down from a quiet distance at everyday life continuing below"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "Shadowless, overcast winter daylight where snowfields and frozen ponds glow through cool tonal value alone.",
+        "brushwork_and_edge": "Razor-crisp dark silhouettes of bare trees, crows, and pawprints set against milky alpine distance.",
+        "space_and_composition": "A diagonal recession of four dark tree trunks leads from turned backs on the ridge down into sweeping ice rinks.",
+        "color_restraint": "Chalk-cool snow white, celadon pond ice, soot-black branches, and one restrained brick-ochre singeing fire."
+      },
+      "vts_entry_question": "Between the tired hunters trudging downhill in the foreground and the tiny skaters gliding on the frozen ponds below, where does your attention feel more at home right now?",
+      "anti_slop_note": "Use overcast shadowless snow-white and celadon ice restraint; never turn winter into glowing holiday-card cottages."
+    }
+  },
+  {
+    "id": "xu-wei-miscellaneous-flowers-1575",
+    "title": "雜花圖卷 (Miscellaneous Flowers and Plants)",
+    "artist": "徐渭 (Xu Wei)",
+    "artist_years": "1521–1593",
+    "year": "c. 1575",
+    "region": "east_asian",
+    "tradition": "Ming Freehand Xieyi Ink Scroll",
+    "emotion_group": "vulnerability_dignity",
+    "collection": "Tokyo National Museum (東京国立博物館 · ColBase)",
+    "rights": {
+      "status": "Public Domain (ColBase Open Data CC BY)",
+      "death_year": 1593,
+      "object_id": "TA-304",
+      "source_url": "https://colbase.nich.go.jp/collection_items/tnm/TA-304?locale=en"
+    },
+    "palette": [
+      {
+        "name": "Absorbent Raw Paper",
+        "hex": "#E2D9C6"
+      },
+      {
+        "name": "Watery Pale Wash",
+        "hex": "#A69E8E"
+      },
+      {
+        "name": "Soaked Stem Grey",
+        "hex": "#5E5A52"
+      },
+      {
+        "name": "Charred Splash Ink",
+        "hex": "#21201E"
+      }
+    ],
+    "historical_moment": "明代奇才徐渭八次科舉落第、幕主入獄、精神崩潰誤殺繼室而坐牢七年；五十五歲出獄後貧病交迫，在友人攜酒蟹來訪的微醺夜晚，於生宣紙上狂放潑灑出牡丹、葡萄、殘荷與蔬菜魚蟹。",
+    "artist_thinking": {
+      "core_philosophy": "「不求形似求生韻」：不掩飾生命的狼狽、破碎與憤懣，讓水與墨在生宣上盡情衝撞暈滲，把傷痕累累的痛楚直接轉化為生猛坦蕩的生命力。",
+      "primary_voice_or_text": "題葡萄畫詩自況：「半生落魄已成翁，獨立書齋嘯晚風。筆底明珠無處賣，閒拋閒擲野藤中。」",
+      "lived_context_and_habit": "紹興山陰人，兼通戲曲（《四聲猿》）、兵法與狂草；晚年賣畫換錢糊口卻拒絕權貴登門，開創大寫意潑墨花鳥，深刻啟發八大山人、石濤與鄭板橋。"
+    },
+    "emotional_tensions": [
+      "人生一團糟、滿身傷痕卻仍拒絕假裝乖巧體面的坦誠",
+      "把壓抑已久的鬱悶一次痛快傾倒在紙上的釋放"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "毫無拘束的大片空白生宣與淋漓濕墨交錯，水痕邊緣自然乾涸成呼吸的光暈",
+      "brushwork_and_edge": "疾速狂草用筆配破墨潑墨——焦墨枯擦與飽水淡墨同處一葉，保留飛濺與不完美毛邊",
+      "space_and_composition": "十餘種花果魚蟹在長卷中忽聚忽散、奇崛險絕卻氣脈貫通，行草題跋與畫作融為一體",
+      "color_restraint": "完全捨棄紅綠脂粉，僅憑純水墨濃淡乾濕便寫出牡丹之豔與秋荷之澀"
+    },
+    "vts_entry_question": "看著這些完全不修邊幅、任由墨水在紙上暈開奔跑的枝葉，哪一處筆痕最像你心裡一直忍著沒說出口的那口氣？",
+    "anti_slop_note": "保留生宣滲墨毛邊與狂草筆勢的粗礪張力，切忌修成乾淨向量水墨貼圖或喜慶富貴花鳥。",
+    "en": {
+      "historical_moment": "After eight failed civil examinations, mental breakdown, and seven years in prison, fifty-five-year-old Ming polymath Xu Wei unrolled absorbent raw paper when a friend visited with wine and crabs, pouring peonies, grapes, lotus, vegetables, and crabs across a sweeping monochrome handscroll.",
+      "artist_thinking": {
+        "core_philosophy": "Radical unvarnished vitality (da xieyi): refusing to tidy up brokenness or frustration, letting pooling water and ragged ink turn raw pain into untamed life.",
+        "primary_voice_or_text": "His famous colophon on ink grapes reads: 'Half a life adrift, now an old man whistling into the evening wind in a bare study—pearls from my brush find nowhere to sell, so I toss them freely among wild vines.'",
+        "lived_context_and_habit": "A brilliant dramatist, calligrapher, and military strategist in Shaoxing who lived in late-life poverty, turning away wealthy patrons at his door while pioneering freehand splashed-ink flower painting."
+      },
+      "emotional_tensions": [
+        "Refusing polite cosmetic composure when life feels battered and messy",
+        "Releasing pent-up frustration into honest, unguarded motion"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "Raw xuan paper halos where wet pools of diluted ink bleed outward and dry with natural watermarked edges.",
+        "brushwork_and_edge": "Cursive calligraphic velocity combining bone-dry dragged bristles and drenched ink blots inside a single leaf.",
+        "space_and_composition": "Syncopated horizontal surges and abrupt pauses across the scroll where dancing calligraphy interlocks with stems.",
+        "color_restraint": "Zero polychrome pigment—pure soot ink and water convey wet petals, crabs, and bruised leaves."
+      },
+      "vts_entry_question": "Looking at ink allowed to puddle, splatter, and run ragged across raw paper without being tidied up, which passage feels closest to something you have been holding back?",
+      "anti_slop_note": "Keep raw bleeding ink edges and asymmetric calligraphic force; never sanitize into neat vector ink-wash clipart."
+    }
+  },
+  {
+    "id": "paula-modersohn-becker-camellia-1907",
+    "title": "持山茶花枝的自畫像 (Self-Portrait with a Camellia Branch)",
+    "artist": "寶拉・莫德松-貝克爾 (Paula Modersohn-Becker)",
+    "artist_years": "1876–1907",
+    "year": "1907",
+    "region": "western",
+    "tradition": "Early German Modernism",
+    "emotion_group": "vulnerability_dignity",
+    "collection": "Museum Folkwang, Essen",
+    "rights": {
+      "status": "Public Domain (PD-Art / life + 70 yrs; death_year 1907)",
+      "death_year": 1907,
+      "object_id": "G 137 (Museum Folkwang)",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Paula_Modersohn-Becker_-_Selbstbildnis_mit_Kamelienzweig_(ca._1907).jpg"
+    },
+    "palette": [
+      {
+        "name": "Fayum Pale Gold Ground",
+        "hex": "#D8C9A8"
+      },
+      {
+        "name": "Terracotta Cheek Earth",
+        "hex": "#B47255"
+      },
+      {
+        "name": "Camellia Leaf Umber",
+        "hex": "#4A5138"
+      },
+      {
+        "name": "Deep Pupil Charcoal",
+        "hex": "#282421"
+      }
+    ],
+    "historical_moment": "一九〇七年莫德松-貝克爾在巴黎與沃爾普斯韋德之間完成生前最後一幅自畫像：她借鑑古埃及法尤姆木乃伊肖像的靜穆大眼，不帶一絲討好微笑地直視前方，同年十一月產女後因栓塞猝逝，年僅三十一歲。",
+    "artist_thinking": {
+      "core_philosophy": "「極致的單純（große Einfachheit der Form）」：剝除沙龍女性肖像的甜美順從，用粗礪如泥土與蠟畫的質地，坦然直視生命的短暫、創造力與脆弱。",
+      "primary_voice_or_text": "二十四歲日記預言般寫下：「我知道自己不會活太久，但這有什麼悲傷的呢？只要在離開前，手裡曾真正畫出幾幅誠實的好畫、活得飽滿就夠了。」",
+      "lived_context_and_habit": "一生僅賣出極少數畫作，四度獨自赴巴黎羅浮宮臨摹埃及法尤姆肖像並研習塞尚結構；常以畫刀刮磨顏料表層製造斑駁泥土質感，摯友詩人里爾克為她寫下《安魂曲》。"
+    },
+    "emotional_tensions": [
+      "深知時間有限或處境脆弱，眼神卻異常清澈堅定",
+      "不必靠微笑討好任何人，安靜握住屬於自己的一枝綠葉"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "正面平光襯著斑駁暖金灰底色，摒棄戲劇化陰影，讓目光直接與觀者安靜相遇",
+      "brushwork_and_edge": "模仿古代蠟畫（encaustic）的刮擦粗糙肌理與簡化厚實輪廓，絕不粉飾膚質",
+      "space_and_composition": "如古墓碑肖像般極度精簡的半身構圖，手中小小一枝深綠山茶葉平衡了整片素底",
+      "color_restraint": "砂金灰、赤陶土紅、橄欖深綠與炭黑，溫厚如風化壁畫"
+    },
+    "vts_entry_question": "看著她不閃躲也不刻意微笑的大眼睛，以及手裡輕輕握著的那枝山茶葉，你覺得她想替自己留住什麼？",
+    "anti_slop_note": "保留粗礪刮擦肌理與簡化體塊感，切忌柔膚美顏或添加浪漫花海背景。",
+    "en": {
+      "historical_moment": "Painted in 1907—her final self-portrait before dying of a postpartum embolism at thirty-one just weeks after giving birth—Paula Modersohn-Becker channels ancient Egyptian Fayum portraits in a calm, unsmiling gaze holding one dark camellia sprig.",
+      "artist_thinking": {
+        "core_philosophy": "'Great simplicity of form' (große Einfachheit der Form): stripping female portraiture of decorative charm so earthen texture holds mortality, agency, and quiet tenderness together.",
+        "primary_voice_or_text": "From her journal (July 1900) and letters: 'I know I shall not live very long. Is that sad? Is a festival more beautiful because it lasts longer?... If only I may paint three good pictures before I go.'",
+        "lived_context_and_habit": "Sold fewer than five canvases in her lifetime; traveled four times from Worpswede to Paris to study Cézanne and Louvre Fayum mummy panels, scraping paint with brush handles for matte earthen grit."
+      },
+      "emotional_tensions": [
+        "Meeting fragility or limited time with an unblinking, unhurried gaze",
+        "Letting go of the need to smile or please in order to stand honestly as yourself"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "Even frontal daylight against a scumbled pale-ochre ground without theatrical spotlighting.",
+        "brushwork_and_edge": "Scratched, encaustic-like matte earth texture and sculptural simplified planes rather than smooth skin finish.",
+        "space_and_composition": "Iconic close-cropped bust anchored by the quiet diagonal of a single dark camellia branch.",
+        "color_restraint": "Weathered pale gold-grey, raw terracotta flesh tones, deep camellia olive, and charcoal eyes."
+      },
+      "vts_entry_question": "Meeting her steady, unsmiling eyes and the single camellia branch in her hand, what do you feel she is quietly holding onto?",
+      "anti_slop_note": "Preserve scraped earthen paint grit and monumental simplicity; never smooth skin or surround with lush floral backdrops."
+    }
+  },
+  {
+    "id": "huang-tu-shui-water-buffalo-1930",
+    "title": "水牛群像／南國 (Herd of Water Buffaloes / Southern Land)",
+    "artist": "黃土水 (Huang Tu-shui)",
+    "artist_years": "1895–1930",
+    "year": "1930",
+    "region": "east_asian",
+    "tradition": "Early Modern Taiwanese Monumental Relief Sculpture",
+    "emotion_group": "transience_tenderness",
+    "collection": "Taipei Zhongshan Hall (臺北市中山堂 · 國寶) / Taipei Fine Arts Museum cast",
+    "rights": {
+      "status": "Public Domain artwork (death_year 1930; Taiwan Copyright Act Art. 30 + permanent moral rights; TFAM catalog link)",
+      "death_year": 1930,
+      "object_id": "TFAM CID=3138 (國寶原件藏臺北市中山堂)",
+      "source_url": "https://www.tfam.museum/Collection/CollectionDetail.aspx?CID=3138"
+    },
+    "palette": [
+      {
+        "name": "Plaster Relief Ivory",
+        "hex": "#E2DACB"
+      },
+      {
+        "name": "Aged Bronze Patina",
+        "hex": "#8B7960"
+      },
+      {
+        "name": "Taiwan Loam Umber",
+        "hex": "#5C4D3B"
+      },
+      {
+        "name": "Deep Relief Undercut",
+        "hex": "#2A251F"
+      }
+    ],
+    "historical_moment": "臺灣近代雕塑第一人黃土水在東京池袋畫室日夜趕製長逾五公尺的巨幅淺浮雕《南國》，將芭蕉葉下牧童、斗笠與五頭臺灣水牛的溫馴吐息凝入石膏，卻因過勞併發腹膜炎於一九三〇年十二月病逝，年僅三十五歲。",
+    "artist_thinking": {
+      "core_philosophy": "「出生在這個國家便愛上這片土地」：用嚴謹的古典淺浮雕語彙雕出臺灣常民田野的水牛與芭蕉，相信誠實凝視故鄉風土的作品能跨越短暫肉身而長存。",
+      "primary_voice_or_text": "一九二二年發表於《東洋》雜誌〈出生於臺灣（生れて臺灣に）〉：「血汗的藝術能撫慰人心……有朝一日人們終將理解：肉體生命雖短，精神卻能藉作品永存（藝術不朽）。」",
+      "lived_context_and_habit": "生於臺北艋舺木匠家庭，留學東京美術學校師從高村光雲，成為首位入選日本帝展的臺灣藝術家；為完成《水牛群像》在東京畫室養牛觀察並忍痛徹夜工作直至倒下。"
+    },
+    "emotional_tensions": [
+      "對故鄉泥土、慢步水牛與平凡童年的深沉眷戀",
+      "知道生命短暫，仍願意把最後的力氣安靜傾注在一件心愛的事上"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "頂側柔光掠過淺浮雕起伏表面，不靠鮮豔顏料，只靠幾公釐的深淺轉折便讓芭蕉葉與牛背泛出溫潤光澤",
+      "brushwork_and_edge": "溫厚圓融的泥塑刀痕與流暢輪廓線，把水牛沉重健壯的體量感化為毫無攻擊性的安詳曲線",
+      "space_and_composition": "橫向長卷式韻律：五頭水牛與三位牧童在芭蕉樹列下構成高低錯落、彼此依偎的水平呼吸",
+      "color_restraint": "單色原石膏象牙白與氧化青銅古褐包漿，純粹以光影灰階說話"
+    },
+    "vts_entry_question": "看著芭蕉葉下牧童輕輕撫摸水牛背脊、牛群安靜低頭的節奏，這幅沒有色彩的浮雕讓你聯想到什麼溫度或氣味？",
+    "anti_slop_note": "取法其單色淺浮雕微妙的高低受光與溫厚曲線，切忌轉成懷舊觀光農村插畫或高反差金屬光澤。",
+    "en": {
+      "historical_moment": "Working day and night in his Ikebukuro studio in Tokyo on a five-meter plaster bas-relief of Taiwanese banana trees, herd boys, and five water buffaloes, pioneer sculptor Huang Tu-shui collapsed from peritonitis and died in December 1930 at age thirty-five.",
+      "artist_thinking": {
+        "core_philosophy": "Elevating humble Taiwanese agrarian life—bamboo hats, banana fronds, and patient water buffaloes—into calm classical bas-relief so love for one's homeland outlives brief mortal years.",
+        "primary_voice_or_text": "In his 1922 essay 'Born in Taiwan' (Umarete Taiwan ni): 'Physical life is fleeting, yet through honest craft born of sweat and love for the land where one was born, spirit endures.'",
+        "lived_context_and_habit": "Born to a Bangka (Wanhua, Taipei) carpenter's family, he trained under Takamura Kōun at Tokyo Fine Arts School, became the first Taiwanese artist selected for the Imperial Art Exhibition (Teiten), and studied live cattle closely for months."
+      },
+      "emotional_tensions": [
+        "Deep tenderness toward ordinary homeland memory, soil, and unhurried companionship",
+        "Pouring quiet devotion into meaningful craft despite the brevity of time"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "Raking top-light gliding across shallow bas-relief planes turns millimeter shifts of depth into soft tonal breath.",
+        "brushwork_and_edge": "Rounded clay-modeled contours that give massive water buffaloes gentle, non-aggressive weight.",
+        "space_and_composition": "Horizontal frieze cadence linking five buffaloes and three barefoot boys beneath an overarching canopy of banana leaves.",
+        "color_restraint": "Monochrome plaster ivory and warm oxidized bronze-earth patina speaking purely through light and shadow."
+      },
+      "vts_entry_question": "As your eyes follow the boy resting against the water buffalo beneath wide banana leaves, what warmth, sound, or scent does this monochrome relief bring up for you?",
+      "anti_slop_note": "Translate shallow-relief raking light and monochrome patina; avoid kitschy pastoral postcards or shiny metallic CGI."
+    }
+  },
+  {
+    "id": "chardin-soap-bubbles-1734",
+    "title": "吹肥皂泡的少年 (Soap Bubbles)",
+    "artist": "讓-西梅翁・夏爾丹 (Jean-Siméon Chardin)",
+    "artist_years": "1699–1779",
+    "year": "c. 1733–1734",
+    "region": "western",
+    "tradition": "18th-Century French Quiet Genre & Still Life",
+    "emotion_group": "transience_tenderness",
+    "collection": "The Metropolitan Museum of Art, New York",
+    "rights": {
+      "status": "Public Domain (Open Access CC0)",
+      "death_year": 1779,
+      "object_id": "49.24",
+      "source_url": "https://www.metmuseum.org/art/collection/search/435888"
+    },
+    "palette": [
+      {
+        "name": "Iridescent Bubble Highlight",
+        "hex": "#E3DDD0"
+      },
+      {
+        "name": "Stone Sill Taupe",
+        "hex": "#9C8F7D"
+      },
+      {
+        "name": "Worn Coat Chestnut",
+        "hex": "#6A4E3A"
+      },
+      {
+        "name": "Interior Umber Shadow",
+        "hex": "#241F1B"
+      }
+    ],
+    "historical_moment": "十八世紀洛可可宮廷盛行浮華調情神話之際，巴黎木匠之子夏爾丹只畫石窗台前一個衣著樸素的少年屏住呼吸、吹出一顆隨時會破滅的透明肥皂泡。",
+    "artist_thinking": {
+      "core_philosophy": "「作畫用的不是顏料，而是感受」：把傳統荷蘭「人生虛空（Vanitas）」的嚴厲道德說教拿掉，只留下對易逝瞬間全神貫注的溫柔凝視。",
+      "primary_voice_or_text": "被問及如何調出神奇質感時答道：「誰告訴你人是用顏料作畫？我們使用顏料，但真正作畫的是情感（On se sert de couleurs, mais on peint avec le sentiment）。」狄德羅亦讚嘆其畫中瀰漫著「不可思議的靜氣」。",
+      "lived_context_and_habit": "終生幾乎未離開巴黎左岸聖日耳曼街區，作畫極慢且拒絕讓任何人旁觀其運筆過程，以粗糙卻溫潤的厚薄肌理捕捉空氣與微光。"
+    },
+    "emotional_tensions": [
+      "明知美好的瞬間下一秒就會破滅，仍願意屏住呼吸溫柔看著它",
+      "卸下大道理與焦慮，回到孩童般單純專注的一刻"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "幽暗室內背景襯托窗台柔和側光，讓肥皂泡薄膜上一抹微弱反光成為全畫屏息的核心",
+      "brushwork_and_edge": "近看似砂礫般樸拙鬆動的油彩肌理，退後半步卻化為溫潤如呼吸的衣料與空氣感",
+      "space_and_composition": "厚重石窗框形成穩固畫中畫，少年低垂的視線與右下角踮腳偷看的小孩構成安靜三角",
+      "color_restraint": "石灰褐、栗木棕、暗赭影與珍珠微白，毫無洛可可粉紅金飾"
+    },
+    "vts_entry_question": "看著那顆懸在半空、薄得幾乎透明的肥皂泡，以及旁邊屏住呼吸的兩個人，這一刻讓你覺得緊張，還是格外的安靜？",
+    "anti_slop_note": "取法其暗底石窗框與一抹極克制的透明微光，切忌畫成五彩繽紛的彩虹泡泡濾鏡。",
+    "en": {
+      "historical_moment": "At the height of ornate French Rococo court spectacle, Paris cabinetmaker's son Jean-Siméon Chardin painted an unadorned youth leaning on a stone sill, holding his breath over a single trembling soap bubble while a smaller child peers over the ledge.",
+      "artist_thinking": {
+        "core_philosophy": "Turning Dutch vanitas moralizing into quiet human absorption: honoring a fragile, fleeting moment without preaching a sermon about its brevity.",
+        "primary_voice_or_text": "Asked about his pigment technique, Chardin replied: 'Who told you that one paints with colors? One uses colors, but one paints with feeling.' Diderot marveled at the 'inexplicable stillness and air' resting between his forms.",
+        "lived_context_and_habit": "Rarely left his Left Bank Paris neighborhood his entire life, painting slowly from real objects and never permitting visitors to watch him apply his gritty, luminous touch."
+      },
+      "emotional_tensions": [
+        "Knowing a tender moment cannot last, yet giving it your whole unhurried attention anyway",
+        "Quiet absorption that shuts out surrounding noise"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "Soft side daylight emerging from deep umber interior shadow, catching one delicate crescent of light on the translucent bubble.",
+        "brushwork_and_edge": "Crumbly, unpolished impasto touches up close that coalesce into velvety air and wool at viewing distance.",
+        "space_and_composition": "A solid stone window ledge grounds the composition while two converged gazes hold the fragile sphere in suspense.",
+        "color_restraint": "Warm stone taupe, worn chestnut brown, deep umber shadow, and pearl-ivory highlight."
+      },
+      "vts_entry_question": "Watching the two figures hold their breath around that thin, trembling soap bubble, does the moment feel tense to you, or deeply restful?",
+      "anti_slop_note": "Honor dark umber quietude and a barely-there pearl highlight; never add rainbow iridescent soap-bubble lens flares."
+    }
+  },
+  {
+    "id": "liang-kai-poet-marshy-bank-1205",
+    "title": "澤畔行吟圖 (Poet Strolling by a Marshy Bank)",
+    "artist": "梁楷 (Liang Kai)",
+    "artist_years": "active c. 1201–1225",
+    "year": "early 13th century",
+    "region": "east_asian",
+    "tradition": "Southern Song Chan / Zen Reductionist Ink",
+    "emotion_group": "awe_tension",
+    "collection": "The Metropolitan Museum of Art, New York",
+    "rights": {
+      "status": "Public Domain (Open Access CC0)",
+      "death_year": 1225,
+      "object_id": "1989.363.14",
+      "source_url": "https://www.metmuseum.org/art/collection/search/40090"
+    },
+    "palette": [
+      {
+        "name": "Fan Silk Amber",
+        "hex": "#C8B38F"
+      },
+      {
+        "name": "Marsh Mist Tan",
+        "hex": "#DFD1B5"
+      },
+      {
+        "name": "Cliff Wash Umber",
+        "hex": "#665846"
+      },
+      {
+        "name": "Sudden Stroke Black",
+        "hex": "#23201C"
+      }
+    ],
+    "historical_moment": "南宋寧宗嘉泰年間畫院待詔梁楷獲賜最高榮譽「金帶」，卻不願受宮廷規矩束縛，將金帶掛於院內飄然離去、寄居杭州禪寺；在此咫尺團扇上，他畫下巨崖與大霧之間獨自仰望沉思的極小行吟者。",
+    "artist_thinking": {
+      "core_philosophy": "「減筆」不是偷懶草率，而是經過千錘百鍊後砍去一切冗詞贅語——在壓頂巨巖與浩渺煙波的對峙中，幾筆折蘆般的極簡墨線反而最見人心定力。",
+      "primary_voice_or_text": "人稱「梁風子（梁瘋子）」；《圖繪寶鑑》載其「賜金帶不受，掛於院內而去……精妙之品，人莫能及，然草草者謂之減筆」。",
+      "lived_context_and_habit": "兼具北宋院體極致工細與禪宗頓悟式「減筆畫」兩種極端功力；離院後常與徑山、六通寺禪僧往還，作品多流傳日本成為室町水墨最高典範。"
+    },
+    "emotional_tensions": [
+      "主動放下外在光環與體制期待後，獨自面對巨大未知的清醒",
+      "在壓迫感極強的環境邊緣保持挺直背脊的安靜凝視"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "中段至右側大片迷濛水霧吞沒天際，與左側壓頂濃墨山崖形成強烈的虛實張力",
+      "brushwork_and_edge": "大膽濕墨刷染山壁，卻以短短數筆銳利「減筆」勾出坡岸上微小卻精神飽滿的詩人身影",
+      "space_and_composition": "直徑僅二十餘公分的團扇內創造出近乎眩暈的尺度反差：極重黑崖、極空大霧與極小一人",
+      "color_restraint": "古舊熟絹暖褐底色上純用濃淡墨色，毫無敷彩修飾"
+    },
+    "vts_entry_question": "在這面小小的扇子裡，左邊是黑沉沉的大山崖、右邊是看不見邊際的大霧，你覺得岸邊那個小小的人正抬頭看著什麼？",
+    "anti_slop_note": "學習其小尺幅內的巨幅虛實對比與極簡減筆人物，切忌畫成奇幻仙霧或武俠懸崖特效。",
+    "en": {
+      "historical_moment": "Awarded the coveted Golden Belt as painter-in-attendance at the Southern Song Imperial Academy in Hangzhou (c. 1201–1204), Liang Kai hung the belt on the academy wall and walked out to live among Chan (Zen) monks—condensing towering cliff, boundless mist, and one tiny poet onto a nine-inch silk fan.",
+      "artist_thinking": {
+        "core_philosophy": "Abbreviated brush (jianbi) after total technical mastery: cutting away every nonessential stroke so a few decisive lines hold spiritual poise against immense scale and illusion.",
+        "primary_voice_or_text": "Nicknamed 'Madman Liang' (Liang Fengzi); Yuan chronicles record his hanging up the imperial Golden Belt to paint freely in Chan temples around Hangzhou.",
+        "lived_context_and_habit": "Mastered court academic precision before stripping ink down to Zen flashes; his surviving works became treasured touchstones for Japanese Muromachi masters including Sesshū."
+      },
+      "emotional_tensions": [
+        "Walking away from prestige or expected roles to stand honestly before vast uncertainty",
+        "Small, upright human clarity between looming weight and boundless fog"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "Vaporous marsh mist swallows the horizon on the right, counterbalancing the dark, overhanging cliff wall on the left.",
+        "brushwork_and_edge": "Broad wet ink washes for rock mass paired with razor-spare abbreviated strokes ('jianbi') defining the tiny robed poet.",
+        "space_and_composition": "Vertiginous scale compression inside an intimate 23 cm fan leaf: heavy cliff, vast void, and one minuscule figure.",
+        "color_restraint": "Pure graded soot ink on warm aged silk with zero decorative tint."
+      },
+      "vts_entry_question": "Caught between the dark overhanging cliff on one side and endless marsh fog on the other, what do you sense that tiny figure on the bank is contemplating?",
+      "anti_slop_note": "Pair dramatic solid-vs-void asymmetry with radical stroke economy; never turn into fantasy cloud-cliff illustration."
+    }
+  },
+  {
+    "id": "georges-de-la-tour-penitent-magdalen-1640",
+    "title": "懺悔的抹大拉／雙焰 (The Penitent Magdalen / Magdalene with Two Flames)",
+    "artist": "喬治・德・拉圖爾 (Georges de La Tour)",
+    "artist_years": "1593–1652",
+    "year": "c. 1640",
+    "region": "western",
+    "tradition": "French Baroque Candlelight Nocturne",
+    "emotion_group": "awe_tension",
+    "collection": "The Metropolitan Museum of Art, New York",
+    "rights": {
+      "status": "Public Domain (Open Access CC0)",
+      "death_year": 1652,
+      "object_id": "1978.517",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436839"
+    },
+    "palette": [
+      {
+        "name": "Candle Flame Ivory",
+        "hex": "#EFE3C6"
+      },
+      {
+        "name": "Warm Copper Skirt",
+        "hex": "#A85232"
+      },
+      {
+        "name": "Mirror Frame Umber",
+        "hex": "#4E3426"
+      },
+      {
+        "name": "Nocturne Void Black",
+        "hex": "#161210"
+      }
+    ],
+    "historical_moment": "三十年戰爭蹂躪法國洛林、瘟疫與戰火燒毀拉圖爾家鄉呂內維爾之際，他捨棄巴洛克常見的激動哭喊與飛舞衣袂，只畫暗室裡一盞燭火與鏡中倒映的另一朵火苗。",
+    "artist_thinking": {
+      "core_philosophy": "越是身處動盪黑夜，越要拒絕煽情喧嘩：把狂亂的情緒收斂成近乎幾何靜物般的垂直燭焰，在深不見底的黑暗裡守住清醒的自省。",
+      "primary_voice_or_text": "拉圖爾未留誇張宣言，其洛林夜曲系列以「一盞真實蠟燭取代神蹟光環」的極簡幾何靜默，成為對抗戰亂喧囂的無聲哲學。",
+      "lived_context_and_habit": "一生深居洛林省，一六三八年工作室與家宅遭戰火焚毀仍重建續畫；擅長以屏風或手掌遮擋光源、研究單一燭火在光滑表面上的精準折射，死於一六五二年瘟疫後曾被遺忘近三百年。"
+    },
+    "emotional_tensions": [
+      "深夜獨坐面對重大抉擇或失去時，內心從慌亂歸於極度清醒的靜默",
+      "黑暗佔據了四周九成空間，手邊仍有一小朵不閃爍的燭光"
+    ],
+    "visual_grammar": {
+      "light_and_atmosphere": "全畫唯一光源來自桌上燭火及其在鏡中的雙生倒影，八成以上畫面沉入深邃溫暖的墨褐夜色",
+      "brushwork_and_edge": "徹底抹去炫技筆觸，將衣袖、手臂與燭光簡化為純淨沉穩的幾何圓柱與平滑切面",
+      "space_and_composition": "側臉不看觀眾，只靜靜凝視鏡中燭焰的倒影——以「火光映照火光」構成深邃的內省迴路",
+      "color_restraint": "深琥珀黑、銅鏽朱紅、象牙白衣袖與暖金燭芯四色統攝全局"
+    },
+    "vts_entry_question": "看著她在無邊暗夜裡不看鏡中的自己、只靜靜看著鏡子裡那第二朵燭火，你覺得哪一朵火苗更靠近她心裡在想的事？",
+    "anti_slop_note": "取法其八成深暗留黑與幾何般安靜的單一燭光，切忌加上誇張淚水、閃耀星點或哥德恐怖濾鏡。",
+    "en": {
+      "historical_moment": "Painted in war-ravaged Lorraine around 1640 during the Thirty Years' War—shortly after soldiers burned his hometown of Lunéville—Georges de La Tour stripped Baroque drama down to a quiet woman in darkness gazing into a mirror that reflects only a single candle flame.",
+      "artist_thinking": {
+        "core_philosophy": "Answering outer chaos with radical geometric stillness: replacing theatrical weeping and celestial rays with one steady terrestrial candle and its silent reflection.",
+        "primary_voice_or_text": "Leaving no written treatise, La Tour let his Lorraine nocturnes embody an anti-rhetorical discipline—where polished geometric volume holds nocturnal contemplation.",
+        "lived_context_and_habit": "Worked in provincial Lorraine through plague and war fires that destroyed his studio in 1638; died in an epidemic in 1652 and remained virtually forgotten until twentieth-century rediscovery."
+      },
+      "emotional_tensions": [
+        "Sitting awake late at night when noise falls away and a hard truth becomes calm and clear",
+        "Trusting one small steady flame when eighty percent of the room lies in shadow"
+      ],
+      "visual_grammar": {
+        "light_and_atmosphere": "A single exposed candle flame doubled inside a dark mirror illuminates crisp planes while eighty percent of the canvas rests in warm umber night.",
+        "brushwork_and_edge": "Brushstrokes are quieted into smooth, sculptural cylinders and clean edges without melodramatic gesture.",
+        "space_and_composition": "Turned in profile away from the viewer, her gaze locks onto the mirrored flame rather than her own face, creating an inward loop of attention.",
+        "color_restraint": "Deep umber-black void, warm copper-vermilion skirt, linen ivory, and amber flame."
+      },
+      "vts_entry_question": "In the dark room she looks not at her own face in the glass, but at the second reflected candle flame—what difference do you feel between the real flame and its reflection?",
+      "anti_slop_note": "Use 80% warm darkness, geometric calm, and one steady candle source; avoid melodramatic tears, bokeh sparkles, or Gothic horror clichés."
     }
   }
 ];

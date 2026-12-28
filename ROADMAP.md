@@ -69,7 +69,7 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
-## v1.2 — Zero-Friction Distribution & Official Registry *(PR #5)*
+## v1.2 — Zero-Friction Distribution & Official Registry *(Merged in PR #5)*
 
 - [x] **Official MCP Registry**: Add `server.json` (`2025-12-11` schema, `io.github.bynanci/atelier`) + GitHub Actions OIDC publish workflow (`.github/workflows/publish-mcp.yml`) via Sigstore-verified pinned `mcp-publisher` (`v1.8.45`), auto-syncing to GitHub MCP Registry.
 - [x] **One-Click `.mcpb` Bundle**: Add deterministic zero-dependency stdlib packager `scripts/build_mcpb.py` (`atelier.mcpb`, `manifest_version: "0.3"`, isolated `--verify`, `--check-server-json`), avoiding compiled `pydantic` portability issues in desktop MCP clients.
@@ -77,11 +77,21 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
-## v1.3 — Perceptual Color Tokens (DTCG 2025.10 / OKLCH) & Opt-In IIIF *(PR #6)*
+## v1.3 — Perceptual Color Tokens (DTCG 2025.10 / OKLCH) & Opt-In IIIF *(Merged in PR #7)*
 
 - [x] **DTCG `2025.10` & Tailwind v4 Exports**: Extended `skills/atelier/scripts/query_canon.py` (and `mcp/atelier_mcp.py` + `atelier://artwork/{id}/tokens.dtcg.json`) with pure-stdlib OKLCH, `--format dtcg` (`oklch` object `$value` + 6-digit `hex` fallback for Style Dictionary v5.3+ GA + `--dtcg-compat hex` with string dimensions for legacy Style Dictionary v4), and `--format tailwind` (top-level `@theme` + sibling `@supports` hex fallback).
 - [x] **Dual Contrast Reporting**: Kept WCAG 2.1 AA (`>= 4.5:1`) as the normative CI gate; added pure-stdlib informational APCA-W3 `0.0.98G-4g` `Lc` (`|Lc|`) readouts for ink and accent across CSS, DTCG, Tailwind, and `gallery/index.html`.
 - [x] **Opt-In Zero-Tracker IIIF Brushstroke Crops**: Added verified `iiif_manifest` / `detail_crop_url` (plus `object_id` backfills) for NPM Taiwan (CC BY 4.0, 5 verified crops + 1 fail-closed manifest-only), Rijksmuseum (`iiif.micr.io` 3.0), NGA (`openaccess=1`), and AIC (`is_public_domain=true`, allowlisted `800,` width + click-to-load & `referrerpolicy="no-referrer"`). Hard-denied Tate and 23 other permalink-only works in `validate_canon.py` and upgraded `check_links.py` with Met `/v1/objects/{id}` + `/v1.1/search`, Wikimedia-compliant UA/pacing, and `--check-iiif-cors`.
+
+---
+
+## v1.4 — 48-Master Symmetric Canon & Bilingual Artist Thinking *(PR #8)*
+
+- [x] **Symmetric Canon Expansion (36 → 48 Masters, Exact 24 EA / 24 W = 4 + 4 per Emotion Group, `death_year <= 1949`)**:
+  - East Asian: 菱田春草 Hishida Shunsō (*Fallen Leaves*, Eisei Bunko), 米友仁 Mi Youren (*Cloudy Mountains*, CMA `1933.220`), 沈周 Shen Zhou (*Walking with a Staff*, NPM `cid=3238`), 徐渭 Xu Wei (*Miscellaneous Flowers and Plants*, Tokyo National Museum `TA-304`), 黃土水 Huang Tu-shui (*Herd of Water Buffaloes / Southern Land*, Taipei Zhongshan Hall / TFAM `CID=3138`), 梁楷 Liang Kai (*Poet Strolling by a Marshy Bank*, Met `1989.363.14`).
+  - Western: Gwen John (*Dorelia in a Black Dress*, Tate `N05910`), Fra Angelico (*Annunciation, San Marco North Corridor*, Museo Nazionale di San Marco), Pieter Bruegel the Elder (*Hunters in the Snow*, KHM Vienna `GG 1838`), Paula Modersohn-Becker (*Self-Portrait with a Camellia Branch*, Museum Folkwang `G 137`), Jean-Siméon Chardin (*Soap Bubbles*, Met `49.24`), Georges de La Tour (*The Penitent Magdalen*, Met `1978.517`).
+- [x] **Structured Bilingual `artist_thinking` Across All 48 Entries**: Extended `schemas/artwork.schema.json`, `canon.json`, and `validate_canon.py` with required `artist_thinking` (`core_philosophy`, `primary_voice_or_text`, `lived_context_and_habit`) in both `zh-TW` and `en`, scanned against banned AI-slop terms and indexed by bilingual `--search` in `query_canon.py`.
+- [x] **Intellectual Lineages Guide, 16 Diptychs, MCP Resource & Gallery UI**: Added `skills/atelier/references/artists-and-thinking.md`, exposed it as the 6th static MCP resource `atelier://canon/thinking`, expanded `curatorial-pairings.md` from 10 → 16 East–West diptychs, and upgraded `gallery/index.html` to render and search `artist_thinking` offline with zero trackers.
 
 ---
 

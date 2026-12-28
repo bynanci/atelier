@@ -12,7 +12,7 @@ Dual-era stateless server supporting:
 Primitives exposed (read-only, zero external dependencies, Python 3.10+ stdlib only):
 - 4 Tools (deterministic order): atelier_query_canon, atelier_get_artwork,
   atelier_export_css_tokens, atelier_list_pairings
-- 5 Static `atelier://` Resources + 4 RFC 6570 Resource Templates
+- 6 Static `atelier://` Resources + 4 RFC 6570 Resource Templates
 - 3 Slash-Command Prompts: atelier_spoken_mirror, atelier_visual_direction,
   atelier_anti_slop_audit
 
@@ -56,15 +56,15 @@ qc.CANON_PATH = REFS_DIR / "canon.json"
 
 SUPPORTED_MODERN_VERSIONS = ["2026-07-28"]
 SUPPORTED_LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-SERVER_INFO = {"name": "atelier-canon", "version": "1.3.0"}
+SERVER_INFO = {"name": "atelier-canon", "version": "1.4.0"}
 SERVER_CAPABILITIES: dict[str, Any] = {"tools": {}, "resources": {}, "prompts": {}}
 SERVER_INSTRUCTIONS = (
-    "Atelier read-only public-domain art history canon (36 East Asian & Western masters, "
-    "exact 3+3 per emotion group). Filter 99% backstage and surface at most 1-3 artworks "
-    "per turn; use tentative VTS phrasing, avoid 1st- and 2nd-order AI slop, honor "
-    "No-Beautification and full museum credit lines. Read curatorial documents via "
-    "atelier:// resources, launch workflows via prompts, or call the 4 lean read-only "
-    "tools directly in Tools-only clients."
+    "Atelier read-only public-domain art history canon (48 East Asian & Western masters, "
+    "exact 4+4 per emotion group, all enriched with bilingual artist thinking & studio practice). "
+    "Filter 99% backstage and surface at most 1-3 artworks per turn; use tentative VTS phrasing, "
+    "avoid 1st- and 2nd-order AI slop, honor No-Beautification and full museum credit lines. "
+    "Read curatorial documents via atelier:// resources, launch workflows via prompts, or call "
+    "the 4 lean read-only tools directly in Tools-only clients."
 )
 
 CACHE_TTL_MS = 3600000
@@ -86,7 +86,8 @@ TOOLS: list[dict[str, Any]] = [
         "name": "atelier_query_canon",
         "title": "Query Atelier Canon",
         "description": (
-            "Filter Atelier's 36-master public-domain canon with East/West interleaving. "
+            "Filter Atelier's 48-master public-domain canon with East/West interleaving "
+            "(searches titles, philosophies, treatises, and visual grammar). "
             "Hard-capped at 1-3 artworks to honor the 99% backstage filtering principle."
         ),
         "annotations": dict(READ_ONLY_TOOL_ANNOTATIONS),
@@ -105,7 +106,7 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "atelier_get_artwork",
         "title": "Get Atelier Artwork",
-        "description": "Retrieve full metadata, visual grammar, or museum citation for one artwork by exact ID.",
+        "description": "Retrieve full metadata, artist thinking, visual grammar, or museum citation for one artwork by exact ID.",
         "annotations": dict(READ_ONLY_TOOL_ANNOTATIONS),
         "inputSchema": {
             "type": "object",
@@ -172,15 +173,22 @@ STATIC_RESOURCES: list[dict[str, Any]] = [
     {
         "uri": "atelier://canon/index",
         "name": "canon-index",
-        "title": "Atelier Canon Index (36 Masters)",
-        "description": "Fast-scan index of all 36 public-domain East Asian and Western masters (3+3 per emotion group).",
+        "title": "Atelier Canon Index (48 Masters)",
+        "description": "Fast-scan index of all 48 public-domain East Asian and Western masters (4+4 per emotion group).",
+        "mimeType": "text/markdown",
+    },
+    {
+        "uri": "atelier://canon/thinking",
+        "name": "canon-thinking",
+        "title": "Artist Thinking & Intellectual Lineages (48 Masters)",
+        "description": "Eight cross-cultural lineages covering core philosophies, primary treatises/letters, and studio habits across all 48 masters.",
         "mimeType": "text/markdown",
     },
     {
         "uri": "atelier://canon/pairings",
         "name": "canon-pairings",
         "title": "Curatorial East-West Diptych Pairings",
-        "description": "Quiet East-West diptych pairings across all 6 emotion groups.",
+        "description": "Sixteen quiet East-West diptych pairings across all 6 emotion groups.",
         "mimeType": "text/markdown",
     },
     {
@@ -208,6 +216,7 @@ STATIC_RESOURCES: list[dict[str, Any]] = [
 
 STATIC_RESOURCE_FILES: dict[str, tuple[Path, str]] = {
     "atelier://canon/index": (REFS_DIR / "canon-index.md", "text/markdown"),
+    "atelier://canon/thinking": (REFS_DIR / "artists-and-thinking.md", "text/markdown"),
     "atelier://canon/pairings": (REFS_DIR / "curatorial-pairings.md", "text/markdown"),
     "atelier://canon/emotions": (REFS_DIR / "emotions" / "emotion-tensions.md", "text/markdown"),
     "atelier://doctrine/anti-slop": (REFS_DIR / "anti-slop-doctrine.md", "text/markdown"),
@@ -1075,13 +1084,14 @@ def run_self_test() -> int:
     )
     assert pair_res and "whistler-nocturne-battersea-1872" in pair_res["result"]["content"][0]["text"]
 
-    # 6. Resources (5 static + 4 templates + reads + traversal/missing -32602)
+    # 6. Resources (6 static + 4 templates + reads + traversal/missing -32602)
     r_list = handle_request({"jsonrpc": "2.0", "id": 16, "method": "resources/list", "params": {"_meta": modern_meta}})
     assert r_list and "result" in r_list, r_list
     _assert_cache_meta(r_list["result"], "resources/list")
     r_uris = [r["uri"] for r in r_list["result"]["resources"]]
     assert r_uris == [
         "atelier://canon/index",
+        "atelier://canon/thinking",
         "atelier://canon/pairings",
         "atelier://canon/emotions",
         "atelier://doctrine/anti-slop",
@@ -1440,7 +1450,7 @@ def run_self_test() -> int:
 
     print(
         "OK: Atelier MCP server self-test passed "
-        "(MCP 2026-07-28 server/discover, legacy initialize, 4 tools, 5 resources, "
+        "(MCP 2026-07-28 server/discover, legacy initialize, 4 tools, 6 resources, "
         "4 templates, 3 prompts, 6 cacheable methods, -32700/-32600/-32022/-32602/-32601 error handling)."
     )
     return 0
@@ -1588,7 +1598,7 @@ def run_stdio_smoke_test() -> int:
     assert "capped from 10 to 3" in r4_text and sum(1 for ln in r4_text.splitlines() if ln.startswith("### ")) == 3
 
     r5 = responses[4]["result"]
-    assert len(r5["resources"]) == 5 and r5["ttlMs"] == CACHE_TTL_MS and r5["cacheScope"] == "public"
+    assert len(r5["resources"]) == 6 and r5["ttlMs"] == CACHE_TTL_MS and r5["cacheScope"] == "public"
 
     r6 = responses[5]["result"]
     assert len(r6["resourceTemplates"]) == 4 and r6["ttlMs"] == CACHE_TTL_MS and r6["cacheScope"] == "public"

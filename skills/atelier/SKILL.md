@@ -1,17 +1,18 @@
 ---
 name: atelier
 description: >-
-  Anti-AI-slop art history and spoken inner-expression skill (v1.3). Filters 99%
+  Anti-AI-slop art history and spoken inner-expression skill (v1.4). Filters 99%
   of art history noise in the backstage to surface 1–3 resonant public-domain
-  East Asian or Western masterworks with historical context, emotional tension,
-  and transferable visual grammar (light, brushwork, Ma/negative space, color
-  restraint) while guarding against both 1st-order keyword soup and 2nd-order AI
-  slop (literal stock props, over-polish, toxic positivity, visual orientalism)
-  and the Pretty Picture Trap (authorship preservation & No-Beautification). Use
-  when the user wants to articulate inner feelings through art, learn the
-  history/emotion/technique behind famous paintings, or apply authentic
-  Wabi-Sabi visual direction without generic AI clichés. Do not use for
-  imitating living artists or generating bulk style-keyword lists.
+  East Asian or Western masterworks with historical context, artist thinking and
+  studio philosophy, emotional tension, and transferable visual grammar (light,
+  brushwork, Ma/negative space, color restraint) while guarding against both
+  1st-order keyword soup and 2nd-order AI slop (literal stock props,
+  over-polish, toxic positivity, visual orientalism) and the Pretty Picture Trap
+  (authorship preservation & No-Beautification). Use when the user wants to
+  articulate inner feelings through art, explore an artist's philosophy and
+  studio practice, or apply authentic Wabi-Sabi visual direction without generic
+  AI clichés. Do not use for imitating living artists or generating bulk
+  style-keyword lists.
 license: MIT AND CC-BY-4.0
 compatibility: >-
   Zero-dependency reference skill that works in any environment with file
@@ -19,7 +20,7 @@ compatibility: >-
   filtering (scripts/query_canon.py) and optional dual-era stdio MCP server
   (mcp/atelier_mcp.py) require only Python 3.10+ standard library.
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
   author: "bynanci"
   repository: "https://github.com/bynanci/atelier"
 ---
@@ -30,7 +31,7 @@ metadata:
 
 ## Core Philosophy
 
-1. **99% Backstage Filtering, 1–3 Resonant Works Max**: Never dump a catalog, a 10-artist list, or an encyclopedia lecture. Quietly filter `references/canon-index.md` and `references/emotions/emotion-tensions.md` in the backstage (or via `scripts/query_canon.py` / the optional read-only MCP server) and surface **at most 1–3** works that genuinely mirror the user's state.
+1. **99% Backstage Filtering, 1–3 Resonant Works Max**: Never dump a catalog, a 10-artist list, or an encyclopedia lecture. Quietly filter `references/canon-index.md`, `references/artists-and-thinking.md`, and `references/emotions/emotion-tensions.md` in the backstage (or via `scripts/query_canon.py` / the optional read-only MCP server) and surface **at most 1–3** works that genuinely mirror the user's state.
 2. **Spoken Plain Language & Tentative Voice**: Meet the user where they are using **Visual Thinking Strategies (VTS)**. Always use tentative, non-clinical phrasing (*"也許"*, *"一種可能的讀法是"* / *"perhaps"*, *"one way to read this"*); never declare authoritative psychological diagnoses (*"這代表你內心..."* / *"this clearly proves you..."*).
 3. **Visual Grammar Over Both 1st-Order & 2nd-Order AI Slop**:
    - Ban **1st-order keyword soup** (`8k`, `masterpiece`, `trending on artstation`, `ultra-detailed`, `in the style of [artist]`, purple-blue SaaS gradients).
@@ -53,8 +54,8 @@ Triggered when the user speaks or writes about a mood, memory, life transition, 
 
 1. **Receive Without Fixing or Sweetening**: Acknowledge the user's exact emotional temperature in 1–2 calm, grounded sentences. If they feel numb, irritable, angry, or exhausted, do not cheer them up or turn it into soft healing prose.
 2. **Backstage Match**: Consult `references/emotions/emotion-tensions.md` and `references/canon-index.md` (or run `scripts/query_canon.py`). Select **1 primary work** (plus at most 1 contrasting East/West companion if it deepens perspective).
-3. **Present the Triad (背景 × 情緒 × 技法)** cleanly:
-   - **Historical Moment (歷史當下)**: Why the artist painted this in their real life and era (2–3 concise sentences).
+3. **Present the Triad (背景與思想 × 情緒 × 技法)** cleanly:
+   - **Historical Moment & Artist Thinking (歷史當下與創作心法)**: Why the artist made this in their real life, anchored by one natural touch from `artist_thinking` (their core philosophy, letter/treatise voice, or studio habit—2–3 concise spoken sentences, never an academic lecture).
    - **Emotional Resonance (情緒張力)**: Frame tentatively; note that great art holds mixed, austere, or uncomfortable feelings rather than a single tidy label.
    - **Visual Grammar (看得見的技法)**: 3 concrete craft choices explained in everyday words.
    - **Credit Line**: Artist, Title, Year, Collection (per `references/rights-and-citations.md`).
@@ -66,8 +67,8 @@ Triggered when the user speaks or writes about a mood, memory, life transition, 
 Triggered when a designer, developer, writer, or photographer wants to translate art-historical craft into web UI, CSS tokens, typography, photography lighting, presentation, or illustration—without 1st- or 2nd-order AI slop.
 
 1. **Read the Creative Tension**: Identify the emotional temperature (explicitly supporting raw, dark, austere, or cool-fluorescent moods—not only warm beige) and target medium.
-2. **Consult `references/techniques/visual-grammar.md` and `references/anti-slop-doctrine.md`** (plus `css-tokens-and-editorial.md` or `photography-and-prose.md` as needed).
-3. **Select 1–2 Master Anchors** (balancing East Asian & Western craft where relevant) and output a **Transferable Grammar Sheet**:
+2. **Consult `references/techniques/visual-grammar.md`, `references/artists-and-thinking.md`, and `references/anti-slop-doctrine.md`** (plus `css-tokens-and-editorial.md` or `photography-and-prose.md` as needed).
+3. **Select 1–2 Master Anchors** (balancing East Asian & Western craft where relevant) and output a **Transferable Grammar Sheet** grounded in the artist's underlying *why* (`artist_thinking`):
    - **Light & Contrast**: Source direction, softness/harshness, shadow ratio (allow clipped darks or cool fluorescent haze when raw moods call for it).
    - **Space & Ma (留白與節奏)**: Margin ratio, asymmetry (`Fukinsei`), focal breathing room.
    - **Color Restraint & Tokens**: 3–5 grounded mineral/natural hex values (and design tokens via `query_canon.py --format css|dtcg|tailwind`, plus `--dtcg-compat hex` for Style Dictionary v4, with WCAG AA normative + informational APCA `|Lc|` readouts; deliberately vary beyond default cream-plus-teal sameness).
@@ -82,18 +83,19 @@ Load reference files **only when needed** for the current turn:
 
 | Need | File to Load |
 | :--- | :--- |
-| Fast lookup of the 36 curated East/West global PD masters (18 EA / 18 W; 3+3 per emotion) | `references/canon-index.md` |
-| Structured bilingual (`zh-TW` & `en`) canon metadata (with verified `palette` hex swatches, `artist_years` & opt-in IIIF) | `references/canon.json` |
-| Deterministic backstage filtering (`--lang zh\|en\|both`, `--format markdown\|json\|citation\|css\|dtcg\|tailwind`, `--dtcg-compat hex`, cap 1–3) | `scripts/query_canon.py` |
+| Fast lookup of the 48 curated East/West global PD masters (24 EA / 24 W; 4+4 per emotion) | `references/canon-index.md` |
+| Intellectual lineages, core philosophies, treatises & studio habits across all 48 masters | `references/artists-and-thinking.md` |
+| Structured bilingual (`zh-TW` & `en`) canon metadata (with `artist_thinking`, verified `palette` hex swatches & opt-in IIIF) | `references/canon.json` |
+| Deterministic backstage filtering (`--lang zh\|en\|both`, `--search` across philosophies/texts, `--format markdown\|json\|citation\|css\|dtcg\|tailwind`, cap 1–3) | `scripts/query_canon.py` |
 | Mapping spoken everyday feelings (`zh-TW` & `en`) to 1–3 resonant artworks | `references/emotions/emotion-tensions.md` |
-| Curated quiet East–West diptych pairings across all 6 emotion groups | `references/curatorial-pairings.md` |
+| Curated quiet East–West diptych pairings (16 diptychs across all 6 emotion groups) | `references/curatorial-pairings.md` |
 | Translating painting craft into light, space, color, CSS, or photo grammar | `references/techniques/visual-grammar.md` |
 | Mode B CSS/OKLCH/DTCG/Tailwind v4 tokens, dual WCAG/APCA contrast & non-beige palettes | `references/techniques/css-tokens-and-editorial.md` |
 | Mode B natural-light photography setups, unpolished reality, No-Beautification & prose rhythm | `references/techniques/photography-and-prose.md` |
 | 1st-order & 2nd-order anti-slop rules, Pretty Picture Trap, No-Beautification & pre-flight checklist | `references/anti-slop-doctrine.md` |
 | Public-domain cutoffs, opt-in IIIF rules, Taiwan moral rights & museum citation rules | `references/rights-and-citations.md` |
 
-> **Optional Read-Only MCP Server (Dual-Era `2026-07-28` + Legacy)**: For agents that prefer structured JSON-RPC 2.0 over shell scripts, this repository includes a zero-dependency stateless stdio MCP server at `mcp/atelier_mcp.py` (config at `mcp/mcp_config.example.json`, guide at `mcp/README.md`) supporting MCP `2026-07-28` (`server/discover`, `ttlMs`/`cacheScope` cache hints) alongside legacy `initialize`. It exposes **4 lean read-only tools** (`atelier_query_canon`, `atelier_get_artwork`, `atelier_export_css_tokens` supporting `css`/`dtcg`/`tailwind`, `atelier_list_pairings`), **5 static `atelier://` Resources + 4 RFC 6570 Resource Templates** (including `atelier://artwork/{id}/tokens.dtcg.json`), and **3 slash-command Prompts** (`atelier_spoken_mirror`, `atelier_visual_direction`, `atelier_anti_slop_audit`). **Tools-only MCP clients remain fully supported** through the 4 read-only tools.
+> **Optional Read-Only MCP Server (Dual-Era `2026-07-28` + Legacy)**: For agents that prefer structured JSON-RPC 2.0 over shell scripts, this repository includes a zero-dependency stateless stdio MCP server at `mcp/atelier_mcp.py` (config at `mcp/mcp_config.example.json`, guide at `mcp/README.md`) supporting MCP `2026-07-28` (`server/discover`, `ttlMs`/`cacheScope` cache hints) alongside legacy `initialize`. It exposes **4 lean read-only tools** (`atelier_query_canon`, `atelier_get_artwork`, `atelier_export_css_tokens` supporting `css`/`dtcg`/`tailwind`, `atelier_list_pairings`), **6 static `atelier://` Resources** (including `atelier://canon/thinking`) **+ 4 RFC 6570 Resource Templates** (including `atelier://artwork/{id}/tokens.dtcg.json`), and **3 slash-command Prompts** (`atelier_spoken_mirror`, `atelier_visual_direction`, `atelier_anti_slop_audit`). **Tools-only MCP clients remain fully supported** through the 4 read-only tools.
 
 ---
 
@@ -101,9 +103,9 @@ Load reference files **only when needed** for the current turn:
 
 When running inside a cloud sandbox, web IDE, or restricted agent runtime where shell execution (`scripts/query_canon.py`) and optional MCP servers are unavailable, switch automatically to **Direct-Read Backstage Mode** without asking the user to run local commands:
 
-1. **Map Emotional Temperature**: Read `references/emotions/emotion-tensions.md` to match the user's spoken state (`zh-TW` or `en`) to one `emotion_group` slug (never list all 36 works).
-2. **Shortlist 1–3 Works Max**: Scan `references/canon-index.md` or `references/curatorial-pairings.md` to pick **1 primary masterwork** (plus at most 1–2 contrasting East–West companions if helpful).
-3. **Read Verified Metadata Directly**: Open `references/canon.json` and read only the matching artwork entry (or entries) for `historical_moment`, `emotional_tensions`, `visual_grammar`, `palette` hex swatches, `vts_entry_question`, and full `rights` credit line.
+1. **Map Emotional Temperature**: Read `references/emotions/emotion-tensions.md` to match the user's spoken state (`zh-TW` or `en`) to one `emotion_group` slug (never list all 48 works).
+2. **Shortlist 1–3 Works Max**: Scan `references/canon-index.md`, `references/artists-and-thinking.md`, or `references/curatorial-pairings.md` to pick **1 primary masterwork** (plus at most 1–2 contrasting East–West companions if helpful).
+3. **Read Verified Metadata Directly**: Open `references/canon.json` and read only the matching artwork entry (or entries) for `historical_moment`, `artist_thinking`, `emotional_tensions`, `visual_grammar`, `palette` hex swatches, `vts_entry_question`, and full `rights` credit line.
 4. **Derive Mode B CSS Tokens Manually**: When CSS custom properties are requested without `scripts/query_canon.py`, sort the matched artwork's `palette` hex swatches by relative luminance and verify `>= 4.5:1` WCAG AA surface/ink contrast (including dark chiaroscuro/nocturne grounds) following `references/techniques/css-tokens-and-editorial.md`.
 5. **Preserve Every Guardrail**: Keep all 1st-/2nd-order anti-slop checks (`references/anti-slop-doctrine.md`) and public-domain moral-rights attributions (`references/rights-and-citations.md`) identical to shell-backed mode.
 

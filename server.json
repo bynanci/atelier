@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.bynanci/atelier",
   "title": "Atelier — Anti-AI-Slop Art History Canon",
-  "description": "Zero-dep read-only MCP server for 36 public-domain East/West masterworks and Mode B design tokens.",
-  "version": "1.3.0",
+  "description": "Zero-dep read-only MCP server for 48 public-domain East/West masters, artist thinking & tokens.",
+  "version": "1.4.0",
   "websiteUrl": "https://github.com/bynanci/atelier",
   "repository": {
     "url": "https://github.com/bynanci/atelier",
@@ -13,8 +13,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/bynanci/atelier/releases/download/v1.3.0/atelier.mcpb",
-      "fileSha256": "f22b5fd23e320a50dd6ad130c3dac2be30179a6df7e237ceb956d69d6f08170b",
+      "identifier": "https://github.com/bynanci/atelier/releases/download/v1.4.0/atelier.mcpb",
+      "fileSha256": "a8deddc23af54cebffdc0003d1740052c1bdb48f7c3b08565acdf28dfee69a5e",
       "transport": {
         "type": "stdio"
       }

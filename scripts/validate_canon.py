@@ -36,6 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILL_ROOT = ROOT / "skills" / "atelier"
 CANON_PATH = SKILL_ROOT / "references" / "canon.json"
 CANON_INDEX_PATH = SKILL_ROOT / "references" / "canon-index.md"
+ARTISTS_THINKING_PATH = SKILL_ROOT / "references" / "artists-and-thinking.md"
 EMOTION_TENSIONS_PATH = SKILL_ROOT / "references" / "emotions" / "emotion-tensions.md"
 PAIRINGS_PATH = SKILL_ROOT / "references" / "curatorial-pairings.md"
 SKILL_PATH = SKILL_ROOT / "SKILL.md"
@@ -85,6 +86,7 @@ REQUIRED_TOP_KEYS = {
     "rights",
     "palette",
     "historical_moment",
+    "artist_thinking",
     "emotional_tensions",
     "visual_grammar",
     "vts_entry_question",
@@ -94,10 +96,17 @@ REQUIRED_TOP_KEYS = {
 
 REQUIRED_EN_KEYS = {
     "historical_moment",
+    "artist_thinking",
     "emotional_tensions",
     "visual_grammar",
     "vts_entry_question",
     "anti_slop_note",
+}
+
+REQUIRED_THINKING_KEYS = {
+    "core_philosophy",
+    "primary_voice_or_text",
+    "lived_context_and_habit",
 }
 
 REQUIRED_GRAMMAR_KEYS = {
@@ -209,6 +218,19 @@ def validate_visual_grammar(errors: list[str], label: str, prefix: str, vg: obje
     return [v for v in vg.values() if isinstance(v, str)]
 
 
+def validate_artist_thinking(errors: list[str], label: str, prefix: str, at: object) -> list[str]:
+    if not isinstance(at, dict):
+        errors.append(f"[{label}] {prefix} must be an object.")
+        return []
+    missing_at = REQUIRED_THINKING_KEYS - set(at.keys())
+    if missing_at:
+        errors.append(f"[{label}] Missing {prefix} keys: {sorted(missing_at)}")
+    for at_key in REQUIRED_THINKING_KEYS:
+        if at_key in at:
+            validate_min_str(errors, label, f"{prefix}.{at_key}", at[at_key], 10)
+    return [v for v in at.values() if isinstance(v, str)]
+
+
 def validate_canon(errors: list[str]) -> tuple[set[str], dict[str, int]]:
     seen_ids: set[str] = set()
     region_counts = {"east_asian": 0, "western": 0}
@@ -293,6 +315,7 @@ def validate_canon(errors: list[str]) -> tuple[set[str], dict[str, int]]:
                         f"[{label}] palette[{s_idx}].hex must match ^#[0-9A-Fa-f]{{6}}$, got {hx!r}."
                     )
 
+        at_values = validate_artist_thinking(errors, label, "artist_thinking", item["artist_thinking"])
         vg_values = validate_visual_grammar(errors, label, "visual_grammar", item["visual_grammar"])
         if not isinstance(item["emotional_tensions"], list) or len(item["emotional_tensions"]) == 0:
             errors.append(f"[{label}] emotional_tensions must be a non-empty list.")
@@ -317,12 +340,16 @@ def validate_canon(errors: list[str]) -> tuple[set[str], dict[str, int]]:
                         validate_min_str(errors, label, f"en.emotional_tensions[{t_idx}]", tens, 4)
                         if isinstance(tens, str):
                             en_texts.append(tens)
+                en_at_values = validate_artist_thinking(
+                    errors, label, "en.artist_thinking", en["artist_thinking"]
+                )
                 en_vg_values = validate_visual_grammar(errors, label, "en.visual_grammar", en["visual_grammar"])
                 en_texts.extend(
                     [
                         str(en.get("historical_moment", "")),
                         str(en.get("vts_entry_question", "")),
                         str(en.get("anti_slop_note", "")),
+                        *en_at_values,
                         *en_vg_values,
                     ]
                 )
@@ -332,6 +359,7 @@ def validate_canon(errors: list[str]) -> tuple[set[str], dict[str, int]]:
                 str(item.get("historical_moment", "")),
                 str(item.get("vts_entry_question", "")),
                 str(item.get("anti_slop_note", "")),
+                *at_values,
                 *vg_values,
                 *en_texts,
             ]
@@ -363,6 +391,18 @@ def validate_cross_references(errors: list[str], canon_ids: set[str]) -> None:
             errors.append(f"[canon-index.md] Orphan IDs not in canon.json: {extra}")
     else:
         errors.append(f"Missing {CANON_INDEX_PATH}")
+
+    if ARTISTS_THINKING_PATH.exists():
+        at_text = ARTISTS_THINKING_PATH.read_text(encoding="utf-8")
+        at_ids = set(re.findall(r"`([a-z0-9]+(?:-[a-z0-9]+)+-\d{4})`", at_text))
+        missing = sorted(canon_ids - at_ids)
+        extra = sorted(at_ids - canon_ids)
+        if missing:
+            errors.append(f"[artists-and-thinking.md] Missing canon IDs: {missing}")
+        if extra:
+            errors.append(f"[artists-and-thinking.md] Orphan IDs not in canon.json: {extra}")
+    else:
+        errors.append(f"Missing {ARTISTS_THINKING_PATH}")
 
     if EMOTION_TENSIONS_PATH.exists():
         et_text = EMOTION_TENSIONS_PATH.read_text(encoding="utf-8")
@@ -792,7 +832,11 @@ def validate_canon_group_balance(errors: list[str]) -> str:
                 f"[canon.json] Emotion group {g!r} lacks East-West representation: {counts}."
             )
     symmetric = all(c["east_asian"] == c["western"] for c in by_group.values())
-    return "per-group 3+3 symmetric" if symmetric else "per-group EA/W covered"
+    ea_counts = {c["east_asian"] for c in by_group.values()}
+    if symmetric and len(ea_counts) == 1:
+        per_side = next(iter(ea_counts))
+        return f"per-group {per_side}+{per_side} symmetric"
+    return "per-group EA/W symmetric" if symmetric else "per-group EA/W covered"
 
 
 def validate_v1_artifacts(errors: list[str]) -> None:

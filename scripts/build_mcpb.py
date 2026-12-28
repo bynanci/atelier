@@ -106,8 +106,8 @@ def build_manifest(repo_root: Path, version: str) -> dict[str, Any]:
         "display_name": "Atelier — Anti-AI-Slop Art History Canon",
         "version": version,
         "description": (
-            "Zero-dependency read-only MCP server exposing 36 public-domain East Asian "
-            "and Western masterworks, curatorial pairings, and Mode B mineral palette tokens."
+            "Zero-dependency read-only MCP server exposing 48 public-domain East Asian "
+            "and Western masterworks, bilingual artist thinking, curatorial pairings, and Mode B mineral palette tokens."
         ),
         "author": {
             "name": "bynanci",
