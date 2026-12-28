@@ -32,7 +32,7 @@ python3 scripts/run_evals.py --export-judge-prompts evals/benchmarks/judge-rubri
 python3 scripts/build_mcpb.py --update-server-json --verify
 ```
 
-The core checks use Python 3.12 in CI and the runner's Node.js for the drawing rules. The runtime has no third-party Python or JavaScript dependencies.
+The core checks use Python 3.12 in CI and the runner's Node.js for the drawing rules. The stdio runtime is also checked on Python 3.10 and 3.14. The runtime has no third-party Python or JavaScript dependencies.
 
 ```bash
 python3 scripts/validate_canon.py

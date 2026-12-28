@@ -2,6 +2,8 @@
 
 `mcp/atelier_mcp.py` is an optional, **zero-dependency** (Python 3.10+ standard library only), stateless, read-only JSON-RPC 2.0 stdio MCP server backed by `skills/atelier/references/` and `skills/atelier/scripts/query_canon.py`.
 
+Each stdio line contains one JSON-RPC message. The server accepts at most 128 nested arrays or objects and 4,300 decimal digits per integer. Brackets inside quoted descriptions do not count. A malformed or over-limit message returns `-32700` and leaves the session ready for the next line.
+
 ---
 
 ## Installation and registry

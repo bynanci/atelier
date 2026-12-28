@@ -24,7 +24,12 @@ jobs:
 
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          # Keep 3.12 last for the canonical build. Test the runtime at
+          # the oldest supported version and on the newer JSON decoder.
+          python-version: |
+            3.10
+            3.14
+            3.12
 
       - name: Validate canon, rights, gallery, version and eval sync
         run: python3 scripts/validate_canon.py
@@ -41,10 +46,12 @@ jobs:
           python3 scripts/run_evals.py --self-test
           python3 scripts/benchmark_evals.py --self-test
 
-      - name: Verify MCP protocol and 12-frame stdout with and without stderr
+      - name: Verify MCP compatibility and pure JSON-RPC stdout on Python 3.10 and 3.14
         run: |
-          python3 mcp/atelier_mcp.py --self-test
-          python3 mcp/atelier_mcp.py --stdio-smoke-test
+          for runtime in python3.10 python3.14; do
+            "$runtime" -I mcp/atelier_mcp.py --self-test
+            "$runtime" -I mcp/atelier_mcp.py --stdio-smoke-test
+          done
 
       - name: Verify MCP bundle, reproducibility, size and isolated execution
         run: python3 scripts/build_mcpb.py --check-server-json --verify

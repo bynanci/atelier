@@ -362,11 +362,47 @@ def _parse_finite_float(value: str) -> float:
     return parsed
 
 
+# The JSON decoder's recursion limit varies across CPython versions.
+# Use a transport limit independent of the interpreter. Brackets in a
+# prompt are ordinary text and must never count as container openings.
+MAX_JSON_DEPTH = 128
+MAX_INTEGER_DIGITS = 4300
+
+
+def _parse_limited_integer(value: str) -> int:
+    if len(value.lstrip("-")) > MAX_INTEGER_DIGITS:
+        raise ValueError("JSON integer exceeds the digit limit")
+    return int(value)
+
+
+def _check_nesting(line: str) -> None:
+    if line.count("[") + line.count("{") <= MAX_JSON_DEPTH:
+        return
+    depth = 0
+    quoted = escaped = False
+    for char in line:
+        if escaped:
+            escaped = False
+        elif quoted and char == "\\":
+            escaped = True
+        elif char == '"':
+            quoted = not quoted
+        elif not quoted:
+            if char in "[{":
+                depth += 1
+                if depth > MAX_JSON_DEPTH:
+                    raise ValueError("JSON exceeds the nesting limit")
+            elif char in "]}":
+                depth -= 1
+
+
 def _loads_strict_json(line: str) -> Any:
+    _check_nesting(line)
     return json.loads(
         line,
         parse_constant=_reject_json_constant,
         parse_float=_parse_finite_float,
+        parse_int=_parse_limited_integer,
     )
 
 
@@ -1535,6 +1571,11 @@ def run_self_test() -> int:
         pe_err = handle_request({"jsonrpc": "2.0", "id": 39, "method": "prompts/get", "params": bad_prompt_extra})
         assert pe_err and pe_err["error"]["code"] == -32602, (bad_prompt_extra, pe_err)
 
+    # A valid speaker's sentence may itself look like JSON.
+    literal = '「[\\"]」' * 300 + "{[{"
+    assert _loads_strict_json(json.dumps({"text": literal})) == {"text": literal}
+    assert _loads_strict_json("[" * MAX_JSON_DEPTH + "]" * MAX_JSON_DEPTH)
+    assert _loads_strict_json(json.dumps([{}] * 200)) == [{}] * 200
     # Strict RFC 8259 JSON parsing & allow_nan=False serialization checks.
     for bad_json in (
         '{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":NaN}}',
@@ -1544,6 +1585,8 @@ def run_self_test() -> int:
         '{"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":-1e500}}',
         '{"jsonrpc":"2.0","id":1,"params":{"n":' + ("9" * 5000) + "}}",
         ("[" * 10000) + ("]" * 10000),
+        ("[" * MAX_JSON_DEPTH) + "{}" + ("]" * MAX_JSON_DEPTH),
+        ('{"a":' * MAX_JSON_DEPTH) + "[]" + ("}" * MAX_JSON_DEPTH),
     ):
         rejected = False
         try:
