@@ -16,6 +16,8 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
+import unicodedata
 import sys
 from pathlib import Path
 from typing import Any
@@ -588,9 +590,85 @@ def matches_search(item: dict[str, Any], keyword: str) -> bool:
     return kw in haystack
 
 
+# Keep this tiny, deterministic ranking in sync with gallery/reading.js.
+# No embeddings, requests, saved passages or fallback mood for unknown language.
+_DESCRIPTION_NEGATION = re.compile(
+    r"(?:不是|不要|不像|沒有|并非|並非|不再|不想|不太|不|没|沒有了|别|別)(?:要|有|很|那麼|感到|覺得|是|再)?\s*$"
+    r"|\b(?:no|not|without|never|don't|do not|isn't|aren't|wasn't|is not|don't want)"
+    r"(?: (?:a|an|any|really|so|that|very|feel|feeling|like|to be))?\s+$"
+)
+MAX_DESCRIPTION = 4096
+
+
+def _cue_strength(text: str, cues: list[str]) -> int:
+    """Prefer independent details over nested synonyms, ignoring local negations."""
+    matches = []
+    for cue in cues:
+        start = text.find(cue)
+        while start >= 0:
+            end = start + len(cue)
+            if not (
+                (cue[0].isascii() and start and text[start - 1] in "abcdefghijklmnopqrstuvwxyz")
+                or (cue[-1].isascii() and text[end:end + 1] and text[end] in "abcdefghijklmnopqrstuvwxyz")
+                or _DESCRIPTION_NEGATION.search(text[max(0, start - 40):start])
+            ):
+                matches.append((start, end))
+                break
+            start = text.find(cue, end)
+
+    score = 0
+    last_end = 0
+    for start, end in sorted(matches, key=lambda m: (m[0], -m[1])):
+        if start >= last_end:
+            score += 2 + min(4, len(text[start:end].split()) if text[start].isascii() else end - start)
+            last_end = end
+    return score
+
+
+def find_resonance(entries: list[dict[str, Any]], description: str) -> dict[str, Any] | None:
+    """Select one optional curatorial note. Never put the input in the result."""
+    if not isinstance(description, str) or not description.strip() or len(description) > MAX_DESCRIPTION:
+        raise ValueError(f"description must contain 1–{MAX_DESCRIPTION} characters and cannot be blank.")
+    text = " ".join(unicodedata.normalize("NFKC", description).lower().replace("’", "'").split())
+    notes = json.loads((CANON_PATH.parent / "emotions/resonances.json").read_text(encoding="utf-8"))
+    groups = notes["groups"]
+    group_scores = {key: _cue_strength(text, d["cues"]) for key, d in groups.items()}
+    best = 0
+    choice = None
+    for entry in entries:
+        aid = entry["id"]
+        group = entry["emotion_group"]
+        note = notes["works"][aid]
+        detail = _cue_strength(text, note["cues"])
+        strength = 3 * detail + group_scores[group]
+        if strength and aid == groups[group]["anchor"]:
+            strength += 1
+        if strength > best:
+            best = strength
+            choice = {k: entry[k] for k in (
+                "id", "title", "artist", "artist_years", "year", "collection", "rights", "palette", "region", "emotion_group"
+            )}
+            choice["note"] = {lang: note[lang] for lang in ("zh", "en")}
+    return choice
+
+
+def format_resonance(choice: dict[str, Any] | None, lang: str) -> str:
+    notes = choice["note"] if choice else {
+        "zh": "暫不引畫。把原話裡的間隔、重複和斷點直接留在紙上。",
+        "en": "No close reference. Keep the gaps, repetitions and breaks of the original on the page.",
+    }
+    parts = [notes[k] for k in ("zh", "en") if lang in ("both", k)]
+    if choice:
+        parts.append(format_citation(choice))
+    return "\n\n".join(parts)
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Deterministically filter Atelier's public-domain canon (hard-capped at 1-3 works)."
+    )
+    parser.add_argument(
+        "--describe", metavar="TEXT", help="One optional artist note for a free description. Use - for stdin."
     )
     parser.add_argument("--emotion", choices=VALID_EMOTIONS, help="Filter by emotion_group slug.")
     parser.add_argument("--region", choices=("east_asian", "western"), help="Filter by region.")
@@ -662,6 +740,24 @@ def main() -> int:
         filtered = [e for e in filtered if e["region"] == args.region]
     if args.search:
         filtered = [e for e in filtered if matches_search(e, args.search)]
+
+    if args.describe is not None:
+        raw = sys.stdin.read(MAX_DESCRIPTION + 1) if args.describe == "-" else args.describe
+        try:
+            choice = find_resonance(filtered, raw)
+        except ValueError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        if args.output_format == "markdown":
+            print(format_resonance(choice, args.lang))
+            return 0
+        if not choice:
+            if args.output_format == "json":
+                print("[]")
+                return 0
+            print(format_resonance(None, args.lang), file=sys.stderr)
+            return 1
+        filtered = [choice]
 
     if not filtered:
         print("No matching artworks found in references/canon.json.", file=sys.stderr)

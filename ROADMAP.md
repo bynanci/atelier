@@ -96,7 +96,14 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
-## v1.5 — Visual No-Beautification & Cross-Family 2AFC Evals
+## v1.5 · 心裡的畫 · Creative studio
+
+- [x] Compose directly from the speaker's words, including contradictory imagery, repetition or silence. Follow the draft with a short studio note that keeps a viewer's reading separate from the speaker's own judgment.
+- [x] Offer a bilingual, offline drawing surface with phrase-by-phrase studies, editable notes, a separate hand-drawn layer and independent PNG and text downloads.
+- [x] Connect one relevant painter's life and practice to a passage through optional local lookup. Keep the earlier gallery, the four MCP tools and the design workflow.
+- [x] Preserve the historical 22-prompt benchmark and add current checks for direct composition, negative constraints, privacy, editability and offline operation.
+
+## Further evaluation work · Visual No-Beautification & Cross-Family 2AFC Evals
 
 - [ ] **Programmatic No-Beautification Audit** *(opt-in eval suite)*: Add region-decoupled SSIM/LPIPS (`Ω_non`) and high-frequency residual (`I - G_σ * I`, `Ω_edit`) checks paired with instruction-following gates to catch covert smoothing on user-uploaded sketches/photos.
 - [ ] **Cross-Family Blind 2AFC Harness**: Add position-swapped pairwise evaluation with Bradley-Terry / Elo 1,000-bootstrap CIs and `Decide-Only` judging—strictly forbidding same-family self-grading.

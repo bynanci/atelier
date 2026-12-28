@@ -1,8 +1,24 @@
-# Atelier Read-Only MCP Server (`atelier-canon` v1.4.0)
+# Atelier Read-Only MCP Server (`atelier-canon` v1.5.0)
 
 `mcp/atelier_mcp.py` is an optional, **zero-dependency** (Python 3.10+ standard library only), stateless, read-only JSON-RPC 2.0 stdio MCP server backed by `skills/atelier/references/` and `skills/atelier/scripts/query_canon.py`.
 
 ---
+
+## From one passage
+
+A client calls `prompts/get` with the existing `feeling` argument. No emotion label or second turn is needed.
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"prompts/get","params":{"name":"atelier_spoken_mirror","arguments":{"feeling":"星期三是濕的。樓梯往海底長。媽媽的聲音是一顆紅色方塊。","lang":"zh"}}}
+```
+
+The prompt quotes the original passage and asks the host agent to make a draft, then offer one reading grounded in a detail, a judgment and a visible mark. It carries optional curatorial context. The client decides how to render the image. For tools-only clients, the following request retrieves just the painter's story and citation.
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"atelier_query_canon","arguments":{"description":"媽媽的聲音是一顆紅色方塊。","lang":"zh"}}}
+```
+
+The input limit is 4,096 characters. General filters apply before matching. The optional description takes priority over the requested count. Unmatched passages get a brief fallback without a suggested work. The server returns no public cache hints for `prompts/get` or `tools/call`. The server keeps no file of descriptions. Clients may keep their own transcripts.
 
 ## Dual-Era Protocol Support (`2026-07-28` + Legacy)
 
@@ -58,7 +74,7 @@ Unknown prompt names or missing/invalid arguments return JSON-RPC **`-32602`**.
 
 | Prompt | Arguments | Workflow |
 | :--- | :--- | :--- |
-| `atelier_spoken_mirror` | `feeling` (required), `lang` (`zh\|en\|both`, optional) | Mode A tentative VTS spoken inner-expression reflection (1–3 works max). |
+| `atelier_spoken_mirror` | `feeling` (required), `lang` (`zh\|en\|both`, optional) | A one-pass draft and a brief studio note about the speaker’s perspective and a visible choice. No interview. |
 | `atelier_visual_direction` | `brief` (required), `emotion` (optional `emotion_group`) | Mode B light, `Ma`, mineral CSS tokens, and 2nd-order anti-slop direction. |
 | `atelier_anti_slop_audit` | `draft` (required) | Audit copy, prompts, or palettes against 1st-/2nd-order slop & No-Beautification. |
 

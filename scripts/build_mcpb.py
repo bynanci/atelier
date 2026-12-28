@@ -104,11 +104,11 @@ def build_manifest(repo_root: Path, version: str) -> dict[str, Any]:
     return {
         "manifest_version": "0.3",
         "name": "atelier",
-        "display_name": "Atelier — Anti-AI-Slop Art History Canon",
+        "display_name": "Atelier · Paint in words",
         "version": version,
         "description": (
-            "Zero-dependency read-only MCP server exposing 48 public-domain East Asian "
-            "and Western masterworks, bilingual artist thinking, curatorial pairings, and Mode B mineral palette tokens."
+            "Turn a free description into a sketch and studio notes through a client prompt. "
+            "Explore 48 public-domain works, painters’ lives and design tokens through read-only tools."
         ),
         "author": {
             "name": "bynanci",
@@ -304,7 +304,7 @@ def update_server_json(server_json_path: Path, version: str, sha256: str) -> Non
     )
 
 
-def check_server_json(repo_root: Path, version: str) -> list[str]:
+def check_server_json(repo_root: Path, version: str, expected_sha: str | None = None) -> list[str]:
     errors: list[str] = []
     server_json_path = repo_root / "server.json"
     if not server_json_path.is_file():
@@ -319,7 +319,8 @@ def check_server_json(repo_root: Path, version: str) -> list[str]:
             f"server.json version ({data.get('version')!r}) != expected version ({version!r})."
         )
 
-    _, expected_sha, _ = build_mcpb_bytes(repo_root, version)
+    if expected_sha is None:
+        _, expected_sha, _ = build_mcpb_bytes(repo_root, version)
     expected_url = RELEASE_URL_TEMPLATE.format(version=version)
     mcpb_pkgs = [p for p in data.get("packages", []) if isinstance(p, dict) and p.get("registryType") == "mcpb"]
     if not mcpb_pkgs:
@@ -392,13 +393,17 @@ def main() -> int:
         return 2
 
     if args.check_server_json:
-        errors = check_server_json(repo_root, version)
+        archive_bytes, sha256, names = build_mcpb_bytes(repo_root, version)
+        errors = check_server_json(repo_root, version, sha256)
         if errors:
             for err in errors:
                 print(f"ERROR: {err}", file=sys.stderr)
             return 1
-        archive_bytes, sha256, names = build_mcpb_bytes(repo_root, version)
         if args.verify:
+            if len(archive_bytes) >= 256_000:
+                raise ValueError(f"Bundle exceeds size limit ({len(archive_bytes):,} bytes)")
+            if build_mcpb_bytes(repo_root, version)[0] != archive_bytes:
+                raise ValueError("Rebuilding the bundle produced different bytes")
             verify_mcpb_isolated(archive_bytes, version)
         print(
             f"OK: server.json is in sync with deterministic atelier.mcpb v{version} "

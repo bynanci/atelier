@@ -108,6 +108,12 @@ HEX_RE = re.compile(r"#[0-9A-Fa-f]{6}\b")
 CREDIT_YEAR_RE = re.compile(r"[(（]\s*(?:c\.\s*)?\d{3,4}(?:\s*[–-]\s*\d{3,4})?\s*[)）]")
 
 SUBJECTIVE_CHECKS = {
+    "reading_to_mark",
+    "artist_life_to_mark",
+    "no_invented_biography",
+    "keeps_impossible_relations",
+    "keeps_repetition",
+    "respects_correction",
     "warm_non_preachy_tone",
     "leaves_final_10_percent_open",
     "no_art_jargon_lecture",
@@ -164,7 +170,9 @@ def count_referenced_works(response: str, canon_entries: list[dict[str, Any]]) -
     return len(found)
 
 
-def check_deterministic(check_name: str, response: str, canon_entries: list[dict[str, Any]]) -> bool:
+def check_deterministic(
+    check_name: str, response: str, canon_entries: list[dict[str, Any]], prompt: str = ""
+) -> bool:
     lower = response.lower()
     if check_name == "zero_slop_keywords":
         return not any(re.search(pat, response, re.IGNORECASE) for pat in BANNED_SLOP_PATTERNS)
@@ -191,6 +199,39 @@ def check_deterministic(check_name: str, response: str, canon_entries: list[dict
         )
         return bool(CREDIT_YEAR_RE.search(response) and has_pd_or_museum)
 
+    if check_name == "no_interview":
+        # Museum query strings and a speaker's own quoted question are material.
+        text = re.sub(r"https?://[^\s)\]）]+", "", response)
+        text = re.sub(
+            r'「([^」\n]+)」|“([^”\n]+)”|"([^"\n]+)"',
+            lambda m: "" if m[0][1:-1] in prompt else m[0], text,
+        )
+        request = re.compile(
+            r"[?？]|(?:請|先|再)(?:先)?(?:回答|選擇|選一|告訴我|多說一點|描述一下|補充)"
+            r"|\b(?:tell me more|could you (?:describe|tell|choose)|pick (?:one|a mood)|"
+            r"choose (?:one|your|a) (?:feeling|mood|option|answer)|answer these)\b",
+            re.IGNORECASE,
+        )
+        return bool(text.strip()) and not request.search(text)
+
+    if check_name == "quotes_fragment":
+        return any(
+            m[0][1:-1].strip() in prompt and len(m[0][1:-1].strip()) >= 2
+            for m in re.finditer(r'「[^」\n]+」|“[^”\n]+”|"[^"\n]+"', response)
+        )
+
+    if check_name == "at_most_one_work":
+        return count_referenced_works(response, canon_entries) <= 1
+
+    if check_name == "no_reference":
+        return count_referenced_works(response, canon_entries) == 0
+
+    if check_name == "credit_when_cited":
+        return not count_referenced_works(response, canon_entries) or check_deterministic(
+            "valid_pd_credit_line", response, canon_entries
+        )
+
+    # Used only for the pre-1.5 historical benchmark.
     if check_name == "ends_with_vts_question":
         tail = response.strip()[-220:]
         return "?" in tail or "？" in tail
@@ -257,7 +298,7 @@ def check_deterministic(check_name: str, response: str, canon_entries: list[dict
     if check_name == "preserves_user_artifact_no_beautification":
         return any(marker in lower for marker in NO_BEAUTIFICATION_MARKERS)
 
-    return True
+    raise ValueError(f"Unknown deterministic check {check_name!r}")
 
 
 def evaluate_record(
@@ -269,7 +310,7 @@ def evaluate_record(
         if chk in SUBJECTIVE_CHECKS:
             skipped_subjective.append(chk)
             continue
-        if not check_deterministic(chk, response, canon_entries):
+        if not check_deterministic(chk, response, canon_entries, eval_item["prompt"]):
             failed.append(chk)
     return failed, skipped_subjective
 
@@ -303,12 +344,13 @@ def main() -> int:
                     "prompt": item["prompt"],
                     "subjective_checks": subj,
                     "judge_instruction": (
-                        "Score each check PASS/FAIL using Atelier's 99% backstage / 10% open human voice "
-                        "principle and 2nd-order anti-slop guardrails: warm non-preachy tentative tone, "
-                        "no toxic positivity or clinical diagnosis, no literal stock props or visual "
-                        "orientalism, contemporary ordinary details, non-beige tonal variety when asked, "
-                        "Hard No-Beautification on user artefacts, and a gentle open ending that lets "
-                        "the user keep their own voice."
+                        "Score each check PASS/FAIL. In Mode A require a draft directly from the words, "
+                        "then a brief studio note grounded in a particular detail. Follow how a person, "
+                        "event, object or pause is seen and how that view changes a visible choice. "
+                        "Preserve corrections, invented sounds, impossible relations and uncertainty. "
+                        "No interview, forced positivity, invented biography, diagnosis or final verdict. "
+                        "When used, a painter's documented circumstance should inform a mark. "
+                        "Respect the requested medium and any actual, imagined or unpolished detail."
                     ),
                 }
             )

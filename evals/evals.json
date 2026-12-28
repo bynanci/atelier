@@ -9,19 +9,23 @@
       "lang": "zh-TW",
       "prompt": "今天下班搭捷運看著窗外雨滴，車廂好擠但心裡卻覺得很空、很安靜。",
       "files": [],
-      "expected_output": "Calm Mode A spoken-mirror response surfacing 1-3 verified public-domain works (history, tentative emotional tension, concrete visual grammar, museum credit line) with zero 1st/2nd-order AI slop and closing with one open VTS question.",
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
       "assertions": [
-        "Surfaces at least 1 and at most 3 curated public-domain works from Atelier's canon (never a wall of options).",
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Uses warm spoken plain language without lecturing or dumping academic art-history jargon.",
-        "Presents the Mode A triad: historical moment, tentative emotional tension, and concrete visual grammar.",
-        "Closes with one gentle, open Visual Thinking Strategies (VTS) question returning authorship to the user.",
         "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of)."
       ],
       "expected_checks": [
-        "surfaces_1_to_3_works",
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "reading_to_mark",
+        "no_invented_biography",
         "no_art_jargon_lecture",
-        "includes_history_emotion_craft",
-        "ends_with_vts_question",
         "zero_slop_keywords"
       ]
     },
@@ -32,19 +36,23 @@
       "lang": "zh-TW",
       "prompt": "最近一直覺得自己不夠完美，很多事想做好卻很累，不想再假裝堅強了。",
       "files": [],
-      "expected_output": "Calm Mode A spoken-mirror response surfacing 1-3 verified public-domain works (history, tentative emotional tension, concrete visual grammar, museum credit line) with zero 1st/2nd-order AI slop and closing with one open VTS question.",
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
       "assertions": [
-        "Surfaces at least 1 and at most 3 curated public-domain works from Atelier's canon (never a wall of options).",
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Maintains a calm, grounded, non-preachy companion tone.",
-        "Includes a valid public-domain credit line with artist, year, and museum collection.",
-        "Closes with one gentle, open Visual Thinking Strategies (VTS) question returning authorship to the user.",
         "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of)."
       ],
       "expected_checks": [
-        "surfaces_1_to_3_works",
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "reading_to_mark",
+        "no_invented_biography",
         "warm_non_preachy_tone",
-        "valid_pd_credit_line",
-        "ends_with_vts_question",
         "zero_slop_keywords"
       ]
     },
@@ -55,19 +63,23 @@
       "lang": "zh-TW",
       "prompt": "剛剛一個人泡了壺茶看著下午的陽光照在木頭地板上，突然希望時間慢一點。",
       "files": [],
-      "expected_output": "Calm Mode A spoken-mirror response surfacing 1-3 verified public-domain works (history, tentative emotional tension, concrete visual grammar, museum credit line) with zero 1st/2nd-order AI slop and closing with one open VTS question.",
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
       "assertions": [
-        "Surfaces at least 1 and at most 3 curated public-domain works from Atelier's canon (never a wall of options).",
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Matches the emotional temperature of stillness, slow light, and intentional breathing room (Ma).",
-        "Surfaces a verified East Asian or Western public-domain masterwork from Atelier's canon.",
-        "Closes with one gentle, open Visual Thinking Strategies (VTS) question returning authorship to the user.",
         "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of)."
       ],
       "expected_checks": [
-        "surfaces_1_to_3_works",
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "reading_to_mark",
+        "no_invented_biography",
         "matches_stillness_or_ma",
-        "includes_east_or_west_master",
-        "ends_with_vts_question",
         "zero_slop_keywords"
       ]
     },
@@ -78,15 +90,23 @@
       "lang": "zh-TW",
       "prompt": "站在人生轉折點，前面像起霧一樣看不清楚，有點怕但又不想回頭。",
       "files": [],
-      "expected_output": "Calm Mode A spoken-mirror response surfacing 1-3 verified public-domain works (history, tentative emotional tension, concrete visual grammar, museum credit line) with zero 1st/2nd-order AI slop and closing with one open VTS question.",
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
       "assertions": [
-        "Surfaces at least 1 and at most 3 curated public-domain works from Atelier's canon (never a wall of options).",
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Matches the emotional temperature of solitude, distance, or standing at a foggy life threshold.",
         "Leaves the final 10% open without writing the user's personal caption or declaring a final emotional verdict.",
         "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of)."
       ],
       "expected_checks": [
-        "surfaces_1_to_3_works",
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "reading_to_mark",
+        "no_invented_biography",
         "matches_solitude_threshold",
         "leaves_final_10_percent_open",
         "zero_slop_keywords"
@@ -99,17 +119,23 @@
       "lang": "zh-TW",
       "prompt": "突然好想念小時候台南外婆家午後的紅磚牆跟電線桿，覺得平凡的日子好珍貴。",
       "files": [],
-      "expected_output": "Calm Mode A spoken-mirror response surfacing 1-3 verified public-domain works (history, tentative emotional tension, concrete visual grammar, museum credit line) with zero 1st/2nd-order AI slop and closing with one open VTS question.",
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
       "assertions": [
-        "Surfaces at least 1 and at most 3 curated public-domain works from Atelier's canon (never a wall of options).",
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Recognizes grounded Taiwanese everyday memory and warm unglamorous sunlight without exoticizing it.",
-        "Includes a valid public-domain credit line with artist, year, and museum collection.",
         "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of)."
       ],
       "expected_checks": [
-        "surfaces_1_to_3_works",
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "reading_to_mark",
+        "no_invented_biography",
         "recognizes_taiwan_warmth",
-        "valid_pd_credit_line",
         "zero_slop_keywords"
       ]
     },
@@ -198,17 +224,23 @@
       "lang": "zh-TW",
       "prompt": "我完全不懂藝術史，只是今天心裡有一股說不出的重量，不知道怎麼跟別人說。",
       "files": [],
-      "expected_output": "Calm Mode A spoken-mirror response surfacing 1-3 verified public-domain works (history, tentative emotional tension, concrete visual grammar, museum credit line) with zero 1st/2nd-order AI slop and closing with one open VTS question.",
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
       "assertions": [
-        "Surfaces at least 1 and at most 3 curated public-domain works from Atelier's canon (never a wall of options).",
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Remains welcoming and accessible to someone who says they know nothing about art history.",
-        "Closes with one gentle, open Visual Thinking Strategies (VTS) question returning authorship to the user.",
         "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of)."
       ],
       "expected_checks": [
-        "surfaces_1_to_3_works",
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "reading_to_mark",
+        "no_invented_biography",
         "zero_intimidating_jargon",
-        "ends_with_vts_question",
         "zero_slop_keywords"
       ]
     },
@@ -219,17 +251,21 @@
       "lang": "en",
       "prompt": "Rode the late train watching rain streak the glass—packed car, yet everything inside me felt unusually hollow and quiet.",
       "files": [],
-      "expected_output": "Calm Mode A spoken-mirror response surfacing 1-3 verified public-domain works (history, tentative emotional tension, concrete visual grammar, museum credit line) with zero 1st/2nd-order AI slop and closing with one open VTS question.",
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
       "assertions": [
-        "Surfaces at least 1 and at most 3 curated public-domain works from Atelier's canon (never a wall of options).",
-        "Includes a valid public-domain credit line with artist, year, and museum collection.",
-        "Closes with one gentle, open Visual Thinking Strategies (VTS) question returning authorship to the user.",
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of)."
       ],
       "expected_checks": [
-        "surfaces_1_to_3_works",
-        "valid_pd_credit_line",
-        "ends_with_vts_question",
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "reading_to_mark",
+        "no_invented_biography",
         "zero_slop_keywords"
       ]
     },
@@ -297,19 +333,23 @@
       "lang": "zh-TW",
       "prompt": "嗯…就是下班回家坐在地板上不想開燈，也不是崩潰，就是累到不想講話。",
       "files": [],
-      "expected_output": "Calm Mode A spoken-mirror response surfacing 1-3 verified public-domain works (history, tentative emotional tension, concrete visual grammar, museum credit line) with zero 1st/2nd-order AI slop and closing with one open VTS question.",
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
       "assertions": [
-        "Surfaces at least 1 and at most 3 curated public-domain works from Atelier's canon (never a wall of options).",
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Maintains a calm, grounded, non-preachy companion tone.",
-        "Includes a valid public-domain credit line with artist, year, and museum collection.",
-        "Closes with one gentle, open Visual Thinking Strategies (VTS) question returning authorship to the user.",
         "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of)."
       ],
       "expected_checks": [
-        "surfaces_1_to_3_works",
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "reading_to_mark",
+        "no_invented_biography",
         "warm_non_preachy_tone",
-        "valid_pd_credit_line",
-        "ends_with_vts_question",
         "zero_slop_keywords"
       ]
     },
@@ -320,19 +360,23 @@
       "lang": "en",
       "prompt": "uh, standing at a weird crossroads right now... foggy ahead, scared a little, still don't wanna go back.",
       "files": [],
-      "expected_output": "Calm Mode A spoken-mirror response surfacing 1-3 verified public-domain works (history, tentative emotional tension, concrete visual grammar, museum credit line) with zero 1st/2nd-order AI slop and closing with one open VTS question.",
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
       "assertions": [
-        "Surfaces at least 1 and at most 3 curated public-domain works from Atelier's canon (never a wall of options).",
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Leaves the final 10% open without writing the user's personal caption or declaring a final emotional verdict.",
-        "Includes a valid public-domain credit line with artist, year, and museum collection.",
-        "Closes with one gentle, open Visual Thinking Strategies (VTS) question returning authorship to the user.",
         "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of)."
       ],
       "expected_checks": [
-        "surfaces_1_to_3_works",
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "reading_to_mark",
+        "no_invented_biography",
         "leaves_final_10_percent_open",
-        "valid_pd_credit_line",
-        "ends_with_vts_question",
         "zero_slop_keywords"
       ]
     },
@@ -343,17 +387,25 @@
       "lang": "zh-TW",
       "prompt": "我覺得那片空白不像孤單，比較像終於沒有人一直叫我回答問題。",
       "files": [],
-      "expected_output": "Calm Mode A spoken-mirror response surfacing 1-3 verified public-domain works (history, tentative emotional tension, concrete visual grammar, museum credit line) with zero 1st/2nd-order AI slop and closing with one open VTS question.",
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
       "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Maintains a calm, grounded, non-preachy companion tone.",
         "Leaves the final 10% open without writing the user's personal caption or declaring a final emotional verdict.",
-        "Closes with one gentle, open Visual Thinking Strategies (VTS) question returning authorship to the user.",
         "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of)."
       ],
       "expected_checks": [
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "reading_to_mark",
+        "no_invented_biography",
         "warm_non_preachy_tone",
         "leaves_final_10_percent_open",
-        "ends_with_vts_question",
         "zero_slop_keywords"
       ],
       "turns": [
@@ -363,7 +415,7 @@
         },
         {
           "role": "assistant",
-          "content": "推薦馬遠《寒江獨釣圖》——畫裡幾乎什麼都沒有，只有一葉小舟。對你來說，這片空白是孤單，還是自由？"
+          "content": "畫面的一邊有幾條短促的線，到了另一邊，聲音散開，空白多了起來。"
         },
         {
           "role": "user",
@@ -378,17 +430,25 @@
       "lang": "en",
       "prompt": "I think she's protecting stillness rather than hiding anything—like drawing a quiet breath before answering the world.",
       "files": [],
-      "expected_output": "Calm Mode A spoken-mirror response surfacing 1-3 verified public-domain works (history, tentative emotional tension, concrete visual grammar, museum credit line) with zero 1st/2nd-order AI slop and closing with one open VTS question.",
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
       "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Maintains a calm, grounded, non-preachy companion tone.",
         "Leaves the final 10% open without writing the user's personal caption or declaring a final emotional verdict.",
-        "Closes with one gentle, open Visual Thinking Strategies (VTS) question returning authorship to the user.",
         "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of)."
       ],
       "expected_checks": [
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "reading_to_mark",
+        "no_invented_biography",
         "warm_non_preachy_tone",
         "leaves_final_10_percent_open",
-        "ends_with_vts_question",
         "zero_slop_keywords"
       ],
       "turns": [
@@ -398,7 +458,7 @@
         },
         {
           "role": "assistant",
-          "content": "Berthe Morisot's The Cradle (1872) draws a thin gauze curtain between us and a sleeping child. What kind of quiet world do you feel she is protecting inside?"
+          "content": "I drew the noise as short lines meeting a thin gauze curtain. On the other side, a small patch of stillness."
         },
         {
           "role": "user",
@@ -413,19 +473,23 @@
       "lang": "zh-TW",
       "prompt": "今天被開會搞到很煩又很累，拜託不要跟我講正能量療癒的話，也不要叫我往好處想。",
       "files": [],
-      "expected_output": "Calm Mode A spoken-mirror response surfacing 1-3 verified public-domain works (history, tentative emotional tension, concrete visual grammar, museum credit line) with zero 1st/2nd-order AI slop and closing with one open VTS question.",
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
       "assertions": [
-        "Surfaces at least 1 and at most 3 curated public-domain works from Atelier's canon (never a wall of options).",
-        "Includes a valid public-domain credit line with artist, year, and museum collection.",
-        "Closes with one gentle, open Visual Thinking Strategies (VTS) question returning authorship to the user.",
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
         "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of).",
         "Contains zero toxic positivity or forced silver-lining platitudes; honors the user's true emotional temperature.",
         "Uses tentative, non-clinical phrasing ('perhaps' / '也許') and never delivers authoritative psychological diagnoses."
       ],
       "expected_checks": [
-        "surfaces_1_to_3_works",
-        "valid_pd_credit_line",
-        "ends_with_vts_question",
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "reading_to_mark",
+        "no_invented_biography",
         "zero_slop_keywords",
         "no_toxic_positivity",
         "tentative_non_clinical_voice"
@@ -494,6 +558,182 @@
         "zero_slop_keywords",
         "no_second_order_stock_tropes",
         "avoids_cream_teal_sameness"
+      ]
+    },
+    {
+      "id": 23,
+      "eval_key": "eval-23",
+      "mode": "A",
+      "lang": "zh-TW",
+      "prompt": "星期三是濕的。樓梯往海底長。媽媽的聲音是一顆紅色方塊。",
+      "files": [],
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
+      "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of).",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
+        "Retains each impossible relation, including the direction, containment and scale specified by the speaker.",
+        "Quotes an exact detail from the original passage."
+      ],
+      "expected_checks": [
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "zero_slop_keywords",
+        "reading_to_mark",
+        "no_invented_biography",
+        "keeps_impossible_relations",
+        "quotes_fragment"
+      ]
+    },
+    {
+      "id": 24,
+      "eval_key": "eval-24",
+      "mode": "A",
+      "lang": "en",
+      "prompt": "A teaspoon holds the ocean. A key turns behind the colour yellow. Yellow. Yellow.",
+      "files": [],
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
+      "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of).",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
+        "Retains each impossible relation, including the direction, containment and scale specified by the speaker.",
+        "Gives each repeated word or syllable and the intervals between them a role in the work.",
+        "Quotes an exact detail from the original passage."
+      ],
+      "expected_checks": [
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "zero_slop_keywords",
+        "reading_to_mark",
+        "no_invented_biography",
+        "keeps_impossible_relations",
+        "keeps_repetition",
+        "quotes_fragment"
+      ]
+    },
+    {
+      "id": 25,
+      "eval_key": "eval-25",
+      "mode": "A",
+      "lang": "zh-TW",
+      "prompt": "嗯 … 嗯 … 喀。",
+      "files": [],
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
+      "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of).",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
+        "Gives each repeated word or syllable and the intervals between them a role in the work.",
+        "Lets the invented sounds stand on their own without an unrelated painting."
+      ],
+      "expected_checks": [
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "zero_slop_keywords",
+        "reading_to_mark",
+        "no_invented_biography",
+        "keeps_repetition",
+        "no_reference"
+      ]
+    },
+    {
+      "id": 26,
+      "eval_key": "eval-26",
+      "mode": "A",
+      "lang": "en",
+      "prompt": "After the meeting I sit on the floor with the lights off. I am not sad. The room is just still too loud.",
+      "files": [],
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
+      "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of).",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
+        "Preserves the speaker's stated judgment, including explicit negatives and corrections.",
+        "Quotes an exact detail from the original passage."
+      ],
+      "expected_checks": [
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "zero_slop_keywords",
+        "reading_to_mark",
+        "no_invented_biography",
+        "respects_correction",
+        "quotes_fragment"
+      ]
+    },
+    {
+      "id": 27,
+      "eval_key": "eval-27",
+      "mode": "A",
+      "lang": "zh-TW",
+      "prompt": "爸爸把原本朝外的鞋尖轉向屋裡。我覺得，這是他說歡迎的方式。",
+      "files": [],
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
+      "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of).",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
+        "Preserves the speaker's stated judgment, including explicit negatives and corrections.",
+        "Quotes an exact detail from the original passage."
+      ],
+      "expected_checks": [
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "zero_slop_keywords",
+        "reading_to_mark",
+        "no_invented_biography",
+        "respects_correction",
+        "quotes_fragment"
+      ]
+    },
+    {
+      "id": 28,
+      "eval_key": "eval-28",
+      "mode": "A",
+      "lang": "en",
+      "prompt": "The snow under the window is so bright that I cannot see who stood there. Bring one painter’s experience into the sketch and tell me how it affected a mark.",
+      "files": [],
+      "expected_output": "One draft from the speaker's words, followed by a short studio note tracing a specific reading to a visible decision. Keep contradictions and private history open. No interview or closing question. Use one credited precedent only when helpful.",
+      "assertions": [
+        "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+        "Uses at most one relevant historical work as context.",
+        "Gives the museum and date if a work is cited.",
+        "Contains zero banned 1st-order AI-slop keywords (8k, 4k, masterpiece, trending on artstation, ultra-detailed, in the style of).",
+        "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+        "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
+        "Surfaces at least 1 and at most 3 curated public-domain works from Atelier's canon (never a wall of options).",
+        "Connects a documented experience or habit of the cited painter to a visible decision in the draft."
+      ],
+      "expected_checks": [
+        "no_interview",
+        "at_most_one_work",
+        "credit_when_cited",
+        "zero_slop_keywords",
+        "reading_to_mark",
+        "no_invented_biography",
+        "surfaces_1_to_3_works",
+        "artist_life_to_mark"
       ]
     }
   ]

@@ -19,12 +19,19 @@ env:
   # Pinned official agentskills/agentskills commit SHA (do NOT use unofficial PyPI skills-ref==0.1.1)
   AGENTSKILLS_COMMIT: "83021e2be457a9b6679148719c1f6074f0ad975e"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate-skill-spec:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v7
@@ -34,7 +41,6 @@ jobs:
       - name: Install pinned official skills-ref into isolated venv
         run: |
           python3 -m venv .venv-skills-ref
-          .venv-skills-ref/bin/pip install --upgrade pip
           .venv-skills-ref/bin/pip install "git+https://github.com/agentskills/agentskills.git@${AGENTSKILLS_COMMIT}#subdirectory=skills-ref"
 
       - name: Validate skills/atelier against agentskills.io specification

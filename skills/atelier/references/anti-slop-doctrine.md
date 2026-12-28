@@ -37,7 +37,7 @@ Models collapse abstract moods into literal props. **Never default to these over
 - Awe → tiny lone silhouette beneath a giant dramatic cliff
 - Nostalgia → generic golden-hour lantern alley
 
-**Fix**: Anchor every visual in **ordinary contemporary objects from the user's actual spoken words** (e.g., lukewarm convenience-store coffee, fluorescent bus-stop reflection, half-erased notebook, rain on a scooter mirror, blinking router LED) while applying classical light, edge, and *Ma* grammar.
+**Fix**: Anchor each draft in the speaker’s actual words. Keep ordinary details such as coffee going cold when given. Keep impossible combinations, invented syllables and contradictions just as faithfully. Leave room for purely abstract material. The speaker may explicitly choose any object, even one that would otherwise be a stock prop.
 
 ### B. Anti-"Too Perfect" Polish & New Wabi-Sabi Sameness
 - Reject uniform HDR dynamic range, perfectly aligned edges, and sterile **"cream-plus-teal serif" repetition**.
@@ -73,6 +73,6 @@ Models collapse abstract moods into literal props. **Never default to these over
 
 Before outputting any prompt, visual brief, or response, ask:
 1. *"Could this output have been generated for 500 other users with zero change?"*
-2. *"Did I accidentally reach for a literal stock prop (pier, chipped bowl, tiny hiker, red-lantern alley) instead of the user's real contemporary world?"*
+2. *"Did I accidentally reach for a literal stock prop (pier, chipped bowl, tiny hiker, red-lantern alley) instead of the speaker’s actual or imagined world?"*
 3. *"Is this image or prose so polished—or so artificially healing—that it silences the user instead of inviting their own 10% voice?"*
 4. *"If the user shared their own photo, sketch, or handwriting, did I keep every raw imperfection untouched?"*

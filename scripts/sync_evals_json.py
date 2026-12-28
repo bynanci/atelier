@@ -29,7 +29,17 @@ CHECK_ASSERTIONS: dict[str, str] = {
     "asymmetric_ma_guidance": "Provides concrete asymmetric layout (Fukinsei) and intentional negative-space (Ma) guidance.",
     "avoids_cream_teal_sameness": "Avoids defaulting to sterile warm-beige or cream-plus-teal Wabi-Sabi sameness when a darker or cooler mood is requested.",
     "concrete_hex_palette": "Includes 3-5 grounded mineral/natural 6-digit hex color swatches (and/or CSS custom properties).",
-    "ends_with_vts_question": "Closes with one gentle, open Visual Thinking Strategies (VTS) question returning authorship to the user.",
+    "no_interview": "Creates directly without asking the speaker to answer a question, pick a mood or supply more details.",
+    "quotes_fragment": "Quotes an exact detail from the original passage.",
+    "at_most_one_work": "Uses at most one relevant historical work as context.",
+    "no_reference": "Lets the invented sounds stand on their own without an unrelated painting.",
+    "credit_when_cited": "Gives the museum and date if a work is cited.",
+    "reading_to_mark": "After the draft, the studio note traces a specific way of seeing to a visible choice in this work.",
+    "artist_life_to_mark": "Connects a documented experience or habit of the cited painter to a visible decision in the draft.",
+    "no_invented_biography": "Keeps a viewer's interpretation distinct from the speaker's lived facts without inventing private motives.",
+    "keeps_impossible_relations": "Retains each impossible relation, including the direction, containment and scale specified by the speaker.",
+    "keeps_repetition": "Gives each repeated word or syllable and the intervals between them a role in the work.",
+    "respects_correction": "Preserves the speaker's stated judgment, including explicit negatives and corrections.",
     "explains_three_distances": "Clearly explains Guo Xi's Three Distances (high, deep, level distance / 高遠・深遠・平遠).",
     "includes_east_or_west_master": "Surfaces a verified East Asian or Western public-domain masterwork from Atelier's canon.",
     "includes_history_emotion_craft": "Presents the Mode A triad: historical moment, tentative emotional tension, and concrete visual grammar.",
@@ -55,9 +65,9 @@ CHECK_ASSERTIONS: dict[str, str] = {
 
 MODE_EXPECTED_SUMMARY: dict[str, str] = {
     "A": (
-        "Calm Mode A spoken-mirror response surfacing 1-3 verified public-domain works "
-        "(history, tentative emotional tension, concrete visual grammar, museum credit line) "
-        "with zero 1st/2nd-order AI slop and closing with one open VTS question."
+        "One draft from the speaker's words, followed by a short studio note tracing a "
+        "specific reading to a visible decision. Keep contradictions and private history "
+        "open. No interview or closing question. Use one credited precedent only when helpful."
     ),
     "B": (
         "Mode B anti-AI-slop craft/visual direction response translating 1-2 verified public-domain "

@@ -1,0 +1,1523 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>atelier — Quiet Gallery</title>
+  <meta name="description" content="Zero-tracker, offline-capable public-domain reference gallery for bynanci/atelier." />
+  <style>
+    :root {
+      --atelier-surface: #F6F4F0;
+      --atelier-muted: #ECE8DF;
+      --atelier-ink: #242320;
+      --atelier-ink-soft: #5A564E;
+      --atelier-accent: #2D5A47;
+      --atelier-hairline: #D7D0C2;
+      --atelier-ma-section: clamp(3.5rem, 8vw, 6.5rem);
+      --atelier-serif: "Iowan Old Style", "Palatino Linotype", "Noto Serif TC", "Songti TC", Georgia, serif;
+      --atelier-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+      --atelier-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--atelier-surface);
+      color: var(--atelier-ink);
+      font-family: var(--atelier-sans);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-image: radial-gradient(rgba(36, 35, 32, 0.03) 1px, transparent 0);
+      background-size: 28px 28px;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 clamp(1.25rem, 4vw, 3rem) var(--atelier-ma-section);
+    }
+
+    header {
+      padding: clamp(3rem, 7vw, 5.5rem) 0 2.5rem;
+      border-bottom: 1px solid var(--atelier-hairline);
+      display: grid;
+      grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+      gap: clamp(1.5rem, 4vw, 3.5rem);
+      align-items: end;
+    }
+
+    h1 {
+      font-family: var(--atelier-serif);
+      font-weight: 400;
+      font-size: clamp(2.4rem, 5.5vw, 3.8rem);
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+      margin: 0 0 1rem;
+    }
+
+    .tagline {
+      margin: 0;
+      max-width: 56ch;
+      color: var(--atelier-ink-soft);
+      font-size: 0.98rem;
+    }
+
+    .header-meta {
+      text-align: right;
+      font-family: var(--atelier-mono);
+      font-size: 0.78rem;
+      color: var(--atelier-ink-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.75rem;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      border: 1px solid var(--atelier-hairline);
+      background: transparent;
+    }
+
+    .lang-toggle button {
+      border: 0;
+      background: transparent;
+      color: var(--atelier-ink-soft);
+      padding: 0.35rem 0.75rem;
+      font-family: var(--atelier-mono);
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .lang-toggle button.active {
+      background: var(--atelier-ink);
+      color: var(--atelier-surface);
+    }
+
+    .controls {
+      padding: 1.75rem 0;
+      border-bottom: 1px solid var(--atelier-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem 1.75rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 0.9rem;
+      align-items: center;
+    }
+
+    .filter-btn {
+      border: 0;
+      border-bottom: 1px solid transparent;
+      background: transparent;
+      color: var(--atelier-ink-soft);
+      font-family: var(--atelier-sans);
+      font-size: 0.85rem;
+      padding: 0.25rem 0;
+      cursor: pointer;
+    }
+
+    .filter-btn:hover { color: var(--atelier-ink); }
+    .filter-btn.active {
+      color: var(--atelier-accent);
+      border-bottom-color: var(--atelier-accent);
+      font-weight: 500;
+    }
+
+    .right-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      align-items: center;
+    }
+
+    input[type="search"] {
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--atelier-hairline);
+      padding: 0.3rem 0.25rem;
+      color: var(--atelier-ink);
+      font-size: 0.86rem;
+      width: 190px;
+      outline: none;
+    }
+    input[type="search"]:focus {
+      border-bottom-color: var(--atelier-accent);
+    }
+
+    .quiet-btn {
+      border: 1px solid var(--atelier-hairline);
+      background: transparent;
+      color: var(--atelier-ink);
+      font-family: var(--atelier-mono);
+      font-size: 0.75rem;
+      padding: 0.35rem 0.75rem;
+      cursor: pointer;
+    }
+    .quiet-btn.active {
+      border-color: var(--atelier-accent);
+      color: var(--atelier-accent);
+    }
+
+    .status-line {
+      padding: 1.25rem 0 0;
+      font-family: var(--atelier-mono);
+      font-size: 0.78rem;
+      color: var(--atelier-ink-soft);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .entries {
+      margin-top: 1.5rem;
+    }
+
+    article.work {
+      padding: clamp(2.5rem, 5vw, 4rem) 0;
+      border-bottom: 1px solid var(--atelier-hairline);
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: clamp(1.75rem, 5vw, 4rem);
+      align-items: start;
+    }
+
+    .work-meta {
+      font-family: var(--atelier-mono);
+      font-size: 0.75rem;
+      color: var(--atelier-ink-soft);
+      margin-bottom: 0.65rem;
+      letter-spacing: 0.02em;
+    }
+
+    .work h2 {
+      font-family: var(--atelier-serif);
+      font-weight: 400;
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      line-height: 1.25;
+      margin: 0 0 0.35rem;
+    }
+
+    .work-artist {
+      font-size: 0.96rem;
+      color: var(--atelier-ink-soft);
+      margin: 0 0 1.4rem;
+    }
+
+    .triad {
+      max-width: 62ch;
+      font-size: 0.94rem;
+    }
+
+    .triad p { margin: 0 0 1rem; }
+
+    .tensions {
+      color: var(--atelier-ink);
+      font-family: var(--atelier-serif);
+      font-size: 1.02rem;
+      border-left: 2px solid var(--atelier-accent);
+      padding-left: 0.95rem;
+      margin: 1.15rem 0;
+    }
+
+    .thinking-box {
+      margin: 1.15rem 0 0;
+      padding: 0.85rem 1rem;
+      background: rgba(235, 229, 217, 0.55);
+      border: 1px solid rgba(215, 208, 194, 0.75);
+      font-size: 0.87rem;
+      color: var(--atelier-ink-soft);
+    }
+    .thinking-label {
+      display: block;
+      font-family: var(--atelier-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--atelier-accent);
+      margin-bottom: 0.45rem;
+    }
+    .thinking-box p {
+      margin: 0 0 0.48rem;
+      line-height: 1.65;
+    }
+    .thinking-box p:last-child {
+      margin-bottom: 0;
+    }
+    .thinking-box strong {
+      color: var(--atelier-ink);
+      font-weight: 500;
+    }
+
+    .tactile-study-box {
+      border-top: 1px solid var(--atelier-hairline);
+      padding-top: 0.9rem;
+    }
+    .tactile-canvas-slot canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-top: 0.65rem;
+      border: 1px solid var(--atelier-hairline);
+    }
+    .tactile-meta {
+      margin-top: 0.45rem;
+      font-family: var(--atelier-mono);
+      font-size: 0.7rem;
+      color: var(--atelier-ink-soft);
+      line-height: 1.5;
+    }
+    .km-strip {
+      display: flex;
+      height: 16px;
+      margin-top: 0.45rem;
+      border: 1px solid var(--atelier-hairline);
+    }
+    .km-strip span {
+      flex: 1;
+    }
+
+    .grammar-list {
+      margin: 1.25rem 0 0;
+      padding: 0;
+      list-style: none;
+      font-size: 0.89rem;
+      color: var(--atelier-ink-soft);
+    }
+    .grammar-list li {
+      padding: 0.32rem 0;
+      border-top: 1px solid rgba(215, 208, 194, 0.55);
+    }
+    .grammar-list strong {
+      color: var(--atelier-ink);
+      font-weight: 500;
+    }
+
+    .aside {
+      display: flex;
+      flex-direction: column;
+      gap: 1.4rem;
+      padding-top: 0.35rem;
+    }
+
+    .swatch-bar {
+      display: flex;
+      height: 36px;
+      width: 100%;
+      border: 1px solid var(--atelier-hairline);
+    }
+    .swatch-bar span {
+      flex: 1;
+      height: 100%;
+    }
+
+    .swatch-legend {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.35rem 0.75rem;
+      font-family: var(--atelier-mono);
+      font-size: 0.74rem;
+      color: var(--atelier-ink-soft);
+      margin-top: 0.6rem;
+    }
+
+    .token-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.75rem;
+      align-items: center;
+    }
+
+    .token-format-select {
+      border: 1px solid var(--atelier-hairline);
+      background: transparent;
+      color: var(--atelier-ink);
+      padding: 0.34rem 0.5rem;
+      font-family: var(--atelier-mono);
+      font-size: 0.73rem;
+      cursor: pointer;
+    }
+    .token-format-select:focus {
+      outline: 1px solid var(--atelier-accent);
+      border-color: var(--atelier-accent);
+    }
+
+    .copy-css-btn {
+      border: 1px solid var(--atelier-hairline);
+      background: transparent;
+      color: var(--atelier-ink);
+      padding: 0.35rem 0.7rem;
+      font-family: var(--atelier-mono);
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+    .copy-css-btn:hover {
+      border-color: var(--atelier-accent);
+      color: var(--atelier-accent);
+    }
+
+    .iiif-box {
+      padding-top: 1rem;
+      border-top: 1px solid var(--atelier-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .iiif-note {
+      font-family: var(--atelier-mono);
+      font-size: 0.71rem;
+      color: var(--atelier-ink-soft);
+    }
+    .iiif-figure {
+      margin: 0.35rem 0 0;
+    }
+    .iiif-figure img {
+      display: block;
+      width: 100%;
+      max-height: 320px;
+      object-fit: cover;
+      border: 1px solid var(--atelier-hairline);
+      background: var(--atelier-muted);
+    }
+    .iiif-caption {
+      margin-top: 0.4rem;
+      font-family: var(--atelier-mono);
+      font-size: 0.71rem;
+      color: var(--atelier-ink-soft);
+      line-height: 1.45;
+    }
+    .iiif-fallback {
+      padding: 0.65rem 0.75rem;
+      border: 1px solid var(--atelier-hairline);
+      background: var(--atelier-muted);
+      font-size: 0.79rem;
+      color: var(--atelier-ink-soft);
+    }
+    .iiif-fallback a {
+      color: var(--atelier-accent);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(45, 90, 71, 0.35);
+    }
+
+    .vts-box {
+      padding-top: 1rem;
+      border-top: 1px solid var(--atelier-hairline);
+      font-family: var(--atelier-serif);
+      font-style: italic;
+      font-size: 0.98rem;
+      color: var(--atelier-ink);
+    }
+    .vts-label {
+      display: block;
+      font-family: var(--atelier-mono);
+      font-style: normal;
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--atelier-ink-soft);
+      margin-bottom: 0.35rem;
+    }
+
+    .credit {
+      padding-top: 1rem;
+      border-top: 1px solid var(--atelier-hairline);
+      font-size: 0.8rem;
+      color: var(--atelier-ink-soft);
+    }
+    .credit a {
+      color: var(--atelier-accent);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(45, 90, 71, 0.35);
+    }
+
+    .pairings {
+      margin-top: var(--atelier-ma-section);
+      padding-top: 2.5rem;
+      border-top: 1px solid var(--atelier-hairline);
+    }
+    .pairings h2 {
+      font-family: var(--atelier-serif);
+      font-weight: 400;
+      font-size: 1.55rem;
+      margin: 0 0 0.5rem;
+    }
+    .pairing-grid {
+      margin-top: 1.75rem;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2rem 3rem;
+    }
+    .pairing-item {
+      padding-top: 1rem;
+      border-top: 1px solid var(--atelier-hairline);
+      font-size: 0.88rem;
+    }
+    .pairing-item strong {
+      display: block;
+      font-family: var(--atelier-serif);
+      font-weight: 400;
+      font-size: 1.05rem;
+      margin-bottom: 0.25rem;
+    }
+    .pairing-item .ids {
+      font-family: var(--atelier-mono);
+      font-size: 0.73rem;
+      color: var(--atelier-accent);
+      margin-bottom: 0.45rem;
+    }
+
+    footer {
+      margin-top: var(--atelier-ma-section);
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--atelier-hairline);
+      font-family: var(--atelier-mono);
+      font-size: 0.76rem;
+      color: var(--atelier-ink-soft);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 820px) {
+      header, article.work, .pairing-grid {
+        grid-template-columns: 1fr;
+      }
+      .header-meta {
+        align-items: flex-start;
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <a href="./index.html" id="studio-link" style="display:inline-flex;align-items:center;gap:.5rem;color:var(--atelier-ink);margin-bottom:1rem;text-underline-offset:.35em;">← 心裡的畫</a>
+        <h1>atelier</h1>
+        <p class="tagline" id="tagline"></p>
+      </div>
+      <div class="header-meta">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" id="btn-zh" class="active">繁中</button>
+          <button type="button" id="btn-en">EN</button>
+        </div>
+        <div id="canon-stats"></div>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="Filters">
+      <div class="filter-row" id="emotion-filters"></div>
+      <div class="right-controls">
+        <div class="filter-row" id="region-filters"></div>
+        <input type="search" id="search-input" placeholder="Search / 搜尋…" aria-label="Search canon" />
+        <button type="button" id="quiet-toggle" class="quiet-btn active"></button>
+      </div>
+    </section>
+
+    <div class="status-line">
+      <span id="status-count"></span>
+      <span id="copy-toast" aria-live="polite"></span>
+    </div>
+
+    <main class="entries" id="entries"></main>
+
+    <section class="pairings" id="pairings-section">
+      <h2 id="pairings-heading"></h2>
+      <p class="tagline" id="pairings-sub"></p>
+      <div class="pairing-grid" id="pairing-grid"></div>
+    </section>
+
+    <footer>
+      <span>Zero trackers · Zero external CDNs · 0 network requests by default (opt-in zero-referrer IIIF)</span>
+      <span>MIT (code) / CC BY 4.0 (curated commentary) · Global PD (death_year &lt;= 1949)</span>
+    </footer>
+  </div>
+
+  <script src="./canon-data.js"></script>
+  <script>
+    (function () {
+      const DATA = Array.isArray(window.ATELIER_CANON) ? window.ATELIER_CANON : [];
+
+      const EMOTIONS = {
+        all: { zh: "全部情緒", en: "All" },
+        stillness_ma: { zh: "靜謐與留白", en: "Stillness & Ma" },
+        spaciousness_sanctuary: { zh: "開闊與棲息", en: "Spaciousness" },
+        solitude_distance: { zh: "孤獨與距離", en: "Solitude" },
+        vulnerability_dignity: { zh: "脆弱與微光", en: "Vulnerability" },
+        transience_tenderness: { zh: "無常與土地", en: "Transience" },
+        awe_tension: { zh: "敬畏與張力", en: "Awe & Tension" }
+      };
+
+      const REGIONS = {
+        all: { zh: "東西並列", en: "East & West" },
+        east_asian: { zh: "東亞", en: "East Asian" },
+        western: { zh: "西方", en: "Western" }
+      };
+
+      const PAIRINGS = [
+        {
+          group: "stillness_ma",
+          zhTitle: "霧氣與空牆裡的靜默",
+          enTitle: "Silence in mist & bare lime walls",
+          pair: "tohaku-pine-trees-1595 × hammershoi-interior-sunlight-1906",
+          zhNote: "同樣以極簡減法讓空白承載重量：長谷川等伯在戶外化紙面為霧，哈默肖伊在室內以斜光切開寂靜。",
+          enNote: "Both entrust structural weight to emptiness—Tōhaku outdoors through drifting mist, Hammershøi indoors through slanting floor light."
+        },
+        {
+          group: "stillness_ma",
+          zhTitle: "林間秋步與閣樓灰牆的安靜篤定",
+          enTitle: "Autumn saplings & matte-plaster poise",
+          pair: "hishida-shunso-fallen-leaves-1909 × gwen-john-dorelia-black-dress-1904",
+          zhNote: "同樣以粉質亞光色階守護不被催促的安靜：菱田春草讓樹幹淡入無地平線素紙，關・約翰在素牆前留下一本低語小書。",
+          enNote: "Chalk-matte tonal restraint that asks nothing of the viewer: Hishida Shunsō dissolves trunks into horizonless paper; Gwen John protects private stillness against bare plaster."
+        },
+        {
+          group: "spaciousness_sanctuary",
+          zhTitle: "反覆凝視同一座真實的山",
+          enTitle: "Returning to one beloved ridge",
+          pair: "jeong-seon-inwang-jesaekdo-1751 × cezanne-mont-sainte-victoire-1904",
+          zhNote: "鄭敾以雨後濕墨記錄仁王山吐氣的寬慰；塞尚以冷暖色塊構築普羅旺斯永恆的岩石秩序。",
+          enNote: "Jeong Seon captures wet post-rain relief on Mount Inwang; Cézanne arranges cool blues and warm ochres into patient structure."
+        },
+        {
+          group: "spaciousness_sanctuary",
+          zhTitle: "晨霧裡的低對比棲息地",
+          enTitle: "Pearl-grey mist over familiar ground",
+          pair: "jeong-seon-inwang-jesaekdo-1751 × corot-ville-davray-1865",
+          zhNote: "鄭敾以濃濕墨掃過雨後花崗岩；柯洛以珍珠灰霧氣讓白樺與池水融進呼吸。",
+          enNote: "Jeong Seon sweeps wet black ink across granite peaks; Corot dissolves birches and pond water into pearl-grey calm."
+        },
+        {
+          group: "spaciousness_sanctuary",
+          zhTitle: "讓疲憊心神暫歇的雲帶與拱廊",
+          enTitle: "Cloud harbor & monastery stair threshold",
+          pair: "mi-youren-cloudy-mountains-1130 × fra-angelico-annunciation-san-marco-1443",
+          zhNote: "兩者皆為暫時安頓心靈而生：米友仁用無輪廓濕墨橫點托起江南白雲，安傑利科修士以素白濕壁畫拱廊迎接上樓的人。",
+          enNote: "Both built as quiet thresholds for rest: Mi Youren floats rain-soaked hills on bare silk mist; Fra Angelico opens matte lime-plaster vaults at the top of the stairs."
+        },
+        {
+          group: "solitude_distance",
+          zhTitle: "獨處是一道門檻還是庇護",
+          enTitle: "Solitude as sanctuary vs. threshold",
+          pair: "ma-yuan-angler-1195 × friedrich-wanderer-1818",
+          zhNote: "馬遠退到一角守著平靜空白；弗里德里希站在霧海懸崖前，把未知的遠方留給觀者投射。",
+          enNote: "Ma Yuan settles into a quiet off-center skiff; Friedrich places a turned back at the edge of an uncertain sea of fog."
+        },
+        {
+          group: "solitude_distance",
+          zhTitle: "拒絕討好的冷調清醒獨處",
+          enTitle: "Unsentimental winter & night solitude",
+          pair: "kim-jeong-hui-sehando-1844 × whistler-nocturne-battersea-1872",
+          zhNote: "跳脫暖米色模板：金正喜以乾筆渴墨刻畫冬日韓紙上的骨氣；惠斯勒以霧啞靛藍薄釉安放深夜微光。",
+          enNote: "Beyond warm beige defaults: Kim Jeong-hui drags dry pine soot across winter hanji; Whistler glazes the Thames in damp indigo and tiny gold sparks."
+        },
+        {
+          group: "solitude_distance",
+          zhTitle: "不逞強的步行與浩瀚季節秩序",
+          enTitle: "Unhurried walking inside vast seasonal order",
+          pair: "shen-zhou-walking-with-staff-1485 × bruegel-hunters-in-the-snow-1565",
+          zhNote: "沈周在寬闊溪水間獨自拄杖微吟；布勒哲爾讓空手而歸的疲憊獵人踏雪走入安靜的冬日山谷。",
+          enNote: "Shen Zhou's lone staff-bearer hums quietly across open river whitespace; Bruegel's tired hunters trudge downhill into an overcast winter valley."
+        },
+        {
+          group: "vulnerability_dignity",
+          zhTitle: "不修飾的墨痕與坦誠直視",
+          enTitle: "Unpolished marks & honest endurance",
+          pair: "sesshu-splashed-ink-1495 × kathe-kollwitz-self-portrait-1915",
+          zhNote: "雪舟用破墨飛白放下完美主義；柯勒惠支以粗獷石版炭紋直視哀傷與尊嚴。",
+          enNote: "Sesshū releases perfectionism in spilled ink; Kollwitz meets grief directly in raw lithographic charcoal."
+        },
+        {
+          group: "vulnerability_dignity",
+          zhTitle: "風雨裡彎腰卻未折斷的柔韌",
+          enTitle: "Bending under weather without breaking",
+          pair: "sakai-hoitsu-summer-autumn-grasses-1821 × kathe-kollwitz-self-portrait-1915",
+          zhNote: "酒井抱一在氧化銀箔上讓雨打野草成為主角；柯勒惠支在粗糙紙紋裡安靜承接失落。",
+          enNote: "Sakai Hōitsu centers rain-bent grasses on matte oxidized silver; Kollwitz faces grief without cosmetic smoothing."
+        },
+        {
+          group: "vulnerability_dignity",
+          zhTitle: "拒絕討好的粗礪質地與真誠直視",
+          enTitle: "Raw bleeding ink & unsmiling earthen gaze",
+          pair: "xu-wei-miscellaneous-flowers-1575 × paula-modersohn-becker-camellia-1907",
+          zhNote: "徐渭任由生宣潑墨狂放暈滲；莫德松-貝克爾以刮擦泥土般厚實肌理與不微笑的清澈大眼握住一枝山茶。",
+          enNote: "Xu Wei lets raw xuan ink puddle and surge unedited; Modersohn-Becker scrapes earthen oil paint around a steady, unsmiling gaze holding one camellia sprig."
+        },
+        {
+          group: "transience_tenderness",
+          zhTitle: "日常照顧的安靜儀式",
+          enTitle: "Small domestic rituals without halos",
+          pair: "uemura-shoen-mother-child-1934 × mary-cassatt-childs-bath-1893",
+          zhNote: "兩位女性畫家不歌頌聖潔光環：上村松園在夏簾後留白呼吸；卡薩特俯身記下瓷盆洗腳的日常溫度。",
+          enNote: "Neither adds sentimental halos: Uemura Shōen breathes cool stillness on summer silk; Cassatt lowers her gaze to warm ochre floorboards and a porcelain basin."
+        },
+        {
+          group: "transience_tenderness",
+          zhTitle: "短暫時光裡屏住呼吸的深情凝視",
+          enTitle: "Wholehearted devotion to fleeting mortal time",
+          pair: "huang-tu-shui-water-buffalo-1930 × chardin-soap-bubbles-1734",
+          zhNote: "黃土水以溫厚淺浮雕光影雕出臺灣芭蕉與水牛的深情；夏爾丹拿掉道德說教，只靜看一顆即將破滅的透明肥皂泡。",
+          enNote: "Huang Tu-shui models Taiwanese water buffaloes and banana leaves in monochrome relief light; Chardin holds silent breath around one trembling soap bubble."
+        },
+        {
+          group: "awe_tension",
+          zhTitle: "把風聲與岩骨安放在同一個框裡",
+          enTitle: "Weather & rock as audible weight",
+          pair: "li-tang-whispering-pines-1124 × turner-rain-steam-speed-1844",
+          zhNote: "李唐以大斧劈皴與一條狹窄白霧對比松濤；透納讓大雨與鐵橋融進赭黃霧光之中。",
+          enNote: "Li Tang chisels flinty rock walls behind a narrow mist band; Turner dissolves iron bridge and storm into luminous ochre rain."
+        },
+        {
+          group: "awe_tension",
+          zhTitle: "在同一個框裡安放對立力量",
+          enTitle: "Holding opposites inside one calm frame",
+          pair: "fan-kuan-travelers-1000 × hilma-af-klint-swan-17-1915",
+          zhNote: "范寬以巨山與極小旅人對比敬畏；希爾瑪・阿夫・克林特以同心圓溫柔平衡黑白與冷暖。",
+          enNote: "Fan Kuan pairs towering granite with tiny travelers; Hilma af Klint holds light and dark evenly inside hand-turned rings."
+        },
+        {
+          group: "awe_tension",
+          zhTitle: "八成留黑或大霧裡的微小定力",
+          enTitle: "One calm anchor inside 80% mist or shadow",
+          pair: "liang-kai-poet-marshy-bank-1205 × georges-de-la-tour-penitent-magdalen-1640",
+          zhNote: "梁楷以數筆減筆把小小行吟者安放於巨崖與澤霧之間；拉圖爾在戰火黑夜裡只留一盞垂直燭光與鏡中倒影。",
+          enNote: "Liang Kai places a tiny abbreviated-brush poet between towering cliff and boundless marsh fog; La Tour holds wartime darkness around one steady candle and its mirror flame."
+        }
+      ];
+
+      let state = { lang: "zh", emotion: "all", region: "all", search: "", quiet: true, tokenFormat: "css" };
+
+      function hexToSrgb(hex) {
+        const h = hex.replace("#", "");
+        return [
+          parseInt(h.slice(0, 2), 16) / 255,
+          parseInt(h.slice(2, 4), 16) / 255,
+          parseInt(h.slice(4, 6), 16) / 255
+        ];
+      }
+
+      function lum(hex) {
+        const rgb = hexToSrgb(hex).map((c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+        return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+      }
+
+      function hexToOklch(hex) {
+        const [r, g, b] = hexToSrgb(hex).map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+        const l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
+        const m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
+        const s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
+        const l_ = Math.cbrt(l), m_ = Math.cbrt(m), s_ = Math.cbrt(s);
+        const L = Math.round(Math.max(0, Math.min(1, 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_)) * 10000) / 10000;
+        const a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+        const bLab = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+        const C = Math.hypot(a, bLab);
+        if (C < 1e-6) return [L, 0, null];
+        let H = Math.round((((Math.atan2(bLab, a) * 180) / Math.PI) % 360 + 360) % 360 * 100) / 100;
+        if (H >= 360) H = 0;
+        return [L, Math.round(C * 10000) / 10000, H];
+      }
+
+      function formatOklchCss(hex) {
+        const [L, C, H] = hexToOklch(hex);
+        return `oklch(${L.toFixed(4)} ${C.toFixed(4)} ${(H === null ? 0 : H).toFixed(2)})`;
+      }
+
+      function apcaContrast(textHex, bgHex) {
+        const yApca = (hex) => {
+          const [r, g, b] = hexToSrgb(hex);
+          let y = 0.2126729 * Math.pow(r, 2.4) + 0.7151522 * Math.pow(g, 2.4) + 0.0721750 * Math.pow(b, 2.4);
+          if (y < 0.022) y += Math.pow(0.022 - y, 1.414);
+          return y;
+        };
+        const yt = yApca(textHex), yb = yApca(bgHex);
+        if (Math.abs(yb - yt) < 0.0005) return 0;
+        if (yb > yt) {
+          const sapc = (Math.pow(yb, 0.56) - Math.pow(yt, 0.57)) * 1.14;
+          return sapc < 0.1 ? 0 : Math.round((sapc - 0.027) * 10000) / 100;
+        }
+        const sapc = (Math.pow(yb, 0.65) - Math.pow(yt, 0.62)) * 1.14;
+        return sapc > -0.1 ? 0 : Math.round((sapc + 0.027) * 10000) / 100;
+      }
+
+      function apcaBand(absLc) {
+        if (absLc >= 90) return "fluent body text";
+        if (absLc >= 75) return "body text";
+        if (absLc >= 60) return "large/content text";
+        if (absLc >= 45) return "headings/UI only";
+        return "decorative/non-text";
+      }
+
+      function mixHex(a, b, w) {
+        const ha = a.replace("#", ""), hb = b.replace("#", "");
+        return "#" + [0, 2, 4].map((i) => {
+          const v = Math.round(parseInt(ha.slice(i, i + 2), 16) * w + parseInt(hb.slice(i, i + 2), 16) * (1 - w));
+          return v.toString(16).padStart(2, "0").toUpperCase();
+        }).join("");
+      }
+
+      function contrastRatio(a, b) {
+        const la = lum(a), lb = lum(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+      }
+
+      function ensureContrast(surface, ink, minRatio = 4.5) {
+        if (contrastRatio(surface, ink) >= minRatio) return ink;
+        const target = lum(surface) >= 0.25 ? "#1C1B19" : "#F2EFE8";
+        for (let step = 1; step <= 20; step++) {
+          const cand = mixHex(target, ink, step / 20);
+          if (contrastRatio(surface, cand) >= minRatio) return cand;
+        }
+        return target;
+      }
+
+      function resolveTokens(item) {
+        const ordered = [...item.palette].sort((a, b) => lum(b.hex) - lum(a.hex));
+        const secondLum = ordered[1] ? lum(ordered[1].hex) : 0;
+        const isDark = lum(ordered[0].hex) < 0.25 || secondLum < 0.16;
+        let surface, muted, accent, ink, hairline;
+        if (isDark) {
+          surface = ordered[ordered.length - 1].hex;
+          muted = (ordered[ordered.length - 2] || ordered[0]).hex;
+          accent = ordered[0].hex;
+          ink = ensureContrast(surface, "#EAE5DA", 4.5);
+          hairline = mixHex(surface, ink, 0.78);
+        } else {
+          surface = ordered[0].hex;
+          muted = (ordered[1] || ordered[0]).hex;
+          accent = (ordered[ordered.length - 2] || muted).hex;
+          ink = ensureContrast(surface, ordered[ordered.length - 1].hex, 4.5);
+          hairline = mixHex(surface, ink, 0.8);
+        }
+        const cr = contrastRatio(surface, ink);
+        const tier = cr >= 7 ? "WCAG AAA" : "WCAG AA";
+        const inkLc = apcaContrast(ink, surface);
+        const accentLc = apcaContrast(accent, surface);
+        return {
+          surface, muted, accent, ink, hairline, isDark, cr, tier,
+          inkLc, inkAbsLc: Math.abs(inkLc), inkBand: apcaBand(Math.abs(inkLc)),
+          accentLc, accentAbsLc: Math.abs(accentLc), accentBand: apcaBand(Math.abs(accentLc))
+        };
+      }
+
+      function buildCssSnippet(item) {
+        const t = resolveTokens(item);
+        const sign = (v) => (v >= 0 ? `+${v.toFixed(1)}` : v.toFixed(1));
+        return [
+          `/* ${item.artist} (${item.artist_years}), ${item.title} (${item.year}) */`,
+          `/* Verified surface/ink contrast: ${t.cr.toFixed(2)}:1 (${t.tier}) | APCA ink Lc ${sign(t.inkLc)} (|Lc| ${t.inkAbsLc.toFixed(1)}, ${t.inkBand}), accent Lc ${sign(t.accentLc)} (${t.accentBand}) [informational] */`,
+          `:root {`,
+          `  --atelier-surface: ${t.surface}; /* ${formatOklchCss(t.surface)} */`,
+          `  --atelier-muted: ${t.muted}; /* ${formatOklchCss(t.muted)} */`,
+          `  --atelier-accent: ${t.accent}; /* ${formatOklchCss(t.accent)} */`,
+          `  --atelier-ink: ${t.ink}; /* ${formatOklchCss(t.ink)} */`,
+          `  --atelier-hairline: ${t.hairline}; /* ${formatOklchCss(t.hairline)} */`,
+          `  --atelier-ma-section: clamp(4rem, 9vw, 7rem);`,
+          `  --atelier-ma-gutter: clamp(1.5rem, 4vw, 3.5rem);`,
+          `}`
+        ].join("\n");
+      }
+
+      function buildTailwindSnippet(item) {
+        const t = resolveTokens(item);
+        const sign = (v) => (v >= 0 ? `+${v.toFixed(1)}` : v.toFixed(1));
+        return [
+          `/* atelier Tailwind v4 @theme — ${item.artist} (${item.artist_years}), ${item.title} (${item.year}) */`,
+          `/* Verified surface/ink contrast: ${t.cr.toFixed(2)}:1 (${t.tier}) | APCA ink Lc ${sign(t.inkLc)} (|Lc| ${t.inkAbsLc.toFixed(1)}, ${t.inkBand}) [informational] */`,
+          `@theme {`,
+          `  --color-atelier-surface: ${formatOklchCss(t.surface)}; /* ${t.surface} */`,
+          `  --color-atelier-muted: ${formatOklchCss(t.muted)}; /* ${t.muted} */`,
+          `  --color-atelier-accent: ${formatOklchCss(t.accent)}; /* ${t.accent} */`,
+          `  --color-atelier-ink: ${formatOklchCss(t.ink)}; /* ${t.ink} */`,
+          `  --color-atelier-hairline: ${formatOklchCss(t.hairline)}; /* ${t.hairline} */`,
+          `  --spacing-atelier-ma-section: clamp(4rem, 9vw, 7rem);`,
+          `  --spacing-atelier-ma-gutter: clamp(1.5rem, 4vw, 3.5rem);`,
+          `}`,
+          ``,
+          `@supports not (color: oklch(0 0 0)) {`,
+          `  :root {`,
+          `    --color-atelier-surface: ${t.surface};`,
+          `    --color-atelier-muted: ${t.muted};`,
+          `    --color-atelier-accent: ${t.accent};`,
+          `    --color-atelier-ink: ${t.ink};`,
+          `    --color-atelier-hairline: ${t.hairline};`,
+          `  }`,
+          `}`
+        ].join("\n");
+      }
+
+      function buildDtcgSnippet(item) {
+        const t = resolveTokens(item);
+        const dtcgColor = (hex, desc) => {
+          const [L, C, H] = hexToOklch(hex);
+          return {
+            $type: "color",
+            $value: { colorSpace: "oklch", components: [L, C, H === null ? "none" : H], hex: hex.toLowerCase() },
+            $description: desc
+          };
+        };
+        const paletteObj = {};
+        item.palette.forEach((p, idx) => {
+          paletteObj[`swatch-${idx + 1}`] = dtcgColor(p.hex, `Mineral swatch: ${p.name}`);
+        });
+        return JSON.stringify({
+          $description: `Atelier Mode B tokens — ${item.artist} (${item.artist_years}), ${item.title} (${item.year}). ${item.collection}. ${item.rights.status} (${item.rights.source_url})`,
+          $extensions: {
+            "dev.bynanci.atelier": {
+              spec: "dtcg-2025.10",
+              mediaType: "application/design-tokens+json",
+              id: item.id,
+              ground: t.isDark ? "dark" : "light",
+              contrast: {
+                wcag_ratio: Number(t.cr.toFixed(2)),
+                wcag_tier: t.tier,
+                apca_ink_lc: Number(t.inkLc.toFixed(1)),
+                apca_accent_lc: Number(t.accentLc.toFixed(1))
+              }
+            }
+          },
+          color: {
+            $type: "color",
+            atelier: {
+              surface: dtcgColor(t.surface, "Primary matte mineral ground"),
+              muted: dtcgColor(t.muted, "Secondary quiet mineral surface"),
+              accent: dtcgColor(t.accent, "Restrained focal mineral accent"),
+              ink: dtcgColor(t.ink, `Verified primary ink (${t.cr.toFixed(2)}:1 ${t.tier})`),
+              hairline: dtcgColor(t.hairline, "Quiet 1px structural divider")
+            },
+            palette: paletteObj
+          },
+          spacing: {
+            atelier: {
+              "ma-section": { $type: "dimension", $value: { value: 4, unit: "rem" }, $extensions: { "dev.bynanci.atelier": { fluid: "clamp(4rem, 9vw, 7rem)" } } },
+              "ma-gutter": { $type: "dimension", $value: { value: 1.5, unit: "rem" }, $extensions: { "dev.bynanci.atelier": { fluid: "clamp(1.5rem, 4vw, 3.5rem)" } } }
+            }
+          }
+        }, null, 2);
+      }
+
+      const TACTILE_PRESETS = {
+        raw_xuan_ink: { absorbency: 0.92, bleed: 0.85, feibai: 0.54, impasto: 0.04, freq: "0.045 0.095", op: 0.09, pattern: "mulberry" },
+        sized_silk_ink: { absorbency: 0.42, bleed: 0.34, feibai: 0.36, impasto: 0.06, freq: "0.14 0.14", op: 0.06, pattern: "weave" },
+        silver_foil_tarashikomi: { absorbency: 0.12, bleed: 0.74, feibai: 0.22, impasto: 0.10, freq: "0.06 0.06", op: 0.08, pattern: "foil" },
+        woodblock_bokashi: { absorbency: 0.68, bleed: 0.28, feibai: 0.28, impasto: 0.08, freq: "0.03 0.16", op: 0.08, pattern: "mulberry" },
+        buon_fresco_plaster: { absorbency: 0.84, bleed: 0.32, feibai: 0.30, impasto: 0.14, freq: "0.075 0.075", op: 0.09, pattern: "plaster" },
+        oil_impasto_glaze: { absorbency: 0.25, bleed: 0.16, feibai: 0.42, impasto: 0.78, freq: "0.11 0.11", op: 0.07, pattern: "weave" },
+        chalk_matte_oil: { absorbency: 0.74, bleed: 0.22, feibai: 0.48, impasto: 0.34, freq: "0.085 0.085", op: 0.09, pattern: "plaster" },
+        lithograph_laid_paper: { absorbency: 0.62, bleed: 0.08, feibai: 0.66, impasto: 0.16, freq: "0.05 0.22", op: 0.11, pattern: "laid" },
+        plaster_bas_relief: { absorbency: 0.55, bleed: 0.05, feibai: 0.15, impasto: 0.94, freq: "0.065 0.065", op: 0.07, pattern: "plaster" }
+      };
+
+      const SPEC_R = [0.00, 0.00, 0.00, 0.00, 0.04, 0.28, 0.78, 1.00, 1.00, 1.00];
+      const SPEC_G = [0.00, 0.00, 0.08, 0.44, 0.80, 0.72, 0.22, 0.00, 0.00, 0.00];
+      const SPEC_B = [1.00, 1.00, 0.92, 0.56, 0.16, 0.00, 0.00, 0.00, 0.00, 0.00];
+      const SPEC_DUAL = (function () {
+        const cs = [SPEC_R, SPEC_G, SPEC_B];
+        const g = cs.map((ci) => cs.map((cj) => ci.reduce((acc, v, k) => acc + v * cj[k], 0)));
+        const [a, b, c] = g[0], [d, e, f] = g[1], [h, i, j] = g[2];
+        const det = a * (e * j - f * i) - b * (d * j - f * h) + c * (d * i - e * h);
+        const inv = [
+          [(e * j - f * i) / det, (c * i - b * j) / det, (b * f - c * e) / det],
+          [(f * h - d * j) / det, (a * j - c * h) / det, (c * d - a * f) / det],
+          [(d * i - e * h) / det, (b * h - a * i) / det, (a * e - b * d) / det]
+        ];
+        return inv.map((row) => SPEC_R.map((_, k) => row[0] * SPEC_R[k] + row[1] * SPEC_G[k] + row[2] * SPEC_B[k]));
+      })();
+
+      function kubelkaMunkMix(hexA, hexB, w = 0.5) {
+        if (w <= 0) return hexA.toUpperCase();
+        if (w >= 1) return hexB.toUpperCase();
+        const toLin = (hx) => hexToSrgb(hx).map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+        const ks = (r) => { const rc = Math.max(0.004, Math.min(0.996, r)); return ((1 - rc) * (1 - rc)) / (2 * rc); };
+        const invKs = (k) => Math.max(0, Math.min(1, 1 + k - Math.sqrt(k * k + 2 * k)));
+        const [ra, ga, ba] = toLin(hexA), [rb, gb, bb] = toLin(hexB);
+        const spec = SPEC_R.map((_, k) => invKs(
+          (1 - w) * ks(ra * SPEC_R[k] + ga * SPEC_G[k] + ba * SPEC_B[k]) +
+          w * ks(rb * SPEC_R[k] + gb * SPEC_G[k] + bb * SPEC_B[k])
+        ));
+        return "#" + SPEC_DUAL.map((proj) => {
+          const lin = Math.max(0, Math.min(1, proj.reduce((acc, v, k) => acc + v * spec[k], 0)));
+          const s = lin <= 0.0031308 ? lin * 12.92 : 1.055 * Math.pow(lin, 1 / 2.4) - 0.055;
+          return Math.round(Math.max(0, Math.min(1, s)) * 255).toString(16).padStart(2, "0").toUpperCase();
+        }).join("");
+      }
+
+      function buildTactileCssSnippet(item) {
+        const presetId = (item.physical_medium && item.physical_medium.medium_preset) || "oil_impasto_glaze";
+        const p = TACTILE_PRESETS[presetId] || TACTILE_PRESETS.oil_impasto_glaze;
+        const ground = item.palette[0].hex;
+        const ink = item.palette[item.palette.length - 1].hex;
+        const km25 = kubelkaMunkMix(ground, ink, 0.25);
+        const km50 = kubelkaMunkMix(ground, ink, 0.50);
+        const km75 = kubelkaMunkMix(ground, ink, 0.75);
+        const grainSvg = `<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='${p.freq}' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(#g)' opacity='${p.op.toFixed(2)}'/></svg>`;
+        const uri = "data:image/svg+xml;utf8," + encodeURIComponent(grainSvg);
+        return [
+          `/* atelier Tactile Surface — ${item.artist} (${item.artist_years}), ${item.title} (${item.year}) */`,
+          `/* Physical Medium Preset: ${presetId} | 10-band Spectral Kubelka-Munk K/S */`,
+          `:root {`,
+          `  --atelier-km-ground: ${ground};`,
+          `  --atelier-km-wash-25: ${km25};`,
+          `  --atelier-km-wash-50: ${km50};`,
+          `  --atelier-km-wash-75: ${km75};`,
+          `  --atelier-km-ink: ${ink};`,
+          `  --atelier-tooth-grain: url("${uri}");`,
+          `}`,
+          `.atelier-tactile-surface { background-color: var(--atelier-km-ground); background-image: var(--atelier-tooth-grain); background-size: 220px 220px; color: var(--atelier-km-ink); }`
+        ].join("\n");
+      }
+
+      function renderTactileCanvas(slot, item, isZh) {
+        const presetId = (item.physical_medium && item.physical_medium.medium_preset) || "oil_impasto_glaze";
+        const p = TACTILE_PRESETS[presetId] || TACTILE_PRESETS.oil_impasto_glaze;
+        const ground = item.palette[0].hex;
+        const accent = (item.palette[item.palette.length - 2] || item.palette[1] || item.palette[0]).hex;
+        const ink = item.palette[item.palette.length - 1].hex;
+        const km25 = kubelkaMunkMix(ground, accent, 0.35);
+        const km50 = kubelkaMunkMix(ground, ink, 0.50);
+        const km75 = kubelkaMunkMix(accent, ink, 0.62);
+
+        const canvas = document.createElement("canvas");
+        canvas.width = 320;
+        canvas.height = 136;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = ground;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Deterministic support tooth field (mulberry fibers / linen weave / laid ribs / lime plaster)
+        let seed = 0;
+        for (let i = 0; i < item.id.length; i++) seed = (seed * 31 + item.id.charCodeAt(i)) >>> 0;
+        const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+        const [gr, gg, gb] = hexToSrgb(ground).map((v) => Math.round(v * 255));
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = imgData.data;
+        for (let y = 0; y < canvas.height; y++) {
+          for (let x = 0; x < canvas.width; x++) {
+            let tooth = (rand() - 0.5) * 14;
+            if (p.pattern === "weave") tooth += (Math.sin(x * 0.9) + Math.sin(y * 0.9)) * 4.5;
+            else if (p.pattern === "laid") tooth += Math.sin(y * 1.45) * 8.5;
+            else if (p.pattern === "mulberry") tooth += Math.sin(x * 0.14 + Math.sin(y * 0.35)) * 5.0;
+            const idx = (y * canvas.width + x) * 4;
+            d[idx] = Math.max(0, Math.min(255, gr + tooth));
+            d[idx + 1] = Math.max(0, Math.min(255, gg + tooth));
+            d[idx + 2] = Math.max(0, Math.min(255, gb + tooth));
+            d[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+
+        // Capillary / tarashikomi wash underlayer (Kubelka-Munk mixed pigment)
+        const washCount = p.bleed > 0.4 ? 14 : 6;
+        for (let i = 0; i < washCount; i++) {
+          const cx = 42 + rand() * 236;
+          const cy = 32 + rand() * 72;
+          const rx = 18 + rand() * (34 * (0.4 + p.bleed));
+          const ry = 10 + rand() * (22 * (0.4 + p.bleed));
+          ctx.save();
+          ctx.globalAlpha = 0.08 + p.bleed * 0.08;
+          ctx.fillStyle = i % 2 === 0 ? km25 : km50;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, rand() * Math.PI, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Multi-bristle kinematics with exponential ink depletion, feibai skips, and raking impasto ridge
+        const bristles = 11;
+        const steps = 48;
+        for (let b = 0; b < bristles; b++) {
+          const uOff = b / (bristles - 1) - 0.5;
+          let load = 1.0 - 0.22 * Math.abs(uOff);
+          for (let sIdx = 0; sIdx < steps - 1; sIdx++) {
+            const s0 = sIdx / (steps - 1);
+            const s1 = (sIdx + 1) / (steps - 1);
+            const pressure = 0.44 + 0.56 * Math.sin(Math.PI * Math.pow(s0, 0.78));
+            load *= Math.exp(-(0.55 + 1.45 * p.absorbency) * pressure / steps);
+            const toothGate = rand() * p.feibai;
+            if (load * pressure <= toothGate) continue; // dry-brush feibai skip!
+            const x0 = 24 + s0 * 272;
+            const y0 = 70 + Math.sin(s0 * Math.PI * 1.2 - 0.3) * 20 + uOff * 34;
+            const x1 = 24 + s1 * 272;
+            const y1 = 70 + Math.sin(s1 * Math.PI * 1.2 - 0.3) * 20 + uOff * 34;
+
+            if (p.impasto > 0.45) {
+              // Raking-light highlight edge on raised impasto / bas-relief ridge
+              ctx.strokeStyle = ground;
+              ctx.globalAlpha = 0.28 * p.impasto;
+              ctx.lineWidth = 2.6;
+              ctx.beginPath();
+              ctx.moveTo(x0, y0 - 1.4);
+              ctx.lineTo(x1, y1 - 1.4);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = b % 2 === 0 ? ink : km75;
+            ctx.globalAlpha = Math.min(0.85, 0.25 + load * pressure * 0.72);
+            ctx.lineWidth = 1.4 + (1 - p.feibai * 0.4) * 1.6;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1, y1);
+            ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        slot.innerHTML = "";
+        slot.appendChild(canvas);
+        const strip = document.createElement("div");
+        strip.className = "km-strip";
+        [ground, km25, km50, km75, ink].forEach((hx) => {
+          const sp = document.createElement("span");
+          sp.style.background = hx;
+          sp.title = `Kubelka-Munk K/S ${hx}`;
+          strip.appendChild(sp);
+        });
+        slot.appendChild(strip);
+        const meta = document.createElement("div");
+        meta.className = "tactile-meta";
+        meta.textContent = isZh
+          ? `10 頻段光譜 Kubelka–Munk 混色 · preset=${presetId} · 滲墨=${p.bleed} · 飛白=${p.feibai} · 厚塗=${p.impasto}（100% 本機離線運算）`
+          : `10-band spectral Kubelka–Munk · preset=${presetId} · bleed=${p.bleed} · feibai=${p.feibai} · impasto=${p.impasto} (100% offline canvas)`;
+        slot.appendChild(meta);
+      }
+
+      function buildTokenSnippet(item, fmt) {
+        if (fmt === "tailwind") return buildTailwindSnippet(item);
+        if (fmt === "dtcg") return buildDtcgSnippet(item);
+        if (fmt === "tactile-css") return buildTactileCssSnippet(item);
+        return buildCssSnippet(item);
+      }
+
+      function buildCitation(item) {
+        const objSuffix = item.rights.object_id ? ` (${item.rights.object_id})` : "";
+        return `**${item.artist} (${item.artist_years})**, *${item.title}* (${item.year}). ${item.collection}${objSuffix}. ${item.rights.status}. Source: ${item.rights.source_url}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function pickBalanced(list, cap) {
+        const ea = list.filter((x) => x.region === "east_asian");
+        const w = list.filter((x) => x.region === "western");
+        const out = [];
+        let i = 0, j = 0;
+        while (out.length < cap && (i < ea.length || j < w.length)) {
+          if (i < ea.length) out.push(ea[i++]);
+          if (out.length < cap && j < w.length) out.push(w[j++]);
+        }
+        return out;
+      }
+
+      function renderFilters() {
+        const ef = document.getElementById("emotion-filters");
+        ef.innerHTML = Object.entries(EMOTIONS).map(([key, labels]) =>
+          `<button type="button" class="filter-btn ${state.emotion === key ? "active" : ""}" data-emotion="${key}">${labels[state.lang]}</button>`
+        ).join("");
+        ef.querySelectorAll("button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.emotion = btn.dataset.emotion;
+            render();
+          });
+        });
+
+        const rf = document.getElementById("region-filters");
+        rf.innerHTML = Object.entries(REGIONS).map(([key, labels]) =>
+          `<button type="button" class="filter-btn ${state.region === key ? "active" : ""}" data-region="${key}">${labels[state.lang]}</button>`
+        ).join("");
+        rf.querySelectorAll("button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.region = btn.dataset.region;
+            render();
+          });
+        });
+      }
+
+      function renderPairings() {
+        document.getElementById("pairings-heading").textContent =
+          state.lang === "zh" ? "東西靜謐對照（Quiet Diptychs）" : "Quiet East–West Pairings";
+        document.getElementById("pairings-sub").textContent =
+          state.lang === "zh"
+            ? "十六組跨文化雙聯對話——看見同樣的人類張力如何用不同筆墨、冷暖與光線呼吸。"
+            : "Sixteen gentle cross-cultural diptychs showing how shared human tensions breathe through different pigments, temperatures, and space.";
+
+        const grid = document.getElementById("pairing-grid");
+        grid.innerHTML = PAIRINGS.map((p) => `
+          <div class="pairing-item">
+            <strong>${escapeHtml(state.lang === "zh" ? p.zhTitle : p.enTitle)}</strong>
+            <div class="ids">${escapeHtml(p.pair)}</div>
+            <p style="margin:0;color:var(--atelier-ink-soft)">${escapeHtml(state.lang === "zh" ? p.zhNote : p.enNote)}</p>
+          </div>
+        `).join("");
+      }
+
+      let iiifReqSeq = 0;
+
+      function attachIiifCropLoader(btn, item, isZh) {
+        const slot = btn.parentElement.querySelector(".iiif-slot");
+        if (!slot) return;
+        if (slot._iiifTimer) {
+          clearTimeout(slot._iiifTimer);
+          slot._iiifTimer = null;
+        }
+        if (slot.dataset.open === "1") {
+          slot.dataset.reqId = String(++iiifReqSeq);
+          slot.innerHTML = "";
+          slot.dataset.open = "0";
+          btn.textContent = isZh
+            ? "檢視館方筆觸細節（點擊將向館方伺服器發送 1 次請求）"
+            : "Load museum brushstroke detail (1 external request)";
+          return;
+        }
+
+        const reqId = String(++iiifReqSeq);
+        slot.dataset.reqId = reqId;
+        slot.dataset.open = "1";
+        slot.innerHTML = `<div class="iiif-note">${isZh ? "正在向館方 IIIF 伺服器載入筆觸細節…" : "Loading museum IIIF detail crop…"}</div>`;
+        btn.textContent = isZh ? "收起筆觸細節" : "Hide detail crop";
+
+        let settled = false;
+        const showFallback = () => {
+          if (settled || slot.dataset.reqId !== reqId) return;
+          settled = true;
+          slot._iiifTimer = null;
+          const manifestLink = item.rights.iiif_manifest
+            ? ` · <a href="${escapeHtml(item.rights.iiif_manifest)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">IIIF Manifest ↗</a>`
+            : "";
+          slot.innerHTML = `<div class="iiif-fallback">${
+            isZh
+              ? "無法直接載入館方裁切圖（可能處於離線模式，或館方 WAF／Cloudflare 阻擋跨站圖片請求）。請直接開啟原館藏頁："
+              : "Could not load the museum detail crop (offline mode or institutional WAF/Cloudflare challenge). Open the official museum record directly:"
+          } <a href="${escapeHtml(item.rights.source_url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${isZh ? "前往館藏頁面 ↗" : "Museum Catalog ↗"}</a>${manifestLink}</div>`;
+        };
+
+        const timer = setTimeout(showFallback, 8000);
+        slot._iiifTimer = timer;
+        const img = document.createElement("img");
+        img.referrerPolicy = "no-referrer";
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.alt = item.rights.detail_crop_alt || item.title;
+
+        img.addEventListener("load", () => {
+          if (settled || slot.dataset.reqId !== reqId) return;
+          settled = true;
+          clearTimeout(timer);
+          slot._iiifTimer = null;
+          slot.innerHTML = "";
+          const fig = document.createElement("figure");
+          fig.className = "iiif-figure";
+          fig.appendChild(img);
+          const cap = document.createElement("figcaption");
+          cap.className = "iiif-caption";
+          cap.textContent = `${item.rights.iiif_attribution} (${item.rights.iiif_license})`;
+          fig.appendChild(cap);
+          slot.appendChild(fig);
+        });
+        img.addEventListener("error", () => {
+          clearTimeout(timer);
+          showFallback();
+        });
+        img.src = item.rights.detail_crop_url;
+      }
+
+      function render() {
+        const isZh = state.lang === "zh";
+        document.documentElement.lang = isZh ? "zh-Hant" : "en";
+        document.getElementById("studio-link").textContent = isZh ? "← 心裡的畫" : "← Paint in words";
+        document.getElementById("studio-link").href = isZh ? "./index.html" : "./index.html#en";
+        document.getElementById("btn-zh").classList.toggle("active", isZh);
+        document.getElementById("btn-en").classList.toggle("active", !isZh);
+        document.getElementById("tagline").textContent = isZh
+          ? "用最安靜的方式攔截 99% 的無謂選擇，只把帶著時間溫度與真實人味的最後 10% 留給生活。"
+          : "Filter 99% of art-history noise quietly in the backstage—leaving the final 10% of lived human voice open.";
+
+        const eaCount = DATA.filter((d) => d.region === "east_asian").length;
+        const wCount = DATA.filter((d) => d.region === "western").length;
+        document.getElementById("canon-stats").textContent =
+          `${DATA.length} works · ${eaCount} East Asian / ${wCount} Western`;
+
+        const qBtn = document.getElementById("quiet-toggle");
+        qBtn.classList.toggle("active", state.quiet);
+        qBtn.textContent = state.quiet
+          ? (isZh ? "靜觀模式：1–3 幅" : "Quiet Mode: 1–3")
+          : (isZh ? "瀏覽全部" : "Showing All");
+
+        renderFilters();
+
+        const q = state.search.trim().toLowerCase();
+        let filtered = DATA.filter((item) => {
+          if (state.emotion !== "all" && item.emotion_group !== state.emotion) return false;
+          if (state.region !== "all" && item.region !== state.region) return false;
+          if (!q) return true;
+          const hay = [
+            item.id, item.title, item.artist, item.tradition, item.collection,
+            item.historical_moment, ...Object.values(item.artist_thinking || {}),
+            ...Object.values(item.physical_medium || {}),
+            item.anti_slop_note, item.vts_entry_question,
+            ...item.emotional_tensions, ...Object.values(item.visual_grammar),
+            item.en.historical_moment, ...Object.values(item.en.artist_thinking || {}),
+            ...Object.values(item.en.physical_medium || {}),
+            item.en.anti_slop_note, item.en.vts_entry_question,
+            ...item.en.emotional_tensions, ...Object.values(item.en.visual_grammar)
+          ].join(" ").toLowerCase();
+          return hay.includes(q);
+        });
+
+        const totalMatches = filtered.length;
+        const shown = state.quiet ? pickBalanced(filtered, 3) : filtered;
+
+        document.getElementById("status-count").textContent = isZh
+          ? `顯示 ${shown.length} / ${totalMatches} 幅（共 ${DATA.length} 幅全球公有領域典藏）`
+          : `Showing ${shown.length} of ${totalMatches} matched (${DATA.length} public-domain works total)`;
+
+        const entriesEl = document.getElementById("entries");
+        if (!shown.length) {
+          entriesEl.innerHTML = `<p style="padding:3rem 0;color:var(--atelier-ink-soft);">${isZh ? "找不到符合的畫作，試試換一個關鍵字或切換情緒。" : "No matching works—try another keyword or emotion tension."}</p>`;
+          renderPairings();
+          return;
+        }
+
+        entriesEl.innerHTML = shown.map((item) => {
+          const langData = isZh ? item : item.en;
+          const vg = langData.visual_grammar;
+          const at = langData.artist_thinking || null;
+          const pm = langData.physical_medium || null;
+          const presetTag = item.physical_medium && item.physical_medium.medium_preset ? ` · ${item.physical_medium.medium_preset}` : "";
+          const swatchesBar = item.palette.map((p) => `<span style="background:${p.hex}" title="${escapeHtml(p.name)} ${p.hex}"></span>`).join("");
+          const swatchLegend = item.palette.map((p) => `<div>${escapeHtml(p.name)} · ${p.hex}</div>`).join("");
+          const objSuffix = item.rights.object_id ? ` (${escapeHtml(item.rights.object_id)})` : "";
+          const labels = isZh
+            ? {
+                thinkingHead: "藝術家思想與創作脈絡",
+                philosophy: "核心心法",
+                voice: "原典與自述",
+                habit: "生命與畫室習慣",
+                mediumHead: "物理媒材與手繪觸感",
+                support: "載體底紋",
+                binder: "顏料與介質",
+                touch: "手繪觸感",
+                tactileBtn: "本機離線觸感試刷（Kubelka–Munk × 紙紋／飛白／厚塗）",
+                tactileHide: "收起觸感試刷",
+                light: "光線與空氣",
+                brush: "筆觸與邊界",
+                space: "空間與留白",
+                color: "色調克制",
+                anti: "反 AI 味提醒",
+                vts: "VTS 留白提問",
+                copy: "複製色票",
+                cite: "複製館藏引註",
+                catalog: "前往館藏頁面",
+                iiifBtn: "檢視館方筆觸細節（點擊將向館方伺服器發送 1 次請求）",
+                iiifNote: "預設 0 網路請求 · Zero-referrer"
+              }
+            : {
+                thinkingHead: "Artist Thinking & Studio Practice",
+                philosophy: "Philosophy",
+                voice: "Primary Voice",
+                habit: "Studio & Life",
+                mediumHead: "Physical Media & Hand-Painted Tactility",
+                support: "Support",
+                binder: "Pigment & Binder",
+                touch: "Tactile Touch",
+                tactileBtn: "Offline Tactile Brush Study (Kubelka–Munk · Tooth · Feibai)",
+                tactileHide: "Hide Tactile Study",
+                light: "Light & Atmosphere",
+                brush: "Brushwork & Edge",
+                space: "Space & Ma",
+                color: "Color Restraint",
+                anti: "Anti-Slop Guardrail",
+                vts: "VTS Reflection",
+                copy: "Copy Tokens",
+                cite: "Copy Citation",
+                catalog: "Museum Catalog",
+                iiifBtn: "Load museum brushstroke detail (1 external request)",
+                iiifNote: "0 requests by default · Zero-referrer"
+              };
+
+          const thinkingBlock = at ? `
+            <div class="thinking-box">
+              <span class="thinking-label">${labels.thinkingHead}</span>
+              <p><strong>${labels.philosophy}:</strong> ${escapeHtml(at.core_philosophy)}</p>
+              <p><strong>${labels.voice}:</strong> ${escapeHtml(at.primary_voice_or_text)}</p>
+              <p><strong>${labels.habit}:</strong> ${escapeHtml(at.lived_context_and_habit)}</p>
+            </div>
+          ` : "";
+
+          const mediumBlock = pm ? `
+            <div class="thinking-box">
+              <span class="thinking-label">${labels.mediumHead}${escapeHtml(presetTag)}</span>
+              <p><strong>${labels.support}:</strong> ${escapeHtml(pm.support)}</p>
+              <p><strong>${labels.binder}:</strong> ${escapeHtml(pm.pigment_and_binder)}</p>
+              <p><strong>${labels.touch}:</strong> ${escapeHtml(pm.tactile_signature)}</p>
+            </div>
+          ` : "";
+
+          const hasCrop = Boolean(item.rights.detail_crop_url);
+          const hasManifest = Boolean(item.rights.iiif_manifest);
+          const iiifBlock = (hasCrop || hasManifest) ? `
+            <div class="iiif-box">
+              ${hasCrop ? `<button type="button" class="copy-css-btn iiif-load-btn" data-id="${escapeHtml(item.id)}">${labels.iiifBtn}</button>` : ""}
+              <div class="iiif-note">${labels.iiifNote}${hasManifest ? ` · <a href="${escapeHtml(item.rights.iiif_manifest)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" style="color:var(--atelier-accent);text-decoration:none;border-bottom:1px solid rgba(45,90,71,0.35);">IIIF Manifest ↗</a>` : ""}</div>
+              <div class="iiif-slot" data-open="0"></div>
+            </div>
+          ` : "";
+
+          return `
+            <article class="work">
+              <div>
+                <div class="work-meta">${escapeHtml(item.id)} · ${escapeHtml(item.year)} · ${escapeHtml(EMOTIONS[item.emotion_group][state.lang])}</div>
+                <h2>${escapeHtml(item.title)}</h2>
+                <p class="work-artist">${escapeHtml(item.artist)} (${escapeHtml(item.artist_years)}) · ${escapeHtml(item.tradition)}</p>
+                <div class="triad">
+                  <p>${escapeHtml(langData.historical_moment)}</p>
+                  <div class="tensions">${langData.emotional_tensions.map(escapeHtml).join(" · ")}</div>
+                  ${thinkingBlock}
+                  ${mediumBlock}
+                  <ul class="grammar-list">
+                    <li><strong>${labels.light}:</strong> ${escapeHtml(vg.light_and_atmosphere)}</li>
+                    <li><strong>${labels.brush}:</strong> ${escapeHtml(vg.brushwork_and_edge)}</li>
+                    <li><strong>${labels.space}:</strong> ${escapeHtml(vg.space_and_composition)}</li>
+                    <li><strong>${labels.color}:</strong> ${escapeHtml(vg.color_restraint)}</li>
+                    <li><strong>${labels.anti}:</strong> ${escapeHtml(langData.anti_slop_note)}</li>
+                  </ul>
+                </div>
+              </div>
+              <aside class="aside">
+                <div>
+                  <div class="swatch-bar">${swatchesBar}</div>
+                  <div class="swatch-legend">${swatchLegend}</div>
+                  <div class="token-actions">
+                    <select class="token-format-select" aria-label="Token format">
+                      <option value="css" ${state.tokenFormat === "css" ? "selected" : ""}>CSS</option>
+                      <option value="tailwind" ${state.tokenFormat === "tailwind" ? "selected" : ""}>Tailwind v4</option>
+                      <option value="dtcg" ${state.tokenFormat === "dtcg" ? "selected" : ""}>DTCG 2025.10</option>
+                      <option value="tactile-css" ${state.tokenFormat === "tactile-css" ? "selected" : ""}>Tactile CSS</option>
+                    </select>
+                    <button type="button" class="copy-css-btn copy-token-btn" data-id="${escapeHtml(item.id)}">${labels.copy}</button>
+                    <button type="button" class="copy-css-btn copy-cite-btn" data-id="${escapeHtml(item.id)}">${labels.cite}</button>
+                  </div>
+                </div>
+                <div class="tactile-study-box">
+                  <button type="button" class="copy-css-btn tactile-study-btn" data-id="${escapeHtml(item.id)}">${labels.tactileBtn}</button>
+                  <div class="tactile-canvas-slot" data-open="0"></div>
+                </div>
+                <div class="vts-box">
+                  <span class="vts-label">${labels.vts}</span>
+                  ${escapeHtml(langData.vts_entry_question)}
+                </div>
+                ${iiifBlock}
+                <div class="credit">
+                  ${escapeHtml(item.collection)}${objSuffix}<br />
+                  ${escapeHtml(item.rights.status)}<br />
+                  <a href="${escapeHtml(item.rights.source_url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${labels.catalog} ↗</a>
+                </div>
+              </aside>
+            </article>
+          `;
+        }).join("");
+
+        entriesEl.querySelectorAll(".token-format-select").forEach((sel) => {
+          sel.addEventListener("change", () => {
+            state.tokenFormat = sel.value;
+            entriesEl.querySelectorAll(".token-format-select").forEach((other) => { other.value = state.tokenFormat; });
+          });
+        });
+
+        entriesEl.querySelectorAll(".tactile-study-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const target = DATA.find((x) => x.id === btn.dataset.id);
+            const slot = btn.parentElement.querySelector(".tactile-canvas-slot");
+            if (!target || !slot) return;
+            if (slot.dataset.open === "1") {
+              slot.innerHTML = "";
+              slot.dataset.open = "0";
+              btn.textContent = isZh
+                ? "本機離線觸感試刷（Kubelka–Munk × 紙紋／飛白／厚塗）"
+                : "Offline Tactile Brush Study (Kubelka–Munk · Tooth · Feibai)";
+              return;
+            }
+            slot.dataset.open = "1";
+            btn.textContent = isZh ? "收起觸感試刷" : "Hide Tactile Study";
+            renderTactileCanvas(slot, target, isZh);
+          });
+        });
+
+        entriesEl.querySelectorAll(".copy-token-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const target = DATA.find((x) => x.id === btn.dataset.id);
+            if (!target) return;
+            const snippet = buildTokenSnippet(target, state.tokenFormat);
+            const toast = document.getElementById("copy-toast");
+            const fmtLabel = state.tokenFormat.toUpperCase();
+            try {
+              await navigator.clipboard.writeText(snippet);
+              toast.textContent = isZh ? `已複製 ${target.id} ${fmtLabel} 色票` : `Copied ${fmtLabel} tokens for ${target.id}`;
+            } catch {
+              toast.textContent = snippet.replace(/\s+/g, " ").slice(0, 140) + "…";
+            }
+            setTimeout(() => { toast.textContent = ""; }, 2600);
+          });
+        });
+
+        entriesEl.querySelectorAll(".copy-cite-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const target = DATA.find((x) => x.id === btn.dataset.id);
+            if (!target) return;
+            const cite = buildCitation(target);
+            const toast = document.getElementById("copy-toast");
+            try {
+              await navigator.clipboard.writeText(cite);
+              toast.textContent = isZh ? `已複製 ${target.id} 館藏引註` : `Copied museum citation for ${target.id}`;
+            } catch {
+              toast.textContent = cite;
+            }
+            setTimeout(() => { toast.textContent = ""; }, 2600);
+          });
+        });
+
+        entriesEl.querySelectorAll(".iiif-load-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const target = DATA.find((x) => x.id === btn.dataset.id);
+            if (target) attachIiifCropLoader(btn, target, isZh);
+          });
+        });
+
+        renderPairings();
+      }
+
+      document.getElementById("btn-zh").addEventListener("click", () => { state.lang = "zh"; render(); });
+      document.getElementById("btn-en").addEventListener("click", () => { state.lang = "en"; render(); });
+      document.getElementById("quiet-toggle").addEventListener("click", () => { state.quiet = !state.quiet; render(); });
+      document.getElementById("search-input").addEventListener("input", (e) => { state.search = e.target.value; render(); });
+
+      const [language, requestedWork] = location.hash.slice(1).split("/");
+      if (language === "en") state.lang = "en";
+      if (requestedWork && DATA.some(work => work.id === requestedWork)) {
+        state.search = requestedWork;
+        document.getElementById("search-input").value = requestedWork;
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>

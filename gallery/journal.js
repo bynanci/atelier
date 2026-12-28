@@ -1,0 +1,322 @@
+// Read the relationships in a passage. The narrator here is a viewer.
+// Nothing in the reading establishes a fact about the author's private life.
+"use strict";
+const AtelierJournal = (() => {
+  function read(model, language) {
+    const say = (zh, en) => (language === "zh" ? zh : en);
+    const quote = (text) => {
+      const chars = Array.from(text);
+      const excerpt = chars.length > 72 ? chars.slice(0, 70).join("") + "…" : text;
+      return say("「" + excerpt + "」", "“" + excerpt + "”");
+    };
+    const { pieces, marks, raw } = model;
+    const bits = pieces.map((piece) => piece.raw);
+    const first = quote(bits[0]),
+      last = quote(bits.at(-1));
+    const person =
+      /外婆|外公|阿公|阿嬤|阿媽|阿爸|爺爺|奶奶|祖母|祖父|媽媽|爸爸|母親|父親|爸媽|妹妹|姐姐|姊姊|弟弟|哥哥|老師|朋友|女兒|兒子|伴侶|愛人|小孩|孩子|同事|鄰居|那個人|\b(?:grandma|grandpa|grandmother|grandfather|mum|mom|dad|mother|father|sister|brother|friend|neighbour|neighbor|child|son|daughter|teacher|partner)\b/i;
+    const people = bits.find((s) => person.test(s));
+    const kin = people?.match(person)[0];
+    const negative =
+      /不是|沒有|並非|不想|不開|不再|不要|別畫|不需要|沒開|\b(?:no|not|never|isn't|didn't|don't|without|lights off)\b/i;
+    const negIndex = bits.findIndex((s) => negative.test(s));
+    const still = bits.findIndex((s) =>
+      /依舊|一直|還是|仍然|還在|仍舊|還[有亮朝穿留抱放等剩說記掛沒坐站開響著]|照舊|\b(?:still|keeps?|remains?)\b/i.test(
+        s,
+      ),
+    );
+    const before =
+      /後來|之後|以後|走後|結束|散了|散場|下班|開完|以前|當時|曾經|搬走|離開|搬家|離職|小時候|昨天|那天|關門|回來|不在了|\b(?:after|since|gone|finished|ended|left|over|used to|moved|yesterday|when I was)\b/i;
+    const turn = bits.findIndex((s) =>
+      /但是|可是|然而|卻|反而|一邊|同時|偏偏|反倒|仍然|雖然|明明|其實|好像又|又覺得|\b(?:but|yet|even though|and also|although|at the same time)\b/i.test(
+        s,
+      ),
+    );
+    const thought = bits.find((s) =>
+      /我(?:看來|倒覺得|卻覺得|反而覺得|認為|覺得|以為|寧可|寧願|不認為|不在乎|在意|討厭|喜歡|害怕|只在乎|只記得|只看見)|對我來說|在我眼裡|\b(?:to me|I (?:think|thought|see|feel|prefer|remember|love|hate|notice|only see|only remember))\b/i.test(
+        s,
+      ),
+    );
+    const voiced = marks.find((m) => m.resonant && m.kind !== "sea");
+    const shape = marks.find((m) => m.inside);
+    const firstEcho = bits.find((s, i) => bits.indexOf(s) < i);
+    const sea = marks.find((m) => m.kind === "sea");
+    const shrink = marks.find((m) => m.low && m.kind === "cup");
+    const feeling = bits.find(
+      (s) =>
+        /想念|思念|想家|寂寞|孤單|憤怒|擔心|平靜|喜悅|開心|悲傷|喜歡|討厭|快樂|害怕|緊張|恐懼|勇氣|失望|自由|疲累|焦慮|悲哀|心事|愛情|\b(?:longing|sadness|happiness|joy|anger|fear|grief|loneliness|love|anxiety|homesickness)\b/i.test(
+          s,
+        ) &&
+        /是|像|變成|化作|\b(?:is|like|turns into|became)\b/i.test(s) &&
+        !negative.test(s),
+    );
+    const specifics = bits.find((s) =>
+      /只剩|只有|唯獨|尤其|特別是|只記得|最記得|偏偏|最清楚|唯一|一眼|只看見|\b(?:only|except|all I remember|all that is left|particularly)\b/i.test(
+        s,
+      ),
+    );
+
+    if (!/[\p{L}\p{N}\p{S}]/u.test(raw))
+      return say(
+        "我讀到的是一段停頓。讓眼睛在紙上多等一會兒，這段時間也算在畫裡。",
+        "I read a pause. The time my eyes spend waiting on the sheet belongs in the piece.",
+      );
+    const correction =
+      negIndex < 0
+        ? null
+        : bits
+            .slice(negIndex)
+            .find((s) => /而是|只是|只想|只剩|就是|比較像|\b(?:just|instead|rather|only)\b/i.test(s));
+    if (correction && /不是|並非|\b(?:not|isn't)\b/i.test(bits[negIndex])) {
+      const two =
+        correction === bits[negIndex]
+          ? quote(correction)
+          : quote(bits[negIndex]) + say("和", " and ") + quote(correction);
+      return say(
+        "我在" + two + "這裡停了一下。話裡有一次很仔細的分辨，前面那個說法被推開，才聽得清後面留下的意思。",
+        "I paused at " +
+          two +
+          ". The speaker makes a careful distinction. Setting the first description aside lets me hear what follows on its own terms.",
+      );
+    }
+    if (still >= 0 && before.test(raw)) {
+      const earlier = bits.slice(0, still + 1).find((s) => before.test(s));
+      if (earlier && earlier !== bits[still])
+        return say(
+          "讀到" +
+            quote(earlier) +
+            "，我以為時間會跟著往前走。可是在" +
+            quote(bits[still]) +
+            "裡，有一件事還在持續。這一刻同時有兩種速度。",
+          "At " +
+            quote(earlier) +
+            " I expected time to move on. In " +
+            quote(bits[still]) +
+            " something is still happening. The moment seems to move at two speeds.",
+        );
+    }
+    if (voiced) {
+      const echo = quote(voiced.raw);
+      const edge = voiced.kind === "block" ? say("四個角", "four corners") : say("一圈邊界", "an outline");
+      const start =
+        kin && voiced.raw.includes(kin)
+          ? say(
+              "這裡寫到" + kin + "，我先聽見一個人，接著才看見形狀。",
+              "Here a person reaches me first through sound, then through shape. ",
+            )
+          : "";
+      const mist = marks.find((m) => m.wet && m.raw !== voiced.raw);
+      return (
+        start +
+        say(
+          echo +
+            "讓一個轉眼就會消失的聲音有了" +
+            edge +
+            "。" +
+            (mist ? "再讀" + quote(mist.raw) + "，那些邊緣就顯得格外分明。" : "眼睛可以在那裡多停一會兒。"),
+          "In " +
+            echo +
+            " a sound that could disappear in an instant acquires " +
+            edge +
+            ". " +
+            (mist
+              ? "Against " + quote(mist.raw) + " those edges feel especially distinct."
+              : "My eye can linger there."),
+        )
+      );
+    }
+    if (shape) {
+      if (shape.kind === "cup" && shape.inside.kind === "sea")
+        return say(
+          "讀到" +
+            quote(shape.raw) +
+            "，我同時看見兩種尺度。一個可以拿在手裡的東西，決定了一片水域能有多大。這一次，眼睛沿著器皿的邊緣走完了岸線。",
+          "I see two scales in " +
+            quote(shape.raw) +
+            ". Something I can hold in one hand sets the size of a body of water. My eye traces the whole shore along a rim.",
+        );
+      return say(
+        "在" +
+          quote(shape.raw) +
+          "裡，我先看見外面的輪廓，才發現它裡頭另有一個空間。原本分開的兩樣東西，共用了一道邊。",
+        "In " +
+          quote(shape.raw) +
+          " I notice the outline first, then another space inside it. Two things share one edge.",
+      );
+    }
+    if (sea && shrink)
+      return say(
+        "讀到" + quote(shrink.raw) + "，視線得往水裡找。小小的器皿反過來讓我看見水有多深。",
+        "In " +
+          quote(shrink.raw) +
+          " I have to look into the water. The small vessel gives the depth a measure.",
+      );
+    if (feeling) {
+      if (marks.some((m) => m.kind === "whale" && m.raw === feeling))
+        return say(
+          "讀到" +
+            quote(feeling) +
+            "，這份感覺突然有了重量。" +
+            (sea?.resonant
+              ? "再讀到" + quote(sea.raw) + "，呼吸的反而是海。身體和容納它的地方，像是交換了一次呼吸。"
+              : "這麼大的身體還能游動，重量也就有了去向。"),
+          "The whale gives " +
+            quote(feeling) +
+            " a physical weight. " +
+            (sea?.resonant
+              ? "By " +
+                quote(sea.raw) +
+                " the sea itself draws breath. For a moment the body and its surroundings trade places."
+              : "Even something this heavy can move."),
+        );
+      return say(
+        "讀到" +
+          quote(feeling) +
+          "，我開始用眼睛衡量一種感受。它在這句話裡有了大小，也能和別的東西隔一段距離。",
+        "At " +
+          quote(feeling) +
+          " I start to measure a feeling by eye. It has a size here, and can stand at a distance from other things.",
+      );
+    }
+    if (thought && bits.length > 1) {
+      const pos = bits.indexOf(thought);
+      const next = bits[pos + 1];
+      const view =
+        next && /^(?:我(?:覺得|認為|以為|只記得)|在我眼裡|對我來說|to me|i think)$/i.test(thought)
+          ? raw.slice(
+              raw.indexOf(thought),
+              raw.indexOf(next, raw.indexOf(thought) + thought.length) + next.length,
+            )
+          : thought;
+      const other = bits.find((t) => !view.includes(t));
+      if (
+        other &&
+        marks.some((m) => m.kind === "shoe" && m.raw === other) &&
+        /轉向|朝向|面向|turns?|point/i.test(other)
+      )
+        return say(
+          "讀到" +
+            quote(view) +
+            "，我又回頭看了一遍" +
+            quote(other) +
+            "。鞋尖轉動的那一點角度，原來也可以替人說話。",
+          "After reading " +
+            quote(view) +
+            " I looked back at " +
+            quote(other) +
+            ". A small change in the angle of a shoe can speak for someone.",
+        );
+      if (other)
+        return say(
+          "我把" +
+            quote(other) +
+            "和" +
+            quote(view) +
+            "放在一起讀。後一句給了我一個觀看的位置，再回頭看，原先很小的細節也有了份量。",
+          "I read " +
+            quote(other) +
+            " beside " +
+            quote(view) +
+            ". The second statement gives me a place to look from. When I look back even a small detail carries weight.",
+        );
+    }
+    if (firstEcho) {
+      const n = bits.filter((s) => s === firstEcho).length;
+      const change = bits.at(-1) !== firstEcho;
+      return say(
+        quote(firstEcho) +
+          "出現了 " +
+          n +
+          " 次。第一次我注意到它本身，後來我開始等它再來。" +
+          (change ? "最後來的是" + last + "，節奏在這裡轉了一下。" : "每一次之間的空隙也變得聽得見。"),
+        quote(firstEcho) +
+          " appears " +
+          n +
+          " times. At first I notice it. Then I start waiting for it. " +
+          (change
+            ? "The arrival of " + last + " changes that rhythm."
+            : "The interval in between becomes audible."),
+      );
+    }
+    if (specifics && bits.length > 1)
+      return say(
+        "我的目光跟著這句話慢下來，停在" +
+          quote(specifics) +
+          "。這一處被單獨挑了出來，旁邊的事物也因此有了遠近。",
+        "My eye slows at " +
+          quote(specifics) +
+          ". The words single out this detail, changing how near or far the rest feels.",
+      );
+    if (turn >= 0 && bits.length > 1)
+      return say(
+        "讀到" + first + "，再到" + last + "，目光換了一個方向。回頭再看，前一句依然在，兩種感覺可以同時留著。",
+        "My attention turns between " +
+          first +
+          " and " +
+          last +
+          ". Looking back, the first impression is still there. Both can stay.",
+      );
+    if (
+      people &&
+      /窗|門口|家裡|家中|家的|房間|廚房|屋裡|椅|圍裙|衣服|拖鞋|背影|手上|\b(?:window|door|chair|kitchen|slippers|apron|sleeve)\b/i.test(
+        people,
+      )
+    ) {
+      return say(
+        "寫到" +
+          kin +
+          "，這段話讓目光落在" +
+          quote(people) +
+          "。我可以順著這個細節想起一個人，連臉都不必先畫出來。",
+        "A person comes into view by way of " +
+          quote(people) +
+          ". I can follow this detail towards someone before a face has even been drawn.",
+      );
+    }
+    if (negIndex >= 0)
+      return say(
+        "讀到" +
+          quote(bits[negIndex]) +
+          "，我把目光停在這個界線上。知道什麼可以不出現，也改變了看這張畫的方式。",
+        "I stop at the limit set by " +
+          quote(bits[negIndex]) +
+          ". Knowing what can stay out changes the way I look.",
+      );
+    if (marks.some((m) => m.upside))
+      return say(
+        "在" + quote(marks.find((m) => m.upside).raw) + "裡，熟悉的方向鬆動了。我的眼睛得重新找一次地面。",
+        "The usual directions slip in " +
+          quote(marks.find((m) => m.upside).raw) +
+          ". My eye has to find the ground again.",
+      );
+    if (bits.length > 1)
+      return say(
+        "我先在" + first + "停了一下，讀到" + last + "才又回頭看。兩者之間那一跳，也值得留在畫裡。",
+        "I pause at " +
+          first +
+          ". Once I reach " +
+          last +
+          " I look back again. The leap between them belongs in the painting too.",
+      );
+    if (marks.some((m) => m.wet || m.dry))
+      return say(
+        "讀到" + first + "，我先想到手指碰上去的感覺。眼睛也可以跟著觸感走。",
+        "Reading " +
+          first +
+          ", I imagine how it would feel under my fingers. My eye can follow that sensation.",
+      );
+    if (marks.length === 1 && marks[0].kind === "trace")
+      return say(
+        "我試著把" + first + "慢慢念過一遍。先跟著聲音走，等它停下來，意思可以晚一點才到。",
+        "I sound out " + first + " slowly. My attention follows its rhythm. Meaning can arrive later.",
+      );
+    return say(
+      "整段話的目光都停在" + first + "。我想讓它單獨待一會兒，看看四周的空間會怎樣改變它的份量。",
+      "The whole passage rests on " +
+        first +
+        ". I would let it stand for a while and notice how the surrounding space changes its weight.",
+    );
+  }
+  return { read };
+})();
+if (typeof module !== "undefined") module.exports = AtelierJournal;

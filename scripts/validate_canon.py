@@ -13,13 +13,13 @@ Checks:
 7. skills/atelier/SKILL.md <= 500 lines, strict portable agentskills.io block-YAML frontmatter,
    string-only metadata, No-Shell / Cloud-Sandbox Fallback section, and all referenced paths exist.
 8. evals/spoken-prompts.jsonl lines are valid JSON with unique IDs, valid modes, and valid optional lang/turns.
-9. gallery/canon-data.js is in sync with canon.json.
+9. Both offline data files are in sync. Each artwork has a bilingual studio note.
 10. mcp/mcp_config.example.json validity (PYTHONUTF8=1, PYTHONUNBUFFERED=1), server.json
     (2025-12-11 MCP Registry schema + deterministic .mcpb SHA-256 sync), evals/evals.json
     sync with spoken-prompts.jsonl, and 4-file version parity
     (.claude-plugin/plugin.json == SKILL.md metadata.version == atelier_mcp.SERVER_INFO["version"] == server.json["version"]).
 11. Pure-stdlib OKLCH & APCA 0.0.98G-4g reference vectors, WCAG 2.1 AA contrast across CSS/DTCG/SDv4/Tailwind v4,
-    default-deny IIIF host allowlist/hard-deny/<=1200px crop bounds, and gallery/index.html offline purity.
+    default-deny IIIF host allowlist/hard-deny/<=1200px crop bounds, and offline purity across both gallery pages.
 """
 
 from __future__ import annotations
@@ -44,7 +44,6 @@ EVALS_PATH = ROOT / "evals" / "spoken-prompts.jsonl"
 EVALS_JSON_PATH = ROOT / "evals" / "evals.json"
 AGY_PLUGIN_PATH = ROOT / "plugin.json"
 CLAUDE_PLUGIN_PATH = ROOT / ".claude-plugin" / "plugin.json"
-GALLERY_DATA_PATH = ROOT / "gallery" / "canon-data.js"
 MCP_CONFIG_PATH = ROOT / "mcp" / "mcp_config.example.json"
 MCP_SERVER_PATH = ROOT / "mcp" / "atelier_mcp.py"
 SERVER_JSON_PATH = ROOT / "server.json"
@@ -851,23 +850,52 @@ def validate_evals(errors: list[str]) -> int:
         checks = obj.get("expected_checks")
         if not isinstance(checks, list) or len(checks) == 0 or not all(isinstance(c, str) and c.strip() for c in checks):
             errors.append(f"[evals:{lineno}] expected_checks must be a non-empty list of strings.")
+        elif mode == "A" and ("no_interview" not in checks or "ends_with_vts_question" in checks):
+            errors.append(f"[evals:{lineno}] Mode A must be possible from one description.")
     return count
 
 
 def validate_gallery_sync(errors: list[str]) -> None:
     if not CANON_PATH.exists():
         return
-    if not GALLERY_DATA_PATH.exists():
-        errors.append("Missing gallery/canon-data.js. Run: python3 scripts/sync_gallery_data.py")
+    if str(ROOT / "scripts") not in sys.path:
+        sys.path.insert(0, str(ROOT / "scripts"))
+    import sync_gallery_data as sync
+
+    try:
+        notes = json.loads(sync.NOTES_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        errors.append(f"Invalid or missing resonances.json: {exc}")
         return
-    expected = (
-        "// Auto-generated from skills/atelier/references/canon.json via scripts/sync_gallery_data.py\n"
-        "// Do not edit by hand.\n"
-        f"window.ATELIER_CANON = {json.dumps(json.loads(CANON_PATH.read_text(encoding='utf-8')), ensure_ascii=False, indent=2)};\n"
-    )
-    actual = GALLERY_DATA_PATH.read_text(encoding="utf-8")
-    if actual != expected:
-        errors.append("gallery/canon-data.js is out of sync with canon.json. Run: python3 scripts/sync_gallery_data.py")
+    for target, build in ((sync.OUT_PATH, sync.build_payload), (sync.NOTES_OUT, sync.build_notes)):
+        if not target.is_file() or target.read_text(encoding="utf-8") != build():
+            errors.append(f"Stale or missing {target.name}. Run python3 scripts/sync_gallery_data.py")
+
+    canon = json.loads(CANON_PATH.read_text(encoding="utf-8"))
+    groups = {work["id"]: work["emotion_group"] for work in canon}
+    for key, required in (("works", set(groups)), ("groups", set(groups.values()))):
+        section = notes.get(key) if isinstance(notes, dict) else None
+        if not isinstance(section, dict) or set(section) != required:
+            errors.append(f"[resonances.json] {key} must match the canon exactly.")
+            continue
+        for name, entry in section.items():
+            label = f"[resonances.json:{key}.{name}]"
+            if not isinstance(entry, dict):
+                errors.append(f"{label} Expected a note object.")
+                continue
+            cues = entry.get("cues")
+            if (not isinstance(cues, list) or not cues
+                    or not all(isinstance(c, str) and c.strip() and c == c.strip().lower() for c in cues)
+                    or len(cues) != len(set(cues))):
+                errors.append(f"{label} Expected unique nonempty normalized cues.")
+            if key == "works":
+                for lang in ("zh", "en"):
+                    text = entry.get(lang)
+                    validate_min_str(errors, label, lang, text, 12)
+                    if isinstance(text, str) and ("?" in text or "？" in text):
+                        errors.append(f"{label} Studio notes must not quiz the reader.")
+            elif groups.get(str(entry.get("anchor"))) != name:
+                errors.append(f"{label} Anchor must belong to its own group.")
 
 
 def validate_canon_group_balance(errors: list[str]) -> str:
@@ -911,6 +939,8 @@ def validate_v1_artifacts(errors: list[str]) -> None:
         "mcp/README.md",
         "server.json",
         "scripts/build_mcpb.py",
+        "scripts/build_studio.py",
+        "skills/atelier/references/description-to-painting.md",
         "scripts/sync_evals_json.py",
         "skills/atelier/references/techniques/physical-media-and-tactility.md",
         "skills/atelier/scripts/tactile_paint.py",
@@ -1226,24 +1256,25 @@ def validate_iiif_fields(errors: list[str]) -> tuple[int, int]:
 
 
 def validate_gallery_offline_purity(errors: list[str]) -> None:
-    gallery_html = ROOT / "gallery" / "index.html"
-    if not gallery_html.is_file():
-        errors.append("Missing gallery/index.html")
-        return
-    html = gallery_html.read_text(encoding="utf-8")
-    for label, pattern in (
-        ("static external <img>", r"<img\b[^>]*\bsrc\s*=\s*[\"']https?://"),
-        ("external <script>", r"<script\b[^>]*\bsrc\s*=\s*[\"']https?://"),
-        ("external <link>", r"<link\b[^>]*\bhref\s*=\s*[\"']https?://"),
-        ("external CSS @import", r"@import\s+url\(\s*[\"']?https?://"),
-        ("auto fetch() call", r"\bfetch\s*\("),
-    ):
-        if re.search(pattern, html, re.IGNORECASE):
-            errors.append(f"[gallery/index.html] Offline-purity violation: found {label}.")
-    if 'referrerPolicy = "no-referrer"' not in html and 'referrerpolicy="no-referrer"' not in html:
-        errors.append("[gallery/index.html] Missing no-referrer enforcement on dynamic IIIF image loader.")
-    if "crossOrigin" in html or "crossorigin=" in html.lower():
-        errors.append("[gallery/index.html] Must NOT set crossOrigin on opt-in IIIF <img> (breaks file:// opaque origin).")
+    gallery = ROOT / "gallery"
+    for name in ("index.html", "collection.html", "studio.css", "reading.js", "journal.js", "paint.js", "studio.js", "seal.svg"):
+        path = gallery / name
+        if not path.is_file():
+            errors.append(f"Missing gallery/{name}")
+            continue
+        source = path.read_text(encoding="utf-8")
+        for label, pattern in (
+            ("external resource", r"<(?:img|link|script|iframe)\b[^>]*\b(?:src|href)\s*=\s*['\"]?(?:https?:)?//"),
+            ("external stylesheet or CSS asset", r"(?:@import\s+|url\s*\(\s*)[\"']?(?:https?:)?//"),
+            ("network request", r"\b(?:fetch|sendBeacon|XMLHttpRequest|WebSocket|EventSource)\s*\("),
+        ):
+            if re.search(pattern, source, re.IGNORECASE):
+                errors.append(f"[gallery/{name}] Offline-purity violation: found {label}.")
+        if name == "collection.html":
+            if 'referrerPolicy = "no-referrer"' not in source:
+                errors.append("[gallery/collection.html] Missing no-referrer on the opt-in IIIF image loader.")
+            if "crossOrigin" in source or "crossorigin=" in source.lower():
+                errors.append("[gallery/collection.html] Must not set crossOrigin on opt-in IIIF images.")
 
 
 def validate_css_contrast(errors: list[str]) -> None:

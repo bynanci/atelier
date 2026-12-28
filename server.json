@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.bynanci/atelier",
-  "title": "Atelier — Anti-AI-Slop Art History Canon",
-  "description": "Zero-dep read-only MCP server for 48 public-domain East/West masters, artist thinking & tokens.",
-  "version": "1.4.0",
+  "title": "Atelier · Paint in words",
+  "description": "One-pass sketch prompts, painters’ stories and design tokens from 48 public-domain works.",
+  "version": "1.5.0",
   "websiteUrl": "https://github.com/bynanci/atelier",
   "repository": {
     "url": "https://github.com/bynanci/atelier",
@@ -13,8 +13,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/bynanci/atelier/releases/download/v1.4.0/atelier.mcpb",
-      "fileSha256": "fcee12c213b5955b2f508c870190948e800f193649768cf7e7d715b343e5169d",
+      "identifier": "https://github.com/bynanci/atelier/releases/download/v1.5.0/atelier.mcpb",
+      "fileSha256": "f0d1cc490069586c53a53702b95492aebb29869955c8ae56c371af4eaac3d222",
       "transport": {
         "type": "stdio"
       }
