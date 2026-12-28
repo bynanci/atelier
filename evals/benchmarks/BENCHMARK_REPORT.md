@@ -1,6 +1,6 @@
-# Atelier Multi-Model Evaluation Benchmark Report
+# Atelier · Historical comparison through v1.4
 
-Evaluated against **`evals/spoken-prompts.jsonl` (22 specs)** using the zero-dependency deterministic harness (`scripts/run_evals.py`). Subjective tone, *Ma*, and contemporary-anchoring checks are exported in `evals/benchmarks/judge-rubrics.jsonl`.
+Recorded against [the archived 22 prompts](spoken-prompts-v1.4.jsonl) with the original question-based rubric. Reproduce with `scripts/benchmark_evals.py --legacy`. The current 28-prompt set has different expectations.
 
 ## Summary Scorecard
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Sync gallery/canon-data.js from skills/atelier/references/canon.json.
+"""Sync the offline gallery canon and bilingual studio notes.
 
 Keeps gallery/index.html 100% offline-capable (works via file:// and GitHub Pages)
-with a single source of truth in canon.json.
+from canon.json and emotions/resonances.json.
 """
 
 from __future__ import annotations
@@ -15,6 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CANON_PATH = ROOT / "skills" / "atelier" / "references" / "canon.json"
 OUT_PATH = ROOT / "gallery" / "canon-data.js"
+NOTES_PATH = CANON_PATH.parent / "emotions" / "resonances.json"
+NOTES_OUT = OUT_PATH.with_name("resonances.js")
 
 
 def build_payload() -> str:
@@ -27,30 +29,28 @@ def build_payload() -> str:
     )
 
 
+def build_notes() -> str:
+    notes = json.loads(NOTES_PATH.read_text(encoding="utf-8"))
+    return (
+        "// Generated from skills/atelier/references/emotions/resonances.json by scripts/sync_gallery_data.py\n"
+        f"window.ATELIER_NOTES = {json.dumps(notes, ensure_ascii=False, indent=2)};\n"
+    )
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate or check gallery/canon-data.js.")
-    parser.add_argument("--check", action="store_true", help="Exit 1 if gallery/canon-data.js is out of sync.")
+    parser = argparse.ArgumentParser(description="Generate or check offline gallery data.")
+    parser.add_argument("--check", action="store_true", help="Exit 1 if the gallery data is stale.")
     args = parser.parse_args()
-
-    expected = build_payload()
-    if args.check:
-        if not OUT_PATH.exists():
-            print(f"ERROR: Missing {OUT_PATH}. Run: python3 scripts/sync_gallery_data.py", file=sys.stderr)
-            return 1
-        actual = OUT_PATH.read_text(encoding="utf-8")
-        if actual != expected:
-            print(
-                f"ERROR: {OUT_PATH} is out of sync with {CANON_PATH}. "
-                "Run: python3 scripts/sync_gallery_data.py",
-                file=sys.stderr,
-            )
-            return 1
-        print(f"OK: {OUT_PATH.relative_to(ROOT)} is in sync with canon.json.")
-        return 0
-
-    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUT_PATH.write_text(expected, encoding="utf-8")
-    print(f"Wrote {OUT_PATH.relative_to(ROOT)}.")
+    for target, expected in ((OUT_PATH, build_payload()), (NOTES_OUT, build_notes())):
+        if args.check:
+            if not target.exists() or target.read_text(encoding="utf-8") != expected:
+                print(f"ERROR: Stale {target}. Run python3 scripts/sync_gallery_data.py", file=sys.stderr)
+                return 1
+            print(f"OK: {target.relative_to(ROOT)} is in sync.")
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(expected, encoding="utf-8")
+            print(f"Wrote {target.relative_to(ROOT)}.")
     return 0
 
 

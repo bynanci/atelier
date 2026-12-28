@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import run_evals as revals  # noqa: E402
 
 BENCH_DIR = ROOT / "evals" / "benchmarks"
+LEGACY_SPECS = BENCH_DIR / "spoken-prompts-v1.4.jsonl"
 REFERENCE_PATH = BENCH_DIR / "reference-baseline.jsonl"
 LIVE_GEMINI_PATH = BENCH_DIR / "live-gemini-run.jsonl"
 ADVERSARIAL_PATH = BENCH_DIR / "adversarial-slop-baseline.jsonl"
@@ -93,11 +94,11 @@ def _pct(num: int, den: int) -> str:
     return f"{(num / den * 100):.1f}%" if den else "—"
 
 
-def render_markdown(summaries: list[dict[str, Any]], total_specs: int) -> str:
+def render_markdown(summaries: list[dict[str, Any]], total_specs: int, path: Path = revals.EVALS_PATH) -> str:
     lines = [
         "# Atelier Multi-Model Evaluation Benchmark Report",
         "",
-        f"Evaluated against **`evals/spoken-prompts.jsonl` ({total_specs} specs)** using the zero-dependency deterministic harness (`scripts/run_evals.py`). Subjective tone, *Ma*, and contemporary-anchoring checks are exported in `evals/benchmarks/judge-rubrics.jsonl`.",
+        f"Evaluated against **`{path.relative_to(ROOT)}` ({total_specs} specs)** using the zero-dependency deterministic harness (`scripts/run_evals.py`). Subjective tone, *Ma*, and contemporary-anchoring checks are exported in `evals/benchmarks/judge-rubrics.jsonl`.",
         "",
         "## Summary Scorecard",
         "",
@@ -185,7 +186,7 @@ def run_self_test(evals: dict[str, dict[str, Any]], canon_entries: list[dict[str
     assert adv["prompts_passed"] == 0, f"Adversarial control unexpectedly passed: {adv}"
 
     print(
-        f"OK: benchmark harness self-test passed "
+        f"OK: historical 1.4 benchmark harness self-test passed "
         f"(reference={ref['prompts_passed']}/{ref['prompts_scored']}, "
         f"live_gemini={gem['prompts_passed']}/{gem['prompts_scored']}, "
         f"adversarial_caught={len(adv['failed_checks'])} distinct check types across {adv['prompts_scored']} bad responses)."
@@ -199,9 +200,12 @@ def main() -> int:
     parser.add_argument("--out-md", type=Path, help="Write Markdown comparison report.")
     parser.add_argument("--out-json", type=Path, help="Write JSON scorecard.")
     parser.add_argument("--self-test", action="store_true", help="Verify reference, live Gemini & adversarial sets.")
+    parser.add_argument("--legacy", action="store_true", help="Use archived 1.4 specs for historical responses.")
     args = parser.parse_args()
 
-    evals = {e["id"]: e for e in revals.load_jsonl(revals.EVALS_PATH)}
+    # Never re-label or rewrite recorded historical runs as current results.
+    source = LEGACY_SPECS if args.self_test or args.legacy else revals.EVALS_PATH
+    evals = {e["id"]: e for e in revals.load_jsonl(source)}
     canon_entries = json.loads(revals.CANON_PATH.read_text(encoding="utf-8"))
 
     if args.self_test:
@@ -211,7 +215,7 @@ def main() -> int:
         parser.error("Provide at least one --run LABEL=PATH or --self-test.")
 
     summaries = [score_run(label, path, evals, canon_entries) for label, path in args.run]
-    md = render_markdown(summaries, len(evals))
+    md = render_markdown(summaries, len(evals), source)
 
     if args.out_md:
         args.out_md.parent.mkdir(parents=True, exist_ok=True)
