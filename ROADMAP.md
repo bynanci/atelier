@@ -128,11 +128,12 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
-## v2.0 — Local-First Midnight Voice & C2PA 2.5 Provenance *(Opt-In Modules)*
+## v2.0 · Quiet Studio, local voice and provisional AI drafts
 
-- [ ] **Local-First Taiwan Voice Companion** *(separate opt-in module)*: Zero-cloud spoken inner expression using LiteRT-LM + Gemma 4 E2B (with 30s VAD chunking) or local Breeze-ASR-25 / Breeze-ASR-26 (zh-TW & Taigi), always preserving editable raw transcripts. Keep cloud Gemini Live API strictly opt-in with explicit privacy/cost notice.
-- [ ] **C2PA 2.5 Provisional Draft Provenance**: Tag provisional AI atmospheric mirrors via `c2pa.ingredient.v3` + `c2pa.ai-disclosure` (pinning SDKs post-APSB26-163: `c2pa-rs >= 0.91.1`), stripping EXIF/GPS before signing.
-- [ ] **Optional MCP Apps (`ext-apps`) Quiet Card**: Offer `ui://atelier/canvas` to capable hosts. Keep text-only workflows and the standalone file available, with no automatic upload of text or strokes.
+- [x] Negotiate [MCP Apps 2026-01-26](mcp/README.md#quiet-studio--optional-mcp-apps) per modern request or legacy session. Serve `ui://atelier/studio` and `ui://atelier/palette/{id}` in a network-isolated view. Share notes only by explicit action. Retain text-only tools and verify the bundle with both client types.
+- [x] Add on-device `zh-TW` and `en-US` dictation with an editable transcript, pauses as bare paper and volume as stroke weight. Keep text input available and provide a [local companion](optional/voice-companion/README.md) using Breeze-ASR-25 and Breeze-ASR-26 for Taiwan Mandarin and Taigi.
+- [x] Strip inherited metadata before signing a separate [Atelier Provisional Mirror](optional/c2pa-provenance/README.md). Verify the v3 model ingredient, C2PA 2.5 AI disclosure, unfinished designation, signature and image binding. Enforce a patched native SDK floor.
+- [x] Prepare [v2.0.0 release notes](docs/releases/v2.0.0.md), a deterministic MCPB with `icons[]`, `zh-Hant` and `en-US` strings, and an offline toolkit with isolated optional scripts.
 
 ---
 

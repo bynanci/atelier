@@ -285,7 +285,8 @@ textarea:focus {
 }
 .under {
   color: var(--soft);
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   font-size: 13px;
   letter-spacing: 0.02em;
 }
@@ -295,6 +296,24 @@ textarea:focus {
 }
 .under button {
   color: #4b595b;
+  min-height: 32px;
+}
+#speak[aria-pressed="true"], #text-only {
+  color: #933525;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.voice {
+  color: #4b595b;
+  font-size: 13px;
+  line-height: 1.7;
+}
+#voice-status:not([hidden]) {
+  display: inline-block;
+  margin-top: .6rem;
+}
+#text-only {
+  min-height: 32px;
 }
 #counter {
   font-size: 12px;

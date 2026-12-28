@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; connect-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-%%SCRIPT_HASH%%'; base-uri 'none'; form-action 'none'; frame-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atelier · Quiet Studio</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: var(--color-background-primary, light-dark(#faf8f2, #201f1c));
+        --ink: var(--color-text-primary, light-dark(#292820, #faf8f2));
+        --dim: var(--color-text-secondary, light-dark(#615f55, #c7c3b9));
+        --rule: var(--color-border-secondary, light-dark(#d9d4c7, #56544f));
+        --vermillion: light-dark(#903826, #f4a38d);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        overflow-wrap: anywhere;
+        font:
+          14px/1.6 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 50rem;
+        margin: auto;
+        padding: 1.1rem;
+      }
+      h1,
+      h2,
+      blockquote,
+      .reading,
+      .sample {
+        font-family: Georgia, "Songti TC", serif;
+        text-wrap: pretty;
+      }
+      h1,
+      h2 {
+        font-weight: 500;
+        margin: 0;
+        line-height: 1.38;
+      }
+      h1 {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        font-size: 1.35rem;
+      }
+      h1::before {
+        content: "間";
+        display: grid;
+        place-items: center;
+        width: 1.65rem;
+        height: 1.65rem;
+        color: var(--paper);
+        background: var(--vermillion);
+        font-size: 1.15rem;
+        transform: rotate(-3deg);
+      }
+      h2 {
+        font-size: 1.18rem;
+      }
+      p,
+      pre,
+      blockquote {
+        margin: 0.32rem 0;
+      }
+      article,
+      details,
+      footer,
+      #source {
+        margin-top: 1rem;
+        padding-top: 0.9rem;
+        border-top: 1px solid var(--rule);
+      }
+      small,
+      summary,
+      .caption,
+      #status,
+      #wait {
+        color: var(--dim);
+        font-size: 0.8rem;
+      }
+      .caption,
+      label {
+        letter-spacing: 0.04em;
+        font-weight: 600;
+      }
+      blockquote,
+      .reading {
+        line-height: 1.8;
+        font-size: 1.04rem;
+      }
+      blockquote,
+      pre {
+        white-space: pre-wrap;
+        max-height: 14rem;
+        overflow: auto;
+      }
+      button,
+      summary {
+        cursor: pointer;
+      }
+      button,
+      textarea {
+        background: var(--paper);
+        color: inherit;
+        font: inherit;
+        border: 1px solid var(--rule);
+        border-radius: 0.35rem;
+      }
+      button {
+        padding: 0.55rem 0.9rem;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      button:enabled:hover {
+        border-color: currentColor;
+      }
+      :focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+      textarea {
+        width: 100%;
+        display: block;
+        padding: 0.6rem;
+        resize: vertical;
+        margin: 0.48rem 0;
+      }
+      #send {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(5rem, 100%), 1fr));
+        gap: 0.35rem;
+        margin: 0.85rem 0;
+      }
+      .swatches button {
+        min-width: 0;
+        padding: 0 0 0.25rem;
+        overflow: hidden;
+        font: 0.78rem monospace;
+      }
+      .chip {
+        display: block;
+        min-height: 3.25rem;
+        margin-bottom: 0.25rem;
+      }
+      .sample {
+        font-size: 1rem;
+        margin-bottom: 0.6rem;
+        padding: 0.8rem 1rem;
+        border-radius: 0.25rem;
+      }
+      .sample span {
+        font: 0.8rem system-ui;
+        display: block;
+        margin-top: 0.35rem;
+      }
+      #wait {
+        margin-top: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="heading"></h1>
+      <section hidden id="source">
+        <span id="source-label" class="caption"></span>
+        <blockquote id="words"></blockquote>
+      </section>
+      <p id="wait" role="status"></p>
+      <div id="works"></div>
+      <details id="result" hidden>
+        <summary id="summary"></summary>
+        <pre id="output"></pre>
+      </details>
+      <footer>
+        <label for="note" id="label"></label>
+        <textarea id="note" rows="2" maxlength="2048" autocomplete="off" spellcheck="false"></textarea>
+        <small id="privacy"></small>
+        <p><button id="send" disabled></button></p>
+        <div role="status" id="status"></div>
+      </footer>
+    </main>
+    <script id="boot" type="application/json">
+      %%BOOT%%
+    </script>
+    <script>
+      "use strict";
+      const el = (id) => document.getElementById(id);
+      const boot = JSON.parse(el("boot").textContent);
+      const text = (value) => (typeof value === "string" ? value : "");
+      const isHex = (value) => /^#[0-9a-f]{6}$/i.test(text(value));
+      const node = (tag, content, cls = "") => {
+        const n = document.createElement(tag);
+        n.textContent = text(content);
+        n.className = cls;
+        return n;
+      };
+      let zh = false,
+        works = boot.works,
+        ready = false,
+        origin = null,
+        closed = false,
+        cancelled = false;
+      let nextId = 2,
+        pending = null,
+        observer,
+        deadline;
+      const tr = (en, tw) => (zh ? tw : en);
+      const note = el("note");
+      const send = el("send");
+      function update() {
+        send.disabled = !ready || pending !== null || !note.value.trim();
+      }
+      function appendColor(hex) {
+        const word = (note.value && !/\s$/.test(note.value) ? " " : "") + hex;
+        if (note.value.length + word.length <= note.maxLength) {
+          note.value += word;
+          note.focus();
+          note.dispatchEvent(new Event("input"));
+        }
+      }
+      function workCard(w) {
+        const card = node("article");
+        card.append(
+          node("h2", w.title),
+          node("p", [w.artist, w.year, w.collection, w.accession, w.rights].map(text).filter(Boolean).join(" · "), "caption"),
+        );
+        const reading = text(w.note?.[zh ? "zh" : "en"]);
+        if (reading)
+          card.append(
+            node("small", tr("One viewer’s reading", "觀者的一種讀法")),
+            node("p", reading, "reading"),
+          );
+        const row = node("div", "", "swatches");
+        for (const color of Array.isArray(w.palette) ? w.palette.slice(0, 12) : []) {
+          if (!isHex(color?.hex)) continue;
+          const btn = node("button", color.hex);
+          btn.title = tr("Add to note · ", "寫進手記 · ") + text(color.name) + " " + color.hex;
+          btn.setAttribute("aria-label", btn.title);
+          const chip = node("span", "", "chip");
+          chip.style.backgroundColor = color.hex;
+          btn.prepend(chip);
+          btn.onclick = () => appendColor(color.hex);
+          row.append(btn);
+        }
+        card.append(row);
+        if (isHex(w.surface) && isHex(w.ink) && Number.isFinite(w.contrast) && w.contrast >= 4.5) {
+          const sample = node(
+            "div",
+            tr("Leave a little paper untouched.", "紙上留一點沒落筆的地方。"),
+            "sample",
+          );
+          sample.style.backgroundColor = w.surface;
+          sample.style.color = w.ink;
+          sample.append(
+            node("span", tr("Ink on paper", "墨色與紙色") + " · WCAG 2.1 AA · " + w.contrast.toFixed(2) + ":1"),
+          );
+          card.append(sample);
+        }
+        return card;
+      }
+      function draw() {
+        document.documentElement.lang = zh ? "zh-Hant" : "en-US";
+        el("heading").textContent =
+          boot.mode === "palette" ? tr("Mineral palette", "礦物色票") : tr("Quiet Studio", "靜室");
+        el("source-label").textContent = tr("Words supplied to the tool", "交給工具的文字");
+        el("wait").hidden = !!(works.length || el("output").textContent);
+        el("wait").textContent = cancelled
+          ? tr("The host cancelled this request.", "主機已取消這次請求。")
+          : tr("A little space for your words.", "留一點空白，放你的話。");
+        el("works").replaceChildren(...works.map(workCard));
+        el("summary").textContent = tr("Original tool result", "工具回傳的原文");
+        el("label").textContent = tr("My studio note", "我的手記");
+        note.placeholder = tr("Write a line or tap a pigment.", "可以寫一句話，也可以點選色票。");
+        el("privacy").textContent = tr(
+          "Only this note goes to the model when you share it.",
+          "按下分享後，只會把上方手記加入模型的對話脈絡。",
+        );
+        send.textContent = tr("Share note with model", "分享手記給模型");
+        update();
+      }
+      function applyHost(context) {
+        if (typeof context?.locale === "string") zh = /^zh\b/i.test(context.locale);
+        if (["dark", "light"].includes(context?.theme))
+          document.documentElement.style.colorScheme = context.theme;
+        for (const name of [
+          "--color-background-primary",
+          "--color-text-primary",
+          "--color-text-secondary",
+          "--color-border-secondary",
+        ]) {
+          const value = text(context?.styles?.variables?.[name]);
+          if (value && CSS.supports("color", value)) document.documentElement.style.setProperty(name, value);
+        }
+        draw();
+      }
+      function post(message) {
+        // Sandboxes with opaque origins cannot be addressed by a literal "null".
+        parent.postMessage({ jsonrpc: "2.0", ...message }, origin && origin !== "null" ? origin : "*");
+      }
+      function report(sent) {
+        clearTimeout(deadline);
+        pending = null;
+        el("status").textContent = sent
+          ? tr("Note shared.", "手記已分享。")
+          : tr(
+              "The host did not confirm sharing. Your note is still here.",
+              "主機沒有確認分享。手記仍留在這裡。",
+            );
+        update();
+      }
+      note.oninput = () => {
+        el("status").textContent = "";
+        update();
+      };
+      send.onclick = () => {
+        if (!ready || send.disabled) return;
+        pending = nextId++;
+        update();
+        deadline = setTimeout(() => report(false), 10000);
+        post({
+          method: "ui/update-model-context",
+          id: pending,
+          params: { content: [{ type: "text", text: note.value }] },
+        });
+      };
+      function receive(event) {
+        const m = event.data;
+        if (
+          closed ||
+          event.source !== parent ||
+          (origin !== null && event.origin !== origin) ||
+          m?.jsonrpc !== "2.0"
+        )
+          return;
+        if (!ready) {
+          if (m.id !== 1 || m.method || m.error || m.result?.protocolVersion !== boot.protocolVersion) return;
+          origin = event.origin;
+          ready = true;
+          applyHost(m.result.hostContext);
+          post({ method: "ui/notifications/initialized", params: {} });
+          if (typeof ResizeObserver === "function") {
+            observer = new ResizeObserver(() => {
+              if (!closed)
+                post({
+                  method: "ui/notifications/size-changed",
+                  params: { height: Math.ceil(document.body.getBoundingClientRect().height) },
+                });
+            });
+            observer.observe(document.body);
+          }
+          return;
+        }
+        if (pending !== null && m.id === pending && !m.method) {
+          report(!!m.result && !m.error && !m.result.isError);
+          return;
+        }
+        if (m.method === "ui/resource-teardown" && m.id != null) {
+          closed = true;
+          ready = false;
+          clearTimeout(deadline);
+          observer?.disconnect();
+          note.value = "";
+          document.body.replaceChildren();
+          removeEventListener("message", receive);
+          post({ id: m.id, result: {} });
+          return;
+        }
+        if ("id" in m) {
+          if (m.method === "ping") post({ id: m.id, result: {} });
+          else if (m.method) post({ id: m.id, error: { code: -32601, message: "Method not found" } });
+          return;
+        }
+        const p = m.params;
+        if (m.method === "ui/notifications/host-context-changed") applyHost(p);
+        if (m.method === "ui/notifications/tool-input") {
+          el("words").textContent = text(p?.arguments?.description);
+          el("source").hidden = !el("words").textContent;
+        }
+        if (m.method === "ui/notifications/tool-result" || m.method === "ui/notifications/tool-cancelled") {
+          cancelled = m.method === "ui/notifications/tool-cancelled";
+          const items = p?._meta?.["dev.bynanci.atelier/works"];
+          works = Array.isArray(items) ? items.filter((w) => text(w?.title)).slice(0, 3) : [];
+          const blocks = Array.isArray(p?.content) ? p.content : [];
+          el("output").textContent = blocks
+            .filter((b) => b?.type === "text")
+            .map((b) => text(b.text))
+            .join("\n\n");
+          el("result").hidden = !el("output").textContent;
+          el("result").open = !works.length;
+          draw();
+        }
+      }
+      draw();
+      if (parent !== window) {
+        addEventListener("message", receive);
+        post({
+          method: "ui/initialize",
+          id: 1,
+          params: {
+            protocolVersion: boot.protocolVersion,
+            appInfo: { name: "Atelier Quiet Studio", version: boot.appVersion },
+            appCapabilities: { availableDisplayModes: ["inline"] },
+          },
+        });
+      }
+    </script>
+  </body>
+</html>

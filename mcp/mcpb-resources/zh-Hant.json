@@ -1,6 +1,6 @@
 {
   "display_name": "Atelier · 心裡的畫",
-  "description": "從一句話、一段記憶或幾個互相矛盾的片段出發。讓對話中的畫稿和創作手記並排，另可查閱 48 件公版作品、畫家經歷和色票。",
+  "description": "從一句話、一段記憶或幾個互相矛盾的片段出發。讓對話中的畫稿和創作手記並排，另可選用靜室，從 48 件公版作品挑選色票、留下自己的手記。",
   "tools": [
     { "name": "atelier_query_canon", "description": "用描述、關鍵字或作品編號查閱典藏。找不到相應線索時，可以留白。" },
     { "name": "atelier_get_artwork", "description": "查閱一件作品的背景、畫家經歷、媒材與館藏出處。" },

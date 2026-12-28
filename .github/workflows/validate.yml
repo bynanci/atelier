@@ -84,6 +84,11 @@ jobs:
       - name: Exercise the studio, downloads and offline collection in Chrome
         run: python3 tests/browser_studio.py
 
+      - name: Check offline MCP Apps and on-device dictation with simulated host APIs
+        run: |
+          python3 tests/browser_mcp.py
+          python3 tests/browser_voice.py
+
       - name: Cross-check local WebGPU and WebGL 2 shader output on synthetic paper
         run: python3 tests/browser_paper.py
 

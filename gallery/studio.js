@@ -18,6 +18,9 @@
     clear: ["清空文字", "Clear text"],
     make: ["讓文字入畫", "Paint my words"],
     privacy: ["文字只在此裝置上處理", "Your words stay on this device"],
+    onlyText: ["只用文字", "Use text only"],
+    cadence: ["紙下方的墨線跟著說話的音量變粗、變細。停頓的地方，讓紙透出來。",
+      "The line at the foot of the page follows the volume of the voice. Pauses leave the paper bare."],
     foot: ["一段描述，一幅未完成的畫。", "One description, one unfinished painting."],
     how: ["畫是怎麼生成的", "How it works"],
     revise: ["修改原話", "Edit my words"],
@@ -44,12 +47,12 @@
       "A painting can look very little like the world outside and feel close to the life of the person who made it. Bring unfinished thoughts, contradictions and impossible things. No drawing experience needed.",
     ],
     method: [
-      "用自己的話描述。也可以使用裝置鍵盤的聽寫功能。繁中和英文的顏色、形狀、方向與感官詞，會改變紙上的墨跡。讀不懂的片段則依字形、長短和停頓落筆。工具在瀏覽器中依規則繪製，無法辨認每一種事物，也不替你的心情下定義。",
-      "Write freely, or use your keyboard’s dictation. Words for colour, shape, direction and sensation in Chinese and English guide the marks. Unfamiliar fragments leave traces through their characters, duration and pauses. The browser draws by rules. It cannot recognise every subject or tell you what you feel.",
+      "用自己的話描述。點「本機聽寫」可用繁中或英文說一段話，先看逐字稿，改完再入畫。繁中和英文的顏色、形狀、方向與感官詞，會改變紙上的墨跡。讀不懂的片段則依字形、長短和停頓落筆。工具在瀏覽器中依規則繪製，無法辨認每一種事物，也不替你的心情下定義。",
+      "Write freely, or tap “Speak locally” in Chinese or English. Edit the transcript before painting. Words for colour, shape, direction and sensation in Chinese and English guide the marks. Unfamiliar fragments leave traces through their characters, duration and pauses. The browser draws by rules. It cannot recognise every subject or tell you what you feel.",
     ],
     policy: [
-      "有合適的線索時，會附上一位畫家的故事。你可以改寫原話、在紙上添一筆，或只留下文字。畫稿和手記分開下載。本站不傳送或儲存輸入內容，重新整理就會清空。鍵盤聽寫依裝置的隱私設定運作。館藏連結會開啟外部網站。",
-      "A painter’s story accompanies a draft when there is a connection. Revise your words or add a stroke. Art and notes download separately. This page does not transmit or store your words. Refreshing clears the work. Your keyboard’s dictation uses its own privacy settings. Source links open external sites.",
+      "有合適的線索時，會附上一位畫家的故事。你可以改寫原話、在紙上添一筆，或只留下文字。畫稿和手記分開下載。本站不傳送或儲存輸入內容，重新整理就會清空。聽寫限已安裝語言包的本機辨識，最長 30 秒。不儲存錄音。館藏連結會開啟外部網站。",
+      "A painter’s story accompanies a draft when there is a connection. Revise your words or add a stroke. Art and notes download separately. This page does not transmit or store your words. Refreshing clears the work. Speech requires an installed on-device language pack and stops after 30 seconds. No recording is saved. Source links open external sites.",
     ],
     downloaded: ["已準備好畫稿，圖中不含原文", "PNG ready, without your text"],
     copied: ["已複製畫面描述", "Description copied"],
@@ -421,6 +424,10 @@
     drag = null,
     strokes = [],
     undone = [];
+  const voice = AtelierVoice.attach({
+    button: $("speak"), status: $("voice-status"), reset: $("text-only"),
+    words, language: () => lang, change: changeText,
+  });
   const isResult = () => !$("reading").hidden;
   function feedback(message) {
     clearTimeout(timer);
@@ -446,6 +453,7 @@
   function translate() {
     document.documentElement.lang = both("zh-Hant", "en");
     document.title = tr("pageTitle");
+    voice.refresh();
     for (const el of document.querySelectorAll("[data-i]")) el.textContent = tr(el.dataset.i);
     for (const id of ["zh", "en"]) $(id).setAttribute("aria-pressed", String(id === lang));
     for (const id of ["prev", "next", "undo", "redo", "enlarge", "earlier", "later"]) label($(id), tr(id));
@@ -481,7 +489,7 @@
     $("perspective").textContent = revised ?? interpretation;
     $("alternative").hidden = revised === null || !$("revision").hidden;
     $("autoNote").textContent = interpretation;
-    $("decisions").textContent = describe(current);
+    $("decisions").textContent = describe(current) + (current.voice ? both("", " ") + tr("cadence") : "");
     $("artist").hidden = !link;
     if (link) {
       const { work } = link;
@@ -563,6 +571,8 @@
       "zh",
       "en",
       "sample",
+      "speak",
+      "text-only",
       "clear",
     ])
       $(id).disabled = yes;
@@ -585,6 +595,7 @@
   }
   async function render(raw, index = 0, resume = false) {
     if (busy) return;
+    voice.cancel();
     pending(true);
     words.readOnly = true;
     try {
@@ -595,8 +606,9 @@
       }
       else if (!result) showSample();
       else {
-        const changed = raw !== current?.raw;
-        const next = changed ? compose(raw) : current;
+        const cadence = voice.cadence();
+        const changed = raw !== current?.raw || cadence !== current?.voice;
+        const next = changed ? { ...compose(raw), voice: cadence } : current;
         const surface = await AtelierPrint.drawTactile(
           document.createElement("canvas"), next, index, overlay.width,
         );
@@ -631,6 +643,7 @@
     if (busy || !isResult()) return;
     keepNote();
     words.value = start ? "" : current.raw;
+    voice.restore(start ? null : current.voice);
     fresh = start;
     if (!start) {
       setPage(false);
@@ -663,9 +676,11 @@
   $("resume").onclick = () => {
     fresh = false;
     words.value = current.raw;
+    voice.restore(current.voice);
     render(current.raw, edition, true);
   };
   $("sample").onclick = () => {
+    voice.restore();
     words.value = sample();
     updateEntry();
     words.focus();
@@ -684,6 +699,7 @@
     updateEntry();
   }
   $("clear").onclick = () => {
+    voice.restore();
     words.value = "";
     changeText();
     words.focus();
@@ -698,6 +714,11 @@
   $("compose").onsubmit = (e) => {
     e.preventDefault();
     if (busy) return;
+    if (voice.listening()) {
+      voice.cancel();
+      words.focus();
+      return;
+    }
     if (!words.value.trim()) words.value = sample();
     const same = !fresh && words.value === current?.raw;
     render(words.value, same ? edition : 0, !fresh);
@@ -710,6 +731,7 @@
     $(locale).onclick = () => {
       if (locale === lang || busy) return;
       keepNote();
+      voice.cancel();
       lang = locale;
       translate();
       if (!isResult() && !isRevising()) render(null);

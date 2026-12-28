@@ -240,6 +240,16 @@ const AtelierPrint = (() => {
     }
 
     box(0, 0, W, H, paper);
+    // Reserve the last finger-width before laying down the wash. No part of
+    // the original composition or the separate hand layer is painted over.
+    if (model.voice) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H - 83);
+      ctx.clip();
+      ctx.translate(W * 0.04, 0);
+      ctx.scale(0.92, 0.92);
+    }
     // Very thin first pass, lightly streaked and mostly left bare at the top.
     const washColour = dark ? "#416076" : byLightness[1] || "#9c9887";
     // Wording affects the faint underpainting even when two passages mention
@@ -1354,6 +1364,21 @@ const AtelierPrint = (() => {
           }
         }
       });
+    }
+    if (model.voice) {
+      ctx.restore();
+      // Native 50 ms time bins. A butt cap keeps silent intervals open even
+      // beside a loud syllable. The irregular baseline belongs to this draft.
+      const beats = model.voice;
+      const step = (W - 160) / beats.length;
+      const y = x => H - 43 + 4 * Math.sin(x * 0.015 + edition) + 1.5 * Math.sin(x * 0.04);
+      ctx.lineCap = "butt";
+      for (let i = 0; i < beats.length; i++) {
+        const weight = beats[i];
+        if (!weight) continue;
+        const x = 80 + i * step;
+        line(x, y(x), x + step, y(x + step), ink, 1 + weight * 1.55, 0.45 + 0.05 * weight);
+      }
     }
     return { ctx, paper, seed: printSeed + "|paper" };
   }

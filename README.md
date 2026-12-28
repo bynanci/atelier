@@ -14,15 +14,16 @@
 
 ## 直接作畫 · Browser studio
 
-從 [GitHub Releases](https://github.com/bynanci/atelier/releases/latest) 下載完整工具包，解壓縮後開啟 `atelier.html`。不需安裝 Python。參閱[繁中使用說明](docs/guide.zh-Hant.md)。
+若使用已發布的版本，從 [GitHub Releases](https://github.com/bynanci/atelier/releases/latest) 下載完整工具包，解壓縮後開啟 `atelier.html`。不需安裝 Python。參閱[繁中使用說明](docs/guide.zh-Hant.md)。
 
-To work from source, open `gallery/index.html` in a modern browser. For a single file, build locally with Python 3.10 or newer.
+To work from source, open `gallery/index.html` in a modern browser. The working tree includes the opt-in v2.0 features. Build its standalone file with Python 3.10 or newer.
 
 ```bash
 python3 scripts/build_studio.py
 ```
 
 - **`dist/atelier.html`** 包含工作台與典藏。打開檔案，輸入自己的描述，按「讓文字入畫」。也可以直接試畫頁上的例子。支援繁體中文、英文和混寫。
+- **本機聽寫** 在有本機語言包的瀏覽器，點選後才會詢問麥克風權限。選繁中或 EN，每次最多 30 秒。先讀逐字稿，自行改字，按「讓文字入畫」才作畫。紙下方的墨線跟著音量起伏，停頓處留白。按「只用文字」可以去掉這一筆。
 - **逐句看畫** 按描述的順序回看各段如何影響畫面。這是對畫面變化的示範。多個片段可共存，無須替它們編一個合理的情節。
 - **創作手記** 保留原話，另寫一種觀看的角度和落筆的取捨。有合適的線索時，附一位畫家的經歷、作品和出處。「改寫」可以留下自己的看法，原讀法也能另行展開。
 - **修改原話** 或「另一版」會保留親手加的筆跡和改寫的手記。「另起一幅」再送出新描述時會換一張紙。下載畫稿是 1500 × 1620 PNG，原話和手記另存 TXT。
@@ -38,7 +39,7 @@ The collection fetches no museum images on entry. Open a detail explicitly, then
 
 The studio uses local Canvas drawing rules. Phrases about colour, position, sound, material and containment guide the composition. Unfamiliar fragments also make marks through their length, characters, recurrence and spacing. For example, the ocean inside a spoon and a spoon inside the ocean have different bounds. The browser accepts up to 600 UTF-16 code units and selects up to 18 motifs across a long passage. The original passage stays whole. A rule-based reader can miss an object, nuance or negation. The sketch and the note are both revisable.
 
-The standalone page needs no account, API key, external font or network service. It keeps drafts in page memory. Download before closing or reloading. Text is absent from the exported PNG. Device dictation and any AI client you choose have their own privacy settings.
+The standalone page needs no account, API key, external font or network service. It keeps drafts in page memory. Download before closing or reloading. Text is absent from the exported PNG. **Speak locally** requires Web Speech with an already available on-device `zh-TW` or `en-US` recognizer and Web Audio. Without them, type as usual. The page never starts remote recognition, installs packs or stores audio. An agent host you choose separately has its own privacy settings.
 
 ## 在對話中使用 · Agent Skill
 
@@ -89,6 +90,17 @@ python3 mcp/atelier_mcp.py
 The [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.bynanci%2Fatelier/versions/latest) lists `io.github.bynanci/atelier`. A client with MCPB support can also install `atelier.mcpb` from the matching [GitHub Release](https://github.com/bynanci/atelier/releases). Release versions and the working tree can differ.
 
 The [MCP server](mcp/README.md) provides four read-only tools, seven resources, five resource templates and three prompts. `atelier_spoken_mirror` takes the description in the existing `feeling` argument. `atelier_query_canon` accepts `description` as an optional lookup. Clients can use stateless MCP `2026-07-28` or legacy `initialize`. See [configuration](mcp/mcp_config.example.json) and [registry metadata](server.json). Build `dist/atelier.mcpb` locally for this checkout. A merge to `main` does not publish a release or update the registry.
+
+## v2.0 · 自行選用的工作方式
+
+**靜室** 在宣告支援 MCP Apps 的主機中，查閱典藏或輸出色票時可以直接看見配色。點選一個顏色，只把色碼寫進手記。按「分享手記給模型」才會傳出這段文字。工具收到的原話與觀者讀法分欄放置。主機對原始對話有自己的資料政策。
+
+**[Quiet Studio](mcp/README.md#quiet-studio--optional-mcp-apps)** uses the 2026-01-26 MCP Apps protocol with no SDK or external assets. The server only offers these resources to clients advertising `io.modelcontextprotocol/ui` with `text/html;profile=mcp-app`. Other hosts continue to receive lean text/JSON. The MCPB includes English (US) and Traditional Chinese metadata.
+
+- **[本機語音工具](optional/voice-companion/README.md)** 可用已下載的 Breeze-ASR-25 轉錄台灣華語，或用 Breeze-ASR-26 處理台語。台語輸出採華語漢字，請先核對原意。A local WAV becomes an editable transcript. Only a separate `describe` command feeds the edited words to the canon through stdin.
+- **[未完成的 AI 草稿](optional/c2pa-provenance/README.md)** 只適用於由人提供提示的 AI 氣氛草稿。簽署前清除 EXIF 與 GPS，以新檔保存。The local signer uses C2PA 2.5 disclosure fields and labels the result **Atelier Provisional Mirror · Unfinished provisional AI draft**. Its certificate can identify the signer. Ordinary studio exports remain unsigned.
+
+Both companions use separate opt-in environments. Models, credentials, audio and personal drafts stay out of the toolkit. The Skill and MCP server keep their Python standard-library runtime.
 
 ## Development and verification
 

@@ -1,6 +1,6 @@
-# Atelier Read-Only MCP Server (`atelier-canon` v1.7.0)
+# Atelier Read-Only MCP Server (`atelier-canon` v2.0.0)
 
-`mcp/atelier_mcp.py` is an optional, **zero-dependency** (Python 3.10+ standard library only), stateless, read-only JSON-RPC 2.0 stdio MCP server backed by `skills/atelier/references/` and `skills/atelier/scripts/query_canon.py`.
+`mcp/atelier_mcp.py` is an optional, **zero-dependency** (Python 3.10+ standard library only), read-only JSON-RPC 2.0 stdio MCP server backed by `skills/atelier/references/` and `skills/atelier/scripts/query_canon.py`.
 
 Each stdio line contains one JSON-RPC message. The server accepts at most 128 nested arrays or objects and 4,300 decimal digits per integer. Brackets inside quoted descriptions do not count. A malformed or over-limit message returns `-32700` and leaves the session ready for the next line.
 
@@ -10,7 +10,7 @@ Each stdio line contains one JSON-RPC message. The server accepts at most 128 ne
 
 Search for [`io.github.bynanci/atelier`](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.bynanci%2Fatelier/versions/latest) or install `atelier.mcpb` from a matching [GitHub Release](https://github.com/bynanci/atelier/releases). Check the version before comparing digests. A checkout can be ahead of the public registry.
 
-The v1.5.0 Registry entry is valid. Its bundle omitted required `prompts[].text` fields in the static MCPB manifest. If a client rejects that file, build v1.5.1 or newer from source or use stdio directly. The corrected MCPB 0.3 manifest shares its three templates with the server and includes a seal and `zh-Hant` UI strings. Clients choose whether to display translated metadata. A runtime prompt can add relevant local catalogue context.
+The v1.5.0 Registry entry is valid. Its bundle omitted required `prompts[].text` fields in the static MCPB manifest. If a client rejects that file, build v1.5.1 or newer from source or use stdio directly. The corrected MCPB 0.3 manifest shares its three templates with the server and includes a 128×128 seal in `icons[]` plus `en-US` and `zh-Hant` strings from `mcp/mcpb-resources/${locale}.json`. Clients choose whether to display translated metadata. A runtime prompt can add relevant local catalogue context.
 
 ## From one passage
 
@@ -35,7 +35,7 @@ The input limit is 4,096 characters. General filters apply before matching. The 
 - **Modern MCP `2026-07-28` (Stateless Core)**:
   - `server/discover` returning `resultType: "complete"`, `supportedVersions: ["2026-07-28"]`, `capabilities`, `_meta["io.modelcontextprotocol/serverInfo"]`, `instructions`, and cache hints (`ttlMs: 3600000`, `cacheScope: "public"`).
   - Cache metadata (`ttlMs`, `cacheScope`) emitted on all 6 cacheable methods: `server/discover`, `tools/list`, `resources/list`, `resources/templates/list`, `resources/read`, and `prompts/list`.
-  - Per-request `params._meta["io.modelcontextprotocol/protocolVersion"]` validation returning JSON-RPC **`-32022`** (`data: {"supported": ["2026-07-28"], "requested": ...}`) for unsupported versions, plus `io.modelcontextprotocol/clientCapabilities` inspection ready for v2.0 `ext-apps`.
+  - Per-request `params._meta["io.modelcontextprotocol/protocolVersion"]` validation returning JSON-RPC **`-32022`** (`data: {"supported": ["2026-07-28"], "requested": ...}`) for unsupported versions, plus capability negotiation for MCP Apps.
   - `resultType: "complete"` on all 8 modern results (`server/discover`, `tools/list`, `tools/call`, `resources/list`, `resources/templates/list`, `resources/read`, `prompts/list`, `prompts/get`).
 - **Legacy MCP Compatibility (`2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`)**:
   - `initialize` echoes any supported legacy `protocolVersion` (defaulting to `"2025-11-25"`).
@@ -43,6 +43,31 @@ The input limit is 4,096 characters. General filters apply before matching. The 
   - **Tools-only MCP clients** remain 100% supported via the 4 read-only tools.
 
 ---
+
+## Quiet Studio · optional MCP Apps
+
+Atelier implements [SEP-1865, 2026-01-26](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx) using Python’s standard library and a single inline HTML document. The Apps protocol date is independent of the MCP transport date.
+
+A modern host sends this metadata on discovery **and each subsequent request** for the interactive variant. A request without it stays text-only. This enables separate clients to use the same stateless service.
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{"extensions":{"io.modelcontextprotocol/ui":{"mimeTypes":["text/html;profile=mcp-app"]}}}}}}
+```
+
+A legacy host negotiates once on its stdio pipe. Only a capability flag is retained. Another `initialize` replaces the flag and `server/discover` clears it.
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","clientInfo":{"name":"studio-host","version":"1"},"capabilities":{"extensions":{"io.modelcontextprotocol/ui":{"mimeTypes":["text/html;profile=mcp-app"]}}}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/list"}
+{"jsonrpc":"2.0","id":3,"method":"resources/read","params":{"uri":"ui://atelier/palette/fan-kuan-travelers-1000"}}
+```
+
+- Both the extension and the exact MIME type are required. With no match, the four ordinary tools, their original text/JSON, and the seven resources and five templates remain unchanged. UI reads are unavailable. Tailored listings and UI reads use private cache hints.
+- `_meta.ui.resourceUri` links `atelier_query_canon` to `ui://atelier/studio` and `atelier_export_css_tokens` to `ui://atelier/palette/current`. Both are concrete, prefetchable HTML resources. The `ui://atelier/palette/{id}` template resolves only exact IDs from the 48 public works. All three paths use `text/html;profile=mcp-app`.
+- In an isolated iframe, the view initializes with `ui/initialize` and acknowledges with `ui/notifications/initialized`. Use `ui/notifications/tool-input` and `ui/notifications/tool-result` to pass the standard input and result. Keep the result’s `_meta["dev.bynanci.atelier/works"]` for the view only. It contains public catalogue fields. The text result is usable on its own.
+- The [view](ui/studio.html) renders supplied words, the viewer’s reading and a separate editable note. The host can switch language, colours and theme. A colour tap only adds its hex value to the note. **Share note with model** explicitly sends the visible note via `ui/update-model-context`. The host controls subsequent processing and retention. Notes stay editable when sharing fails. `ui/resource-teardown` closes the view.
+- Serve it in the host’s standard sandbox. Allow no network, frames, device permissions, external assets or SDK. The page restricts scripts by SHA-256 and sets `connect-src 'none'`. It accepts only the parent window and pins the responding origin. The server has no voice or signing access.
 
 ## Exposed Primitives
 
@@ -150,7 +175,7 @@ python "C:\Users\Your Name\atelier\mcp\atelier_mcp.py" --stdio-smoke-test
 # In-process unit self-test (all modern + legacy methods, tools, resources, prompts, errors)
 python3 mcp/atelier_mcp.py --self-test
 
-# Subprocess 12-frame stdio smoke test (real stdin/stdout pipe & purity check)
+# Subprocess 32-frame stdio smoke test across both host capabilities (real stdin/stdout pipe & purity check)
 python3 mcp/atelier_mcp.py --stdio-smoke-test
 
 # Build deterministic zero-dependency atelier.mcpb and verify in an isolated temp directory

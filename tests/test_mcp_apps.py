@@ -1,0 +1,67 @@
+"""Negotiation, privacy and direct palette coverage, without any MCP client library."""
+
+import json
+import re
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "mcp"))
+import atelier_mcp as mcp  # noqa: E402
+
+CAPS = {"extensions": {mcp.UI_EXTENSION: {"mimeTypes": [mcp.UI_MIME]}}}
+
+
+def rpc(method, session=None, **params):
+    return mcp.handle_request({"jsonrpc": "2.0", "method": method, "id": 8, "params": params}, session)
+
+
+class AppsTests(unittest.TestCase):
+    def test_sessions_and_missing_ui(self):
+        a, b = mcp.ClientSession(), mcp.ClientSession()
+        rpc("initialize", a, capabilities=CAPS)
+        self.assertEqual(rpc("tools/list", b)["result"]["tools"], mcp.TOOLS)
+        self.assertNotEqual(rpc("tools/list", a)["result"]["tools"], mcp.TOOLS)
+        with patch.object(mcp, "UI_FILE", ROOT / "absent.html"):
+            self.assertEqual(rpc("tools/list", a)["result"]["tools"], mcp.TOOLS)
+            self.assertIn("error", rpc("resources/read", a, uri=mcp.UI_STUDIO))
+            self.assertNotIn("extensions", rpc("initialize", b, capabilities=CAPS)["result"]["capabilities"])
+        self.assertEqual(rpc("tools/list", b)["result"]["tools"], mcp.TOOLS)
+
+    def test_bad_mime_is_text_only(self):
+        for value in (None, "text/html", 1, {}, [], {"mimeTypes": mcp.UI_MIME}, {"mimeTypes": ["text/html"]}):
+            meta = {"io.modelcontextprotocol/clientCapabilities": {"extensions": {mcp.UI_EXTENSION: value}}}
+            self.assertEqual(rpc("tools/list", _meta=meta), rpc("tools/list"))
+            self.assertEqual(rpc("resources/list", _meta=meta), rpc("resources/list"))
+            self.assertIn("error", rpc("resources/read", _meta=meta, uri=mcp.UI_STUDIO))
+
+    def test_all_canon_palettes_and_no_path_resolution(self):
+        meta = {"io.modelcontextprotocol/clientCapabilities": CAPS}
+        for work in mcp.qc.load_canon():
+            uri = "ui://atelier/palette/" + work["id"]
+            resource = rpc("resources/read", _meta=meta, uri=uri)["result"]["contents"][0]
+            self.assertEqual(resource["mimeType"], mcp.UI_MIME)
+            data = json.loads(re.search(r'id="boot"[^>]*>(.*?)</script>', resource["text"], re.S)[1])
+            self.assertEqual(data["works"][0]["palette"], work["palette"])
+            self.assertEqual(data["works"][0]["accession"], work["rights"]["object_id"])
+            self.assertEqual(data["works"][0]["rights"], work["rights"]["status"])
+            self.assertGreaterEqual(data["works"][0]["contrast"], 4.5)
+            self.assertNotIn("vts_entry_question", data["works"][0])
+        for bad in ("", "{id}", "bogus", "current#hash", "current?id=123", "%2e%2e", "../../server.json"):
+            self.assertIn("error", rpc("resources/read", _meta=meta, uri="ui://atelier/palette/" + bad))
+
+    def test_no_description_returned_to_view(self):
+        raw = "媽媽的聲音像紅色方塊，收據編號 353981"
+        name = "atelier_query_canon"
+        for description in (raw, "unknown 353981", ""):
+            args = {"description": description}
+            plain = mcp.handle_tool_call(name, args)
+            richer = mcp.handle_tool_call(name, args, ui=True)
+            self.assertEqual(plain["content"], richer["content"])
+            self.assertNotIn("353981", json.dumps(richer))
+            self.assertNotIn(mcp.UI_WORKS, plain["_meta"])
+        self.assertEqual(
+            mcp.handle_tool_call(name, {"description": "zzzz"}, ui=True)["_meta"][mcp.UI_WORKS], []
+        )

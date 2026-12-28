@@ -7,10 +7,10 @@ directly from `mcp/atelier_mcp.py` so metadata can never drift.
 
 Bundled files:
 - manifest.json (generated dynamically)
-- mcp/atelier_mcp.py (plus mcp/ui/quiet_card.html when present)
+- mcp/atelier_mcp.py + mcp/ui/studio.html (negotiated only)
 - skills/atelier/scripts/query_canon.py
 - skills/atelier/references/**
-- icons, Traditional Chinese UI strings, LICENSE and README.md
+- icons, zh-Hant and en-US UI strings, LICENSE and README.md
 
 Usage:
   python3 scripts/build_mcpb.py
@@ -37,16 +37,16 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 FIXED_ZIP_DT = (2026, 1, 1, 0, 0, 0)
 ICON = "skills/atelier/assets/seal.png"
-LOCALE = "mcp/mcpb-resources/zh-Hant.json"
+LOCALES = ("zh-Hant", "en-US")
 BUNDLE_FILES = (
     ICON,
-    LOCALE,
+    *(f"mcp/mcpb-resources/{lang}.json" for lang in LOCALES),
+    "mcp/ui/studio.html",
     "mcp/atelier_mcp.py",
     "skills/atelier/scripts/query_canon.py",
     "skills/atelier/scripts/tactile_paint.py",
 )
 OPTIONAL_FILES = (
-    "mcp/ui/quiet_card.html",
     "LICENSE",
     "LICENSE-CONTENT",
     "README.md",
@@ -112,7 +112,7 @@ def build_manifest(repo_root: Path, version: str) -> dict[str, Any]:
         "display_name": "Atelier · Paint in words",
         "version": version,
         "description": (
-            "Turn a free description into a sketch and studio notes through a client prompt. "
+            "Turn a description into a sketch and notes. Quiet Studio is optional in MCP Apps hosts. "
             "Explore 48 public-domain works, painters’ lives and design tokens through read-only tools."
         ),
         "author": {
@@ -126,7 +126,7 @@ def build_manifest(repo_root: Path, version: str) -> dict[str, Any]:
         "homepage": "https://github.com/bynanci/atelier",
         "license": "MIT AND CC-BY-4.0",
         "icons": [{"src": ICON, "size": "128x128"}],
-        "localization": {"default_locale": "en", "resources": "mcp/mcpb-resources/${locale}.json"},
+        "localization": {"default_locale": "en-US", "resources": "mcp/mcpb-resources/${locale}.json"},
         "keywords": [
             "art-history",
             "wabi-sabi",

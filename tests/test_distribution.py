@@ -51,7 +51,7 @@ class Distribution(unittest.TestCase):
                 self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
                 self.assertEqual(struct.unpack(">2I", png[16:24]), (side, side))
 
-    def test_mcpb_has_static_templates_and_traditional_chinese(self):
+    def test_mcpb_has_ui_static_templates_and_both_locales(self):
         version = build_mcpb._default_version(ROOT)
         bundle, _, _ = build_mcpb.build_mcpb_bytes(ROOT, version)
         with zipfile.ZipFile(io.BytesIO(bundle)) as archive:
@@ -60,13 +60,18 @@ class Distribution(unittest.TestCase):
             for icon in data["icons"]:
                 dims = struct.unpack(">2I", archive.read(icon["src"])[16:24])
                 self.assertEqual(icon["size"], "%dx%d" % dims)
-            path = data["localization"]["resources"].replace("${locale}", "zh-Hant")
-            localized = json.loads(archive.read(path))
-            self.assertIn("心裡的畫", localized["display_name"])
-            for group in ("tools", "prompts"):
-                self.assertEqual([x["name"] for x in data[group]], [x["name"] for x in localized[group]])
-                for entry in localized[group]:
-                    self.assertRegex(entry["description"], r"[\u4e00-\u9fff]")
+            self.assertEqual(data["localization"]["default_locale"], "en-US")
+            self.assertIn(b"ui/initialize", archive.read("mcp/ui/studio.html"))
+            self.assertFalse(any(name.startswith(("optional/", "evals/")) for name in archive.namelist()))
+            for locale, title in (("zh-Hant", "心裡的畫"), ("en-US", "Paint in words")):
+                path = data["localization"]["resources"].replace("${locale}", locale)
+                localized = json.loads(archive.read(path))
+                self.assertIn(title, localized["display_name"])
+                for group in ("tools", "prompts"):
+                    self.assertEqual([x["name"] for x in data[group]], [x["name"] for x in localized[group]])
+                    for entry in localized[group]:
+                        pattern = r"[\u4e00-\u9fff]" if locale == "zh-Hant" else r"[A-Za-z]"
+                        self.assertRegex(entry["description"], pattern)
             for prompt in data["prompts"]:
                 arguments = re.findall(r"\$\{arguments\.(\w+)\}", prompt["text"])
                 self.assertCountEqual(arguments, prompt["arguments"])

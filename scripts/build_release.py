@@ -63,6 +63,21 @@ def collect(version: str) -> dict[str, bytes]:
     for name, expected in files.items():
         if (DIST / name).read_bytes() != expected:
             raise ValueError(f"Regenerate stale dist/{name} before packaging")
+    # Bundle only code and guides. No virtual environments, audio, transcripts,
+    # downloaded models, credentials or personal drafts, even if stored nearby.
+    for name in (
+        "optional/voice-companion/voice.py",
+        "optional/voice-companion/README.md",
+        "optional/voice-companion/requirements.txt",
+        "optional/c2pa-provenance/sign_draft.py",
+        "optional/c2pa-provenance/README.md",
+        "optional/c2pa-provenance/requirements.txt",
+        "evals/requirements-eval.txt",
+        "skills/atelier/scripts/query_canon.py",
+        "skills/atelier/references/canon.json",
+        "skills/atelier/references/emotions/resonances.json",
+    ):
+        files[name] = (ROOT / name).read_bytes()
     files["使用說明.md"] = (ROOT / "docs/guide.zh-Hant.md").read_bytes()
     files["LICENSE"] = (ROOT / "LICENSE").read_bytes()
     files["examples/wednesday-steps.webp"] = (ROOT / "docs/wednesday.webp").read_bytes()

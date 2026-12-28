@@ -1,0 +1,4 @@
+# Deliberately isolated. This wheel uses c2pa-rs 0.92.9, checked at runtime.
+c2pa-python==0.39.2
+# Share the single optional image decoder constraint. No evaluation model is installed.
+-r ../../evals/requirements-eval.txt

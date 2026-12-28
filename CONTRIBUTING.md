@@ -55,11 +55,15 @@ Browser checks run separately. In a development virtual environment, install the
 python3 -m pip install -r tests/requirements-browser.txt
 python3 scripts/build_studio.py
 python3 tests/browser_studio.py
+python3 tests/browser_voice.py
+python3 tests/browser_mcp.py
 python3 tests/browser_benchmark.py
 python3 tests/browser_blind.py
 ```
 
 The tests start a loopback server on a free port. They check the drawing, reading, source links, mobile viewport, offline use, hand marks and separate downloads. The Skill Spec workflow uses the pinned official `skills-ref` validator. If installed locally, run `skills-ref validate skills/atelier`.
+
+The voice test emulates only the platform’s recognition, Web Audio and permission boundary. It measures actual canvas pixels. It needs no microphone or model. The MCP Apps test uses an offline sandbox and a simulated parent host. The optional [local ASR](optional/voice-companion/README.md) and [C2PA signature](optional/c2pa-provenance/README.md) checks use isolated environments. Keep personal files, model weights, signing keys and test credentials out of Git and the toolkit.
 
 The studio tests simulate denied adapters and missing GPU APIs. For a separate shader parity check, run `python3 tests/browser_paper.py` on Chromium with SwiftShader support. The isolated test enables software WebGPU and WebGL 2, denies external traffic and runs only the repository shader on synthetic strokes. Keep those test flags out of daily browsing.
 
