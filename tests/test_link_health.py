@@ -52,6 +52,30 @@ class LinkHealth(unittest.TestCase):
         self.open.side_effect = urllib.error.HTTPError("", 404, "missing", {}, None)
         self.assertEqual(links.check_one(self.work, 1)["state"], "broken")
 
+    def test_slow_page_gets_one_retry_with_a_record_of_the_timeout(self):
+        self.work["rights"]["source_url"] = "https://www.tate.org.uk/art/artworks/slow"
+        for first in (TimeoutError("read"), urllib.error.URLError(TimeoutError("connect"))):
+            self.open.reset_mock()
+            self.open.side_effect = [first, Response()]
+            result = links._audit_endpoint(links.check_one, self.work, 1)
+            self.assertEqual((result["state"], result["attempts"]), ("ok", 2))
+            self.assertEqual(result["first_error"], str(first))
+            self.assertEqual(self.open.call_count, 2)
+
+    def test_a_second_timeout_still_fails_and_http_responses_are_final(self):
+        url = "https://museum.example/manifest"
+        for err, count, status in (
+            (TimeoutError(), 2, "broken"),
+            (urllib.error.HTTPError(url, 404, "missing", {}, None), 1, "broken"),
+            (urllib.error.HTTPError(url, 429, "slow down", {}, None), 1, "warn_bot_or_gate"),
+        ):
+            with self.subTest(err=err):
+                self.open.reset_mock()
+                self.open.side_effect = err
+                result = links._audit_endpoint(links.probe_iiif_endpoint, "test", "iiif_manifest", url, 1)
+                self.assertEqual(result["state"], status)
+                self.assertEqual(self.open.call_count, count)
+
     def test_search_hits_must_include_the_actual_object(self):
         self.open.side_effect = [OSError(), Response(b'{"total":1,"objectIDs":[42]}')]
         self.assertIsNone(links._verify_met_api(self.work, 1))
