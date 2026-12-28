@@ -129,7 +129,9 @@ def _verify_met_api(item: dict[str, Any], timeout: float) -> dict[str, Any] | No
 
 
 AIC_OBJECT_URL_RE = re.compile(r"https?://www\.artic\.edu/artworks/(\d+)")
-AIC_API_OBJECT_TEMPLATE = "https://api.artic.edu/api/v1/artworks/{obj_id}?fields=id,is_public_domain"
+AIC_API_OBJECT_TEMPLATE = (
+    "https://api.artic.edu/api/v1/artworks/{obj_id}?fields=id,main_reference_number,is_public_domain,image_id"
+)
 
 
 def _verify_aic_api(item: dict[str, Any], timeout: float) -> dict[str, Any] | None:
@@ -143,13 +145,26 @@ def _verify_aic_api(item: dict[str, Any], timeout: float) -> dict[str, Any] | No
         data = _read_api_json(api_url, timeout).get("data")
     except (OSError, ValueError, http.client.HTTPException):
         return None
-    if isinstance(data, dict) and data.get("id") == int(obj_id):
-        return {
-            "aic_api_status": 200,
-            "aic_api_public_domain": data.get("is_public_domain") is True,
-            "aic_api_url": api_url,
-        }
-    return None
+    if not isinstance(data, dict):
+        return None
+    rights = item["rights"]
+    if data.get("id") != int(obj_id) or data.get("main_reference_number") != rights["object_id"]:
+        return {"state": "broken", "aic_api_url": api_url, "error": "AIC object or accession mismatch"}
+    crop = rights.get("detail_crop_url")
+    if crop and (
+        not data.get("image_id") or not crop.startswith(f"https://www.artic.edu/iiif/2/{data['image_id']}/")
+    ):
+        return {"state": "broken", "aic_api_url": api_url, "error": "AIC crop belongs to another image"}
+    is_public = data.get("is_public_domain") is True
+    result = {
+        "aic_api_status": 200,
+        "aic_api_public_domain": is_public,
+        "aic_api_url": api_url,
+        "verification": "accession",
+    }
+    if not is_public and ("CC0" in rights["status"] or crop):
+        result.update(state="broken", error="AIC does not confirm public image rights")
+    return result
 
 
 def check_one(item: dict[str, Any], timeout: float, verify_met_api: bool = False) -> dict[str, Any]:
@@ -188,12 +203,12 @@ def check_one(item: dict[str, Any], timeout: float, verify_met_api: bool = False
         info = _verify_met_api(item, timeout)
         if info is None and out["state"] == "ok":
             out.update(state="warn_api", note="Met API verification unavailable")
-    elif host == "www.artic.edu" and gated:
+    elif host == "www.artic.edu" and (verify_met_api or gated):
         info = _verify_aic_api(item, timeout)
+        if info is None and out["state"] == "ok":
+            out.update(state="warn_api", note="AIC API verification unavailable")
     if info:
         out.update(info)
-        if info.get("aic_api_public_domain") is False and item["rights"].get("detail_crop_url"):
-            out.update(state="broken", error="AIC does not confirm public image rights")
         if gated and out["state"] != "broken":
             out["note"] = "HTML gated, confirmed object via museum API"
     return out
@@ -328,7 +343,10 @@ def main() -> int:
         "--workers", type=int, default=4, help="Concurrent HTTP workers (default: 4, per-host paced)."
     )
     parser.add_argument(
-        "--verify-met-api", action="store_true", help="Also verify Met works via Met Collection API."
+        "--verify-museum-apis",
+        "--verify-met-api",
+        action="store_true",
+        help="Verify Met and Art Institute of Chicago accession numbers and image permissions.",
     )
     parser.add_argument(
         "--check-iiif-cors",
@@ -350,7 +368,9 @@ def main() -> int:
     else:
         mode = "permalinks"
         with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-            futures = [pool.submit(check_one, item, args.timeout, args.verify_met_api) for item in entries]
+            futures = [
+                pool.submit(check_one, item, args.timeout, args.verify_museum_apis) for item in entries
+            ]
             results = sorted((f.result() for f in as_completed(futures)), key=lambda r: r["id"])
 
     counts = {
@@ -375,7 +395,12 @@ def main() -> int:
                 if row["state"] != "ok":
                     print(
                         f"- `{row['id']}` · {row.get('kind', 'page')} · {row['status'] or 'network'} · "
-                        f"`{row['state']}`",
+                        f"`{row['state']}`"
+                        + (
+                            f" · {row.get('error') or row.get('note')}"
+                            if row.get("error") or row.get("note")
+                            else ""
+                        ),
                         file=stream,
                     )
             print(file=stream)

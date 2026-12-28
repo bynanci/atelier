@@ -62,7 +62,7 @@ The tests start a loopback server on a free port. They check the drawing, readin
 The [evaluation guide](evals/benchmarks/README.md) covers scoring, browser evidence and the frozen comparison. Use fictional text only. For link audits, keep the online job separate from offline PR checks.
 
 ```bash
-python3 scripts/check_links.py --verify-met-api --strict --report dist/links.json
+python3 scripts/check_links.py --verify-museum-apis --strict --report dist/links.json
 python3 scripts/check_links.py --check-iiif-cors --strict --report dist/iiif.json
 ```
 

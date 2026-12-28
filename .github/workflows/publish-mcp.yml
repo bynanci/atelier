@@ -98,12 +98,26 @@ jobs:
           ./mcp-publisher validate server.json
 
       - name: Keep checked release files together
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: atelier-${{ steps.meta.outputs.version }}
           path: dist/releases/v${{ steps.meta.outputs.version }}/
           compression-level: 0
           if-no-files-found: error
+
+      - name: Retrieve the artifact in a dry run
+        if: inputs.dry_run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: atelier-${{ steps.meta.outputs.version }}
+          path: ${{ runner.temp }}/verified-artifact
+      - name: Compare every artifact file to the originals
+        if: inputs.dry_run
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          diff -qr "dist/releases/v$VERSION" "$RUNNER_TEMP/verified-artifact"
+          (cd "$RUNNER_TEMP/verified-artifact" && sha256sum -c SHA256SUMS.txt)
 
   release:
     needs: build
@@ -113,7 +127,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: atelier-${{ needs.build.outputs.version }}
       - name: Upload a draft and compare every download before publishing

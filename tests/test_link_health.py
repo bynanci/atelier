@@ -1,6 +1,7 @@
 """Exercise endpoint failures offline. Live museum traffic belongs in link-health.yml."""
 
 import io
+import json
 import sys
 import unittest
 import urllib.error
@@ -64,6 +65,32 @@ class LinkHealth(unittest.TestCase):
         ):
             self.open.side_effect = [Response(), Response(record)]
             self.assertEqual(links.check_one(self.work, 1, True)["state"], "broken")
+
+    def test_aic_even_a_live_image_must_belong_to_the_public_work(self):
+        rights = self.work["rights"]
+        rights.update(
+            source_url="https://www.artic.edu/artworks/16568/water-lilies",
+            object_id="1933.1157",
+            detail_crop_url="https://www.artic.edu/iiif/2/img-1/full/800,/0/default.jpg",
+        )
+        record = {
+            "id": 16568,
+            "main_reference_number": "1933.1157",
+            "is_public_domain": True,
+            "image_id": "img-1",
+        }
+        for change in (
+            {},
+            {"id": 42},
+            {"main_reference_number": "123"},
+            {"is_public_domain": False},
+            {"image_id": "img-10"},
+        ):
+            with self.subTest(change=change):
+                self.open.side_effect = [Response(), Response(json.dumps({"data": record | change}).encode())]
+                self.assertEqual(links.check_one(self.work, 1, True)["state"], "broken" if change else "ok")
+        self.open.side_effect = [Response(), OSError()]
+        self.assertEqual(links.check_one(self.work, 1, True)["state"], "warn_api")
 
     def probe(self, data, mime="application/json", kind="iiif_manifest", cors="*", corp="cross-origin"):
         headers = {"Access-Control-Allow-Origin": cors, "Cross-Origin-Resource-Policy": corp}
