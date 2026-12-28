@@ -22,7 +22,7 @@ Run from the source or extracted toolkit root, in a separate environment from AS
 
 This narrow [C2PA 2.5](https://spec.c2pa.org/specifications/specifications/2.5/specs/C2PA_Specification.html) profile uses a version 2 claim titled **Atelier Provisional Mirror · Unfinished provisional AI draft**.
 
-- `c2pa.actions.v2` records `c2pa.created` with IPTC `trainedAlgorithmicMedia`.
+- `c2pa.actions.v2` records `c2pa.created` with IPTC `trainedAlgorithmicMedia`. The signer sees only the supplied draft. It sets `allActionsIncluded` to `false` to acknowledge possible unrecorded edits and verifies that boolean after signing (section 16.4.1.3).
 - `c2pa.ingredient.v3` is a metadata-only model ingredient (`inputTo`, `c2pa.types.model`, section 16.5.8). The image, its filename, user prompts and model weights are never embedded as an ingredient.
 - `c2pa.ai-disclosure` records `modelType` and `contentProfile.humanOversightLevel = prompt_guided` per sections 16.8.2 and G.5.14. The speaker has supplied a prompt and retains final judgment.
 - `dev.bynanci.atelier.provisional` explicitly marks the draft unfinished, with `finishedArtwork` and `museumOriginal` both false. This last assertion is specific to Atelier. Other viewers can show the signed title even if they do not interpret it.
