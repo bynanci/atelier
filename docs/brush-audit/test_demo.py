@@ -1,6 +1,7 @@
 """Optional offline comparison of the demo and a fresh official renderer at the selected time."""
 
 import argparse
+import hashlib
 import re
 import tempfile
 import zipfile
@@ -86,12 +87,14 @@ if __name__ == "__main__":
     with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         engine = getattr(pw, args.engine)
         packed = Path(tmp) / "standalone.html"
-        document = build().encode("utf-8")
+        current = Path(tmp) / "current.html"
+        current.write_text(build(), encoding="utf-8")
         with zipfile.ZipFile(HERE / "atelier-brush-demo-v3.0.0.zip") as snapshot:
             assert snapshot.namelist() == ["demo.html"]
-            assert snapshot.getinfo("demo.html").file_size == len(document)
             contents = snapshot.read("demo.html")
-            assert contents == document, "Use the audit checkout to compare the v3.0.0 snapshot"
+            assert hashlib.sha256(contents).hexdigest() == (
+                "fdd6d4c15cce353b48ed05eef1e32e3963ad70ab277385a6ef66066b16331b42"
+            ), "The v3.0.0 renderer is a frozen control, independent of current gallery scripts"
             packed.write_bytes(contents)
         with engine.launch(**({"executable_path": engine.executable_path} if args.engine == "webkit" else {})) as b:
             # Playwright WebKit's offline switch also blocks file: navigation.
@@ -102,6 +105,7 @@ if __name__ == "__main__":
             page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
             page.on("request", lambda r: errors.append(r.url) if r.url.startswith(("http:", "https:")) else None)
             check(page, HERE / "demo.html", args.all)
+            check(page, current, False)
             check(page, packed, False)
             assert not errors, errors
             print("PASS", args.engine, b.version, "source and standalone, playback, Ma, keyboard, narrow layout, offline")

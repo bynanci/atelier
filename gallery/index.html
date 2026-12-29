@@ -15,6 +15,7 @@
   <script defer src="./resonances.js"></script>
   <script defer src="./material-data.js"></script>
   <script defer src="./materials.js"></script>
+  <script defer src="./gesture.js"></script>
   <script defer src="./reading.js"></script>
   <script defer src="./journal.js"></script>
   <script defer src="./pigment.js"></script>
@@ -29,7 +30,9 @@
   <script defer src="./spacetime-view.js"></script>
   <script defer src="./replay.js"></script>
   <script defer src="./media.js"></script>
+  <script defer src="./touch.js"></script>
   <script defer src="./paint.js"></script>
+  <script defer src="./gesture-view.js"></script>
   <script defer src="./voice.js"></script>
   <script defer src="./studio.js"></script>
 </head>
@@ -144,6 +147,7 @@
             <button type="button" id="process" aria-haspopup="dialog"><span data-i="process">逐句看畫</span><svg><use href="#icon-external"/></svg></button>
           </div>
           <p id="decisions"></p>
+          <button id="gesture" type="button" aria-haspopup="dialog" hidden><svg><use href="#icon-cycle"/></svg><span data-i="gesture">看這一筆</span></button>
           <details id="material" hidden>
             <summary data-i="materials">這一筆的質地</summary>
             <p id="surface"></p>
@@ -182,7 +186,7 @@
           <div class="artist-row">
             <label for="artist-select" class="sr" data-i="artistLabel">選擇畫家風格</label>
             <select id="artist-select"></select>
-            <button type="button" id="chronicle" aria-haspopup="dialog"><svg><use href="#icon-cycle"/></svg><span data-i="chronicle">逐筆回看</span></button>
+            <button type="button" id="chronicle" aria-haspopup="dialog"><svg><use href="#icon-cycle"/></svg><span data-i="chronicle">研習與手繪</span></button>
           </div>
           <div id="tools" hidden>
             <div id="alternates">

@@ -202,12 +202,13 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
-## v3.1.0 · Let the speaker decide how a stroke ends *(proposed)*
+## v3.1.0 · Let the speaker decide how a stroke ends
 
 - [x] Document the [v3.0.0 brush audit](docs/brush-audit/README.md), [offline demo](docs/brush-audit/demo.html) and [reproducible measurements](docs/brush-audit/METHOD.md). The baseline covers 48 simulated studies, 28 phrasing controls and 102 local movie exports. Independent preferences remain pending.
-- [ ] Bind ordinals, pressure and negation to the named stroke. Keep the draft, the linked material exercise and the person's unaltered hand layer distinguishable. Start with explicitly counted strokes.
-- [ ] Distinguish deceleration, a loaded turn, a dry break and lift. Compare the same final marks at the same duration. Preserve the original v1 logs and manual timing.
-- [ ] Verify offline save and reopen across supported contexts. Test quiet holds and faint ink together during movie export. Keep the physical hardware checks above open until measured.
+- [x] Bind ordinals, pressure and negation to the named stroke. Keep the draft, the linked material exercise and the person's unaltered hand layer distinguishable. Start with explicitly counted strokes.
+- [x] Distinguish deceleration, a loaded turn, a dry break and lift. Compare the same final marks at the same duration. Preserve the original v1 logs and manual timing.
+- [x] Verify offline save and reopen across supported contexts. Test quiet holds and faint ink together during movie export. Keep the physical hardware checks above open until measured.
+- [x] Ship [reproducible matched-frame comparisons](docs/quiet-studio/README.md) and an [offline review kit](evals/brush-trial/README.md) with balanced orders, separate cue fidelity and work-level uncertainty.
 - [ ] Run a preregistered, position-swapped review with independent readers. Report ties, uncertainty and cue fidelity separately. See the [proposed acceptance tests](docs/brush-audit/PLAN.md).
 
 ---

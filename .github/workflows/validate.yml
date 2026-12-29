@@ -14,6 +14,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  replay-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["18.20.4", "20", "22"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: node --test tests/*.test.cjs
+
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -30,6 +49,10 @@ jobs:
             3.10
             3.14
             3.12
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
 
       - name: Validate canon, rights, gallery, version and eval sync
         run: python3 scripts/validate_canon.py
@@ -94,6 +117,8 @@ jobs:
           python3 tests/browser_studio.py
           python3 tests/browser_brush.py
           python3 tests/browser_chronicle.py
+          python3 tests/browser_gesture.py
+          python3 tests/browser_review.py
           python3 tests/browser_recorder.py
           python3 tests/browser_spacetime.py --benchmark --frames 45
 

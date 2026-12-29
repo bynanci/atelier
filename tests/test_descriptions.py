@@ -132,6 +132,7 @@ class DescriptionTests(unittest.TestCase):
                 "don't feel alone",
             ]
         )
+        phrases.extend((ROOT / "docs/brush-audit/phrases.txt").read_text(encoding="utf-8").splitlines())
         for entry in [*data["groups"].values(), *data["works"].values()]:
             phrases.extend(entry["cues"])
         js = """

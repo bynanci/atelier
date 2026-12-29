@@ -77,6 +77,17 @@ const AtelierJournal = (() => {
           " my hand stops while my eye keeps following the stroke. I would leave that small distance to the viewer.",
       );
     }
+    const pressure = marks.find(m => m.gestures?.some(g => g.weight));
+    if (pressure) {
+      const heavy = pressure.gestures.findIndex(g => g.weight === "heavy");
+      const light = pressure.gestures.findIndex(g => g.weight === "light");
+      if (heavy >= 0 && light >= 0)
+        return heavy < light
+          ? say("我的目光先被濃墨接住，再沿著比較細的那筆，慢慢回到紙色。",
+                "The darker ink catches my eye first. The thinner mark brings me back to the paper.")
+          : say("我先看見紙色從墨裡透出來。後來那筆壓深了，視線在那裡停了一下。",
+                "I see paper through the first touch. My eye rests a little longer on the later, darker mark.");
+    }
     if (revision)
       return say(
         "我把" +

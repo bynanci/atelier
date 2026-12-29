@@ -3,6 +3,7 @@
 const AtelierReading = (() => {
   const materials =
     typeof module !== "undefined" && module.exports ? require("./materials.js") : AtelierMaterials;
+  const gesture = typeof module !== "undefined" && module.exports ? require("./gesture.js") : AtelierGesture;
   const normalise = (s) => s.normalize("NFKC").toLowerCase().replace(/’/g, "'").replace(/\s+/g, " ").trim();
   const negated =
     /(?:不是|不要|不像|沒有|并非|並非|不再|不想|不太|不|没|沒有了|别|別)(?:要|有|很|那麼|感到|覺得|是|再)?\s*$|\b(?:no|not|without|never|don't|do not|isn't|aren't|wasn't|is not|don't want)(?: (?:a|an|any|really|so|that|very|feel|feeling|like|to be))?\s+$/;
@@ -40,7 +41,11 @@ const AtelierReading = (() => {
     return sum;
   }
   function reference(raw, canon, notes) {
-    const text = normalise(raw);
+    let text = normalise(raw);
+    // A brush instruction alone must not switch the supporting work. This
+    // narrow normalization also runs in query_canon.find_resonance.
+    if (/[一二兩三123]筆|\b(?:one|two|three|[123]|a) (?:[a-z]+ ){0,3}(?:brush ?)?strokes?\b/.test(text))
+      text = text.replace(/(?:停在?|只畫|畫到|走到)一半|停一下|很[輕重]|\bheavy\b/g, " ");
     const scores = {};
     for (const [key, group] of Object.entries(notes.groups)) scores[key] = weight(text, group.cues);
     let best = 0,
@@ -203,19 +208,6 @@ const AtelierReading = (() => {
     }
   }
 
-  // Count only strokes the speaker actually names. A numbered follow-up
-  // can shorten one of them without adding a stray mark of its own.
-  function countedStrokes(text) {
-    const match = text.match(
-      /([一兩二三123])(?:筆(?!記|錢|帳)|[道條][^，。]{0,7}(?:線|筆痕))|\b(one|two|three|[123])\s+(?:[a-z]+\s+){0,3}(?:brush\s*)?(?:strokes?|lines?)\b/,
-    );
-    if (!match) return 0;
-    const amount = match[1] ?? match[2];
-    // A single thread can be a keepsake, not an instruction about brush count.
-    if (/一|1|one/.test(amount) && /條|line/.test(match[0])) return 0;
-    return /三|3|three/.test(amount) ? 3 : /兩|二|2|two/.test(amount) ? 2 : 1;
-  }
-
   function readPiece(raw, original = normalise(raw)) {
     const text = original
       .replace(/\bleave\s+(?:out\b.*|[^.!?,]{1,70}\s+out\b)/g, "")
@@ -233,8 +225,9 @@ const AtelierReading = (() => {
         "",
       );
     let hits = locate(text, forms);
-    const strokes = countedStrokes(text);
-    if (strokes && hits.every((h) => h.kind === "dry" || h.kind === "thread")) {
+    const strokes = gesture.count(text);
+    if (strokes && hits.every((h) => h.kind === "dry" || h.kind === "thread" ||
+        (h.kind === "light" && gesture.lightIsWeight(text)))) {
       hits = [{ kind: "trace", strokes, i: text.length, end: text.length }];
     }
     const lit = has(text, "亮著|發亮|透光|lit|glowing|glows|shining");
@@ -413,29 +406,6 @@ const AtelierReading = (() => {
     return { raw, parts: parts.filter((m) => !m.hidden), text };
   }
 
-  function stopStroke(mark, piece) {
-    if (!mark?.strokes) return false;
-    const text = piece.text;
-    if (/^(?:leave it unfinished|keep it unfinished|別補完|不用補完|不要補完)$/.test(text))
-      return !!mark.stop;
-    if (!/一半|半途|中途|半截|\bhalf(?:way| way)?\b/.test(text)) return false;
-    if (/不要|不會|別|不能|\b(?:not|never|don't|doesn't|shouldn't|won't)\b/.test(normalise(piece.raw)))
-      return true;
-    const ordinal = text.match(/第[一二三123]|最後一|\b(?:first|second|third|last)\b/)?.[0];
-    if (!ordinal && mark.strokes > 1) return false;
-    const index =
-      !ordinal || /最後|last/.test(ordinal)
-        ? mark.strokes
-        : /一|1|first/.test(ordinal)
-          ? 1
-          : /二|2|second/.test(ordinal)
-            ? 2
-            : 3;
-    if (index > mark.strokes) return false;
-    mark.stop = { index, raw: piece.raw };
-    return true;
-  }
-
   // Only bind a colour to a preceding noun when the speaker corrects
   // that noun. A new subject or a repeated colour gets its own mark.
   function reviseColour(pieces, i) {
@@ -515,13 +485,11 @@ const AtelierReading = (() => {
       const single = p.parts.length === 1 && p.parts[0];
       if (single?.modifier) continue;
       const previous = layers.at(-1);
-      if (single?.kind === "trace") {
-        if (single.strokes && !/^(?:第|最後一)/.test(p.text)) stopStroke(single, p);
-        else if (stopStroke(previous, p)) {
-          single.modifier = true;
-          continue;
-        }
+      if (gesture.bind(previous, p)) {
+        single.modifier = true;
+        continue;
       }
+      if (single?.strokes) gesture.start(single, normalise(p.raw));
       if (
         single &&
         previous &&
@@ -599,7 +567,11 @@ const AtelierReading = (() => {
       mark.y = mark.high ? 230 : mark.low ? 765 : mark.middle ? 500 : null;
     }
     const material = materials.read(text, link?.work);
-    return { raw, link, material, pieces, marks: active, quiet, dense, dark, counts };
+    // Lock the paper across edits to a named gesture, including a removed
+    // follow-up. A change to a different subject may still change the wash.
+    const groundKey = active.some(m => m.strokes)
+      ? active.map(m => m.strokes ? "gesture" : m.raw).join("|") : raw;
+    return { raw, link, material, pieces, marks: active, quiet, dense, dark, counts, groundKey };
   }
   // Follow the order of the description without recomposing the other shapes.
   // A modifying phrase belongs to the same stage as its subject.

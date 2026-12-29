@@ -630,6 +630,9 @@ def find_resonance(entries: list[dict[str, Any]], description: str) -> dict[str,
     if not isinstance(description, str) or not description.strip() or len(description) > MAX_DESCRIPTION:
         raise ValueError(f"description must contain 1–{MAX_DESCRIPTION} characters and cannot be blank.")
     text = " ".join(unicodedata.normalize("NFKC", description).lower().replace("’", "'").split())
+    # An explicit gesture alone should not change the supporting artwork.
+    if re.search(r"[一二兩三123]筆|\b(?:one|two|three|[123]|a) (?:[a-z]+ ){0,3}(?:brush ?)?strokes?\b", text):
+        text = re.sub(r"(?:停在?|只畫|畫到|走到)一半|停一下|很[輕重]|\bheavy\b", " ", text)
     notes = json.loads((CANON_PATH.parent / "emotions/resonances.json").read_text(encoding="utf-8"))
     groups = notes["groups"]
     group_scores = {key: _cue_strength(text, d["cues"]) for key, d in groups.items()}

@@ -297,6 +297,9 @@ const AtelierReplay = (() => {
     const close = button(top, "×", () => dialog.close(), "ar-close");
     close.setAttribute("aria-label", t("關閉", "Close"));
     const page = element(dialog, "div", "ar-content");
+    if (globalThis.isSecureContext === false)
+      element(dialog, "p", "ar-seal", t("區網 HTTP 無法保證網頁來源。請用可信的本機檔案或 HTTPS。",
+        "HTTP cannot authenticate this page. Prefer a trusted local copy or HTTPS."));
     const io = element(dialog, "div", "ar-io");
     const seal = element(dialog, "p", "ar-seal");
     const error = element(dialog, "p", "ar-error");
@@ -527,9 +530,12 @@ const AtelierReplay = (() => {
       const label = element(options, "label", null, t("運筆", "Replay"));
       const mode = element(label, "select", "ar-motion");
       element(mode, "option", null, t("自然運筆", "Brush motion")).value = "natural";
+      element(mode, "option", null, t("轉折按住 · 試看", "Hold at turns · trial")).value = "press";
+      element(mode, "option", null, t("分句停頓 · 試看", "Varied waits · trial")).value = "phrase";
       element(mode, "option", null, t("逐筆紀錄", "Individual records")).value = "records";
       mode.onchange = () => {
-        const next = mode.value === "natural" ? natural : raw;
+        const next = mode.value === "natural" ? natural : mode.value === "records" ? raw :
+          AtelierMotion.view(raw, AtelierStudies[h.work], mode.value);
         if (next === log) return;
         pause();
         const previous = clock;

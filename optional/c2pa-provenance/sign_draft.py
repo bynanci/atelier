@@ -11,7 +11,7 @@ import os
 import re
 from pathlib import Path
 
-VERSION = "3.0.0"
+VERSION = "3.1.0"
 NAME = "Atelier Provisional Mirror"
 TITLE = NAME + " · Unfinished provisional AI draft"
 STATUS = "dev.bynanci.atelier.provisional"

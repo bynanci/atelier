@@ -1,0 +1,109 @@
+// A named stroke uses the same seven material hairs on the sheet and in
+// replay. Coordinates are in the local 640 × 128 brush, never in #marks.
+"use strict";
+const AtelierTouch = (() => {
+  const brush = typeof module !== "undefined" && module.exports ? require("./brush.js") : AtelierBrush;
+  const { touches } = typeof module !== "undefined" && module.exports
+    ? require("./material-data.js") : AtelierMaterialData;
+  const W = 640, H = 128;
+  const unit = x => Math.max(0, Math.min(1, x));
+  const bell = x => Math.exp(-x * x);
+  function contact(g, u) {
+    const landing = g.weight === "heavy" ? 0.88 : g.weight === "light" ? 0.23 : 0.53;
+    const open = 1 - (1 - landing) * bell((u - 0.05) / 0.12);
+    const release = 1 - 0.82 * unit((u - 0.74) / 0.24) ** 2;
+    const body = 0.88 + 0.21 * bell((u - 0.35) / 0.12) - 0.13 * bell((u - 0.58) / 0.065);
+    return open * release * body * (g.weight === "light" ? 0.57 : g.weight === "heavy" ? 1.39 : 1);
+  }
+  function path(template, g, length, thickness) {
+    const n = template[0].length / 3;
+    const centre = [];
+    for (let j = 0; j < n; j++) {
+      const at = k => template.reduce((a, line) => a + line[3 * j + k], 0) / template.length;
+      const u = j / (n - 1);
+      const back = (g.reverse ? 120 * unit(1 - u / 0.19) ** 2 : 0)
+        + (g.end === "hook" ? -104 * unit((u - 0.78) / 0.2) ** 2 : 0);
+      const curl = g.end === "hook" ? -31 * bell((u - 0.94) / 0.07) : 0;
+      const x = at(0) + back, y = at(1) + curl;
+      const prev = centre.at(-1);
+      const distance = prev ? prev.distance + Math.hypot((x - prev.x) * length / W, (y - prev.y) * thickness / H) : 0;
+      centre.push({ x, y, back, curl, distance, pressure: contact(g, u) });
+    }
+    const lines = template.map(line => centre.flatMap(({ back, y, curl, pressure }, j) => {
+      const a = line[3 * j + 2];
+      const ink = !a || (g.dry && a < 110) ? 0 : Math.min(255, Math.max(1, Math.round(a * pressure)));
+      return [Math.round(line[3 * j] + back),
+        Math.round(y + (line[3 * j + 1] + curl - y) * (0.34 + 0.66 * pressure)), ink];
+    }));
+    return { centre, lines };
+  }
+
+  function score({ template, g = {}, length, thickness, dry = false, timing = true }) {
+    const { centre, lines } = path(template, g, length, thickness);
+    const radius = (dry || g.dry ? 4.5 : 8) * (g.weight === "light" ? 0.75 : g.weight === "heavy" ? 1.2 : 1);
+    const cutoff = centre.at(-1).distance * (g.end === "half" ? 0.5 : g.end === "open" ? 0.7 : 1);
+    const mask = new Uint8Array(W * H);
+    const when = timing ? new Float32Array(W * H).fill(Infinity) : null;
+    let first = Infinity, last = 0;
+    let time = 0;
+    // Slow into the loaded shoulder and lift. Allocate time by arc length,
+    // so an unevenly sampled template cannot masquerade as a hesitation.
+    for (let i = 0; i < centre.length; i++) {
+      const c = centre[i];
+      const u = c.distance / centre.at(-1).distance;
+      const step = i ? c.distance - centre[i - 1].distance : 0;
+      const drag = 1 + 1.7 * bell((u - 0.07) / 0.08) + 0.8 * bell((u - 0.37) / 0.07)
+        + 1.6 * bell((u - 0.86) / 0.09) + (g.hold ? 1.7 * bell((u - 0.48) / 0.04) : 0);
+      time += step * (1.6 + c.pressure * 0.36) * drag;
+      c.time = time;
+    }
+    const speed = g.pace === "slow" ? 1.67 : g.pace === "fast" ? 0.56 : 1;
+    brush.maxInkMask(lines, W, H, radius, (k, value, i, u, edge) => {
+      const a = centre[i - 1], b = centre[i];
+      if (a.distance + (b.distance - a.distance) * u > cutoff) return;
+      mask[k] = Math.max(mask[k], value);
+      if (!when) return;
+      const t = (a.time + (b.time - a.time) * u) * speed + 21 * unit(edge / radius) ** 2;
+      when[k] = Math.min(when[k], t);
+      first = Math.min(first, t);
+      last = Math.max(last, t);
+    });
+    if (!timing) return { mask };
+    if (!Number.isFinite(first)) first = 0;
+    // A hold has a real plateau, independent of paint spread. Start at
+    // first contact, omit the non-marking approach and dry tail.
+    const span = Math.ceil(last - first) + 46;
+    for (let k = 0; k < when.length; k++) when[k] -= first;
+    const hold = g.hold ? 350 : 0, pivot = Math.round(span * 0.48);
+    return { mask, when, duration: span + hold, pivot, hold, g, cutoff, centre };
+  }
+
+  function paint(ctx, mark, options) {
+    const { material, edition, colour, rand, pressure, record } = options;
+    const length = mark.groupSize > 1 ? 380 : 618;
+    const variants = touches[material?.preset ?? "raw_xuan_ink"];
+    for (let j = 0; j < mark.strokes; j++) {
+      const g = mark.gestures[j];
+      const horizontal = ["left", "right"].includes(g.direction);
+      const d = (j - (mark.strokes - 1) / 2) * length * 0.34 + rand(-12, 12);
+      const x = (mark.x ?? 500) + (horizontal ? 0 : d), y = (mark.y ?? 526) + (horizontal ? d : 0);
+      const angle = ({ left: Math.PI, right: 0, up: -Math.PI / 2 }[g.direction] ?? Math.PI / 2)
+        + rand(-0.063, 0.063);
+      const width = g.width === "fine" ? 7 : g.width === "broad" || mark.dry ? 41 : 23;
+      const thickness = width * pressure * 2.9 * (g.weight === "light" ? 0.69 : g.weight === "heavy" ? 1.29 : 1);
+      const template = variants[(j + edition) % variants.length];
+      const pass = score({ template, g, length, thickness, dry: mark.dry, timing: !!record?.capture });
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(length / W, thickness / H);
+      ctx.translate(-W / 2, -H / 2);
+      if (record?.capture) record.capture.push({ ...pass, inverse: ctx.getTransform().inverse() });
+      if (!record || record.index++ < record.limit) ctx.drawImage(brush.layer(pass.mask, colour, W, H), 0, 0);
+      ctx.restore();
+    }
+  }
+  const elapsed = (pass, ms) => ms - Math.max(0, Math.min(pass.hold, ms - pass.pivot));
+  return { W, H, paint, score, elapsed, contact };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = AtelierTouch;

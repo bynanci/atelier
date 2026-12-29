@@ -1,0 +1,114 @@
+"use strict";
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { resolve } = require("node:path");
+const R = require("../gallery/reading.js");
+const T = require("../gallery/touch.js");
+const C = require("../gallery/chronicle.js");
+const M = require("../gallery/motion.js");
+const J = require("../gallery/journal.js");
+const works = require("../skills/atelier/references/canon.json");
+const notes = require("../skills/atelier/references/emotions/resonances.json");
+const studies = require("../gallery/study-data.js");
+const { touches } = require("../gallery/material-data.js");
+const compose = raw => R.compose(raw, works, notes);
+const paths = raw => compose(raw).marks.flatMap(m => m.gestures || []);
+
+test("28 archived utterances, including ordinals, no added strokes or forced closing question", () => {
+  const phrases = readFileSync(resolve(__dirname, "../docs/brush-audit/phrases.txt"), "utf8").trim().split("\n");
+  const expected = [
+    "_", "light", "heavy", "slow", "fast", "half", "lift", "_/_", "_/half", "_/lift",
+    "heavy/light", "heavy/light", "light/heavy", "_/half/_", "half", "broad", "fine", "right",
+    "true", "open", "_", "light", "heavy", "_/half", "heavy/light", "light/heavy", "_/_/half", "_/_/_",
+  ];
+  assert.equal(phrases.length, 28);
+  phrases.forEach((raw, i) => {
+    const m = compose(raw);
+    assert.equal(m.raw, raw);
+    assert.equal(m.marks.length, 1, raw);
+    assert.equal(R.stages(m).length, 1, raw);
+    assert.equal(m.marks[0].kind, "trace", raw);
+    assert.equal(m.marks[0].gestures.map(g => Object.values(g).join(",") || "_").join("/"), expected[i], raw);
+    for (const lang of ["en", "zh"]) assert.doesNotMatch(J.read(m, lang), /[?？]\s*$/);
+  });
+});
+
+test("a direction can change independently of a new subject or an explicit addition", () => {
+  assert.deepEqual(paths("兩筆，第一筆重，第二筆很輕。第二筆停在一半，別補完。"),
+    [{ weight: "heavy" }, { weight: "light", end: "half" }]);
+  assert.deepEqual(paths("兩筆，第一筆往上，第二筆向左。"), [{ direction: "up" }, { direction: "left" }]);
+  assert.deepEqual(paths("Two strokes. First one fast. Last one slow."), [{ pace: "fast" }, { pace: "slow" }]);
+  assert.deepEqual(paths("三筆，最後一筆停在一半，別補完。"), [{}, {}, { end: "half" }]);
+  assert.deepEqual(paths("Two strokes. Do not stop the second halfway."), [{}, { end: "lift" }]);
+  assert.deepEqual(paths("兩筆，再添一筆。"), [{}, {}, {}]);
+  assert.deepEqual(paths("Two strokes. Add one more stroke."), [{}, {}, {}]);
+  assert.deepEqual(paths("兩筆，不要再添一筆。"), [{}, {}]);
+  assert.deepEqual(paths("一筆逆入，停一下，回鋒。"), [{ reverse: true, hold: true, end: "hook" }]);
+  for (const text of ["一筆記錄", "第二筆交易", "三筆款項", "不要畫一筆", "A light in the window.", "星期三是濕的，樓梯往海底長。"])
+    assert.equal(paths(text).length, 0, text);
+  assert.ok(compose("A light in the window.").marks.some(m => m.kind === "window" && m.inside?.kind === "light"));
+  assert.deepEqual(paths("Two strokes. A light in the window."), [{}, {}]);
+});
+
+test("arc-length cut preserves the original prefix, a hold freezes travel, heavier pressure deposits more", () => {
+  const mass = mask => mask.reduce((n, p) => n + p, 0);
+  for (const [medium, templates] of Object.entries(touches)) {
+    for (const template of templates) {
+      const render = g => T.score({ g, template, length: 618, thickness: 60 });
+      const full = render({}), half = render({ end: "half" }), hold = render({ hold: true });
+      assert.equal(half.cutoff * 2, full.cutoff);
+      assert.deepEqual(hold.mask, full.mask);
+      assert.ok(mass(half.mask) < mass(full.mask), medium);
+      for (let i = 0; i < half.mask.length; i++) {
+        if (half.mask[i] > full.mask[i] || (i % T.W < 220 && half.mask[i] !== full.mask[i]))
+          assert.fail("prefix changed at " + i + " on " + medium);
+      }
+      assert.ok(mass(render({ weight: "light" }).mask) < mass(render({ weight: "heavy" }).mask));
+      assert.ok(render({ pace: "fast" }).duration < render({ pace: "slow" }).duration);
+      assert.equal(T.elapsed(hold, hold.pivot), T.elapsed(hold, hold.pivot + hold.hold));
+      assert.ok(T.elapsed(hold, hold.pivot + hold.hold + 1) > hold.pivot);
+    }
+  }
+});
+
+test("48 opt-in turn and pause studies preserve duration, source and hand time at all playback ratios", async () => {
+  for (const work of works) {
+    const p = studies[work.id], raw = C.study(work, p);
+    const sealed = await C.serialize(raw);
+    const natural = M.view(raw, p), press = M.view(raw, p, "press"), phrase = M.view(raw, p, "phrase");
+    assert.ok(press.strokes.some(s => s.holds?.length), work.id);
+    for (const ma of [0, 0.5, 1, 2, 4]) {
+      const c = C.timeline(natural, ma), a = C.timeline(press, ma), b = C.timeline(phrase, ma);
+      assert.equal(c.duration, a.duration);
+      assert.equal(c.duration, b.duration);
+      assert.deepEqual(a.items.map(i => i.wait), c.items.map(i => i.wait));
+      if (ma) assert.notDeepEqual(b.items.map(i => i.wait), c.items.map(i => i.wait));
+      else assert.deepEqual(b.items.map(i => i.wait), c.items.map(i => i.wait));
+      for (const item of a.items) {
+        for (const { centre, half } of item.stroke.holds ?? []) {
+          const t = item.start + centre;
+          const enter = a.at(t - half), leave = a.at(t + half);
+          assert.deepEqual(M.tip(enter), M.tip(leave));
+          assert.equal(enter.travel, leave.travel);
+          assert.notEqual(c.at(t - half).travel, c.at(t + half).travel);
+        }
+      }
+    }
+    for (const s of press.strokes.filter(s => s.travelAt)) {
+      const end = s.samples.at(-1)[2];
+      let previous = 0;
+      for (let i = 0; i <= end; i++) {
+        const elapsed = s.travelAt(i);
+        assert.ok(elapsed >= previous && elapsed <= end, work.id);
+        previous = elapsed;
+      }
+      assert.equal(previous, end);
+    }
+    assert.equal(await C.serialize(raw), sealed);
+  }
+  const hand = C.appendMarks(C.studio(60, 60), [
+    { startMs: 123, colour: "#456712", samples: [[10, 5, 0, 300, 1, 0], [1, 5, 38, 0, 0, 0]] },
+  ]);
+  for (const variant of ["press", "phrase"]) assert.deepEqual(M.view(hand, null, variant), M.view(hand));
+});

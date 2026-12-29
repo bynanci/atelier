@@ -1284,8 +1284,8 @@ def validate_gallery_offline_purity(errors: list[str]) -> None:
         "index.html", "collection.html", "studio.css", "brush.css", "brush.js",
         "chronicle.js", "motion.js", "ink.js", "recorder.js", "vendor/mediabunny.min.js", "replay.js", "replay.css",
         "spacetime.js", "spacetime-view.js", "spacetime.css", "trace.js", "study-data.js",
-        "material-data.js", "materials.js", "reading.js", "journal.js", "pigment.js", "paper.js",
-        "paint.js", "voice.js", "media.js", "studio.js", "seal.svg",
+        "material-data.js", "materials.js", "gesture.js", "reading.js", "journal.js", "pigment.js", "paper.js",
+        "touch.js", "paint.js", "gesture-view.js", "voice.js", "media.js", "studio.js", "seal.svg",
     ):
         path = gallery / name
         if not path.is_file():

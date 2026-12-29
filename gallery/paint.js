@@ -9,8 +9,7 @@ const AtelierPrint = (() => {
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const { kubelkaMunkMix: mix } = typeof module !== "undefined" && module.exports
     ? require("./pigment.js") : AtelierPigment;
-  const brush = typeof module !== "undefined" ? require("./brush.js") : AtelierBrush;
-  const { touches } = typeof module !== "undefined" ? require("./material-data.js") : AtelierMaterialData;
+  const touch = typeof module !== "undefined" ? require("./touch.js") : AtelierTouch;
   let _cachedMediaEngine = null;
   function getMediaEngine() {
     if (typeof module !== "undefined" && module.exports) {
@@ -135,7 +134,7 @@ const AtelierPrint = (() => {
     ctx.putImageData(image, 0, 0);
   }
 
-  function composeLayer(canvas, model, edition, width) {
+  function composeLayer(canvas, model, edition, width, record) {
     canvas.width = width;
     canvas.height = Math.round((width * H) / W);
     const ctx = canvas.getContext("2d", { willReadFrequently: true, alpha: false });
@@ -412,7 +411,7 @@ const AtelierPrint = (() => {
     const washColour = dark ? "#416076" : byLightness[1] || "#9c9887";
     // Wording affects the faint underpainting even when two passages mention
     // identical objects. Hold the layout steady across small local edits.
-    rand = stream(printSeed + "|ground|" + model.raw);
+    rand = stream(printSeed + "|ground|" + (model.groundKey ?? model.raw));
     for (let i = 0; i < 12; i++) {
       sweep(
         rand(10, W),
@@ -1402,34 +1401,8 @@ const AtelierPrint = (() => {
       ctx.restore();
       if (m.dry) specks(x, y, r * 1.35, r * 1.35, paper, 220, 0.92);
     }
-    // A count and a stopping point belong to the gesture, even before any
-    // surface treatment. Anchor the start so a shorter stroke ends mid-air.
     function strokes(m) {
-      const horizontal = /橫|\bhorizontal\b/i.test(m.raw);
-      const originX = m.x ?? 500,
-        originY = m.y ?? 526;
-      const span = (m.groupSize > 1 ? 380 : 618) * Math.min(m.scale, 1.08);
-      const weight = /細|\b(?:fine|thin)\b/i.test(m.raw) ? 7 : m.dry || /粗|\bthick\b/i.test(m.raw) ? 41 : 23;
-      const col = flavour(m, ink);
-      for (let j = 0; j < m.strokes; j++) {
-        const d = (j - (m.strokes - 1) / 2) * (span * 0.34) + rand(-12, 12);
-        const half = m.stop?.index === j + 1;
-        const mid = half ? -span / 4 : 0;
-        const x = originX + (horizontal ? mid : d);
-        const y = originY + (horizontal ? d : mid);
-        const angle = (horizontal ? 0 : pi / 2) + rand(-0.063, 0.063);
-        const variants = touches[material?.preset ?? "raw_xuan_ink"];
-        const strands = variants[(j + edition) % variants.length];
-        const mask = brush.maxInkMask(strands, 640, 128, m.dry ? 4.5 : 8);
-        const stamp = brush.layer(mask, col, 640, 128);
-        const length = span / (half ? 2 : 1);
-        const thick = weight * pressure * 2.9;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(angle);
-        ctx.drawImage(stamp, -length / 2, -thick / 2, length, thick);
-        ctx.restore();
-      }
+      touch.paint(ctx, m, { material, edition, colour: flavour(m, ink), rand, pressure, record });
     }
     const depth = {
       mist: 0,
@@ -1882,13 +1855,13 @@ const AtelierPrint = (() => {
     canvas.dataset.renderer = "canvas2d";
     return canvas;
   }
-  function draw(canvas, model, edition = 0, width = 1500) {
-    return onPaper(canvas, composeLayer(canvas, model, edition, width));
+  function draw(canvas, model, edition = 0, width = 1500, record = null) {
+    return onPaper(canvas, composeLayer(canvas, model, edition, width, record));
   }
   // Render only the generated underpainting. The separate hand layer is
   // composited at export, and is never passed to a shader or texture filter.
-  async function drawTactile(canvas, model, edition = 0, width = 1500) {
-    const layer = composeLayer(canvas, model, edition, width);
+  async function drawTactile(canvas, model, edition = 0, width = 1500, record = null) {
+    const layer = composeLayer(canvas, model, edition, width, record);
     const renderer = await AtelierPaper.apply(layer.ctx, rgb(layer.paper), edition, layer.material);
     if (!renderer) return onPaper(canvas, layer);
     canvas.dataset.renderer = renderer;

@@ -13,6 +13,7 @@
 ```sh
 python3 -IS docs/brush-audit/check_results.py
 python3 docs/brush-audit/pack_demo.py dist/brush-demo.html
+# 以目前 checkout 重建。若要重現 3.0.0，直接使用本目錄封存的 ZIP。
 python3 docs/brush-audit/pack_demo.py dist/brush-demo.zip
 ```
 

@@ -222,9 +222,12 @@ const AtelierRecorder = (() => {
     return null;
   }
 
-  async function video({ plan, canvas, render, format, stream, signal, progress }) {
+  async function video({ plan, canvas, render, format, stream, signal, progress, bitrateScale = 1 }) {
     const selected = await profile(format, canvas.width, canvas.height, plan.fps);
     if (!selected) throw Error("No local encoder");
+    // Optional local encoding control for the matched-frame brush study.
+    if (![1, 2].includes(bitrateScale)) throw RangeError("Unsupported bitrate scale");
+    selected.config.bitrate = Math.min(16000000, selected.config.bitrate * bitrateScale);
     const M = await muxer();
     checkAbort(signal);
     // StreamTarget closes its own writer on cancel. A separate proxy keeps
