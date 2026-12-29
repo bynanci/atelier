@@ -46,6 +46,8 @@ jobs:
       - name: Exercise tactile painting and current and historical evaluations
         run: |
           python3 skills/atelier/scripts/tactile_paint.py --self-test
+          python3 skills/atelier/scripts/media_transfer.py --self-test
+          python3 -IS scripts/verify_artist_styles.py --self-test
           python3 scripts/run_evals.py --self-test
           python3 scripts/benchmark_evals.py --self-test
           python3 scripts/eval_2afc.py --self-test
@@ -97,6 +99,7 @@ jobs:
         run: |
           python3 tests/browser_materials.py
           python3 tests/browser_paper.py
+          python3 tests/browser_styles_multimodal.py
 
       - name: Reproduce all 18 Mode A note downloads offline
         run: python3 tests/browser_benchmark.py

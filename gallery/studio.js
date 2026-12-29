@@ -97,6 +97,24 @@
       "這一稿沒畫完。文字還在，可以再試一次。",
       "This draft didn’t finish. Your words are still here.",
     ],
+    artistLabel: ["選擇畫家風格", "Choose a master"],
+    artistAuto: ["畫家風格：依線索自動對應（48 位公有領域典藏）", "Style: Auto-match from 48 public-domain masters"],
+    eastAsianGroup: ["東亞典藏 (24)", "East Asian Canon (24)"],
+    westernGroup: ["西洋典藏 (24)", "Western Canon (24)"],
+    pickImage: ["圖片", "Image"],
+    pickVideo: ["影片", "Video"],
+    pickAudio: ["聲音", "Sound"],
+    clearMedia: ["移除素材", "Remove media"],
+    mediaError: ["無法讀取這份素材。請換一個本地圖片、影片或聲音檔。", "Could not read that file. Try a local image, video, or audio file."],
+    mediaLoading: ["正在本機解析素材…", "Reading media locally…"],
+    compare: ["對照風格", "Compare styles"],
+    compareTitle: ["不同畫家的同一份素材", "Same input across different masters"],
+    compareSub: [
+      "點選任一位畫家，以對方的色彩與筆法重新轉譯這份素材。所有運算都在本機完成。",
+      "Select any master to repaint this input through their pigment and brushwork grammar locally.",
+    ],
+    compareMore: ["換一組畫家", "Next six masters"],
+    compareApply: ["以此畫家重繪", "Paint with this master"],
   };
   const examples = [
     {
@@ -438,6 +456,122 @@
     drag = null,
     strokes = [],
     undone = [];
+  let selectedArtistId = "",
+    attachedMedia = null,
+    compareGroup = 0;
+  const COMPARE_GROUPS = [
+    [
+      "xu-wei-miscellaneous-flowers-1575",
+      "van-gogh-almond-blossom-1890",
+      "hokusai-great-wave-1831",
+      "kathe-kollwitz-self-portrait-1915",
+      "rembrandt-jewish-bride-1667",
+      "huang-tu-shui-water-buffalo-1930",
+    ],
+    [
+      "fan-kuan-travelers-1000",
+      "monet-water-lilies-1906",
+      "sakai-hoitsu-summer-autumn-grasses-1821",
+      "fra-angelico-annunciation-san-marco-1443",
+      "vermeer-milkmaid-1658",
+      "munch-moonlight-1893",
+    ],
+    [
+      "ma-yuan-angler-1195",
+      "caravaggio-calling-st-matthew-1600",
+      "hiroshige-sudden-shower-1857",
+      "cezanne-mont-sainte-victoire-1904",
+      "hammershoi-interior-sunlight-1906",
+      "kim-jeong-hui-sehando-1844",
+    ],
+    [
+      "guo-xi-early-spring-1072",
+      "turner-rain-steam-speed-1844",
+      "uemura-shoen-mother-child-1934",
+      "berthe-morisot-cradle-1872",
+      "hilma-af-klint-swan-17-1915",
+      "tohaku-pine-trees-1595",
+    ],
+    [
+      "ni-zan-rongxi-studio-1372",
+      "chardin-soap-bubbles-1734",
+      "huang-gongwang-fuchun-1350",
+      "mary-cassatt-childs-bath-1893",
+      "redon-closed-eyes-1890",
+      "chen-cheng-po-chiayi-street-1926",
+    ],
+    [
+      "sesshu-splashed-ink-1495",
+      "millet-angelus-1859",
+      "guan-daosheng-bamboo-rock-1310",
+      "friedrich-wanderer-1818",
+      "whistler-nocturne-battersea-1872",
+      "jeong-seon-inwang-jesaekdo-1751",
+    ],
+    [
+      "bada-shanren-lotus-bird-1695",
+      "corot-ville-davray-1865",
+      "shitao-landscape-album-1700",
+      "bruegel-hunters-in-the-snow-1565",
+      "gwen-john-dorelia-black-dress-1904",
+      "li-tang-whispering-pines-1124",
+    ],
+    [
+      "liang-kai-poet-marshy-bank-1205",
+      "georges-de-la-tour-penitent-magdalen-1640",
+      "hishida-shunso-fallen-leaves-1909",
+      "paula-modersohn-becker-camellia-1907",
+      "shen-zhou-walking-with-staff-1485",
+      "mi-youren-cloudy-mountains-1130",
+    ],
+  ];
+  function mediaSummaryText(media) {
+    if (!media) return "";
+    if (media.kind === "video") {
+      return both(
+        "影片素材 · " + media.frameCount + " 幀",
+        "Video · " + media.frameCount + " frames",
+      );
+    }
+    if (media.kind === "audio") {
+      return both(
+        "聲音素材 · " + media.duration.toFixed(1) + " 秒",
+        "Sound · " + media.duration.toFixed(1) + " s",
+      );
+    }
+    const w = media.meta?.sourceWidth || media.meta?.width || 0;
+    const h = media.meta?.sourceHeight || media.meta?.height || 0;
+    return both("圖片素材 · " + w + "×" + h, "Image · " + w + "×" + h);
+  }
+  function updateMediaChip() {
+    $("media-chip").hidden = !attachedMedia;
+    $("media-summary").textContent = mediaSummaryText(attachedMedia);
+  }
+  function populateArtists() {
+    const sel = $("artist-select");
+    if (!sel || !window.ATELIER_CANON) return;
+    const keep = selectedArtistId;
+    sel.replaceChildren();
+    const auto = document.createElement("option");
+    auto.value = "";
+    auto.textContent = tr("artistAuto");
+    sel.append(auto);
+    for (const [region, labelKey] of [
+      ["east_asian", "eastAsianGroup"],
+      ["western", "westernGroup"],
+    ]) {
+      const grp = document.createElement("optgroup");
+      grp.label = tr(labelKey);
+      for (const work of window.ATELIER_CANON.filter((w) => w.region === region)) {
+        const opt = document.createElement("option");
+        opt.value = work.id;
+        opt.textContent = work.artist + " · " + work.title + " (" + work.year + ")";
+        grp.append(opt);
+      }
+      sel.append(grp);
+    }
+    sel.value = keep;
+  }
   const voice = AtelierVoice.attach({
     button: $("speak"), status: $("voice-status"), reset: $("text-only"),
     words, language: () => lang, change: changeText,
@@ -452,13 +586,14 @@
   }
 
   function updateEntry() {
-    const empty = !words.value.trim();
+    const empty = !words.value.trim() && !attachedMedia;
     $("counter").textContent = words.value.length + " / " + words.maxLength;
-    $("sample").hidden = !empty;
+    $("sample").hidden = !words.value.trim() ? false : true;
     $("clear").hidden = !words.value;
     $("resume").hidden = !current;
     words.placeholder = sample();
     $("make").querySelector("span").textContent = tr(empty ? "tryIt" : "make");
+    updateMediaChip();
   }
   function label(el, label) {
     el.setAttribute("aria-label", label);
@@ -473,6 +608,7 @@
     for (const id of ["prev", "next", "undo", "redo", "enlarge", "earlier", "later"]) label($(id), tr(id));
     for (const el of document.querySelectorAll(".close")) label(el, tr("close"));
     swatches.forEach((b, i) => label(b, tr("swatches")[i]));
+    populateArtists();
     $("collection").href = collectionUrl();
     updateEntry();
     if (current) writeNote();
@@ -489,8 +625,40 @@
     document.querySelector(".index").textContent = "No. " + String(example + 1).padStart(2, "0");
     sheet.setAttribute("aria-label", tr("sampleLabel") + " · " + sample());
   }
-  function compose(raw) {
-    return AtelierReading.compose(raw, window.ATELIER_CANON, window.ATELIER_NOTES);
+  function compose(raw, opts = {}) {
+    const base = AtelierReading.compose(raw, window.ATELIER_CANON, window.ATELIER_NOTES);
+    const media = "media" in opts ? opts.media : attachedMedia;
+    const artistId = "artistId" in opts ? opts.artistId : selectedArtistId;
+    if (!media && !artistId) return base;
+    let link = base.link;
+    let material = base.material;
+    let explicitArtist = false;
+    if (artistId) {
+      const work = window.ATELIER_CANON.find((w) => w.id === artistId);
+      if (work) {
+        link = { work, note: window.ATELIER_NOTES.works[work.id] };
+        explicitArtist = true;
+        if (!AtelierMaterials.read(raw, null)) {
+          material = AtelierMaterials.profile(work.physical_medium.medium_preset, work.id);
+        }
+      }
+    } else if (media) {
+      const matched = AtelierMedia.matchMaster(media, window.ATELIER_CANON, window.ATELIER_NOTES);
+      if (matched?.work) {
+        link = matched;
+        if (!AtelierMaterials.read(raw, null)) {
+          material = AtelierMaterials.profile(matched.work.physical_medium.medium_preset, matched.work.id);
+        }
+      }
+    }
+    return {
+      ...base,
+      link,
+      material,
+      ...(media ? { media } : {}),
+      ...(explicitArtist ? { explicitArtist: true } : {}),
+      ...(opts.autoCaption ? { autoCaption: true } : {}),
+    };
   }
 
   function writeNote() {
@@ -590,6 +758,12 @@
       "speak",
       "text-only",
       "clear",
+      "artist-select",
+      "pick-image",
+      "pick-video",
+      "pick-audio",
+      "clear-media",
+      "compare-styles",
     ])
       $(id).disabled = yes;
     document.querySelector(".loader").hidden = !yes;
@@ -602,6 +776,10 @@
   function show(surface) {
     sheet.dataset.renderer = surface.dataset.renderer;
     sheet.dataset.medium = surface.dataset.medium;
+    if (surface.dataset.artist) sheet.dataset.artist = surface.dataset.artist;
+    else delete sheet.dataset.artist;
+    if (surface.dataset.grammar) sheet.dataset.grammar = surface.dataset.grammar;
+    else delete sheet.dataset.grammar;
     sheet.width = surface.width;
     sheet.height = surface.height;
     sheet.getContext("2d").drawImage(surface, 0, 0);
@@ -610,7 +788,21 @@
     show(newSurface(compose(sample()), 0, 940));
     exampleCaption();
   }
-  async function render(raw, index = 0, resume = false) {
+  function mediaAutoLabel(media) {
+    if (media.kind === "video") {
+      return both("影片轉譯 · " + media.frameCount + " 幀", "Video transfer · " + media.frameCount + " frames");
+    }
+    if (media.kind === "audio") {
+      return both(
+        "聲音轉譯 · " + media.duration.toFixed(1) + " 秒",
+        "Sound transfer · " + media.duration.toFixed(1) + " s",
+      );
+    }
+    const w = media.meta?.sourceWidth || media.meta?.width || 0;
+    const h = media.meta?.sourceHeight || media.meta?.height || 0;
+    return both("圖片轉譯 · " + w + "×" + h, "Image transfer · " + w + "×" + h);
+  }
+  async function render(raw, index = 0, resume = false, autoCaption = false) {
     if (busy) return;
     voice.cancel();
     pending(true);
@@ -624,8 +816,12 @@
       else if (!result) showSample();
       else {
         const cadence = voice.cadence();
-        const changed = raw !== current?.raw || cadence !== current?.voice;
-        const next = changed ? { ...compose(raw), voice: cadence } : current;
+        const changed =
+          raw !== current?.raw ||
+          cadence !== current?.voice ||
+          attachedMedia !== (current?.media || null) ||
+          selectedArtistId !== (current?.explicitArtist ? current?.link?.work?.id || "" : "");
+        const next = changed ? { ...compose(raw, { autoCaption }), voice: cadence } : current;
         const surface = await AtelierPrint.drawTactile(
           document.createElement("canvas"), next, index, overlay.width,
         );
@@ -660,6 +856,12 @@
     if (busy || !isResult()) return;
     keepNote();
     words.value = start ? "" : current.raw;
+    if (start) {
+      attachedMedia = null;
+      selectedArtistId = "";
+      $("artist-select").value = "";
+      updateMediaChip();
+    }
     voice.restore(start ? null : current.voice);
     fresh = start;
     if (!start) {
@@ -694,7 +896,7 @@
     fresh = false;
     words.value = current.raw;
     voice.restore(current.voice);
-    render(current.raw, edition, true);
+    render(current.raw, edition, true, !!current.autoCaption);
   };
   $("sample").onclick = () => {
     voice.restore();
@@ -708,7 +910,7 @@
     return !!current && !fresh;
   }
   function changeText() {
-    if (!words.value.trim() && isRevising()) {
+    if (!words.value.trim() && !attachedMedia && isRevising()) {
       fresh = true;
       showSample();
       setPage(false);
@@ -736,13 +938,62 @@
       words.focus();
       return;
     }
-    if (!words.value.trim()) words.value = sample();
-    const same = !fresh && words.value === current?.raw;
-    render(words.value, same ? edition : 0, !fresh);
+    let autoCaption = false;
+    let raw = words.value;
+    if (!raw.trim()) {
+      if (attachedMedia) {
+        raw = mediaAutoLabel(attachedMedia);
+        autoCaption = true;
+      } else {
+        raw = words.value = sample();
+      }
+    }
+    const same = !fresh && raw === current?.raw;
+    render(raw, same ? edition : 0, !fresh, autoCaption);
   };
   $("edition").onclick = () => {
     keepNote();
-    render(current.raw, edition + 1, true);
+    render(current.raw, edition + 1, true, !!current.autoCaption);
+  };
+  $("artist-select").onchange = () => {
+    selectedArtistId = $("artist-select").value;
+    if (isResult() && current) {
+      keepNote();
+      render(current.raw, edition, true, !!current.autoCaption);
+    } else if (!isRevising()) {
+      showSample();
+    }
+  };
+  async function attachFile(input, loader) {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file || busy) return;
+    pending(true);
+    $("media-chip").hidden = false;
+    $("media-summary").textContent = tr("mediaLoading");
+    try {
+      attachedMedia = await loader(file);
+      updateMediaChip();
+      feedback(mediaSummaryText(attachedMedia));
+    } catch (err) {
+      attachedMedia = null;
+      updateMediaChip();
+      feedback(tr("mediaError"));
+      console.error(err);
+    } finally {
+      pending(false);
+    }
+  }
+  $("pick-image").onclick = () => $("image-file").click();
+  $("pick-video").onclick = () => $("video-file").click();
+  $("pick-audio").onclick = () => $("audio-file").click();
+  $("image-file").onchange = () => attachFile($("image-file"), AtelierMedia.loadImageFile);
+  $("video-file").onchange = () => attachFile($("video-file"), AtelierMedia.loadVideoFile);
+  $("audio-file").onchange = () => attachFile($("audio-file"), AtelierMedia.loadAudioFile);
+  $("clear-media").onclick = () => {
+    attachedMedia = null;
+    updateMediaChip();
+    updateEntry();
   };
   for (const locale of ["zh", "en"])
     $(locale).onclick = () => {
@@ -988,6 +1239,65 @@
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
     showStep(step + (e.key === "ArrowLeft" ? -1 : 1));
+  };
+  function renderCompare() {
+    const grid = $("compare-grid");
+    grid.replaceChildren();
+    const ids = COMPARE_GROUPS[compareGroup % COMPARE_GROUPS.length];
+    const baseRaw = current?.raw || words.value.trim() || sample();
+    const baseMedia = current?.media || attachedMedia || null;
+    const autoCap = !!current?.autoCaption;
+    for (const id of ids) {
+      const work = window.ATELIER_CANON.find((w) => w.id === id);
+      if (!work) continue;
+      const st = AtelierMedia.styleProfile(work);
+      const card = document.createElement("div");
+      card.className = "compare-card";
+      card.dataset.artistId = work.id;
+      const preview = document.createElement("canvas");
+      const model = compose(baseRaw, { artistId: work.id, media: baseMedia, autoCaption: autoCap });
+      AtelierPrint.draw(preview, model, edition, 300);
+      preview.setAttribute("role", "img");
+      preview.setAttribute("aria-label", work.artist + " · " + work.title);
+      const title = document.createElement("div");
+      title.className = "compare-title";
+      title.textContent = work.artist + " · " + work.title;
+      const meta = document.createElement("div");
+      meta.className = "compare-meta";
+      meta.textContent =
+        work.year +
+        " · " +
+        (lang === "zh" ? st.strokeStyle.labelZh : st.strokeStyle.labelEn) +
+        " · " +
+        work.physical_medium.medium_preset;
+      const sw = document.createElement("div");
+      sw.className = "compare-swatches";
+      for (const hex of st.palette.swatches) {
+        const chip = document.createElement("i");
+        chip.style.background = hex;
+        sw.append(chip);
+      }
+      const apply = document.createElement("button");
+      apply.type = "button";
+      apply.className = "compare-apply";
+      apply.textContent = tr("compareApply");
+      apply.onclick = () => {
+        selectedArtistId = work.id;
+        $("artist-select").value = work.id;
+        $("compare").close();
+        if (current) render(current.raw, edition, true, !!current.autoCaption);
+      };
+      card.append(preview, title, meta, sw, apply);
+      grid.append(card);
+    }
+  }
+  $("compare-styles").onclick = () => {
+    renderCompare();
+    $("compare").showModal();
+  };
+  $("compare-more").onclick = () => {
+    compareGroup = (compareGroup + 1) % COMPARE_GROUPS.length;
+    renderCompare();
   };
   $("enlarge").onclick = () => {
     const alt = sheet.getAttribute("aria-label");
