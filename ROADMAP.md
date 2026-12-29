@@ -157,6 +157,26 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
+## v2.3 · Kinematic brush tactility & drying calibration *(Merged in PR #17)*
+
+- [x] Add hand-drawn brush kinematics: entry/exit taper cones, low-speed curved micro-tremor, corner overshoot, pentimento revision traces, drying/seepage calibration, and charcoal smudge/rough edges.
+
+---
+
+## v2.4 · 48-master style verification & offline multimodal transfer *(PR #18)*
+
+- [x] Verify cross-artist differentiation across all 48 public-domain masters, 9 physical media presets, and 11 brushwork grammars (`scripts/verify_artist_styles.py`, side-by-side 6-master `#compare` modal).
+- [x] Add offline Image, Video (optical-flow trails), and Sound (PCM Goertzel spectral bands preserving silent *Ma*) transfer in both browser Studio (`gallery/media.js`) and zero-dependency Python CLI (`skills/atelier/scripts/media_transfer.py`).
+
+---
+
+## v2.5 · 2026 Agent Harness engineering upgrade *(PR #19)*
+
+- [x] Prune `skills/atelier/SKILL.md` (`1,886 → 568` body words, `-69.9%`) into a lean map while moving step-by-step Mode A/B scaffolding to `skills/atelier/references/workflows/structured-playbook.md` for mid-tier/fast models.
+- [x] Add root `AGENTS.md` (55 lines), `CLAUDE.md` (12 lines), `docs/harness-architecture.md`, standalone `skills/atelier/scripts/lint_output.py`, `.claude/settings.json` deny/hook guardrails, immutable `harness/acceptance.json` (+ JSON Schema), and `scripts/harness_gate.py` (AST stdlib audit, SHA-256 tamper protection, bounded Stop hook `--max-blocks 2`, and one-shot `--review-packet`).
+
+---
+
 ## Non-Goals (Permanent Guardrails)
 
 `atelier` intentionally refuses to become:

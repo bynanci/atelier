@@ -984,6 +984,14 @@ def validate_v1_artifacts(errors: list[str]) -> None:
         "evals/benchmarks/README.md",
         "evals/benchmarks/BENCHMARK_REPORT.md",
         "evals/benchmarks/judge-rubrics.jsonl",
+        "AGENTS.md",
+        "CLAUDE.md",
+        ".claude/settings.json",
+        "harness/acceptance.json",
+        "schemas/harness-acceptance.schema.json",
+        "scripts/harness_gate.py",
+        "skills/atelier/scripts/lint_output.py",
+        "skills/atelier/references/workflows/structured-playbook.md",
     ):
         if not (ROOT / rel).exists():
             errors.append(f"Missing expected artifact: {rel}")

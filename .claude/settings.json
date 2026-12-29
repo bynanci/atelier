@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(rm -rf /*)",
+      "Edit(evals/benchmarks/spoken-prompts-v1.4.jsonl)",
+      "Write(evals/benchmarks/spoken-prompts-v1.4.jsonl)",
+      "Edit(evals/benchmarks/studio-v1.5.jsonl)",
+      "Write(evals/benchmarks/studio-v1.5.jsonl)",
+      "Edit(evals/benchmarks/reference-baseline.jsonl)",
+      "Write(evals/benchmarks/reference-baseline.jsonl)",
+      "Edit(evals/benchmarks/adversarial-slop-baseline.jsonl)",
+      "Write(evals/benchmarks/adversarial-slop-baseline.jsonl)",
+      "Edit(evals/fixtures/sample-responses.jsonl)",
+      "Write(evals/fixtures/sample-responses.jsonl)",
+      "Read(/opt/antigravity/tokens/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 scripts/harness_gate.py --pre-edit-hook"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 scripts/harness_gate.py --stop-hook --max-blocks 2"
+          }
+        ]
+      }
+    ]
+  }
+}
