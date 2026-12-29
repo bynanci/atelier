@@ -1,0 +1,126 @@
+{
+  "engine": "firefox",
+  "version": "153.0",
+  "contexts": {
+    "hand": {
+      "studio": {
+        "timing": [
+          [
+            0,
+            true
+          ],
+          [
+            20,
+            true
+          ],
+          [
+            80,
+            true
+          ],
+          [
+            110,
+            true
+          ],
+          [
+            180,
+            true
+          ],
+          [
+            260,
+            true
+          ],
+          [
+            380,
+            true
+          ],
+          [
+            400,
+            true
+          ]
+        ],
+        "differentFiles": true,
+        "differentRibbons": true,
+        "exact": true
+      },
+      "collection": {
+        "timing": [
+          [
+            0,
+            true
+          ],
+          [
+            20,
+            true
+          ],
+          [
+            80,
+            true
+          ],
+          [
+            110,
+            true
+          ],
+          [
+            180,
+            true
+          ],
+          [
+            260,
+            true
+          ],
+          [
+            380,
+            true
+          ],
+          [
+            400,
+            true
+          ]
+        ],
+        "differentFiles": true,
+        "differentRibbons": true,
+        "exact": true
+      },
+      "xAt400": [
+        80,
+        20
+      ]
+    },
+    "file": {
+      "secure": true,
+      "subtle": true,
+      "coalesced": true,
+      "videoEncoder": true,
+      "draw": true,
+      "save": true,
+      "open": true
+    },
+    "loopback": {
+      "secure": true,
+      "subtle": true,
+      "coalesced": true,
+      "videoEncoder": true,
+      "draw": true,
+      "save": true,
+      "open": true
+    },
+    "http": {
+      "secure": false,
+      "subtle": false,
+      "coalesced": false,
+      "videoEncoder": false,
+      "draw": true,
+      "save": "Invalid chronicle Web Crypto unavailable",
+      "open": "Invalid chronicle Web Crypto unavailable"
+    },
+    "https": {
+      "secure": true,
+      "subtle": true,
+      "coalesced": true,
+      "videoEncoder": true,
+      "draw": true,
+      "save": true,
+      "open": true
+    }
+  }
+}
