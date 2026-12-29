@@ -1,5 +1,8 @@
 """Canonical JSONL contract and fail-closed boundaries, Python -IS compatible."""
+import base64
 import hashlib
+import math
+import struct
 import json
 import subprocess
 import sys
@@ -53,6 +56,18 @@ class TestChronicle(unittest.TestCase):
             self.assertRaises(ValueError, c.encode_points, [[value, 1, 0, 0, 0, 0]])
         strokes[0]["origin"] = "simulated_study"
         self.assertRaises(ValueError, c.serialize, h, strokes)
+
+    def test_scaled_coordinates_do_not_lose_binary64_residuals(self):
+        rows = [[(i - 120.5) * 1500 / 521, math.pi, 10*i, 380, -24, 63] for i in range(241)]
+        data = c.encode_points(rows)
+        raw = base64.b64decode(data)
+        self.assertEqual(raw[:2], bytes([0xC3, 3]))
+        self.assertEqual(c.decode_points(data, len(rows)), rows)
+        for malformed in (raw[:1], raw[:16], bytes([0xC3, 4]),
+                          raw[:2] + struct.pack("<dd", math.nan, 1.0) + raw[18:],
+                          raw[:2] + struct.pack("<dd", 1.0, -1.0) + raw[18:]):
+            with self.assertRaises(ValueError):
+                c.decode_points(base64.b64encode(malformed).decode("ascii"), len(rows))
 
     def test_cli_isolated_western_edition(self):
         raw = subprocess.check_output([

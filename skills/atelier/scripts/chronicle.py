@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import math
 import re
 import struct
 from pathlib import Path
@@ -57,22 +58,95 @@ def _point(row, last: int) -> None:
            and _int(row[4], -90, 90) and _int(row[5], -90, 90), "sample")
 
 
+# 0xc3 cannot begin the plain codec. It sets both the delta and absolute
+# bits for the same coordinate. See gallery/chronicle.js for the JS twin.
+_ADAPTIVE = 0xC3
+_MAX_INDEX = 1 << 24
+
+
+def _coordinate_grid(samples, i):
+    """Recover a repeated coordinate transform without recording screen geometry."""
+    values = [row[i] for row in samples]
+    wide = sum(not float(v * 256).is_integer() for v in values)
+    if wide < 8 or wide * 2 < len(values):
+        return None
+    anchor, lo = min(values, key=abs), min(values)
+    span = max(values) - lo
+    if not span:
+        return (anchor, 0.0)
+    # A rough common divisor is enough. All predictions must be corrected
+    # to the original binary64 value or fall back to an absolute literal.
+    epsilon, divisor = max(1e-12, span * 1e-10), span
+    for value in values:
+        gap = value - lo
+        if abs(gap - math.floor(gap / divisor + 0.5) * divisor) <= epsilon:
+            continue
+        while gap > epsilon:
+            if gap < span / _MAX_INDEX - epsilon:
+                return None
+            divisor, gap = gap, abs(divisor - math.floor(divisor / gap + 0.5) * gap)
+        divisor = span / math.floor(span / divisor + 0.5)
+    count = math.floor(span / divisor + 0.5)
+    return (anchor, span / count) if 1 <= count <= _MAX_INDEX else None
+
+
+def _ordinal(value):
+    return struct.unpack("<Q", struct.pack("<d", value))[0]
+
+
+def _predict(grid, value):
+    anchor, unit = grid
+    index = math.floor((value - anchor) / unit + 0.5) if unit else 0
+    residual = _ordinal(value) - _ordinal(anchor + index * unit)
+    if abs(index) <= _MAX_INDEX and -4 <= residual <= 3:
+        return 8 * index + residual
+    return None
+
+
+def _restore(grid, value):
+    anchor, unit = grid
+    index = (value + 4) // 8
+    _check(abs(index) <= _MAX_INDEX, "coordinate index")
+    bits = _ordinal(anchor + index * unit) + value - 8 * index
+    _check(0 <= bits < 1 << 64, "coordinate residual")
+    return struct.unpack("<d", struct.pack("<Q", bits))[0]
+
+
 def encode_points(samples: list) -> str:
-    """Six constant-velocity predictors, one change mask, zig-zag ULEB128 errors."""
+    """Six constant-velocity predictors. A smaller adaptive encoding wins strictly."""
     _check(1 <= len(samples) <= MAX_POINTS, "sample count")
+    plain = _pack(samples, [None, None])
+    if len(samples) >= 8:
+        grids = [_coordinate_grid(samples, i) for i in (0, 1)]
+        if any(grids):
+            compact = _pack(samples, grids)
+            if len(compact) < len(plain):
+                return _b64(compact)
+    return _b64(plain)
+
+
+def _pack(samples, grids):
     pos, step, out = [0] * 6, [0] * 6, bytearray()
+    if any(grids):
+        out.extend((_ADAPTIVE, int(bool(grids[0])) + 2 * int(bool(grids[1]))))
+        for grid in grids:
+            if grid:
+                out.extend(struct.pack("<dd", *grid))
     for row in samples:
         _point(row, pos[2])
         mask = len(out)
         out.append(0)
         for i, value in enumerate(row):
             if i < 2:
-                if value * 256 != int(value * 256):
+                if grids[i]:
+                    value = _predict(grids[i], value)
+                else:
+                    value = int(value * 256) if value * 256 == int(value * 256) else None
+                if value is None:
                     out[mask] |= 64 << i
-                    out.extend(struct.pack("<d", value))
+                    out.extend(struct.pack("<d", row[i]))
                     pos[i] = step[i] = 0
                     continue
-                value = int(value * 256)
             diff = value - pos[i]
             error = diff - step[i]
             pos[i], step[i] = value, diff
@@ -83,13 +157,24 @@ def encode_points(samples: list) -> str:
                     out.append((n & 127) | 128)
                     n >>= 7
                 out.append(n)
-    return _b64(out)
+    return out
 
 
 def decode_points(points: str, n: int) -> list:
     _check(_int(n, 1, MAX_POINTS), "sample count")
     data = _binary(points, n * 37)
     pos, step, rows, j = [0] * 6, [0] * 6, [], 0
+    grids = [None, None]
+    if data[0] == _ADAPTIVE:
+        _check(n >= 8 and len(data) >= 2 and data[1] in (1, 2, 3), "coordinate grid")
+        j = 2
+        for i in (0, 1):
+            if data[1] & (1 << i):
+                _check(j + 16 <= len(data), "truncated grid")
+                anchor, unit = struct.unpack_from("<dd", data, j)
+                _check(abs(anchor) <= 32768 and 0 <= unit <= 65536, "coordinate grid")
+                grids[i] = (anchor, unit)
+                j += 16
     for _ in range(n):
         _check(j < len(data), "truncated sample")
         mask = data[j]
@@ -114,7 +199,12 @@ def decode_points(points: str, n: int) -> list:
                     shift += 7
                 step[i] += -(v // 2) - 1 if v & 1 else v // 2
             pos[i] += step[i]
-            row.append((pos[i] / 256 if pos[i] % 256 else pos[i] // 256) if i < 2 else pos[i])
+            if i < 2 and grids[i]:
+                row.append(_restore(grids[i], pos[i]))
+            elif i < 2:
+                row.append(pos[i] / 256 if pos[i] % 256 else pos[i] // 256)
+            else:
+                row.append(pos[i])
         _point(row, rows[-1][2] if rows else 0)
         rows.append(row)
     _check(j == len(data) and encode_points(rows) == points, "non-canonical samples")

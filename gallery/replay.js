@@ -507,23 +507,21 @@ const AtelierReplay = (() => {
       const m = moment,
         i = empty ? 5 : m.stage;
       if (!canvas.hidden) paint(ctx, m);
-      slider.max = String(Math.max(1, clock.duration));
-      slider.value = String(Math.round(m.time));
+      slider.max = String(clock.duration || Math.max(1, strokes.length - 1));
+      slider.value = String(clock.duration ? Math.round(m.time) : m.index);
       const remaining = m.pause ? m.pause.start - m.time : 0;
       const count = t(
         `第 ${m.index + 1} 筆，共 ${strokes.length} 筆`,
         `Stroke ${m.index + 1} of ${strokes.length}`,
       );
-      const status = empty
-        ? layerLabel(5)[0]
-        : [
-            layerLabel(i)[0],
-            count,
-            t(
-              `停頓 ${sec(m.pause ? remaining : m.wait)} 秒`,
-              `Pause ${sec(m.pause ? remaining : m.wait)} seconds`,
-            ),
-          ].join(" · ");
+      const status = [
+        layerLabel(i)[0],
+        count,
+        t(
+          `停頓 ${sec(m.pause ? remaining : m.wait)} 秒`,
+          `Pause ${sec(m.pause ? remaining : m.wait)} seconds`,
+        ),
+      ].join(" · ");
       slider.setAttribute("aria-valuetext", status);
       canvas.setAttribute("aria-label", status);
       time.textContent = sec(m.time) + " / " + sec(clock.duration) + " s";
@@ -567,7 +565,8 @@ const AtelierReplay = (() => {
     }
     slider.oninput = () => {
       pause();
-      refresh(Number(slider.value));
+      if (clock.duration) refresh(Number(slider.value));
+      else refresh(0, false, Math.min(Number(slider.value), strokes.length - 1));
     };
     slider.onkeydown = (e) => {
       if (
@@ -579,12 +578,16 @@ const AtelierReplay = (() => {
       e.preventDefault();
       pause();
       const dir = ["ArrowUp", "ArrowRight", "PageUp"].includes(e.key) ? 1 : -1;
-      if (e.key === "Home" || e.key === "End")
-        refresh(e.key === "Home" ? 0 : clock.duration, e.key === "End" && !hand);
+      if (e.key === "Home" || (e.key === "PageDown" && !clock.duration)) refresh(0, false, 0);
+      else if (e.key === "End" || (e.key === "PageUp" && !clock.duration)) refresh(clock.duration, !hand);
       else if (e.key.startsWith("Page")) refresh(moment.time + dir * Math.max(1, clock.duration / 10));
       else {
         const next = dir < 0 && moment.pause ? moment.index : moment.index + dir;
-        refresh(clock.items[next]?.end ?? (dir > 0 ? clock.duration : 0), false, clock.items[next]?.index);
+        if (next < 0) refresh(0, false, 0);
+        else {
+          const item = clock.items[Math.min(next, strokes.length - 1)];
+          refresh(item.end, false, item.index);
+        }
       }
     };
     ma.onchange = () => {

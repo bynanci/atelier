@@ -55,18 +55,98 @@ const AtelierChronicle = (() => {
       "sample",
     );
   }
+  // A resized canvas maps regular CSS steps to irregular binary64 values.
+  // Infer the spacing from the samples alone. No viewport geometry is saved.
+  // The descriptor occupies a mask impossible in the plain format (a
+  // simultaneous delta and absolute escape on the same axis).
+  const ADAPTIVE = 0xc3,
+    MAX_INDEX = 1 << 24;
+  const bits = new DataView(new ArrayBuffer(8));
+  function ordinal(value) {
+    bits.setFloat64(0, value, true);
+    return bits.getBigUint64(0, true);
+  }
+  function coordinateGrid(rows, i) {
+    let lo = Infinity,
+      hi = -Infinity,
+      anchor = Infinity,
+      wide = 0;
+    for (const row of rows) {
+      const v = row[i];
+      if (!Number.isInteger(v * 256)) wide++;
+      lo = Math.min(lo, v);
+      hi = Math.max(hi, v);
+      if (Math.abs(v) < Math.abs(anchor)) anchor = v;
+    }
+    if (wide < 8 || wide * 2 < rows.length) return null;
+    const span = hi - lo;
+    if (!span) return { anchor, unit: 0 };
+    // Approximate GCD. Reject dense or irregular data early. This estimate
+    // affects space only. A non-exact prediction always keeps its residual.
+    let divisor = span;
+    const epsilon = Math.max(1e-12, span * 1e-10);
+    for (const row of rows) {
+      let gap = row[i] - lo;
+      if (Math.abs(gap - Math.floor(gap / divisor + 0.5) * divisor) <= epsilon) continue;
+      while (gap > epsilon) {
+        if (gap < span / MAX_INDEX - epsilon) return null;
+        const r = Math.abs(divisor - Math.floor(divisor / gap + 0.5) * gap);
+        divisor = gap;
+        gap = r;
+      }
+      // Refine the estimate over the whole span after each change.
+      divisor = span / Math.floor(span / divisor + 0.5);
+    }
+    const count = Math.floor(span / divisor + 0.5);
+    return integer(count, 1, MAX_INDEX) ? { anchor, unit: span / count } : null;
+  }
+  function predict(grid, v) {
+    const q = grid.unit ? Math.floor((v - grid.anchor) / grid.unit + 0.5) : 0;
+    const predicted = grid.anchor + q * grid.unit;
+    const residual = Number(ordinal(v) - ordinal(predicted));
+    // Pack a small signed ULP correction into each lattice index. Larger
+    // errors take the same exact literal escape as unstructured pen input.
+    if (Math.abs(q) > MAX_INDEX || residual < -4 || residual > 3) return NaN;
+    return 8 * q + residual;
+  }
+  function restore(grid, v) {
+    const q = Math.floor((v + 4) / 8);
+    check(Math.abs(q) <= MAX_INDEX, "coordinate index");
+    const value = ordinal(grid.anchor + q * grid.unit) + BigInt(v - 8 * q);
+    check(value >= 0n && value < 1n << 64n, "coordinate residual");
+    bits.setBigUint64(0, value, true);
+    return bits.getFloat64(0, true);
+  }
   function encodePoints(samples) {
     check(integer(samples.length, 1, MAX_POINTS), "sample count");
+    const plain = pack(samples, [null, null]);
+    if (samples.length < 8) return b64(plain);
+    const grids = [0, 1].map((i) => coordinateGrid(samples, i));
+    if (!grids.some(Boolean)) return b64(plain);
+    const compact = pack(samples, grids);
+    return b64(compact.length < plain.length ? compact : plain);
+  }
+  function pack(samples, grids) {
     const pos = Array(6).fill(0),
       step = pos.slice(),
-      bytes = new Uint8Array(samples.length * 37);
+      bytes = new Uint8Array(samples.length * 37 + 34);
     const view = new DataView(bytes.buffer);
     let j = 0;
+    if (grids.some(Boolean)) {
+      bytes[j++] = ADAPTIVE;
+      bytes[j++] = (grids[0] ? 1 : 0) | (grids[1] ? 2 : 0);
+      for (const grid of grids)
+        if (grid) {
+          view.setFloat64(j, grid.anchor, true);
+          view.setFloat64(j + 8, grid.unit, true);
+          j += 16;
+        }
+    }
     for (const row of samples) {
       point(row, pos[2]);
       const mask = j++;
       for (let i = 0; i < 6; i++) {
-        const value = row[i] * (i < 2 ? 256 : 1);
+        const value = grids[i] ? predict(grids[i], row[i]) : row[i] * (i < 2 ? 256 : 1);
         if (!Number.isInteger(value)) {
           bytes[mask] |= 64 << i;
           view.setFloat64(j, row[i], true);
@@ -89,7 +169,7 @@ const AtelierChronicle = (() => {
         }
       }
     }
-    return b64(bytes.subarray(0, j));
+    return bytes.subarray(0, j);
   }
   function decodePoints(points, n) {
     check(integer(n, 1, MAX_POINTS), "sample count");
@@ -99,6 +179,21 @@ const AtelierChronicle = (() => {
       step = pos.slice(),
       rows = [];
     let j = 0;
+    const grids = [null, null];
+    if (bytes[0] === ADAPTIVE) {
+      const axes = bytes[1];
+      j = 2;
+      check(n >= 8 && integer(axes, 1, 3), "coordinate grid");
+      for (let i = 0; i < 2; i++) {
+        if (!(axes & (1 << i))) continue;
+        check(j + 16 <= bytes.length, "truncated grid");
+        const anchor = view.getFloat64(j, true),
+          unit = view.getFloat64(j + 8, true);
+        check(Math.abs(anchor) <= 32768 && unit >= 0 && unit <= 65536, "coordinate grid");
+        grids[i] = { anchor, unit };
+        j += 16;
+      }
+    }
     for (let k = 0; k < n; k++) {
       check(j < bytes.length, "truncated sample");
       const row = [],
@@ -123,7 +218,7 @@ const AtelierChronicle = (() => {
           step[i] += v % 2 ? -(v + 1) / 2 : v / 2;
         }
         pos[i] += step[i];
-        row.push(pos[i] / (i < 2 ? 256 : 1));
+        row.push(grids[i] ? restore(grids[i], pos[i]) : pos[i] / (i < 2 ? 256 : 1));
       }
       point(row, rows.at(-1)?.[2] ?? 0);
       rows.push(row);

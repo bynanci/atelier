@@ -143,3 +143,58 @@ test("vetted offline muxer and MPL source notice stay intact", () => {
   assert.match(vendor.toString(), /MPL-2.0/);
   assert.doesNotMatch(vendor.toString(), /\b(fetch|WebSocket|XMLHttpRequest|sendBeacon|eval)\s*\(/);
 });
+
+test("deferred encoder output cannot build an unbounded flush batch", { timeout: 5000 }, async () => {
+  const runtime = codec();
+  let pending = 0,
+    peak = 0,
+    flushed = 0;
+  const packets = [];
+  class DeferredEncoder extends runtime.VideoEncoder {
+    encode() {
+      packets.push({ id: runtime.stats.frames });
+      peak = Math.max(peak, ++pending);
+    }
+    async flush() {
+      flushed++;
+      for (const chunk of packets.splice(0)) this.cb.output(chunk, {});
+    }
+  }
+  runtime.VideoEncoder = DeferredEncoder;
+  await R.encodeFrames({
+    ...opts,
+    runtime,
+    async write() {
+      await tick();
+      pending--;
+    },
+  });
+  assert.ok(flushed > 1);
+  assert.ok(peak <= 16);
+  assert.equal(pending, 0);
+  assert.equal(runtime.stats.closed, 1000);
+});
+
+test("a grouped step holds the preceding stroke across an early or interior pause", () => {
+  const log = C.appendMarks(
+    C.studio(400, 200),
+    [0, 10100, 10200, 10300, 11600, 11700].map((startMs, i) => ({
+      startMs,
+      colour: "#342F47",
+      samples: [
+        [i, 1, 0, 500, 0, 0],
+        [i + 1, 2, 100, 160, 0, 0],
+      ],
+    })),
+  );
+  for (const every of [1, 2, 5, 10]) {
+    const plan = R.schedule(C.timeline(log), { fps: 10, every });
+    assert.equal(plan.count, 112 + Math.ceil(6 / every));
+    const held = Array.from({ length: plan.count }, (_, i) => plan.at(i).index);
+    assert.ok(held.slice(0, 100).every((i) => i === 0));
+    assert.equal(held.filter((i) => i === 3).length, 12 + (4 % every === 0 ? 1 : 0));
+    assert.equal(held.at(-1), 5);
+    assert.equal(R.schedule(C.timeline(log, 0), { fps: 10, every }).count, Math.ceil(6 / every));
+    assert.equal(R.schedule(C.timeline(log, 2), { fps: 10, every, speed: 2 }).count, plan.count);
+  }
+});

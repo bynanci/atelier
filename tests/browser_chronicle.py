@@ -1,7 +1,9 @@
 """Exercise the local file, its collection route and both protected pen layers."""
 from __future__ import annotations
 
+import argparse
 import json
+import re
 import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -58,8 +60,78 @@ def file_roundtrip(page, path, hand_only):
     assert path.read_bytes() == data
 
 
+def check_capture_path(page, path):
+    """Exercise the same coalesced PointerEvent callbacks as a resized Studio."""
+    page.click("#pen")
+    page.click("#undo")
+    page.click("#undo")
+    assert page.locator("#undo").is_disabled()
+    page.locator("#marks").evaluate("""canvas=>{
+      // Use actual canvas dimensions and deterministic browser CSS bounds.
+      canvas.getBoundingClientRect=()=>({width:521,height:562.68,left:0,top:0});
+      canvas.setPointerCapture=()=>{};
+      try {
+        for(let k=0;k<50;k++){
+          const rows=Array.from({length:200},(_,i)=>({
+            pointerId:7, button:0, preventDefault(){},
+            clientX:Math.round(12+i*2.2+k/2),
+            clientY:Math.round(130+k+70*Math.sin((i+k)/32)),
+            timeStamp:k*1600+6*i+Math.floor(i/8),
+            pressure:Math.round(530+200*Math.cos(i/17))/1024,
+            tiltX:Math.floor(i/6)-16,tiltY:k-25,
+          }));
+          canvas.onpointerdown(rows[0]);
+          canvas.onpointermove({pointerId:7,getCoalescedEvents:()=>rows.slice(1,-1)});
+          canvas.onpointerup({...rows.at(-1),type:"pointerup"});
+        }
+      }finally{
+        delete canvas.getBoundingClientRect;
+        delete canvas.setPointerCapture;
+      }
+    }""")
+    page.click("#done")
+    page.click("#chronicle")
+    with page.expect_download() as info:
+        page.locator(".ar-io button").first.click()
+    info.value.save_as(path)
+    data = path.read_bytes()
+    assert len(data) < 80_000
+    assert page.evaluate("""async raw=>{
+      const {header,strokes}=await AtelierChronicle.deserialize(raw);
+      return strokes.length===50 && strokes.every((s,k)=>s.samples.length===200 &&
+        s.samples.every(([x,y,ms,p,tx,ty],i)=>
+          x===Math.round(12+i*2.2+k/2)*header.width/521 &&
+          y===Math.round(130+k+70*Math.sin((i+k)/32))*header.height/562.68 &&
+          ms===6*i+Math.floor(i/8) && p===Math.round(530+200*Math.cos(i/17)) &&
+          tx===Math.floor(i/6)-16 && ty===k-25));
+    }""", data.decode("ascii"))
+    print(f"PASS 10,000 coalesced samples through the Studio pen, {len(data)} JSONL bytes")
+    page.keyboard.press("Escape")
+
+
+def check_zero_duration_keys(page):
+    page.evaluate("""()=>{
+      const base=Object.assign(document.createElement('canvas'),{width:160,height:80});
+      const marks=[10,20,30].map((x,i)=>({
+        colour:"#331111",startMs:i*50,samples:[[x,40,0,400,0,0]]
+      }));
+      AtelierReplay.open({zh:false,work:ATELIER_CANON[0],base,marks});
+    }""")
+    page.locator(".ar-options select").last.select_option("0")
+    slider = page.locator(".ar-seek")
+    for key, i in [("Home",1), ("ArrowLeft",1), ("ArrowRight",2), ("End",3), ("ArrowRight",3),
+                   ("PageDown",1), ("PageUp",3)]:
+        slider.press(key)
+        label = slider.get_attribute("aria-valuetext")
+        assert f"Stroke {i} of 3" in label and "Pause" in label
+    page.keyboard.press("Escape")
+
+
 def run(browser, directory):
-    ctx = browser.new_context(offline=True, viewport={"width": 1300, "height": 900})
+    # Playwright's WebKit offline switch also rejects local file: URLs.
+    # Explicitly deny every HTTP(S) request on all engines and fail on attempts.
+    ctx = browser.new_context(offline=browser.browser_type.name != "webkit", viewport={"width": 1300, "height": 900})
+    ctx.route(re.compile(r"^https?://"), lambda route: route.abort())
     errors = []
     ctx.on("request", lambda r: errors.append(r.url) if r.url.startswith(("http:", "https:")) else None)
     ctx.on("page", lambda p: p.on("pageerror", lambda e: errors.append(str(e))))
@@ -86,8 +158,13 @@ def run(browser, directory):
     expect(page.locator(".ar-layer")).to_have_count(6)
     page.locator(".ar-layer").last.click()
     expect(page.locator(".ar-note")).to_contain_text("留白")
+    page.locator(".ar-seek").press("End")
+    label = page.locator(".ar-seek").get_attribute("aria-valuetext")
+    assert "留給你的那一筆" in label and "第 19 筆" in label and "停頓" in label
     page.keyboard.press("Escape")
     assert original == page.locator("#marks").evaluate("c=>c.toDataURL()")
+    check_capture_path(page, directory / "coalesced.jsonl")
+    check_zero_duration_keys(page)
     tab = ctx.new_page()
     tab.set_viewport_size({"width": 365, "height": 810})
     tab.goto(page.evaluate("window.ATELIER_COLLECTION"))
@@ -145,7 +222,13 @@ def run(browser, directory):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--engine", choices=("chromium", "firefox", "webkit"), default="chromium")
+    args = parser.parse_args()
     with sync_playwright() as pw, TemporaryDirectory() as folder:
-        with pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium")) as browser:
+        engine = getattr(pw, args.engine)
+        binary = (shutil.which("google-chrome") or shutil.which("chromium")
+                  if args.engine == "chromium" else engine.executable_path)
+        with engine.launch(executable_path=binary) as browser:
             run(browser, Path(folder))
-    print("PASS file:// + collection, 48 final frames, six layers, raw pen pixels, JSONL, undo, keyboard, 0 requests")
+    print("PASS", args.engine, "file:// + collection, 48 final frames, six layers, pen, JSONL, keyboard, 0 requests")

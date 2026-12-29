@@ -72,7 +72,7 @@ python3 tests/browser_blind.py
 
 The tests start a loopback server on a free port. They check the drawing, reading, source links, mobile viewport, offline use, hand marks and separate downloads. The Skill Spec workflow uses the pinned official `skills-ref` validator. If installed locally, run `skills-ref validate skills/atelier`.
 
-The [replay tests](docs/chronicle.md) use synthetic pen data, local files and actual browser codecs. The [device benchmark](docs/chronicle.md#verify-a-device-locally) is separate from the studio. Only a physical integrated GPU run counts toward the desktop frame-rate target.
+The [replay tests](docs/chronicle.md) use synthetic pen data, local files and actual browser codecs. The same file and pen checks can also run with `python3 tests/browser_chronicle.py --engine firefox` or `--engine webkit` after installing the corresponding Playwright engines and their OS libraries. The [device benchmark](docs/chronicle.md#verify-a-device-locally) is separate from the studio. Only a physical integrated GPU run counts toward the desktop frame-rate target.
 
 The voice test emulates only the platform’s recognition, Web Audio and permission boundary. It measures actual canvas pixels. It needs no microphone or model. The MCP Apps test uses an offline sandbox and a simulated parent host. The optional [local ASR](optional/voice-companion/README.md) and [C2PA signature](optional/c2pa-provenance/README.md) checks use isolated environments. Keep personal files, model weights, signing keys and test credentials out of Git and the toolkit.
 

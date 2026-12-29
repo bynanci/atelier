@@ -5,7 +5,8 @@ const AtelierRecorder = (() => {
   const bundledMux = null;
   const CAP = 128 * 1024 * 1024,
     MAX_FRAMES = 18000;
-  const HIGH_WATER = 4;
+  const HIGH_WATER = 4,
+    MAX_OUTSTANDING = 16;
   function checkAbort(signal) {
     if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
   }
@@ -37,12 +38,16 @@ const AtelierRecorder = (() => {
       let wait = 0,
         held = 0;
       for (const e of clock.items) {
-        if (frames.length) {
-          wait += e.wait;
-          const through = Math.round((wait * fps) / (1000 * speed));
-          if (frames.length + through - held >= MAX_FRAMES) throw RangeError("Frame budget");
+        wait += e.wait;
+        const through = Math.round((wait * fps) / (1000 * speed));
+        if (frames.length + through - held >= MAX_FRAMES) throw RangeError("Frame budget");
+        if (held < through) {
+          // Even inside the first group the preceding pen has landed. Hold
+          // that exact state instead of skipping the gap or exposing a later pen.
+          const previous = clock.items[e.index - 1];
+          const hold = previous ? { time: previous.end, index: previous.index } : { time: 0, index: 0 };
           while (held < through) {
-            frames.push(frames.at(-1));
+            frames.push(hold);
             held++;
           }
         }
@@ -113,6 +118,12 @@ const AtelierRecorder = (() => {
       checkAbort(signal);
       if (fatal) throw fatal;
     }
+    async function drain(expected) {
+      await encoder.flush();
+      await writes;
+      check();
+      if (written !== expected) throw Error("Encoder dropped frames");
+    }
     encoder.addEventListener("dequeue", notify);
     signal?.addEventListener("abort", cancel, { once: true });
     try {
@@ -120,6 +131,9 @@ const AtelierRecorder = (() => {
       encoder.configure(config);
       for (let i = 0; i < count; i++) {
         check();
+        // A codec may dequeue inputs before it emits a single packet. Bound
+        // lookahead and queued sink work together, including during flush.
+        if (i - written >= MAX_OUTSTANDING) await drain(i);
         while (encoder.encodeQueueSize >= HIGH_WATER || pending >= HIGH_WATER) {
           await new Promise((resolve) => {
             wake = resolve;
@@ -137,10 +151,7 @@ const AtelierRecorder = (() => {
         }
         if (i % 8 === 0) progress(i + 1, count);
       }
-      await encoder.flush();
-      await writes;
-      check();
-      if (written !== count) throw Error("Encoder dropped frames");
+      await drain(count);
       progress(count, count);
     } finally {
       signal?.removeEventListener("abort", cancel);
@@ -366,9 +377,10 @@ const AtelierRecorder = (() => {
         ctx.textAlign = "right";
         const mix = AtelierReplay.palette(s);
         ctx.fillText(a === b ? mix : `${(1000 - ratio) / 10}:${ratio / 10} ${mix}`, right - 94, 29);
-        [a, b, mix].forEach((color, k) => {
+        const chips = a === b ? [mix] : [a, b, mix];
+        chips.forEach((color, k) => {
           ctx.fillStyle = color;
-          ctx.fillRect(right - 82 + k * 28, 14, 26, 19);
+          ctx.fillRect(right - 82 + k * 28, 14, chips.length === 1 ? 82 : 26, 19);
         });
         ctx.restore();
       }

@@ -115,3 +115,62 @@ test("preserve off-grid numbers, duplicate coordinates, pressure changes and pau
   study.strokes[0].origin = study.strokes[0].stage = "human_marks";
   await assert.rejects(C.serialize(study));
 });
+
+test("resized studio coordinates fit under 80 kB without rounding any values", async (t) => {
+  for (const precision of [1, 16, 256]) {
+    const marks = Array.from({ length: 50 }, (_, k) => {
+      const mark = { colour: "#342F47" };
+      for (let i = 0; i < 200; i++) {
+        const e = {
+          clientX: Math.round(precision * (12 + i * 2.2 + k / 2)) / precision,
+          clientY: Math.round(precision * (130 + k + 70 * Math.sin((i + k) / 32))) / precision,
+          pressure: Math.round(530 + 200 * Math.cos(i / 17)) / 1024,
+          timeStamp: k * 1600 + 6 * i + Math.floor(i / 8),
+          tiltX: Math.floor(i / 6) - 16,
+          tiltY: k - 25,
+        };
+        C.capture(mark, e, [(e.clientX * 1500) / 521, (e.clientY * 1620) / 562.68]);
+      }
+      return mark;
+    });
+    const log = C.appendMarks(C.studio(1500, 1620), marks);
+    const encoded = await C.serialize(log);
+    t.diagnostic(`1/${precision} CSS px, ${encoded.length} JSONL bytes`);
+    assert.ok(encoded.length < 80000);
+    assert.deepEqual((await C.deserialize(encoded)).strokes, log.strokes);
+    assert.equal(
+      execFileSync(
+        "python3",
+        [
+          "-IS",
+          "-c",
+          `
+import sys
+sys.path.insert(0,"skills/atelier/scripts")
+import chronicle as c
+h,s,_=c.deserialize(sys.stdin.buffer.read())
+sys.stdout.buffer.write(c.serialize(h,s))
+`,
+        ],
+        { cwd: root, input: encoded, encoding: "utf8" },
+      ),
+      encoded,
+    );
+  }
+});
+
+test("adaptive grids handle stationary, crossing and irregular coordinates, malformed headers fail closed", () => {
+  const values = Array.from({ length: 301 }, (_, i) => [((i - 175.5) * 1500) / 521, Math.PI, i, 180, 0, 0]);
+  const bytes = Buffer.from(C.encodePoints(values), "base64");
+  assert.equal(bytes[0], 0xc3);
+  assert.equal(bytes[1], 3);
+  assert.deepEqual(C.decodePoints(bytes.toString("base64"), values.length), values);
+  const mixed = values.map((v, i) => [v[0], Math.sin(i / 7.37) * 10, ...v.slice(2)]);
+  const encoded = C.encodePoints(mixed);
+  assert.equal(Buffer.from(encoded, "base64")[1], 1);
+  assert.deepEqual(C.decodePoints(encoded, mixed.length), mixed);
+  const bad = Buffer.from(bytes);
+  bad.writeDoubleLE(NaN, 2);
+  for (const altered of [bytes.subarray(0, 1), bytes.subarray(0, 17), bad, Buffer.from([0xc3, 4])])
+    assert.throws(() => C.decodePoints(altered.toString("base64"), values.length));
+});

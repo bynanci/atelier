@@ -114,8 +114,11 @@ class ReplayExport(unittest.TestCase):
             h, ss = study()
             _, marks = hand_log()
             end = ss[-1]["t_ms"] + ss[-1]["samples"][-1][2]
-            ss.append(dict(marks[0], t_ms=end, radius_100=150))
+            # Exercise the adaptive grid on a pen overlay from a scaled view.
+            pen = [[(i + 1) * 640 / 521, (i + 12) * 288 / 234.45, 5*i, 650, 15, 22] for i in range(40)]
+            ss.append(dict(marks[0], t_ms=end, radius_100=150, samples=pen))
             src.write_bytes(c.serialize(h, ss))
+            self.assertEqual(c.read_log(src)[1][-1]["samples"], pen)
             cmd = [sys.executable, draft.__file__, "--chronicle", src, "--out", out,
                    "--cert", cert, "--key", private]
             p = subprocess.run(cmd, capture_output=True, text=True)
