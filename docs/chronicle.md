@@ -19,6 +19,8 @@ The wash enters beneath existing marks. The last tenth stays clear of generated 
 
 ### Watch the tip move
 
+[Download the offline demo](https://github.com/bynanci/atelier/raw/6964b18fe8ce4eef6941cbe9fdd7e0baf14cc3b7cdc4e25c96eee7bbd3bcb03b/docs/brush-audit/atelier-brush-demo-v3.0.0.zip), unzip it and open `demo.html`. Compare the pressure curve, bristle contact and the last 120 ms of colour change on any of the 48 studies. Try the Fan Kuan turn at 4.656 s and the dry return in Xu Wei. The [v3.0.0 audit and movie samples](https://github.com/bynanci/atelier/tree/6964b18fe8ce4eef6941cbe9fdd7e0baf14cc3b7cdc4e25c96eee7bbd3bcb03b/docs/brush-audit) include reproduction steps. The studio's **See it unfold** follows the speaker's phrases in separate pictures. **Beside the artist** always follows the selected study.
+
 **Brush motion** is the default study view. Try Fan Kuan at half speed. Three fine hairs test the outline. Nine strands land together, open as the brush loads, slow into the turn and separate on release. The wash wicks out from the path. Five hairs return for the accent. The changing edge of the ink locates the tip without a cursor. Pauses hold the preceding image. Reducing their duration leaves the turns and pressure changes inside a pass intact.
 
 **Individual records** lets you inspect the same 19 records one by one. Switching clocks retains the position within the pass, including the relative position in the wait before the next pass. A hand stroke keeps its recorded timing in both views. The moving hand edge is just the portion of the straight segment reached between two consecutive samples. The player never fits a curve or applies simulated pigment to your pen layer.
