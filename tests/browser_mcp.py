@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -62,7 +63,7 @@ def exercise(browser, palette=False):
     expect(frame.locator("#send")).to_be_disabled()
     host = {
         "hostInfo": {"name": "fixture", "version": "1"},
-        "hostCapabilities": {},
+        "hostCapabilities": {} if palette else {"serverTools": {}},
         "protocolVersion": "2026-01-26",
         "hostContext": {
             "locale": "zh-TW",
@@ -120,6 +121,53 @@ def exercise(browser, palette=False):
     response_id = page.evaluate("log.filter(m => m.method === 'ui/update-model-context').pop().id")
     deliver(id=response_id, result={})
     expect(frame.locator("#status")).to_have_text("Note shared.")
+    # A page change and a moment each have an independent, minimal payload.
+    assert frame.locator("#pages").is_visible() is (not palette)
+    if not palette:
+        frame.click("#next")
+        page.wait_for_function("log.some(m => m.method === 'tools/call')")
+        call = page.evaluate("log.find(m => m.method === 'tools/call')")
+        assert call["params"] == {"name": "atelier_studio_page", "arguments": {"page": 1}}
+        deliver(id=call["id"], result={"content": [], "_meta": {
+            mcp.UI_WORKS: [mcp._app_work(mcp.qc.load_canon()[0])]}})
+        expect(frame.locator("#page-number")).to_have_text("1 / 48")
+        expect(frame.locator("#words")).to_be_hidden()
+        frame.click("#next")
+        page.wait_for_function("log.filter(m => m.method === 'tools/call').length === 2")
+        late = page.evaluate("log.filter(m => m.method === 'tools/call').pop()")
+        frame.click("#back")
+        deliver(id=late["id"], result={"_meta": {mcp.UI_WORKS: [mcp._app_work(mcp.qc.load_canon()[1])]}})
+        expect(frame.locator("#words")).to_be_visible()
+        assert frame.locator(".brush-study canvas").first.evaluate("c=>c.toDataURL()") == strokes
+    assert frame.input_value("#note") == NOTE
+    click = frame.locator(".moment").first
+    box = frame.locator("article input[type=checkbox]").first
+    assert not box.is_checked()
+    frame.evaluate("window.s = studyStates.get(works[0].id)")
+    saved = frame.evaluate("s.marks.at(-1)")
+    assert len(saved) >= 2
+    basic = {"work": frame.evaluate("works[0].id"), "step": 4}
+
+    def share(count, expected):
+        click.click()
+        page.wait_for_function("n=>log.filter(m=>m.method==='ui/update-model-context').length===n", arg=count)
+        msg = page.evaluate("log.filter(m=>m.method==='ui/update-model-context').pop()")
+        assert json.loads(msg["params"]["content"][0]["text"]) == expected
+        assert len(json.dumps(msg, ensure_ascii=False).encode()) < 65536
+        assert INPUT not in str(msg) and NOTE not in str(msg)
+        deliver(id=msg["id"], result={})
+        expect(frame.locator("#status")).to_have_text("Moment shared.")
+
+    share(3, basic)
+    box.check()
+    frame.evaluate("s.marks.push(Array(15000).fill([0.01,100.3]))")
+    click.click()
+    expect(frame.locator("#status")).to_contain_text("64 KiB")
+    assert page.evaluate("log.filter(m=>m.method==='ui/update-model-context').length") == 3
+    frame.evaluate("s.marks.pop(); s.marks.unshift([[0, 99]])")
+    share(4, {**basic, "xy": saved})
+    assert not box.is_checked()
+    assert frame.evaluate("s.marks.at(-1)") == saved
     deliver(method="ui/notifications/tool-result", params={"content": [{"type": "text", "text": INPUT}]})
     expect(frame.locator("article")).to_have_count(0)
     expect(frame.locator("#output")).to_have_text(INPUT)
@@ -141,7 +189,7 @@ def main():
         exercise(browser, palette=True)
         browser.close()
     print(
-        "PASS Quiet Studio + palette, four steps, private strokes, sandbox handshake, locale, literal text, opt-in note, teardown, 0 requests"
+        "PASS Quiet Studio + palette, app-only paging, private strokes, explicit note & moment <64 KiB, teardown, 0 requests"
     )
 
 

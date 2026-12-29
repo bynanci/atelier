@@ -464,3 +464,24 @@ dialog.ar-replay::backdrop {
 @media (max-width: 780px) {
   .wf-plane { max-height: 40svh; }
 }
+
+.at-shelf { color: var(--ar-muted); font-size: 14px; margin-top: 12px; border-top: 1px solid var(--ar-line); }
+.at-shelf summary { color: var(--ar-ink); padding: 10px 0; cursor: pointer; }
+.at-shelf > div, .at-shelf li { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 10px 0; }
+.at-shelf input { color: var(--ar-ink); border: 1px solid var(--ar-line); padding: 6px; min-height: 40px; display: block; max-width: 100%; }
+.at-shelf ol { list-style: none; margin: 0; padding: 0; max-height: 160px; overflow-y: auto; }
+.at-shelf li span { align-self: center; margin-inline-end: auto; overflow-wrap: anywhere; }
+.at-shelf small { font-size: 13px; }
+.at-book { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 22mm 18mm; }
+  body.at-printing { display: block !important; height: auto; overflow: visible; background: white; }
+  body.at-printing > :not(.at-book), body.at-printing::before,
+  body.at-printing dialog::backdrop { display: none !important; }
+  body.at-printing > .at-book { display: block; }
+  .at-book article { break-inside: avoid; break-after: page; }
+  .at-book article:last-child { break-after: auto; }
+  .at-book h1 { font: 17pt Georgia, serif; color: #19282d; margin-bottom: 22mm; }
+  .at-book img { display: block; margin: auto; max-width: 100%; max-height: 159mm; object-fit: contain; print-color-adjust: exact; }
+  .at-book p { margin-top: 16mm; font-size: 10pt; white-space: pre-line; color: #38443f; }
+}

@@ -218,6 +218,13 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 - [x] Generate paper friction locally with Web Audio. Keep it off by default and mute for reduced motion, silence and playback teardown.
 - [ ] Compare diffusion and sound with physical supports and devices. The local control uses software GPU drivers.
 
+## v3.3.0 · Keep separate sittings together
+
+- [x] Save, reopen and print [local notebooks](docs/archives.md) with explicit wall times, RO-Crate 1.2, full BagIt checksums, exact cross-runtime round trips and optional attachments.
+- [x] Export IIIF Presentation 3.0 Choice layers and video fragments. Check against the IIIF validator's schema using a local copy. Preserve source bytes and require an explicit hand-layer flag.
+- [x] Add [app-only public paging and opt-in sharing](mcp/README.md#翻頁與分享--public-pages-and-private-marks) below 64 KiB. Exercise the four-tool fallback, sandbox, no-network path, stale replies and rejected shares.
+- [ ] Collect compatibility notes from external repositories, IIIF viewers and live MCP hosts before claiming broad interoperability.
+
 ---
 
 ## Non-Goals (Permanent Guardrails)

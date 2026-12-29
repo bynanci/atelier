@@ -365,6 +365,21 @@ const AtelierReplay = (() => {
         save.disabled = false;
       }
     });
+    function imported(log, surface = null) {
+      const label = t("已開啟的筆跡", "Opened strokes");
+      let choice = choices.find((v) => v.imported);
+      if (!choice) {
+        choice = { label, imported: true };
+        choice.button = button(sources, label, () => show(choice));
+        choices.push(choice);
+      }
+      choice.log = log;
+      choice.surface = surface;
+      show(choice);
+    }
+    if (typeof AtelierNotebook !== "undefined") AtelierNotebook.mount({
+      dialog, zh, active: () => current, show: imported, currentSurface: () => dispose.surface?.(),
+    });
     const input = element(io, "input");
     input.type = "file";
     input.accept = ".jsonl,application/x-ndjson";
@@ -383,15 +398,7 @@ const AtelierReplay = (() => {
           new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes),
         );
         if (token !== job) return;
-        const label = t("已開啟的筆跡", "Opened strokes");
-        let choice = choices.find((v) => v.imported);
-        if (!choice) {
-          choice = { label, imported: true };
-          choice.button = button(sources, label, () => show(choice));
-          choices.push(choice);
-        }
-        choice.log = log;
-        show(choice);
+        imported(log);
       } catch {
         if (token === job)
           error.textContent = t(
@@ -717,6 +724,7 @@ const AtelierReplay = (() => {
     if (!studio && typeof AtelierSurface !== "undefined") {
       paperControls = AtelierSurface.mount({
         page, viewport, canvas, raw, natural, packet: AtelierStudies[h.work], pause, zh,
+        initial: choice.surface,
         playing: () => frame !== null,
         seek: (stage, u) => {
           const item = clock.items.find(e => e.stage === stage);
@@ -726,11 +734,13 @@ const AtelierReplay = (() => {
       if (paperControls) cleanup.push(() => paperControls.close());
     }
     refresh(clock.duration);
-    return () => {
+    function release() {
       pause();
       document.removeEventListener("visibilitychange", onHide);
       cleanup.forEach((fn) => fn());
-    };
+    }
+    release.surface = () => paperControls?.snapshot();
+    return release;
   }
   return { open, renderer, captions, workFor, palette, download, packet, drawHand };
 })();

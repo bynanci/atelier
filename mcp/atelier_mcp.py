@@ -62,7 +62,7 @@ tp.CANON_PATH = REFS_DIR / "canon.json"
 
 SUPPORTED_MODERN_VERSIONS = ["2026-07-28"]
 SUPPORTED_LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-SERVER_INFO = {"name": "atelier-canon", "version": "3.2.0"}
+SERVER_INFO = {"name": "atelier-canon", "version": "3.3.0"}
 SERVER_CAPABILITIES: dict[str, Any] = {"tools": {}, "resources": {}, "prompts": {}}
 SERVER_INSTRUCTIONS = (
     "Atelier read-only public-domain art history canon (48 East Asian & Western masters, "
@@ -438,6 +438,14 @@ UI_PALETTE = "ui://atelier/palette/current"
 UI_PALETTE_RE = re.compile(r"ui://atelier/palette/([a-z0-9-]+)")
 UI_WORKS = "dev.bynanci.atelier/works"
 UI_LINKS = {"atelier_query_canon": UI_STUDIO, "atelier_export_css_tokens": UI_PALETTE}
+UI_PAGE = {
+    "name": "atelier_studio_page",
+    "description": "Open one public study in the app by page number.",
+    "inputSchema": {"type": "object", "required": ["page"], "additionalProperties": False,
+                    "properties": {"page": {"type": "integer", "minimum": 1, "maximum": 48}}},
+    "annotations": {"readOnlyHint": True, "openWorldHint": False, "destructiveHint": False, "idempotentHint": True},
+    "_meta": {"ui": {"visibility": ["app"]}},
+}
 UI_CSP = {"connectDomains": [], "resourceDomains": [], "frameDomains": [], "baseUriDomains": []}
 UI_META = {"ui": {"csp": UI_CSP, "permissions": {}}}
 UI_RESOURCES = [
@@ -471,7 +479,7 @@ def _app_tools() -> list[dict[str, Any]]:
         {**tool, "_meta": {"ui": {"resourceUri": UI_LINKS[tool["name"]]}}}
         if tool["name"] in UI_LINKS else tool
         for tool in TOOLS
-    ]
+    ] + [UI_PAGE]
 
 
 def _app_work(item: dict[str, Any]) -> dict[str, Any]:
@@ -499,6 +507,7 @@ def _app_html(uri: str) -> str | None:
         works = [_app_work(artwork)]
     boot = {
         "works": works, "mode": "studio" if uri == UI_STUDIO else "palette",
+        "catalogue": [entry["id"] for entry in qc.load_canon()],
         "appVersion": SERVER_INFO["version"], "protocolVersion": UI_PROTOCOL,
     }
     data = json.dumps(boot, ensure_ascii=False).replace("<", "\\u003c").replace("&", "\\u0026")
@@ -1045,6 +1054,16 @@ def handle_request(
 
     if method == "tools/call":
         tool_name = params.get("name")
+        if ui and tool_name == UI_PAGE["name"]:
+            # Visibility is a host instruction, not an authentication boundary.
+            # Even a direct call can only retrieve one public catalogue entry.
+            args = params.get("arguments")
+            if (not isinstance(args, dict) or set(args) != {"page"} or
+                    type(args["page"]) is not int or not 1 <= args["page"] <= 48):
+                return _rpc_error(msg_id, -32602, "Expected a single public page number (1–48).")
+            item = qc.load_canon()[args["page"] - 1]
+            return {"jsonrpc": "2.0", "id": msg_id,
+                    "result": {"content": [], "_meta": {UI_WORKS: [_app_work(item)]}}}
         if not isinstance(tool_name, str) or tool_name not in TOOL_NAMES:
             return _rpc_error(msg_id, -32602, f"Invalid params: unknown tool {tool_name!r}.")
         if "arguments" in params:
@@ -1184,6 +1203,7 @@ def _app_test_frames() -> dict[str, dict[str, Any]]:
 
     aid = "fan-kuan-travelers-1000"
     call = {"name": "atelier_export_css_tokens", "arguments": {"id": aid}}
+    page = {"name": UI_PAGE["name"], "arguments": {"page": 48}}
     add("discover", "server/discover", _meta=modern)
     add("tools", "tools/list", _meta=modern)
     add("resources", "resources/list", _meta=modern)
@@ -1195,14 +1215,19 @@ def _app_test_frames() -> dict[str, dict[str, Any]]:
     add("tokens", "tools/call", _meta=modern, **call)
     add("query", "tools/call", _meta=modern, name="atelier_query_canon", arguments={"limit": 2})
     add("plain", "tools/call", **call)
+    add("page", "tools/call", _meta=modern, **page)
+    add("page_denied", "tools/call", **page)
+    add("bad_page", "tools/call", _meta=modern, name=UI_PAGE["name"], arguments={"page": 1, "xy": []})
     add("denied", "resources/read", uri=UI_STUDIO)
     add("initialize", "initialize", protocolVersion="2025-11-25", capabilities=caps)
     add("legacy", "tools/list")
     add("legacy_ui", "resources/read", uri=UI_STUDIO)
     add("legacy_tokens", "tools/call", **call)
+    add("legacy_page", "tools/call", **page)
     add("modern_text", "tools/list", _meta={"io.modelcontextprotocol/clientCapabilities": {}})
     add("reset", "initialize", protocolVersion="2025-11-25", capabilities={})
     add("after", "tools/list")
+    add("page_after", "tools/call", **page)
     add("blocked", "resources/read", uri=UI_PALETTE)
     return frames
 
@@ -1211,7 +1236,7 @@ def _assert_app_replies(responses: list[dict[str, Any]]) -> None:
     names = _app_test_frames()
     assert len(names) == len(responses)
     replies = dict(zip(names, responses))
-    for label in ("bad", "denied", "blocked"):
+    for label in ("bad", "denied", "blocked", "page_denied", "bad_page", "page_after"):
         assert replies.pop(label)["error"]["code"] == -32602, label
     result = {label: reply["result"] for label, reply in replies.items()}
     for label in ("discover", "initialize"):
@@ -1221,9 +1246,13 @@ def _assert_app_replies(responses: list[dict[str, Any]]) -> None:
         for tool in result[label]["tools"]:
             meta = tool.get("_meta", {})
             assert "ui/resourceUri" not in meta
-            if "ui" in meta:
+            if "resourceUri" in meta.get("ui", {}):
                 links[tool["name"]] = meta["ui"]["resourceUri"]
         assert links == UI_LINKS
+        assert result[label]["tools"][-1] == UI_PAGE and UI_PAGE["_meta"]["ui"] == {"visibility": ["app"]}
+    assert result["page"] == result["legacy_page"] == {
+        "content": [], "_meta": {UI_WORKS: [_app_work(qc.load_canon()[-1])]},
+    }
     for label in ("modern_text", "after"):
         assert result[label]["tools"] == TOOLS and result[label]["cacheScope"] == "public"
     assert result["reset"]["capabilities"] == SERVER_CAPABILITIES
@@ -1241,7 +1270,8 @@ def _assert_app_replies(responses: list[dict[str, Any]]) -> None:
         for method in ("ui/initialize", "ui/notifications/initialized", "ui/notifications/tool-result",
                        "ui/update-model-context"):
             assert method in html
-        assert ("fan-kuan-travelers-1000" in html) == (label == "work")
+        boot = json.loads(re.search(r'id="boot"[^>]*>(.*?)</script>', html, re.S)[1])
+        assert bool(boot["works"]) == (label == "work") and len(boot["catalogue"]) == 48
     assert len(result["query"]["_meta"][UI_WORKS]) == 2
     for work in [*result["query"]["_meta"][UI_WORKS], *result["tokens"]["_meta"][UI_WORKS]]:
         assert work["study"] == tp.study_packet(_find_artwork(work["id"]))

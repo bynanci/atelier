@@ -19,6 +19,25 @@ def rpc(method, session=None, **params):
 
 
 class AppsTests(unittest.TestCase):
+    def test_only_public_page_numbers_in_the_app(self):
+        meta = {"io.modelcontextprotocol/clientCapabilities": CAPS}
+        tools = rpc("tools/list", _meta=meta)["result"]["tools"]
+        self.assertEqual(len(tools), len(mcp.TOOLS) + 1)
+        name = "atelier_studio_page"
+        self.assertEqual(tools[-1]["_meta"], {"ui": {"visibility": ["app"]}})
+        self.assertEqual(tools[-1]["name"], name)
+        for n in (1, 32, 48):
+            plain = rpc("tools/call", name=name, arguments={"page": n})
+            self.assertEqual(plain["error"]["code"], -32602)
+            result = rpc("tools/call", name=name, _meta=meta, arguments={"page": n})["result"]
+            self.assertEqual(result["content"], [])
+            self.assertEqual(result["_meta"][mcp.UI_WORKS][0]["id"], mcp.qc.load_canon()[n - 1]["id"])
+        for arg in (None, {}, [], {"page": 1, "marks": "private"}, *({"page": x} for x in
+                    (True, 0, -1, 49, 1.0, "1", [], "private"))):
+            error = rpc("tools/call", name=name, _meta=meta, arguments=arg)["error"]
+            self.assertEqual(error["code"], -32602)
+            self.assertNotIn("private", str(error))
+
     def test_sessions_and_missing_ui(self):
         a, b = mcp.ClientSession(), mcp.ClientSession()
         rpc("initialize", a, capabilities=CAPS)

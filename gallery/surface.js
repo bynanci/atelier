@@ -2,7 +2,7 @@
 "use strict";
 const AtelierSurface = (() => {
   const F = AtelierWetfield;
-  function mount({ page, viewport, canvas, zh, raw, natural, packet, pause, seek, playing }) {
+  function mount({ page, viewport, canvas, zh, raw, natural, packet, pause, seek, playing, initial }) {
     const t = (tw, en) => zh ? tw : en;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const clock = AtelierChronicle.timeline(natural);
@@ -46,7 +46,10 @@ const AtelierSurface = (() => {
     overlay.setAttribute("aria-hidden", "true");
     viewport.append(overlay);
     const ctx = overlay.getContext("2d");
-    let events = [], field, src, image, moment, log, audio, lastTime;
+    let events = initial?.duration === duration ? initial.events : [];
+    if (initial && initial.duration !== duration)
+      status.textContent = t("事件時鐘與本機研習不同，僅顯示原始筆跡。", "Different study clock. Showing strokes only.");
+    let field, src, image, moment, log, audio, lastTime;
     let disposed = false, generation = 0, audioJob = 0, busy = false, desired = null;
     let sourceRoot;
     const root = () => sourceRoot ??= AtelierChronicle.serialize(raw)
@@ -240,6 +243,10 @@ const AtelierSurface = (() => {
         render();
       },
       quiet,
+      async snapshot() {
+        const saved = events;
+        return saved.length ? F.serialize(await root(), saved, duration) : null;
+      },
       close() {
         disposed = true;
         free();

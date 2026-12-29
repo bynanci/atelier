@@ -593,6 +593,6 @@ const AtelierRecorder = (() => {
       job?.abort();
     };
   }
-  return { mount, movieFrames, schedule, encodeFrames, profile, video, pngZip };
+  return { mount, movieFrames, schedule, encodeFrames, profile, video, pngZip, crc32, fields };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = AtelierRecorder;

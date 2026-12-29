@@ -132,6 +132,7 @@ jobs:
           python3 tests/browser_materials.py
           python3 tests/browser_paper.py
           python3 tests/browser_surface.py
+          python3 tests/browser_archive.py
           python3 tests/browser_styles_multimodal.py
 
       - name: Reproduce all 18 Mode A note downloads offline
