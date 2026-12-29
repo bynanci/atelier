@@ -3,7 +3,7 @@
   "name": "io.github.bynanci/atelier",
   "title": "Atelier · Paint in words",
   "description": "One-pass sketch prompts, painters’ stories and design tokens from 48 public-domain works.",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "websiteUrl": "https://github.com/bynanci/atelier",
   "repository": {
     "url": "https://github.com/bynanci/atelier",
@@ -13,8 +13,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/bynanci/atelier/releases/download/v2.2.0/atelier.mcpb",
-      "fileSha256": "29bb4667e2fbcd378f26656047047f94e03c3d2bf4f0470d238f45972843871d",
+      "identifier": "https://github.com/bynanci/atelier/releases/download/v2.3.0/atelier.mcpb",
+      "fileSha256": "d40c37f5819f06ba96e4d53735938dc1e9c1d238bec40d81fad3bd485d0b3c21",
       "transport": {
         "type": "stdio"
       }

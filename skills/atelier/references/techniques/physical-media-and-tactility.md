@@ -77,16 +77,17 @@ Decode sRGB and project linear RGB into ten approximate reflectances, 420 throug
 
 For each reflectance `R` use `q = K/S = (1 − R)²/(2R)`. Mix the two `q` values by weight and recover `R = 1 + q − √(q² + 2q)`. A dual projection, clipping and sRGB encoding give the display colour. Equal parts `#1B3A8A` and `#E8C547` give `#226764`. The browser tests every canon palette against Python in both orders.
 
-### Algorithm B — Wet paper and settled pigment
+### Algorithm B — Wet paper, drying rate and seepage
 
-Paper tooth combines seeded noise with the support's weave or fibres. A water field and a slower suspended pigment field diffuse along two axes. Evaporation leaves pigment in hollows and along a drying rim. The JSON profile measures a circular test drop. A study uses staggered contacts from the actual generated path for its underwash.
+Paper tooth combines seeded noise with the support's weave or fibres. Each preset sets `drying_rate` and `seepage_rate` alongside `capillary_bleed` and `absorbency`: high-seepage supports (`raw_xuan_ink`, `buon_fresco_plaster`) pull ink deeper into fibres, slow-drying oil (`oil_impasto_glaze`) stays open for glazing, and dry chalk or litho crayon (`lithograph_laid_paper`, `chalk_matte_oil`) sets along tooth ridges. Evaporation deposits pigment in valleys and drying rims.
 
-### Algorithm C — Curvature, pressure and dry gaps
+### Algorithm C — Curvature, tapered cones, micro-tremor, overshoot and rough charcoal edges
 
-1. Interpolate invented tool contacts, then resample at equal arc length. Estimate unsigned curvature `C` from the local triangle. Tangential speed follows `v = pace × (C + 0.08)^(−1/3)`. With angular speed `C × v` this approaches the two-thirds power law away from straight segments.
-2. Define `turn = C/(C+4)` and `dwell = pause × (Δs/v) × turn²`. Relax pressure towards `0.16 + 0.84 × (1 − v²/(1 + v²))` with weight `1 − exp(−(Δs/v + dwell)/0.044)`. Ease off during the last tenth of the path. Time and length are normalized.
-3. Add two bounded, correlated offsets in the normal direction. Their scales are artistic controls. There is no measurement of tremor frequency. Bristles lag the bend, spread under pressure and separate as ink runs down.
-4. A turn increases the local pigment density `ρ` and spends more of the reservoir. Coverage begins at `1 − exp(−ρp)`. Tooth can interrupt a hair entirely. Use the maximum coverage of all deposits within one stroke at each pixel, including crossings. Lay a later stroke on its own layer.
+1. Resample invented tool contacts at equal arc length. Tangential speed follows `v = pace × (C + 0.08)^(−1/3)` (approaching the two-thirds power law away from straight segments).
+2. Relax pressure via `dwell = pause × (Δs/v) × turn²`, then multiply by a smooth entry landing cone (`entry_taper`) and concave lift-off cone (`exit_taper`, reaching `0` at the tip). Bristle splay narrows into cones at both tips with outer hairs lifting slightly earlier.
+3. Normal drift and micro-tremor intensify gently on slow curved bends (`tremor=0` keeps exact `0`). Inertial outward `corner_overshoot` swings slightly past sharp corners (exact `0` on straight lines) before settling onto the outgoing heading.
+4. Turns pool ink via `seepage_rate` and deplete according to `drying_rate`. Single-stroke deposits merge by `max_ink_mask` (never double-darkening crossings).
+5. Invented studies include a faint opening revision pass (`ghost`) merged via `max` into `broad`, grainy charcoal powder smudge (`smudge`/`charcoal_bloom`), two-scale rough fiber tooth bite (`rough`/`edge_roughness`), and optical `multiply` glazing (`layer_glaze`) when `fine` crosses earlier passes.
 
 ### Algorithm D — Raking light on relief
 
@@ -98,7 +99,7 @@ For the generated underwash only, a local structure tensor rotates eight neighbo
 
 ### Where these decisions travel
 
-The collection uses 48 precomputed public recipes. Quiet Studio builds the matching recipe in Python for a negotiated view. Both use one local canvas renderer, and CI compares the two pigment masks to Python byte for byte for each support. Their paper-grain rasterization may differ from SVG. The main studio also reads generated pressure, relief and depletion in the stamps for explicitly counted strokes. A scene, a study and the original work serve different purposes.
+The collection uses 48 precomputed public recipes and Quiet Studio builds matching recipes in Python. Both share one local canvas renderer whose pigment masks (including `ghost`, charcoal `smudge`, and `rough` tooth bite) match Python byte for byte across all nine supports. The main studio reads taper, overshoot, drying/seepage, charcoal bloom, relief and depletion in its procedural passes and counted-stroke stamps.
 
 ---
 

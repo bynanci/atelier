@@ -26,10 +26,14 @@ const AtelierBrush = (() => {
       packet.grain >= 0 &&
       packet.grain <= 1 &&
       byte(packet.dry) &&
+      byte(packet.smudge) &&
+      byte(packet.rough) &&
+      byte(packet.glaze) &&
       array(packet.colors, 4, (v) => typeof v === "string" && /^#[a-fA-F0-9]{6}$/.test(v)) &&
       array(packet.wash, 1024, byte) &&
       array(packet.washBox, 4, bounded) &&
       array(packet.radii, 2, (r) => Number.isFinite(r) && r > 0 && r <= 6) &&
+      lines(packet.ghost, 3, 48) &&
       lines(packet.broad, 9, 216) &&
       lines(packet.fine, 5, 96) &&
       ["zh", "en"].every((lang) =>
@@ -81,13 +85,56 @@ const AtelierBrush = (() => {
     n = Math.imul(n ^ (n >>> 13), 1274126177);
     return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
   }
+  const SMUDGE_RINGS = [
+    [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]],
+    [[-2,0],[2,0],[0,-2],[0,2],[-2,-1],[2,1],[-1,2],[1,-2]],
+    [[-3,0],[3,0],[0,-3],[0,3],[-3,1],[3,-1]],
+  ];
   function studyMask(p, name) {
-    const a = maxInkMask(p[name], W, H, p.radii[name === "broad" ? 0 : 1]);
-    for (let i = 0; i < a.length; i++)
-      if (a[i]) {
-        const tooth = floor(255 * hash(i % W, floor(i / W), p.seed));
-        a[i] = Math.max(0, a[i] - floor((tooth * p.dry * (305 - a[i])) / 76000));
+    const radius = p.radii[name === "broad" ? 0 : 1];
+    const a = maxInkMask(p[name], W, H, radius);
+    if (name === "broad" && p.ghost) {
+      const ghost = maxInkMask(p.ghost, W, H, Math.max(0.85, radius * 0.5));
+      for (let i = 0; i < ghost.length; i++) if (ghost[i] > a[i]) a[i] = ghost[i];
+    }
+    const seed = p.seed, dry = p.dry, smudge = p.smudge || 0, rough = p.rough || 0;
+    if (smudge > 0) {
+      const base = new Uint8Array(a);
+      const rings = 1 + (smudge > 80 ? 1 : 0) + (smudge > 165 ? 1 : 0);
+      const dustCut = 135 - floor(smudge / 3);
+      for (let i = 0; i < base.length; i++) {
+        const v = base[i];
+        if (v <= 20) continue;
+        const x = i % W, y = floor(i / W);
+        if (x && x < W - 1 && y && y < H - 1 && base[i - 1] >= v && base[i + 1] >= v && base[i - W] >= v && base[i + W] >= v)
+          continue;
+        const vs = v * smudge;
+        for (let d = 0; d < rings; d++) {
+          const denom = 510 * 255 * (d + 2);
+          for (const [dx, dy] of SMUDGE_RINGS[d]) {
+            const nx = x + dx, ny = y + dy;
+            if (nx >= 0 && nx < W && ny >= 0 && ny < H) {
+              const nk = ny * W + nx;
+              if (base[nk] < v) {
+                const dust = floor(255 * hash(nx, ny, seed + 19));
+                if (dust > dustCut) {
+                  const powder = floor((vs * (dust + floor(255 * hash(nx >> 1, ny >> 1, seed + 43)))) / denom);
+                  if (powder > a[nk]) a[nk] = powder;
+                }
+              }
+            }
+          }
+        }
       }
+    }
+    for (let i = 0; i < a.length; i++) {
+      const v = a[i];
+      if (!v) continue;
+      const x = i % W, y = floor(i / W);
+      const bite = floor((floor(255 * hash(x, y, seed)) * dry * (305 - v)) / 76000);
+      const edgeBite = rough && v < 235 ? floor((floor(255 * hash(x >> 1, y >> 2, seed + 7)) * rough * (235 - v)) / 62000) : 0;
+      a[i] = Math.max(0, v - bite - edgeBite);
+    }
     return a;
   }
   function surface(w = W, h = H) {
@@ -123,7 +170,9 @@ const AtelierBrush = (() => {
     const broad = surface(),
       [x, y, rx, ry] = p.washBox;
     broad.drawImage(layer(p.wash, wash, p.field, p.field), x - rx, y - ry, 2 * rx, 2 * ry);
-    return [c.canvas, broad.canvas, layer(studyMask(p, "broad"), ink), layer(studyMask(p, "fine"), accent)];
+    const stack = [c.canvas, broad.canvas, layer(studyMask(p, "broad"), ink), layer(studyMask(p, "fine"), accent)];
+    stack.glaze = p.glaze || 0;
+    return stack;
   }
   function compose(ctx, stack, step) {
     ctx.drawImage(stack[0], 0, 0);
@@ -131,7 +180,16 @@ const AtelierBrush = (() => {
     ctx.beginPath();
     ctx.rect(0, 0, W * 0.9, H);
     ctx.clip();
-    for (let i = 1; i < step; i++) ctx.drawImage(stack[i], 0, 0);
+    for (let i = 1; i < step; i++) {
+      if (i === 3 && (stack.glaze || 0) >= 100) {
+        ctx.save();
+        ctx.globalCompositeOperation = "multiply";
+        ctx.drawImage(stack[i], 0, 0);
+        ctx.restore();
+      } else {
+        ctx.drawImage(stack[i], 0, 0);
+      }
+    }
     ctx.restore();
   }
   // The top sheet has no grain, resampling, smoothing or generated strokes.

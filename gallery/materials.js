@@ -60,7 +60,9 @@ const AtelierMaterials = (() => {
     const surface = data.works[workId] || data.presets[preset];
     const softness = p.edge_softness_ratio;
     const relief = p.impasto_height * grainScale;
-    const bleed = p.capillary_bleed * (0.55 + p.absorbency * 0.65);
+    const drying = p.drying_rate ?? 0.5;
+    const seepage = p.seepage_rate ?? p.absorbency;
+    const bleed = p.capillary_bleed * (0.45 + seepage * 0.65) * (1.18 - 0.35 * drying);
     return {
       preset,
       workId,
@@ -74,6 +76,13 @@ const AtelierMaterials = (() => {
       tooth: grainScale * (0.25 + p.feibai_threshold),
       wash: (1 - p.bare_ground_target) * 1.35 * grainScale,
       glint: p.binder_specular * grainScale,
+      drying,
+      seepage,
+      smudge: (p.charcoal_bloom ?? 0.25) * grainScale,
+      roughness: (p.edge_roughness ?? 0.55) * grainScale,
+      taper: [p.entry_taper ?? 0.14, p.exit_taper ?? 0.16],
+      overshoot: p.corner_overshoot ?? 0.02,
+      glaze: p.layer_glaze ?? 0.5,
     };
   }
   function* mentions(text) {

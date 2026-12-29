@@ -26,6 +26,11 @@ test("all 48 public packets are valid, lift off the page, and use the right medi
         id + " missing " + pass,
       );
     }
+    assert.equal(p.ghost.length, 3);
+    assert.ok(p.ghost.every((line) => line.length === 48 && line.at(-1) === 0));
+    assert.ok(Math.abs(p.smudge - 255 * preset.charcoal_bloom) <= 0.5);
+    assert.ok(Math.abs(p.rough - 255 * preset.edge_roughness) <= 0.5);
+    assert.ok(Math.abs(p.glaze - 255 * preset.layer_glaze) <= 0.5);
   }
 });
 
@@ -69,6 +74,12 @@ print(json.dumps({key:hashes(tp.study_packet(by_id[key])) for key in ids}))
     );
     assert.deepEqual(actual, expected[id], id);
   }
+  const litho = packets[picked.get("lithograph_laid_paper")];
+  const noSmudge = { ...litho, smudge: 0 };
+  assert.ok(
+    brush.studyMask(litho, "broad").filter((v) => v > 0).length >
+      brush.studyMask(noSmudge, "broad").filter((v) => v > 0).length,
+  );
 });
 
 test("untrusted MCP recipes never control URLs, canvas sizes or work factors", () => {
@@ -83,6 +94,11 @@ test("untrusted MCP recipes never control URLs, canvas sizes or work factors", (
     (p) => (p.colors[0] = "url(bad)"),
     (p) => (p.fine[0][0] = -640),
     (p) => p.broad.push(...p.broad),
+    (p) => (p.smudge = 300),
+    (p) => (p.rough = -1),
+    (p) => (p.glaze = 256),
+    (p) => (p.ghost = []),
+    (p) => (p.ghost[0][0] = 9999),
   ]) {
     const packet = JSON.parse(JSON.stringify(sample));
     change(packet);
