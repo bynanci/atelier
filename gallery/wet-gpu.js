@@ -109,9 +109,10 @@ void main() {
     }
   }
 
-  // Full-resolution compute includes diagonal neighbours. Four axial samples
-  // per diagonal sample give a nine-site stencil with less grid bias. This
-  // is a surface diffusion approximation, not a full fluid solver.
+  // The optional 1:1 field advects water on a D2Q9 lattice. Keep nine
+  // populations per cell through the BGK collision, even between visible
+  // frames. Direction-major planes let adjacent shader lanes read a row.
+  // Pigment follows the fraction of surface water that came from each site.
   const wgsl = `
     override width: u32;
     override height: u32;
@@ -120,32 +121,78 @@ void main() {
     @group(0) @binding(0) var<storage,read> previous: array<u32>;
     @group(0) @binding(1) var<storage,read> incoming: array<u32>;
     @group(0) @binding(2) var<storage,read_write> outputField: array<u32>;
-    fn at(p: vec2i) -> vec4f {
-      let q=vec2u(clamp(p,vec2i(0),vec2i(i32(width)-1,i32(height)-1)));
-      return unpack4x8unorm(previous[q.y * width + q.x])*255.;
-    }
+    @group(0) @binding(3) var<storage,read> before: array<f32>;
+    @group(0) @binding(4) var<storage,read_write> after: array<f32>;
+    const axis = array<vec2i,9>(vec2i(0),vec2i(1,0),vec2i(-1,0),vec2i(0,1),vec2i(0,-1),
+        vec2i(1,1),vec2i(-1,-1),vec2i(-1,1),vec2i(1,-1));
+    const opposite = array<u32,9>(0,2,1,4,3,6,5,8,7);
+    const weight = array<f32,9>(4./9.,1./9.,1./9.,1./9.,1./9.,1./36.,1./36.,1./36.,1./36.);
     @compute @workgroup_size(8,8)
     fn main(@builtin(global_invocation_id) id: vec3u) {
       if (id.x >= width || id.y >= height) {return;}
       let i=id.y * width + id.x;
-      let p=vec2i(id.xy);
-      let a=at(p);
+      let n=width*height;
+      // Most of a sheet is bare. A 3 × 3 dry neighbourhood, with no
+      // source here, cannot receive any packet or capillary water this tick.
+      let x0=max(id.x,1u)-1u;
+      let x1=min(id.x+1u,width-1u);
+      let r0=(max(id.y,1u)-1u)*width;
+      let r1=id.y*width;
+      let r2=min(id.y+1u,height-1u)*width;
+      let near=(previous[r0+x0]|previous[r0+id.x]|previous[r0+x1]|
+                previous[r1+x0]|previous[i]|previous[r1+x1]|
+                previous[r2+x0]|previous[r2+id.x]|previous[r2+x1]);
+      if (((near & 0xffffffu) | (incoming[i] & 0xffffu))==0u) {
+        outputField[i]=previous[i];
+        return;
+      }
+      let a=unpack4x8unorm(previous[i])*255.;
       let supply=unpack4x8unorm(incoming[i])*255.;
       let paper=supply.z/255.;
-      let x=vec2i(1,0);
-      let y=vec2i(0,1);
-      let axial=.5*mix(at(p+y)+at(p-y),at(p+x)+at(p-x),.48+paper*.25);
-      let diag=(at(p+x+y)+at(p-x+y)+at(p+x-y)+at(p-x-y))*.25;
-      let avg=mix(axial,diag,.2);
-      let flow=.26+.3*seep;
-      let water=mix(a.x,avg.x,flow)+supply.x;
+      let flow=(.26+.3*seep)/255.;
+      var f: array<f32,9>;
+      var water=0.;
+      var momentum=vec2f(0.);
+      var carried=0.;
+      var capillary=0.;
+      for (var k=0u; k<9u; k++) {
+        // Pull incoming packets, reflecting a missing source back into
+        // the same cell. New water enters at rest with zero net impulse.
+        let q=vec2i(id.xy)-axis[k];
+        let edge=any(q<vec2i(0)) || any(q>=vec2i(i32(width),i32(height)));
+        let j=select(u32(q.y)*width+u32(q.x),i,edge);
+        let local=unpack4x8unorm(previous[j])*255.;
+        // The surface byte is also the validity bit for the lazy dry path.
+        // A reused plane can never reintroduce a packet from a past tick.
+        let arriving=select(0.,before[select(k,opposite[k],edge)*n+j],local.x>0.);
+        f[k]=arriving+weight[k]*supply.x;
+        water+=f[k];
+        momentum+=arriving*vec2f(axis[k]);
+        carried+=local.z*arriving*flow;
+        if (k>0u && k<5u) { capillary+=local.y*.25; }
+      }
       let uptake=water*(.06+seep*.12+paper*.08);
-      let cap=mix(a.y,avg.y,.14)+uptake;
-      let ink=max(0.,a.z+(avg.z*avg.x-a.z*a.x)*flow/340.+supply.y);
+      let cap=mix(a.y,capillary,.14)+uptake;
+      let ink=max(0.,a.z*(1.-flow*a.x)+carried+supply.y);
       let bound=min(ink,1.+ink*(.063+.23*rate+.1*paper));
       var next=vec4f(water-uptake-2.-4.*rate,cap-1.-2.*rate,ink-bound,a.w+bound);
       if (supply.w>.5) { next=vec4f(0.,0.,0.,a.w+ink*select(.12,1.,supply.w<1.5)); }
-      outputField[i]=pack4x8unorm(clamp(floor(next+.5),vec4f(0.),vec4f(255.))/255.);
+      next=clamp(floor(next+.5),vec4f(0.),vec4f(255.));
+      outputField[i]=pack4x8unorm(next/255.);
+
+      // Fibre drag, bounded speed and under-relaxation keep every
+      // population nonnegative. Renormalize after uptake and evaporation.
+      let inv=1./max(water,.00001);
+      let drift=momentum*inv;
+      let v=drift*min(.14+.34*seep*(1.-.45*paper),.18/max(length(drift),.00001));
+      let v2=dot(v,v);
+      let omega=.78+.16*rate;
+      for (var k=0u; k<9u; k++) {
+        let u=dot(v,vec2f(axis[k]));
+        let equilibrium=weight[k]*(1.+3.*u+4.5*u*u-1.5*v2);
+        // A dry or blot event also empties all nine populations.
+        after[k*n+i]=next.x*mix(f[k]*inv,equilibrium,omega);
+      }
     }`;
   async function gpuField({ w, h, rate, seep }) {
     const adapter = await navigator.gpu?.requestAdapter();
@@ -161,18 +208,20 @@ void main() {
         layout: "auto", compute: { module, entryPoint: "main", constants: { width: w, height: h, rate, seep } },
       });
       const size = w*h*4, U = GPUBufferUsage;
-      const buffer = usage => device.createBuffer({ size, usage });
+      const buffer = (usage, planes = 1) => device.createBuffer({ size: planes * size, usage });
       const state = [0, 1].map(() => buffer(U.STORAGE | U.COPY_SRC | U.COPY_DST));
+      const water = [0, 1].map(() => buffer(U.STORAGE | U.COPY_DST, 9));
       const input = buffer(U.STORAGE | U.COPY_DST), staging = buffer(U.MAP_READ | U.COPY_DST);
       const links = state.map((s, i) => device.createBindGroup({
         layout: compute.getBindGroupLayout(0),
-        entries: [s, input, state[1-i]].map((buf, binding) => ({ binding, resource: { buffer: buf } })),
+        entries: [s, input, state[1-i], water[i], water[1-i]].map((buf, binding) => ({ binding, resource: { buffer: buf } })),
       }));
       if (await device.popErrorScope()) throw Error("Compute storage");
       let current = 0;
       function reset() {
         const encoder = device.createCommandEncoder();
         encoder.clearBuffer(state[current]);
+        encoder.clearBuffer(water[current]);
         device.queue.submit([encoder.finish()]);
       }
       function step(bytes) {

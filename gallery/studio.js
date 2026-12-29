@@ -5,6 +5,8 @@
   const copy = {
     pageTitle: ["心裡的畫 · atelier", "Paint in words · atelier"],
     gallery: ["典藏畫廊", "Collection"],
+    lessons: ["紙上課", "Lessons"],
+    scale: ["紙上尺度", "Print size"],
     about: ["關於", "About"],
     kicker: ["心裡的畫", "Paint in words"],
     title1: ["把心裡的畫，", "A painting,"],
@@ -214,11 +216,16 @@
         const words = [];
         if (g.weight === "heavy") words.push(both("重按", "press firmly"));
         if (g.weight === "light") words.push(both("輕觸", "touch lightly"));
+        if (g.weight === "light-heavy") words.push(both("先輕後重", "start light and press down"));
+        if (g.weight === "heavy-light") words.push(both("先重後輕", "press down and ease up"));
         if (g.pace) words.push(g.pace === "slow" ? both("慢行", "move slowly") : both("快走", "move quickly"));
         if (g.hold) words.push(both("停一下再走", "pause and continue"));
         if (g.end === "half") words.push(both("停在一半", "stop halfway"));
         if (g.end === "open") words.push(both("留一段不走完", "leave a stretch unpainted"));
         if (g.end === "hook") words.push(both("回鋒", "turn the tip back"));
+        if (g.end === "flick") words.push(both("向上挑起", "flick up"));
+        if (g.reverse) words.push(both("逆入", "enter against the stroke"));
+        if (g.dry) words.push(both("留出飛白", "let the dry fibres part"));
         if (!words.length) words.push(both("走到收鋒處", "follow through to the lift"));
         return both("第" + (i + 1) + "筆", "Stroke " + (i + 1) + ", ") + words.join(both("，", ", "));
       });
@@ -771,6 +778,8 @@
       "clear-media",
       "compare-styles",
       "chronicle",
+      "lessons-open",
+      "open-scale",
     ])
       $(id).disabled = yes;
     document.querySelector(".loader").hidden = !yes;
@@ -1109,6 +1118,17 @@
     if (!drag && current && AtelierGestureView.available(current))
       AtelierGestureView.open({ model: current, edition, sheet, overlay, zh: lang === "zh" });
   };
+  $("lessons-open").onclick = () => {
+    const empty = () => !busy && !isResult() && !words.value && !attachedMedia;
+    AtelierLessons.open({ zh: lang === "zh", useWords: empty() ? text => {
+      if (!empty()) return;
+      voice.restore();
+      words.value = text;
+      updateEntry();
+      words.focus();
+      $("live").textContent = tr("sampleReady");
+    } : null });
+  };
   $("chronicle").onclick = () => {
     if (drag) return;
     const works = window.ATELIER_CANON;
@@ -1324,6 +1344,9 @@
   $("compare-more").onclick = () => {
     compareGroup = (compareGroup + 1) % COMPARE_GROUPS.length;
     renderCompare();
+  };
+  $("open-scale").onclick = () => {
+    if (!busy) AtelierScale.open({ source:merged(document.createElement("canvas")), zh:lang === "zh", save });
   };
   $("enlarge").onclick = () => {
     const alt = sheet.getAttribute("aria-label");

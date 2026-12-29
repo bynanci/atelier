@@ -79,7 +79,7 @@ def validate(response, release):
     if not isinstance(rows, list) or len(rows) != len(deck):
         raise ValueError("Incomplete session")
     result = {}
-    for i, (trial, row) in enumerate(zip(deck, rows)):
+    for i, (trial, row) in enumerate(zip(deck, rows, strict=True)):
         cue = trial["arm"] == "cue"
         if (not isinstance(row, dict) or set(row) != ({"answer", "unclear", "seen"} if cue else {"answer", "unclear"})
                 or row["answer"] not in ("A", "B") or type(row["unclear"]) is not bool):
@@ -104,7 +104,7 @@ def validate(response, release):
 def agreement(pairs):
     n = len(pairs)
     observed = sum(a == b for a, b in pairs) / n
-    a_yes, b_yes = (sum(col) / n for col in zip(*pairs))
+    a_yes, b_yes = (sum(col) / n for col in zip(*pairs, strict=True))
     chance = a_yes*b_yes + (1-a_yes)*(1-b_yes)
     return None if chance == 1 else (observed-chance)/(1-chance)
 

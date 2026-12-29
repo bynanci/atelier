@@ -4,7 +4,7 @@
 
 ## 主持人用法
 
-在完整儲存庫根目錄執行。只把每人對應的一份 HTML 交給那位觀者。四份都能離線打開。決定要保存的匿名 JSON 由本人自行交回。
+在完整儲存庫或工具包根目錄執行。只把每人對應的一份 HTML 交給那位觀者。四份都能離線打開。決定要保存的匿名 JSON 由本人自行交回。
 
 ```sh
 python3 -IS scripts/eval_brush_review.py --prepare /tmp/atelier-review

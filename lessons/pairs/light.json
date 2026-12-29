@@ -1,0 +1,44 @@
+{
+  "id": "light",
+  "title": {"zh": "亮處怎麼留下來", "en": "Keeping a light on"},
+  "words": {
+    "zh": "爸把燈留在巷口。水裡還有一盞，隔了好多年才亮。三筆赭紅，第一筆重，第二筆輕，第三筆停在一半。",
+    "en": "Dad left the light on at the end of the lane. The one in the water took years to come on. Three red strokes. The first is heavy, the second light. Stop the third halfway."
+  },
+  "reading": {
+    "zh": "我把「隔了好多年」看成兩次落筆之間的空白。燈可以離得很近，第二次下筆卻很晚。這只是我讀這句話的方式。",
+    "en": "I read the years as a pause between two marks. The lamps could be quite close together on paper, even if the second arrives much later."
+  },
+  "sides": [
+    {
+      "work": "sada",
+      "gesture": "gather",
+      "verb": {"zh": "圍出一點亮", "en": "Gather around a spark"},
+      "look": {
+        "zh": "菲爾多西的詩敘述石塊相擊、迸出火星。看這一頁裡，人物圍著小小的火，岩石和枝葉卻越過了邊框。",
+        "en": "In Firdausi’s account, colliding stones strike sparks. On this page figures gather around a small fire, while rocks and foliage reach beyond the frame."
+      },
+      "try": {
+        "zh": "讓短筆都朝一點靠近。在筆尖相遇前提起，讓紙色從中間透出來。",
+        "en": "Aim short strokes towards one point. Lift before the tips meet so the paper shines through."
+      }
+    },
+    {
+      "work": "alley",
+      "gesture": "layer",
+      "verb": {"zh": "等一層乾", "en": "Let one layer dry"},
+      "look": {
+        "zh": "倪蔣懷多次畫迪化街一帶的水溝。這幅水彩畫在畫布上，乾疊的顏色讓屋牆有厚度。沿著水的轉彎看，暖色在下方又出現一次。",
+        "en": "Ni returned to the waterways around Dihua Street. His dry layers of watercolour give the walls weight on canvas. Follow the bend and a warm colour appears again below."
+      },
+      "try": {
+        "zh": "先放一段暗色。等它乾了，稍微錯開原來的位置，疊一小段暖色。留一線底色。",
+        "en": "Lay down a dark band. Wait for it to dry. Offset a little warmth on top and leave a seam of the first colour."
+      }
+    }
+  ],
+  "paper": {
+    "zh": "把紙對摺再攤開。兩邊各放同一盞燈，一邊靠留白，一邊靠疊色。可以改寫「隔了好多年」，也可以讓那句話留著。",
+    "en": "Fold a sheet in half and open it. Place the same light on each side, once with bare paper and once with overlapping colour. Keep or change the line about the years."
+  }
+}

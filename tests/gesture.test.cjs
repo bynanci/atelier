@@ -51,6 +51,63 @@ test("a direction can change independently of a new subject or an explicit addit
   assert.deepEqual(paths("Two strokes. A light in the window."), [{}, {}]);
 });
 
+test("unpunctuated orders, a cancelled pause and two museum lesson texts keep the named gestures", () => {
+  const order = [{ weight: "heavy" }, { weight: "light" }];
+  assert.deepEqual(paths("兩筆第一筆重第二筆輕"), order);
+  assert.deepEqual(paths("Two strokes the first heavy the second light"), order);
+  assert.deepEqual(paths("一筆先停一下，別停了。"), [{}]);
+  assert.deepEqual(paths("Two strokes. First one pauses. Don't pause on the first."), [{}, {}]);
+  assert.equal(compose("一筆。我的書包很重。").marks.length, 2);
+  assert.equal(compose("One stroke. My suitcase is heavy.").marks.length, 2);
+  for (const lang of ["en","zh"]) {
+    assert.deepEqual(paths(require("../lessons/pairs/light.json").words[lang]), [...order, { end: "half" }]);
+    assert.deepEqual(paths(require("../lessons/pairs/weight.json").words[lang]),
+                     [{ weight: "heavy" }, { hold: true, end: "flick" }]);
+  }
+  const score = end => T.score({ template: touches.raw_xuan_ink[0], g: { end }, length: 440, thickness: 60 });
+  const normal = score("lift"), flick = score("flick");
+  const geometry = pass => pass.centre.slice(0, 20).map(({ x, y, pressure }) => [x, y, pressure]);
+  assert.deepEqual(geometry(normal), geometry(flick));
+  assert.ok(flick.centre.at(-3).y < normal.centre.at(-3).y - 30);
+  assert.notDeepEqual(flick.mask, normal.mask);
+});
+
+test("a new subject keeps its weight, a continuation belongs to the named stroke", () => {
+  for (const raw of ["一筆，手提包很重", "一筆，手心很輕", "A stroke. My suitcase is heavy."]) {
+    const m = compose(raw);
+    assert.deepEqual(paths(raw), [{}]);
+    assert.equal(R.stages(m).length, 2);
+  }
+  const pair = [{ weight: "heavy" }, { weight: "light" }];
+  assert.deepEqual(paths("兩筆，一重一輕。"), pair);
+  assert.deepEqual(paths("Two strokes. One heavy. The other light."), pair);
+  assert.deepEqual(paths("三筆，前兩筆重，最後一筆輕。"), [pair[0], ...pair]);
+  assert.deepEqual(paths("Three strokes. First two heavy. Last one light."), [pair[0], ...pair]);
+  assert.deepEqual(paths("兩筆，第二筆輕，停在一半。"), [{}, { weight: "light", end: "half" }]);
+  assert.deepEqual(paths("兩筆，第二筆往右，回鋒。"), [{}, { direction: "right", end: "hook" }]);
+  assert.deepEqual(paths("一筆，手停一下。"), [{ hold: true }]);
+  assert.deepEqual(paths("一筆，別補完。"), [{ end: "open" }]);
+});
+
+test("a change of pressure stays within one stroke and reverses ink load on all nine supports", () => {
+  const [load] = paths("一筆，先輕後重。"), [ease] = paths("一筆，先重後輕。");
+  assert.deepEqual(load, { weight: "light-heavy" });
+  assert.deepEqual(ease, { weight: "heavy-light" });
+  assert.deepEqual(paths("One stroke. Start light and finish heavy."), [load]);
+  assert.deepEqual(paths("One stroke. Start heavy and finish light."), [ease]);
+  assert.ok(T.contact(load, 0.1) < T.contact(ease, 0.1));
+  assert.ok(T.contact(load, 0.76) > T.contact(ease, 0.76));
+  for (const [medium, templates] of Object.entries(touches)) {
+    for (const template of templates) {
+      const [a, b] = [load, ease].map(g => T.score({ template, g, length: 460, thickness: 60 }));
+      const ink = (pass, lo, hi) => pass.mask.reduce((sum, v, k) =>
+        sum + (k % T.W >= lo && k % T.W < hi ? v : 0), 0);
+      assert.ok(ink(a, 0, 200) < ink(b, 0, 200), medium);
+      assert.ok(ink(a, 400, T.W) > ink(b, 400, T.W), medium);
+    }
+  }
+});
+
 test("arc-length cut preserves the original prefix, a hold freezes travel, heavier pressure deposits more", () => {
   const mass = mask => mask.reduce((n, p) => n + p, 0);
   for (const [medium, templates] of Object.entries(touches)) {

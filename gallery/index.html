@@ -10,6 +10,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23b34330' d='M2 1 31 2 30 30 1 31Z'/%3E%3Cpath stroke='%23fff5e1' stroke-width='3' fill='none' d='M5 23Q12 3 16 15T27 9'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./studio.css">
   <link rel="stylesheet" href="./replay.css">
+  <link rel="stylesheet" href="./lessons.css">
+  <link rel="stylesheet" href="./scale.css">
   <link rel="stylesheet" href="./spacetime.css">
   <script defer src="./canon-data.js"></script>
   <script defer src="./resonances.js"></script>
@@ -34,9 +36,14 @@
   <script defer src="./surface.js"></script>
   <script defer src="./archive.js"></script>
   <script defer src="./notebook.js"></script>
+  <script defer src="./plate.js"></script>
+  <script defer src="./scale.js"></script>
   <script defer src="./replay.js"></script>
   <script defer src="./media.js"></script>
   <script defer src="./touch.js"></script>
+  <script defer src="./lesson-data.js"></script>
+  <script defer src="./lesson-ink.js"></script>
+  <script defer src="./lessons.js"></script>
   <script defer src="./paint.js"></script>
   <script defer src="./gesture-view.js"></script>
   <script defer src="./voice.js"></script>
@@ -68,6 +75,7 @@
         <span>atelier</span>
       </a>
       <nav>
+        <button type="button" id="lessons-open" aria-haspopup="dialog" data-i="lessons">紙上課</button>
         <a id="collection" href="./collection.html" target="_blank" rel="noopener noreferrer">
           <span data-i="gallery">典藏畫廊</span><svg><use href="#icon-external"/></svg>
         </a>
@@ -193,6 +201,7 @@
             <label for="artist-select" class="sr" data-i="artistLabel">選擇畫家風格</label>
             <select id="artist-select"></select>
             <button type="button" id="chronicle" aria-haspopup="dialog"><svg><use href="#icon-cycle"/></svg><span data-i="chronicle">研習與手繪</span></button>
+            <button type="button" id="open-scale" aria-haspopup="dialog" data-i="scale">紙上尺度</button>
           </div>
           <div id="tools" hidden>
             <div id="alternates">

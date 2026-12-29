@@ -2,6 +2,8 @@
 
 > Protect the quiet core: use AI to filter 99% of noise in the backstage, leaving the final 10% of lived human voice open.
 
+The [v4.0.0 guide](docs/releases/v4.0.0.md) links the new experiments, paired lessons, notebooks and physical-size tests. Independent human and device checks are still open.
+
 This roadmap charts how `atelier` grows from a clean first-look skill into a trustworthy, bilingual, rights-first craft reference—without ever turning into a noisy 500-artist prompt dump.
 
 ---
@@ -213,7 +215,7 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ## v3.2.0 · Water and friction on the study sheet
 
-- [x] Add an opt-in 320 × 144 WebGL 2 feedback field, a half-size Canvas fallback and a 640 × 288 WebGPU compute experiment. Verify repeatable state on each backend, dry end frames and no redraw at rest.
+- [x] Add an opt-in 320 × 144 WebGL 2 feedback field, a half-size Canvas fallback and a 640 × 288 WebGPU D2Q9 experiment with fibre drag, pigment transport and reflecting edges. Verify repeatable state on each backend, dry end frames and no redraw at rest.
 - [x] Record optional dry and blot events in [a separate, root-bound surface file](docs/quiet-studio/README.md#v32--水與摩擦聲). Keep archived v1 bytes and all hand samples intact.
 - [x] Generate paper friction locally with Web Audio. Keep it off by default and mute for reduced motion, silence and playback teardown.
 - [ ] Compare diffusion and sound with physical supports and devices. The local control uses software GPU drivers.
@@ -224,6 +226,15 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 - [x] Export IIIF Presentation 3.0 Choice layers and video fragments. Check against the IIIF validator's schema using a local copy. Preserve source bytes and require an explicit hand-layer flag.
 - [x] Add [app-only public paging and opt-in sharing](mcp/README.md#翻頁與分享--public-pages-and-private-marks) below 64 KiB. Exercise the four-tool fallback, sandbox, no-network path, stale replies and rejected shares.
 - [ ] Collect compatibility notes from external repositories, IIIF viewers and live MCP hosts before claiming broad interoperability.
+
+## v4.0.0 · Paper lessons and physical scale
+
+- [x] Add two [paired lessons](lessons/README.md) with independent historical records from Iran, Taiwan, India and Mexico. Keep the 48-work core unchanged. Include object and maker Q-items, dates, credits, measured extent and explicit digital rights. Taipei's scan stays link-only.
+- [x] Offer four original stroke demonstrations on a shared time slider in both languages. Keep the editor, hand layer and teaching materials separate. No sign-in, submission, activity feed, ranking or automatic external loads.
+- [x] Check the four records against live museum pages, policies and Wikidata with `scripts/check_lessons.py --online`. Enforce offline checks in CI. Page the Met search fallback through `v1.1/search`, retaining the documented `v1/objects/{id}` lookup.
+- [x] Package the [offline studio demo](docs/quiet-studio/atelier-v4-demo.zip?raw=1), two synthetic sittings, device check and [silent paper studies](docs/quiet-studio/README.md). Check the extracted files and replay without a connection.
+- [x] Add [local ruler calibration, true-size print crops, GLB and USDZ](docs/scale.md). Read back a PDF crop and both file formats, preserving the visible sheet and its proportions. Include a reproducible USDC packaging example.
+- [ ] Check physical print scaling, iPad Quick Look and Android viewers with a measured support. Keep Apple Pencil twist, mobile GPU timings and the independent blind review open until measured.
 
 ---
 

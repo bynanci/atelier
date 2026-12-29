@@ -36,7 +36,7 @@ DEFAULT_ORIGIN = "https://bynanci.github.io"
 MET_OBJECT_URL_RE = re.compile(r"https?://www\.metmuseum\.org/art/collection/search/(\d+)")
 MET_API_OBJECT_TEMPLATE = "https://collectionapi.metmuseum.org/public/collection/v1/objects/{obj_id}"
 MET_API_SEARCH_V11_TEMPLATE = (
-    "https://collectionapi.metmuseum.org/public/collection/v1.1/search?q={query}&limit=10"
+    "https://collectionapi.metmuseum.org/public/collection/v1.1/search?q={query}&limit=10&offset={offset}"
 )
 
 _HOST_LOCKS_GUARD = threading.Lock()
@@ -121,14 +121,22 @@ def _verify_met_api(item: dict[str, Any], timeout: float) -> dict[str, Any] | No
         payload = _read_api_json(api_url, timeout)
     except (OSError, ValueError, http.client.HTTPException):
         # A search for an accession number can return many unrelated objects.
-        search_url = MET_API_SEARCH_V11_TEMPLATE.format(query=urllib.parse.quote(accession, safe=""))
-        try:
-            hits = _read_api_json(search_url, timeout).get("objectIDs")
-        except (OSError, ValueError, http.client.HTTPException):
-            return None
-        if not isinstance(hits, list) or obj_id not in hits:
-            return None
-        return {"met_api_status": 200, "met_api_url": search_url, "verification": "search_id"}
+        # Only search moved to v1.1. Bound the fallback to three pages.
+        for offset in (0, 10, 20):
+            search_url = MET_API_SEARCH_V11_TEMPLATE.format(
+                query=urllib.parse.quote(accession, safe=""), offset=offset)
+            try:
+                result = _read_api_json(search_url, timeout)
+            except (OSError, ValueError, http.client.HTTPException):
+                break
+            hits, total = result.get("objectIDs"), result.get("total")
+            if not isinstance(hits, list):
+                break
+            if obj_id in hits:
+                return {"met_api_status": 200, "met_api_url": search_url, "verification": "search_id"}
+            if len(hits) < 10 or type(total) is not int or total <= offset + len(hits):
+                break
+        return None
 
     if payload.get("objectID") != obj_id or payload.get("accessionNumber") != accession:
         return {"state": "broken", "met_api_url": api_url, "error": "Met object or accession mismatch"}

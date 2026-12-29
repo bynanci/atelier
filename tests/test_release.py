@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import build_release as release  # noqa: E402
+import build_studio_demo as demo  # noqa: E402
 import verify_publication as publication  # noqa: E402
 
 
@@ -76,6 +77,25 @@ class Publication(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(first)) as archive:
             for name, data in files.items():
                 self.assertEqual(archive.read(f"Atelier-{self.version}/{name}"), data)
+
+    def test_offline_demo_has_only_public_studies_and_all_checksums(self):
+        with zipfile.ZipFile(ROOT / "docs/quiet-studio/atelier-v4-demo.zip") as kit:
+            names = sorted(["atelier.html", "spacetime-check.html", "two-days.atelier",
+                            "README.txt", "LICENSE", "mediabunny.LICENSE"])
+            self.assertEqual(kit.namelist(), sorted([*names, "SHA256SUMS.txt"]))
+            checks = "".join(f"{hashlib.sha256(kit.read(n)).hexdigest()}  {n}\n" for n in names)
+            self.assertEqual(kit.read("SHA256SUMS.txt").decode(), checks)
+            book = kit.read("two-days.atelier")
+            self.assertEqual(demo.notebook(), book)
+            rows = demo.archive.verify(book)
+            self.assertEqual(len(rows), 2)
+            ids = ("fan-kuan-travelers-1000", "xu-wei-miscellaneous-flowers-1575")
+            for (start, _, files), work in zip(rows, ids, strict=True):
+                self.assertTrue(start.startswith("2000-04-"))
+                self.assertEqual(list(files), ["chronicle.jsonl"])
+                header, strokes, _ = demo.chronicle.deserialize(files["chronicle.jsonl"])
+                self.assertEqual(header["work"], work)
+                self.assertEqual({s["origin"] for s in strokes}, {"simulated_study"})
 
     def test_damaged_or_tagged_png_rejected(self):
         image = (ROOT / "skills/atelier/assets/seal.png").read_bytes()

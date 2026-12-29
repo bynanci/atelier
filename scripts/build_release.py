@@ -17,6 +17,8 @@ from pathlib import Path
 
 import build_mcpb
 import build_studio
+import build_studio_demo
+import eval_brush_review
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
@@ -115,7 +117,32 @@ def collect(version: str) -> dict[str, bytes]:
         "scripts/verify_chronicle_chain.py",
         "scripts/pack_atelier_archive.py",
         "scripts/export_iiif.py",
+        "scripts/check_lessons.py",
+        "scripts/eval_brush_review.py",
+        "evals/brush-trial/README.md",
+        "evals/brush-trial/design.json",
+        "evals/brush-trial/review.html.in",
+        *(f"gallery/{name}.js" for name in eval_brush_review.SCRIPTS),
+        "gallery/lesson-data.js",
+        "gallery/wetfield.js",
+        "gallery/wet-gpu.js",
+        "gallery/foley.js",
+        "lessons/README.md",
+        "lessons/works.json",
+        "lessons/pairs/light.json",
+        "lessons/pairs/weight.json",
+        "tests/requirements-browser.txt",
+        "docs/guide.zh-Hant.md",
         "docs/archives.md",
+        "docs/scale.md",
+        "docs/quiet-studio/README.md",
+        "docs/quiet-studio/video-v3.1.csv",
+        "docs/quiet-studio/video_probe.py",
+        "docs/quiet-studio/film.py",
+        "docs/quiet-studio/film.js",
+        "docs/quiet-studio/paper-2.png",
+        "docs/quiet-studio/paper.mp4",
+        "docs/brush-audit/atelier-brush-demo-v3.0.0.zip",
         "gallery/vendor/mediabunny.LICENSE",
         "gallery/vendor/README.md",
         "schemas/chronicle.schema.json",
@@ -126,7 +153,18 @@ def collect(version: str) -> dict[str, bytes]:
         "skills/atelier/references/emotions/resonances.json",
     ):
         files[name] = (ROOT / name).read_bytes()
-    files["使用說明.md"] = (ROOT / "docs/guide.zh-Hant.md").read_bytes()
+    files["spacetime-check.html"] = build_studio.build_benchmark().encode()
+    files["examples/two-days.atelier"] = build_studio_demo.notebook()
+    # The Chinese quick start lives at the root as well as inside docs/.
+    guide = files["docs/guide.zh-Hant.md"].decode()
+    for relative in ("archives.md", "scale.md", "quiet-studio/README.md"):
+        guide = guide.replace(f"]({relative})", f"](docs/{relative})")
+    files["使用說明.md"] = guide.replace("](../lessons/", "](lessons/").encode()
+    study = "docs/quiet-studio/README.md"
+    files[study] = files[study].decode().replace(
+        "](../brush-audit/README.md)",
+        "](https://github.com/bynanci/atelier/tree/6964b18fe8ce4eef6941cbe9fdd7e0baf14cc3b7cdc4e25c96eee7bbd3bcb03b/docs/brush-audit)",
+    ).replace("](atelier-v4-demo.zip?raw=1)", "](../../atelier.html)").encode()
     files["LICENSE"] = (ROOT / "LICENSE").read_bytes()
     files["examples/wednesday-steps.webp"] = (ROOT / "docs/wednesday.webp").read_bytes()
     for name in EXAMPLES:
@@ -171,6 +209,9 @@ def main() -> None:
     checksums = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in assets.items())
     base = f"https://github.com/bynanci/atelier/releases/download/{tag}"
     notes = (ROOT / f"docs/releases/{tag}.md").read_text(encoding="utf-8")
+    # GitHub release bodies have no docs/releases/ directory for relative links.
+    repo = f"https://github.com/bynanci/atelier/blob/{tag}"
+    notes = notes.replace("](../../", f"]({repo}/").replace("](../", f"]({repo}/docs/")
     notes += (
         f"\n[完整工具包]({base}/{toolkit}) · [Agent Skill]({base}/atelier-skill.zip) · "
         f"[MCP 安裝包]({base}/atelier.mcpb) · [SHA-256]({base}/SHA256SUMS.txt)\n"

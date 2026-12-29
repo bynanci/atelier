@@ -108,7 +108,10 @@ def main():
         page = browser.new_page(offline=True)
         page.route(re.compile("^https?://"), lambda r: (errors.append(r.request.url), r.abort()))
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto((ROOT / "dist/atelier.html").as_uri())
+        studio = ROOT / "dist/atelier.html"
+        if not studio.exists():
+            studio = ROOT / "atelier.html"
+        page.goto(studio.as_uri())
         writer = None
         with (args.directory / "video.csv").open("x", encoding="utf-8", newline="") as f:
             for work in WORKS:

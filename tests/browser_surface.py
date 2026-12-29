@@ -35,6 +35,38 @@ INSTRUMENT = """() => {
   };
   AtelierReplay.open({zh:true,work:ATELIER_CANON[0]});
 }"""
+PULSE = """async () => {
+  const w=9, h=9, field=await AtelierWetGPU.gpuField({w,h,rate:0,seep:0});
+  const empty=new Uint8Array(4*w*h);
+  const drop=(x,y) => {
+    const packet=empty.slice();
+    packet.set([180,150,0,0],4*(y*w+x));
+    return packet;
+  };
+  const water=async () => {
+    const data=await field.read();
+    return Array.from(data.filter((v,i)=>i%4===0));
+  };
+  try {
+    field.step(drop(4,4));
+    const first=await water();
+    field.step(empty);
+    const second=await water();
+    field.step(empty);
+    const third=await water();
+    const dry=empty.slice();
+    for(let i=3;i<dry.length;i+=4) dry[i]=1;
+    field.step(dry);
+    const bound=await field.read();
+    field.step(empty);
+    const still=await field.read();
+    field.reset();
+    field.step(drop(0,0));
+    field.step(empty);
+    const edge=await water();
+    return {first,second,third,edge,dry:bound.some(Boolean)&&bound.every((n,i)=>n===still[i]&&(i%4===3||n===0))};
+  } finally {field.close();}
+}"""
 RUN = """async name=>{
   const w=ATELIER_CANON.find(x=>x.id==='vermeer-milkmaid-1658');
   const p=AtelierStudies[w.id],raw=AtelierChronicle.study(w,p);
@@ -140,6 +172,19 @@ def main():
                 assert report["name"] == name and report["w"] == (640 if name == "webgpu" else 320)
                 assert all(report[k] for k in ("same", "clean", "distinct", "lights", "mass")), report
                 print("PASS", report, flush=True)
+            # A 180-unit drop on a flat sheet leaves 167 after capillary
+            # uptake and evaporation. The next step streams 4/9, 1/9, 1/36
+            # before losses. At a corner the outward packets bounce back.
+            pulse = page.evaluate(PULSE)
+            def nonzero(key):
+                return {i: n for i, n in enumerate(pulse[key]) if n}
+            assert nonzero("first") == {40: 167}
+            assert nonzero("second") == {
+                30: 2, 31: 15, 32: 2, 39: 15, 40: 68, 41: 15, 48: 2, 49: 15, 50: 2,
+            }, pulse
+            assert nonzero("edge") == {0: 116, 1: 15, 9: 15, 10: 2}, pulse
+            assert pulse["third"][22] == pulse["third"][58] == 3 and pulse["dry"], pulse
+            print("PASS D2Q9 pulse, outward momentum, reflection, drying and reset", flush=True)
             check_ui(page, Path(tmp))
             page.evaluate("""() => {
               Object.defineProperty(navigator, "gpu", {value:null});

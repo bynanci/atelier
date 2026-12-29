@@ -164,9 +164,9 @@ const AtelierGestureView = (() => {
       seek.max = duration;
       items.forEach((_, i) => which.add(new Option(t(`第 ${i + 1} 筆`, `Stroke ${i + 1}`), i)));
       function show(ms) {
-        time = Math.max(0, Math.min(duration, Math.round(ms)));
+        time = Math.max(0, Math.min(duration, ms));
         which.value = score.draw(ctx, time);
-        seek.value = time;
+        seek.value = Math.round(time);
         el("output").value = (time / 1000).toFixed(2) + " / " + (duration / 1000).toFixed(2) + " s";
       }
       function run(end) {

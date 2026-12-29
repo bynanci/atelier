@@ -1,0 +1,117 @@
+#open-scale {
+  flex-shrink: 0;
+  font: 500 13px/1.4 var(--sans);
+  padding: 7px 0;
+  color: #345750;
+}
+#scale-view {
+  width: min(96%, 980px);
+  max-height: 94svh;
+  padding: 0 clamp(18px,3vw,38px) 25px;
+  font: 14px/1.6 var(--sans);
+  overscroll-behavior: contain;
+}
+.sc-bar, .sc-measure, #scale-view label {
+  display: flex;
+  gap: 8px 15px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.sc-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
+  padding: 14px 0;
+  justify-content: space-between;
+  border-bottom: solid 1px var(--rule);
+  margin-bottom: 15px;
+}
+.sc-bar h2 { font: 500 24px/1.4 var(--serif); margin: 0; }
+#scale-view button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid #acae9f;
+  background: transparent;
+  font: inherit;
+}
+#scale-view .sc-close { border: 0; padding-right: 0; }
+.sc-layout { display: grid; grid-template-columns: minmax(190px, .72fr) minmax(0, 1.5fr); gap: clamp(22px,4vw,62px); }
+.sc-map {
+  width: min(82%,210px);
+  margin: 18px auto 10px;
+  position: relative;
+  box-shadow: 0 2px 9px #2739341e;
+  touch-action: none;
+  cursor: crosshair;
+  overflow: hidden;
+}
+.sc-map span {
+  pointer-events: none;
+  position: absolute;
+  outline: 1.5px solid var(--rust);
+  box-shadow: 0 0 0 800px #152d3780, inset 0 0 0 1px #fff;
+}
+#scale-view p { margin: .45em 0 .8em; color: #525952; font-size: 13px; }
+#scale-view select, #scale-view input[type="number"] {
+  font: inherit;
+  color: var(--ink);
+  background: #fffff9;
+  border: 1px solid #949789;
+  border-radius: 0;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 4px;
+}
+#scale-view input[type="number"] { width: 78px; }
+#scale-view select { width: 100%; }
+#scale-view label { gap: 8px; }
+#scale-view input[type="range"] { min-width: 30px; min-height: 32px; width: 0; flex: 1; accent-color: #2a534c; }
+#scale-view :focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+#scale-view .sc-status { color: #89412e; }
+#scale-view .sc-print-button { background: #1c383d; border-color: #1c383d; color: white; }
+.sc-measure { margin-block: .7em; column-gap: 30px; }
+.sc-line { display: block; position: relative; width: 180px; flex: none; border-top: 1px solid var(--ink); margin: 10px 0; }
+.sc-line::before, .sc-line::after {
+  content: "";
+  width: 1px;
+  height: 16px;
+  position: absolute;
+  background: var(--ink);
+  top: -8px;
+}
+.sc-line::before { left: 0; }
+.sc-line::after { left: 100%; }
+.sc-window {
+  display: grid;
+  grid-template-columns: 26px auto;
+  justify-content: start;
+  align-items: start;
+  font: 12px/26px var(--sans);
+  color: #465850;
+}
+.sc-window canvas { margin: 0; max-width: none; }
+.sc-detail { image-rendering: pixelated; outline: 1px solid #a5a597; }
+.sc-export { border-top: 1px solid var(--rule); margin-top: 12px; padding-top: 10px; }
+.sc-export summary { cursor: pointer; color: #275449; }
+.sc-export button + button { margin-left: 10px; }
+@media (max-width: 710px) {
+  .sc-layout { grid-template-columns: minmax(0,1fr); gap: 15px; }
+  .sc-map { width: 145px; }
+  .sc-bar h2 { font-size: 20px; }
+  .sc-right { border-top: 1px solid var(--rule); padding-top: 10px; }
+}
+@media (max-width: 489px) {
+  figcaption .artist-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 3px 12px; }
+  #artist-select { grid-column: 1/-1; }
+  #chronicle { justify-self: start; }
+}
+.sc-printing { display: none; }
+@media print {
+  body.sc-print { display: block !important; overflow: visible !important; background: white; height: auto; }
+  body.sc-print > :not(.sc-printing), body.sc-print::before, body.sc-print dialog::backdrop { display: none !important; }
+  body.sc-print > .sc-printing { display: block; break-inside: avoid; font: 11pt/1.6 Georgia,serif; color: #142629; }
+  .sc-printing h1 { font: normal 17pt/1.5 Georgia,serif; margin: 0 0 12mm; }
+  .sc-printing canvas { display: block; max-width: none; max-height: none; image-rendering: pixelated; print-color-adjust: exact; }
+  .sc-printing div { width: 50mm; border-top: .25mm solid #19282d; margin-top: 12mm; font-size: 9pt; }
+}

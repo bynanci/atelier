@@ -1282,6 +1282,8 @@ def validate_gallery_offline_purity(errors: list[str]) -> None:
     gallery = ROOT / "gallery"
     for name in (
         "index.html", "collection.html", "studio.css", "brush.css", "brush.js",
+        "scale.js", "plate.js", "scale.css",
+        "lessons.js", "lesson-data.js", "lessons.css", "lesson-ink.js",
         "archive.js", "notebook.js", "wetfield.js", "wet-gpu.js", "foley.js", "surface.js",
         "chronicle.js", "motion.js", "ink.js", "recorder.js", "vendor/mediabunny.min.js", "replay.js", "replay.css",
         "spacetime.js", "spacetime-view.js", "spacetime.css", "trace.js", "study-data.js",

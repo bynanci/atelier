@@ -10,6 +10,7 @@
   <meta name="description" content="Zero-tracker, offline-capable public-domain reference gallery for bynanci/atelier." />
   <link rel="stylesheet" href="./brush.css">
   <link rel="stylesheet" href="./replay.css">
+  <link rel="stylesheet" href="./lessons.css">
   <link rel="stylesheet" href="./spacetime.css">
   <style>
     :root {
@@ -527,6 +528,7 @@
           <button type="button" id="btn-zh" class="active">繁中</button>
           <button type="button" id="btn-en">EN</button>
         </div>
+        <button type="button" class="quiet-btn" id="lessons-open" aria-haspopup="dialog">紙上課</button>
         <div id="canon-stats"></div>
       </div>
     </header>
@@ -577,6 +579,10 @@
   <script src="./archive.js"></script>
   <script src="./notebook.js"></script>
   <script src="./replay.js"></script>
+  <script src="./touch.js"></script>
+  <script src="./lesson-data.js"></script>
+  <script src="./lesson-ink.js"></script>
+  <script src="./lessons.js"></script>
   <script src="./trace.js"></script>
   <script>
     (function () {
@@ -1235,6 +1241,7 @@
         document.getElementById("canon-stats").textContent =
           `${DATA.length} works · ${eaCount} East Asian / ${wCount} Western`;
 
+        document.getElementById("lessons-open").textContent = isZh ? "紙上課 · 對讀兩件作品" : "Paper lessons · paired works";
         const qBtn = document.getElementById("quiet-toggle");
         qBtn.classList.toggle("active", state.quiet);
         qBtn.textContent = state.quiet
@@ -1487,6 +1494,7 @@
       }
 
       document.getElementById("btn-zh").addEventListener("click", () => { state.lang = "zh"; render(); });
+      document.getElementById("lessons-open").onclick = () => AtelierLessons.open({ zh: state.lang === "zh" });
       document.getElementById("btn-en").addEventListener("click", () => { state.lang = "en"; render(); });
       document.getElementById("quiet-toggle").addEventListener("click", () => { state.quiet = !state.quiet; render(); });
       document.getElementById("search-input").addEventListener("input", (e) => { state.search = e.target.value; render(); });

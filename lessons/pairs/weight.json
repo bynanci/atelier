@@ -1,0 +1,44 @@
+{
+  "id": "weight",
+  "title": {"zh": "重量往哪裡走", "en": "Where the weight goes"},
+  "words": {
+    "zh": "公車已經轉彎，我的影子還掛在上一站。兩筆黑，第一筆重，第二筆先停一下，再向上挑。",
+    "en": "The bus turned the corner. My shadow is still hanging at the previous stop. Two black strokes. Press the first hard. Pause on the second, then flick up."
+  },
+  "reading": {
+    "zh": "我注意到「已經」和「還」。同一瞬間，身體往前走，影子留下來。讓兩筆在轉角各走自己的速度，或許能把這點時差留住。",
+    "en": "I hear a gap between the bus turning and the shadow still hanging there. Different speeds at the same corner could let that delay stay visible."
+  },
+  "sides": [
+    {
+      "work": "court",
+      "gesture": "brace",
+      "verb": {"zh": "讓力氣抵住", "en": "Hold two forces together"},
+      "look": {
+        "zh": "莫臥兒宮廷的觀者在高窗後。往下越過大片牆面，兩頭象在庭院裡相抵。先看動作的地方，再看隔開觀者的距離。",
+        "en": "A Mughal court looks down from high windows. A broad wall separates the spectators from the elephants pressing together below. Trace that distance with your eye."
+      },
+      "try": {
+        "zh": "從左右各推一筆。快碰到的時候壓住，在原地等一拍。把上半張紙空著。",
+        "en": "Push in from each side. Just before contact, press and hold for a beat. Keep the upper half of the sheet open."
+      }
+    },
+    {
+      "work": "chepito",
+      "gesture": "lift",
+      "verb": {"zh": "在空中收筆", "en": "Lift in midair"},
+      "look": {
+        "zh": "波薩達刻出人被牛角挑起的一瞬，帽子和傘卻留在地上。我順著那條斜線往上看，視線比人先離地。",
+        "en": "Posada catches a figure tossed up by a bull. A hat and an umbrella stay on the ground. My eye follows the diagonal upwards before I take in the whole figure."
+      },
+      "try": {
+        "zh": "保留地上一個墨點。另一筆先貼著地走，轉彎時忽然放輕，讓筆尖先離紙。",
+        "en": "Leave one dot close to the ground. Run the other mark low, then lighten sharply as it turns and let the tip leave the sheet."
+      }
+    }
+  ],
+  "paper": {
+    "zh": "用同一句話畫兩次。第一次把停頓放在重心上，第二次把它移到空中。保留兩張紙，寫下自己想留下的差別。",
+    "en": "Draw the same sentence twice. Put the pause at the centre of gravity, then move it into the air. Keep both sheets and write down a difference you want to keep."
+  }
+}

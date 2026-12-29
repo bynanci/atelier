@@ -189,6 +189,7 @@ nav a {
   gap: 0.36em;
 }
 .languages {
+  white-space: nowrap;
   gap: 12px;
   font-size: 13px;
   letter-spacing: 0.035em;
@@ -1011,10 +1012,15 @@ html:lang(en) .primary {
     font-size: 28px;
   }
   nav {
-    gap: 10px;
-  }
-  nav a {
+    gap: 9px;
     font-size: 12px;
+    letter-spacing: 0;
+  }
+  nav a svg {
+    display: none;
+  }
+  html:lang(en) .brand img {
+    display: none;
   }
   .form-actions {
     gap: 9px;

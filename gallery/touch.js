@@ -9,6 +9,13 @@ const AtelierTouch = (() => {
   const unit = x => Math.max(0, Math.min(1, x));
   const bell = x => Math.exp(-x * x);
   function contact(g, u) {
+    if (g.weight === "light-heavy" || g.weight === "heavy-light") {
+      // Load/unload the same hairs over the body of one mark. Keep both
+      // endpoints on the original landing and lift envelopes.
+      const t = unit((u - 0.16) / 0.6), ease = t * t * (3 - 2 * t);
+      const pressure = g.weight === "light-heavy" ? ease : 1 - ease;
+      return contact({ weight: "light" }, u) * (1 - pressure) + contact({ weight: "heavy" }, u) * pressure;
+    }
     const landing = g.weight === "heavy" ? 0.88 : g.weight === "light" ? 0.23 : 0.53;
     const open = 1 - (1 - landing) * bell((u - 0.05) / 0.12);
     const release = 1 - 0.82 * unit((u - 0.74) / 0.24) ** 2;
@@ -23,7 +30,8 @@ const AtelierTouch = (() => {
       const u = j / (n - 1);
       const back = (g.reverse ? 120 * unit(1 - u / 0.19) ** 2 : 0)
         + (g.end === "hook" ? -104 * unit((u - 0.78) / 0.2) ** 2 : 0);
-      const curl = g.end === "hook" ? -31 * bell((u - 0.94) / 0.07) : 0;
+      const curl = g.end === "hook" ? -31 * bell((u - 0.94) / 0.07)
+        : g.end === "flick" ? -46 * unit((u - 0.64) / 0.31) ** 2 : 0;
       const x = at(0) + back, y = at(1) + curl;
       const prev = centre.at(-1);
       const distance = prev ? prev.distance + Math.hypot((x - prev.x) * length / W, (y - prev.y) * thickness / H) : 0;
@@ -84,10 +92,11 @@ const AtelierTouch = (() => {
     const variants = touches[material?.preset ?? "raw_xuan_ink"];
     for (let j = 0; j < mark.strokes; j++) {
       const g = mark.gestures[j];
-      const horizontal = ["left", "right"].includes(g.direction);
+      const direction = g.direction ?? (g.end === "flick" ? "right" : "down");
+      const horizontal = ["left", "right"].includes(direction);
       const d = (j - (mark.strokes - 1) / 2) * length * 0.34 + rand(-12, 12);
       const x = (mark.x ?? 500) + (horizontal ? 0 : d), y = (mark.y ?? 526) + (horizontal ? d : 0);
-      const angle = ({ left: Math.PI, right: 0, up: -Math.PI / 2 }[g.direction] ?? Math.PI / 2)
+      const angle = ({ left: Math.PI, right: 0, up: -Math.PI / 2 }[direction] ?? Math.PI / 2)
         + rand(-0.063, 0.063);
       const width = g.width === "fine" ? 7 : g.width === "broad" || mark.dry ? 41 : 23;
       const thickness = width * pressure * 2.9 * (g.weight === "light" ? 0.69 : g.weight === "heavy" ? 1.29 : 1);

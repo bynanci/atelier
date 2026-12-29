@@ -45,7 +45,7 @@ const AtelierReading = (() => {
     // A brush instruction alone must not switch the supporting work. This
     // narrow normalization also runs in query_canon.find_resonance.
     if (/[一二兩三123]筆|\b(?:one|two|three|[123]|a) (?:[a-z]+ ){0,3}(?:brush ?)?strokes?\b/.test(text))
-      text = text.replace(/(?:停在?|只畫|畫到|走到)一半|停一下|很[輕重]|\bheavy\b/g, " ");
+      text = gesture.cues(text);
     const scores = {};
     for (const [key, group] of Object.entries(notes.groups)) scores[key] = weight(text, group.cues);
     let best = 0,
@@ -471,7 +471,7 @@ const AtelierReading = (() => {
       /^(?:(?:請|也請|幫我|請幫我)?(?:帶入|加入|附上|談談|說說|介紹|結合|帶進).*(?:畫家|藝術家).*(?:經歷|故事|經驗|生平|背景)|(?:please )?(?:include|add|bring|share|explain|draw on)\b.*\b(?:painter|artist)(?:['’]s|s)?\b.*\b(?:experience|life|practice|background|story)\b)/i;
     const scene = divisions.filter((s) => !contextRequest.test(s));
     const scenes = scene.length ? scene : divisions.length ? divisions : [raw];
-    const pieces = scenes.flatMap((s) => {
+    const pieces = scenes.flatMap(gesture.clauses).flatMap((s) => {
       const subject = materials.subject(normalise(s));
       return subject ? [readPiece(s, subject)] : [];
     });
