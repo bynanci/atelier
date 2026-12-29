@@ -1830,7 +1830,17 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--self-test", action="store_true", help="Run zero-dependency algorithm self-tests.")
     parser.add_argument("--stage", type=int, choices=range(1, 5), help="Cumulative SVG step (default: 4).")
     parser.add_argument("--edition", type=int, help="Repeatable study variant, 0..9999 (default: 0).")
+    parser.add_argument("--export-frames", type=Path, metavar="NEW_DIR", help="Lossless PNGs and frame hashes")
+    parser.add_argument("--chronicle", type=Path, help="Read a verified local JSONL instead of --id")
+    parser.add_argument("--every", type=int, help="One frame per N strokes, including the last")
     args = parser.parse_args()
+    if args.export_frames:
+        if (bool(args.artwork_id) == bool(args.chronicle) or args.mix or args.self_test or args.list_presets
+                or args.stage is not None or args.output_format not in ("markdown", "chronicle")):
+            parser.error("--export-frames needs exactly one --id or --chronicle and no other output mode")
+        args.output_format = "chronicle"
+    elif args.chronicle or args.every is not None:
+        parser.error("--chronicle and --every need --export-frames")
     if args.stage is not None and args.output_format != "svg":
         parser.error("--stage needs --format svg")
     if args.edition is not None and (args.output_format not in ("svg", "stages", "provenance", "chronicle") or not 0 <= args.edition <= 9999):
@@ -1869,6 +1879,28 @@ def main() -> int:
                 indent=2,
             )
         )
+        return 0
+
+    if args.export_frames:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import chronicle
+        import chronicle_frames
+
+        try:
+            if args.chronicle:
+                log = chronicle.read_log(args.chronicle)
+            else:
+                item = next((e for e in load_canon() if e["id"] == args.artwork_id), None)
+                if not item:
+                    raise ValueError("Unknown study")
+                edition = args.edition or 0
+                data = chronicle.serialize(*chronicle.study(item, study_packet(item, edition), edition))
+                log = chronicle.deserialize(data)
+            report = chronicle_frames.export(log, args.export_frames, 1 if args.every is None else args.every)
+        except (ValueError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        print(f"{len(report['frames'])} PNG frames, SHA-256 records in frames.json")
         return 0
 
     if not args.artwork_id:

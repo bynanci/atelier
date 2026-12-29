@@ -196,8 +196,8 @@ const AtelierChronicle = (() => {
           rows.length === n &&
           rows.every(
             ([x, y, , p], j) =>
-              Math.abs(x) <= 768 &&
-              Math.abs(y) <= 768 &&
+              integer(x, -768, 768) &&
+              integer(y, -768, 768) &&
               p <= 255 &&
               (!j ||
                 stage === 0 ||

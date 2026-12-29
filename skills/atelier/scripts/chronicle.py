@@ -11,6 +11,7 @@ import hashlib
 import json
 import re
 import struct
+from pathlib import Path
 
 SCHEMA = "atelier.chronicle/v1"
 STAGES = ("ground", "underdrawing", "structure", "wash_glaze", "impasto_accent", "human_marks")
@@ -113,7 +114,7 @@ def decode_points(points: str, n: int) -> list:
                     shift += 7
                 step[i] += -(v // 2) - 1 if v & 1 else v // 2
             pos[i] += step[i]
-            row.append(pos[i] / 256 if i < 2 else pos[i])
+            row.append((pos[i] / 256 if pos[i] % 256 else pos[i] // 256) if i < 2 else pos[i])
         _point(row, rows[-1][2] if rows else 0)
         rows.append(row)
     _check(j == len(data) and encode_points(rows) == points, "non-canonical samples")
@@ -152,7 +153,7 @@ def _stroke(s, index, end, study):
     if study and index < len(STUDY):
         stage, count = STUDY[index]
         _check(s["origin"] == "simulated_study" and s["stage"] == STAGES[stage] and len(rows) == count
-               and all(abs(p[0]) <= 768 and abs(p[1]) <= 768 and p[3] <= 255 for p in rows)
+               and all(_int(p[0], -768, 768) and _int(p[1], -768, 768) and p[3] <= 255 for p in rows)
                and all(abs(p[k] - q[k]) <= 96 for p, q in zip(rows, rows[1:]) for k in (0, 1) if stage in (1, 2, 4)),
                "simulated study")
     else:
@@ -262,3 +263,12 @@ def study(item: dict, packet: dict, edition: int = 0) -> tuple[dict, list]:
     for i, line in enumerate(p["fine"]):
         add(4, line, tip, pigment(accent), 1150 if not i else 230)
     return header, strokes
+
+
+def read_log(path: Path, expected_root: str | None = None) -> tuple[dict, list, str]:
+    with path.open("rb") as stream:
+        data = stream.read(MAX_BYTES + 1)
+    try:
+        return deserialize(data, expected_root)
+    except (ValueError, RecursionError, OverflowError) as exc:
+        raise ValueError("Chronicle verification failed. Check the schema, timing and SHA-256 chain.") from exc

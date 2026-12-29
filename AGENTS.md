@@ -38,7 +38,7 @@
   - `python3 scripts/run_evals.py --self-test && python3 scripts/benchmark_evals.py --self-test && python3 scripts/eval_2afc.py --self-test && python3 scripts/audit_no_beautification.py --self-test && python3 -IS scripts/eval_gestures.py --self-test && python3 -IS scripts/eval_visual.py --self-test`
   - `python3 -I mcp/atelier_mcp.py --self-test && python3 -I mcp/atelier_mcp.py --stdio-smoke-test`
   - `python3 scripts/build_mcpb.py --check-server-json --verify`
-- **Browser E2E suite (Chrome)**: run `python3 scripts/build_studio.py`, then `tests/browser_{studio,brush,chronicle,mcp,voice,materials,paper,benchmark,blind,styles_multimodal}.py`, then `rm -rf dist`.
+- **Browser E2E suite (Chrome)**: run `python3 scripts/build_studio.py`, then `tests/browser_{studio,brush,chronicle,recorder,mcp,voice,materials,paper,benchmark,blind,styles_multimodal}.py`, then `rm -rf dist`.
 
 ## Review & Merge Policy (`full-stop`)
 

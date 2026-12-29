@@ -366,3 +366,41 @@ dialog.ar-replay::backdrop {
     scroll-behavior: auto;
   }
 }
+
+.ar-export {
+  margin: 9px 0;
+  padding: 0;
+  border: 0;
+  color: var(--ar-ink);
+  font: inherit;
+}
+.ar-export summary {
+  color: var(--ar-red);
+  cursor: pointer;
+  font-weight: 600;
+  padding: 6px 0;
+}
+.ar-export div,
+.ar-export label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ar-export div {
+  margin: 6px 0;
+  column-gap: 16px;
+}
+.ar-export label {
+  font-size: 13px;
+}
+.ar-export select {
+  padding: 4px 5px;
+}
+.ar-export input {
+  accent-color: var(--ar-ink);
+}
+.ar-export [role="status"] {
+  color: var(--ar-muted);
+  font-variant-numeric: tabular-nums;
+}

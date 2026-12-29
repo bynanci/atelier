@@ -42,3 +42,23 @@ The browser test uses Playwright and Chrome, separately from the Python runtime.
 * Initialize H with 32 zero bytes. For the header then each stroke, replace H with SHA-256 of the previous binary H followed by that record including LF. The seal records the stroke count and the final lowercase hexadecimal H. Compare with a separately retained root for stronger change detection. Anyone able to rewrite a log can also recompute its seal. The log alone neither authenticates its author nor proves physical pointer input.
 
 The size regression uses 50 moving, pressure-varying strokes with 200 samples each. It measures the entire JSONL including Base64 and seal. Arbitrary high-entropy float coordinates or thousands of one-point strokes can take more space. Exact fidelity takes priority.
+
+## Local time-lapse and provenance
+
+In **Replay strokes → Export a local time-lapse**, choose a canvas or add bilingual stage commentary in the current language with a palette bar. Pick the elapsed-time clock or one frame per 1, 2, 5 or 10 strokes. Stroke stepping holds the last visible frame for the selected Ma gaps. Elapsed-time playback samples partial paths at the chosen speed. Both plans include the last stroke. Exports use the original canvas at 1:1. An odd video dimension is padded. There is no audio. A movie of “My marks” **includes** the visible draft, even though a JSONL never contains it. A collection PNG attachment is excluded from both. Use the original PNG export to keep it.
+
+The browser creates the encoder on request. MP4 tries AVC then VP9. WebM tries VP9 then VP8. See the [local muxer notice](../gallery/vendor/README.md). Fixed timestamps are rounded independently in microseconds. Every frame closes immediately after `encode`. The encoder queue is limited to four pending inputs and packet writes are serialized. Native codec output varies by implementation. The reproducibility checks cover the frame plan, pixels and lossless frame hashes. When WebCodecs is missing, choose **PNG · ZIP**. The fallback works without any muxer.
+
+Exports stop at 18,000 frames or 128 MiB in memory. When supported, **Stream to a local file** uses the browser's file picker and commits only after finalization. The streaming ZIP ceiling is just under 4 GiB. Cancel discards the local stream. Use larger stroke groups or reduce the pause scale for long sessions.
+
+```sh
+python3 -IS scripts/verify_chronicle_chain.py study.jsonl
+python3 -IS scripts/verify_chronicle_chain.py study.jsonl --expected-root "$SAVED_ROOT"
+python3 -IS skills/atelier/scripts/tactile_paint.py --chronicle study.jsonl --export-frames frames
+python3 -IS skills/atelier/scripts/tactile_paint.py --id vermeer-milkmaid-1658 --edition 1 \
+  --export-frames other-frames --every 5
+```
+
+Each output directory must be new. `frames.json` records the log root, numbered PNG filenames, final included stroke, end times and SHA-256 hashes. Use `--every N` to reduce the number of images. The local renderer caps the job at 500 million output pixels and two million pixels of hand travel. It uses the saved paper, wash, masks and exact stroke coordinates. Antialiasing and colour rounding differ between Python and browser rasterizers. A hash comparison must use the same renderer.
+
+The [optional C2PA signer](../optional/c2pa-provenance/README.md) signs a fresh final PNG rendered from the verified JSONL. The binding applies to **that image and its log**. The video and ZIP remain unsigned. The profile records the source groups, a rolling digest and counts. The signer receives no input image for this mode. A signature authenticates the signer's statement subject to certificate trust. It cannot establish physical input or authorship.

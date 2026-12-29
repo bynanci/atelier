@@ -186,6 +186,13 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
+## v2.9 · Offline time-lapse and provenance
+
+- [x] Native WebCodecs and an isolated local muxer for MP4/WebM, canvas and annotated exports, streaming and PNG ZIP fallback. Stress tests close all 1,000 native frames.
+- [x] Standard-library lossless frame CLI, independent SHA-256 verifier, and [optional signed replay](optional/c2pa-provenance/README.md) with separate algorithmic and digital pen actions. No automatic uploads or signatures.
+
+---
+
 ## Non-Goals (Permanent Guardrails)
 
 `atelier` intentionally refuses to become:

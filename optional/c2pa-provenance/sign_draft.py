@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Sign a new, prompt-guided AI draft as an unfinished Atelier Provisional Mirror."""
+"""Sign a provisional AI draft or a verified, locally rendered stroke replay."""
 
 from __future__ import annotations
 
 import argparse
 import io
+import json
+import sys
 import os
 import re
 from pathlib import Path
 
+VERSION = "2.9.0"
 NAME = "Atelier Provisional Mirror"
 TITLE = NAME + " · Unfinished provisional AI draft"
 STATUS = "dev.bynanci.atelier.provisional"
@@ -54,7 +57,7 @@ def build_manifest() -> dict:
     # No embedded or remote model is required for a private model ingredient.
     return {
         "claim_version": 2,
-        "claim_generator_info": [{"name": NAME, "version": "2.2.0"}],
+        "claim_generator_info": [{"name": NAME, "version": VERSION}],
         "title": TITLE,
         "format": MIME,
         "ingredients": [
@@ -164,12 +167,99 @@ def check_draft_profile(manifest: dict) -> None:
         raise ValueError("Missing unfinished draft designation.")
 
 
-def verify_signed(c2pa, context, data: bytes) -> str:
+CHRONICLE = "io.github.bynanci.atelier.chronicle"
+REPLAY = "Atelier · Stroke replay"
+DIGITAL_SOURCE = "http://cv.iptc.org/newscodes/digitalsourcetype/"
+SOURCES = {"simulated_study": "algorithmicMedia", "human_marks": "digitalCreation"}
+
+
+def read_chronicle(path: Path):
+    # Lazy and local. The provisional AI workflow remains usable by itself.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills/atelier/scripts"))
+    import chronicle
+
+    return chronicle.read_log(path)
+
+
+def replay_image(log) -> bytes:
+    import chronicle_frames
+
+    return chronicle_frames.final_png(*log[:2])
+
+
+def chronicle_manifest(log) -> dict:
+    """A replay has exactly the source groups in the verified JSONL, in order."""
+    header, strokes, root = log
+    groups, actions = [], []
+    for origin, code in SOURCES.items():
+        count = sum(s["origin"] == origin for s in strokes)
+        if not count:
+            continue
+        source = DIGITAL_SOURCE + code
+        groups.append({"origin": origin, "count": count, "digitalSourceType": source})
+        actions.append({
+            "action": "c2pa.edited" if actions else "c2pa.created",
+            "digitalSourceType": source,
+            "description": "Simulated material study" if origin == "simulated_study" else "Recorded pen layer",
+        })
+    return {
+        "claim_version": 2,
+        "claim_generator_info": [{"name": "Atelier Chronicle", "version": VERSION}],
+        "title": REPLAY,
+        "format": MIME,
+        "assertions": [
+            {"label": "c2pa.actions.v2", "data": {"allActionsIncluded": False, "actions": actions}},
+            {"label": CHRONICLE, "data": {
+                "schema": header["schema"], "chain": "SHA-256", "root": root, "count": len(strokes),
+                "sources": groups, "museumOriginal": False, "physicalInputVerified": False,
+            }},
+        ],
+    }
+
+
+def check_chronicle_profile(manifest, log):
+    if (not manifest or manifest.get("claim_version") != 2 or manifest.get("title") != REPLAY
+            or manifest.get("ingredients")):
+        raise ValueError("Expected a standalone chronicle claim.")
+    actual = manifest.get("assertions", [])
+    expected = chronicle_manifest(log)["assertions"]
+    if len(actual) != len(expected):
+        raise ValueError("Unexpected replay assertions.")
+    for item in expected:
+        matches = [a["data"] for a in actual if a["label"] == item["label"]]
+        if json.dumps(matches, sort_keys=True) != json.dumps([item["data"]], sort_keys=True):
+            raise ValueError("Chronicle root, source types or actions do not match.")
+
+
+def verify_replay_pixels(data: bytes, log) -> None:
+    from PIL import Image
+
+    with Image.open(io.BytesIO(data), formats=("PNG",)) as actual:
+        if (actual.size != (log[0]["width"], log[0]["height"]) or actual.mode != "RGB"
+                or actual.n_frames != 1 or actual.getexif() or "transparency" in actual.info):
+            raise ValueError("Unexpected replay format.")
+        with Image.open(io.BytesIO(replay_image(log))) as expected:
+            if actual.tobytes() != expected.tobytes():
+                raise ValueError("Signed image does not match the verified replay.")
+
+
+def verify_chronicle(data: bytes, log) -> str:
+    c2pa = checked_sdk()
+    with c2pa.Context.from_dict(SETTINGS) as context:
+        return verify_signed(c2pa, context, data, log)
+
+
+def verify_signed(c2pa, context, data: bytes, log=None) -> str:
     """Check labels, assertion references, content binding and signature locally."""
     with c2pa.Reader(MIME, io.BytesIO(data), context=context) as reader:
         if not reader.is_embedded():
             raise ValueError("Expected an embedded credential.")
-        check_draft_profile(reader.get_active_manifest())
+        if log is None:
+            check_draft_profile(reader.get_active_manifest())
+            required = {INGREDIENT, DISCLOSURE, STATUS, "c2pa.actions.v2"}
+        else:
+            check_chronicle_profile(reader.get_active_manifest(), log)
+            required = {CHRONICLE, "c2pa.actions.v2"}
         result = reader.get_validation_results()
         validation = result["activeManifest"]
         success = {v["code"] for v in validation["success"]}
@@ -179,50 +269,68 @@ def verify_signed(c2pa, context, data: bytes) -> str:
         }
         if not {"claimSignature.validated", "assertion.dataHash.match"} <= success:
             raise ValueError("Cannot verify signature and image binding.")
-        if not {INGREDIENT, DISCLOSURE, STATUS, "c2pa.actions.v2"} <= bound:
+        if not required <= bound:
             raise ValueError("Cannot verify a required assertion.")
         state = reader.get_validation_state()
         if failures - {"signingCredential.untrusted"} or state not in ("Valid", "Trusted"):
             raise ValueError("Local C2PA checks failed.")
+        if log is not None:
+            verify_replay_pixels(data, log)
         trust = "trusted signer" if state == "Trusted" else "signer trust unverified"
         return f"signature valid, {trust}. SDK validator {result.get('specVersion', 'unknown')}"
 
 
 def sign(source: bytes, cert_chain: bytes, key: bytes) -> tuple[bytes, str]:
+    return _sign(source, cert_chain, key)
+
+
+def sign_chronicle(path: Path, cert_chain: bytes, key: bytes) -> tuple[bytes, str]:
+    log = read_chronicle(path)
+    return _sign(replay_image(log), cert_chain, key, log)
+
+
+def _sign(source: bytes, cert_chain: bytes, key: bytes, log=None) -> tuple[bytes, str]:
     c2pa = checked_sdk()
-    clean = strip_metadata(source)
+    clean = strip_metadata(source) if log is None else source
+    manifest = build_manifest() if log is None else chronicle_manifest(log)
     info = c2pa.C2paSignerInfo(c2pa.C2paSigningAlg.ES256, cert_chain, key, None)
     output = io.BytesIO()
     with c2pa.Context.from_dict(SETTINGS) as context:
         with (
             c2pa.Signer.from_info(info) as signer,
-            c2pa.Builder(build_manifest(), context=context) as builder,
+            c2pa.Builder(manifest, context=context) as builder,
         ):
             builder.sign(signer, MIME, io.BytesIO(clean), output)
         signed = output.getvalue()
-        state = verify_signed(c2pa, context, signed)
+        state = verify_signed(c2pa, context, signed, log)
     return signed, state
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("draft", type=Path, help="Unsigned, single-frame PNG or JPEG")
+    parser.add_argument("draft", nargs="?", type=Path, help="Unsigned, single-frame PNG or JPEG")
     parser.add_argument("--out", type=Path, required=True, help="New, lossless signed .png path")
     parser.add_argument(
         "--cert", type=Path, required=True, help="Local signing certificate chain in PEM format"
     )
     parser.add_argument("--key", type=Path, required=True, help="Local ES256 private key file in PEM format")
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--chronicle", type=Path, help="Verify JSONL and sign only the replay rendered from it")
+    mode.add_argument(
         "--provisional-ai-draft",
         action="store_true",
-        required=True,
         help="Confirm this is a prompt-guided unfinished AI draft, never a museum original.",
     )
     args = parser.parse_args()
+    if bool(args.draft) != args.provisional_ai_draft:
+        parser.error("Provide a draft only with --provisional-ai-draft. --chronicle renders its own PNG.")
     if args.out.suffix.lower() != ".png" or args.out.exists() or args.out.is_symlink():
         parser.error("Choose a new .png destination. Never overwrite a draft, certificate or key.")
     try:
-        signed, state = sign(args.draft.read_bytes(), args.cert.read_bytes(), args.key.read_bytes())
+        if args.chronicle:
+            signed, state = sign_chronicle(args.chronicle, args.cert.read_bytes(), args.key.read_bytes())
+        else:
+            signed, state = sign(args.draft.read_bytes(), args.cert.read_bytes(), args.key.read_bytes())
         with open(args.out, "xb", opener=lambda name, flags: os.open(name, flags, 0o600)) as target:
             target.write(signed)
     except ValueError as exc:
@@ -232,7 +340,7 @@ def main() -> int:
         parser.error(
             "Signing failed. Check the input, optional dependencies, ES256 key and certificate chain."
         )
-    print(f"{TITLE}. Local C2PA check passed ({state}). The signer's identity may be visible to recipients.")
+    print(f"{REPLAY if args.chronicle else TITLE}. Local C2PA check passed ({state}). The signer's identity may be visible to recipients.")
     return 0
 
 

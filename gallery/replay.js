@@ -569,6 +569,16 @@ const AtelierReplay = (() => {
     const cleanup = [];
     // Optional views subscribe to this clock. Only an explicit action creates
     // an encoder or GPU context.
+    cleanup.push(
+      AtelierRecorder.mount({
+        page,
+        log,
+        base,
+        zh,
+        pause,
+        settings: () => ({ clock, speed: Number(speed.value) }),
+      }),
+    );
     refresh(clock.duration);
     return () => {
       pause();

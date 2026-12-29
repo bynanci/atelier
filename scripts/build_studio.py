@@ -105,7 +105,18 @@ if (collectionPage) {
             embedded.append(script(static_page))
             embedded.append(script('"use strict";\nif (!collectionPage) {\n' + read(name) + "\n}"))
             continue
-        tag = script(read(name))
+        js = read(name)
+        if name == "recorder.js":
+            # Inert until the export action. A missing optional local muxer
+            # leaves the portable PNG sequence path available.
+            vendor = GALLERY / "vendor/mediabunny.min.js"
+            if vendor.is_file():
+                marker = "const bundledMux = null;"
+                if js.count(marker) != 1:
+                    raise ValueError("Missing offline muxer slot")
+                js = js.replace(marker, "const bundledMux = () => {\n" + read("vendor/mediabunny.min.js")
+                                + "\nreturn AtelierMux;\n};")
+        tag = script(js)
         if name in shared:
             tag = tag.replace("<script>", f'<script id="{shared[name]}">', 1)
         embedded.append(tag)

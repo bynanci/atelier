@@ -51,6 +51,7 @@ jobs:
           python3 skills/atelier/scripts/tactile_paint.py --self-test
           python3 skills/atelier/scripts/media_transfer.py --self-test
           python3 -IS scripts/verify_artist_styles.py --self-test
+          python3 -IS scripts/verify_chronicle_chain.py --self-test
           python3 scripts/run_evals.py --self-test
           python3 scripts/benchmark_evals.py --self-test
           python3 scripts/eval_2afc.py --self-test
@@ -93,6 +94,7 @@ jobs:
           python3 tests/browser_studio.py
           python3 tests/browser_brush.py
           python3 tests/browser_chronicle.py
+          python3 tests/browser_recorder.py
 
       - name: Check offline MCP Apps and on-device dictation with simulated host APIs
         run: |
