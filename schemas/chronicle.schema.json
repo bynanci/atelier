@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bynanci/atelier/schemas/chronicle.schema.json",
+  "title": "atelier.chronicle/v1 · one canonical JSONL record",
+  "description": "One header, ordered stroke records, one seal. Both codecs enforce cross-record counts, stage order, delta timing, binary canonicality, limits and the rolling SHA-256 chain.",
+  "oneOf": [{ "$ref": "#/$defs/header" }, { "$ref": "#/$defs/stroke" }, { "$ref": "#/$defs/seal" }],
+  "$defs": {
+    "color": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+    "byte": { "type": "integer", "minimum": 0, "maximum": 255 },
+    "time": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+    "surface": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seed", "grain_milli", "dry", "smudge", "rough", "glaze", "wash", "wash_box"],
+      "properties": {
+        "seed": { "type": "integer", "minimum": 0, "maximum": 10999999 },
+        "grain_milli": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "dry": { "$ref": "#/$defs/byte" },
+        "smudge": { "$ref": "#/$defs/byte" },
+        "rough": { "$ref": "#/$defs/byte" },
+        "glaze": { "$ref": "#/$defs/byte" },
+        "wash": {
+          "description": "32 by 32 coverage plane, row-major bytes",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]{1366}==$",
+          "contentEncoding": "base64"
+        },
+        "wash_box": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1, "maximum": 768 },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      }
+    },
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "kind", "track", "work", "edition", "width", "height", "paper", "surface"],
+      "properties": {
+        "schema": { "const": "atelier.chronicle/v1" },
+        "kind": { "const": "header" },
+        "track": { "enum": ["studio", "east_asian", "western"] },
+        "work": { "type": ["string", "null"], "pattern": "^[a-z0-9-]{1,96}$" },
+        "edition": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "width": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "paper": { "$ref": "#/$defs/color" },
+        "surface": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/surface" }] }
+      },
+      "if": { "properties": { "track": { "const": "studio" } } },
+      "then": {
+        "properties": { "work": { "const": null }, "surface": { "const": null }, "edition": { "const": 0 } }
+      },
+      "else": {
+        "properties": {
+          "work": { "type": "string" },
+          "surface": { "type": "object" },
+          "width": { "const": 640 },
+          "height": { "const": 288 }
+        }
+      }
+    },
+    "stroke": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "stage",
+        "origin",
+        "t_ms",
+        "pause_before_ms",
+        "radius_100",
+        "pigment",
+        "points",
+        "n"
+      ],
+      "properties": {
+        "kind": { "const": "stroke" },
+        "stage": {
+          "enum": ["ground", "underdrawing", "structure", "wash_glaze", "impasto_accent", "human_marks"]
+        },
+        "origin": { "enum": ["simulated_study", "human_marks"] },
+        "t_ms": { "$ref": "#/$defs/time" },
+        "pause_before_ms": { "$ref": "#/$defs/time" },
+        "radius_100": { "type": "integer", "minimum": 1, "maximum": 600 },
+        "pigment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["a", "b", "ratio"],
+          "properties": {
+            "a": { "$ref": "#/$defs/color" },
+            "b": { "$ref": "#/$defs/color" },
+            "ratio": {
+              "description": "Kubelka–Munk load of b in thousandths",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            }
+          }
+        },
+        "n": { "type": "integer", "minimum": 1, "maximum": 250000 },
+        "points": {
+          "description": "Six predicted channels with optional 0xc3 adaptive coordinate grid, mask + zig-zag ULEB128 and exact little-endian binary64 escapes. See docs/chronicle.md.",
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 12333336,
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+          "contentEncoding": "base64"
+        }
+      },
+      "if": { "properties": { "stage": { "const": "human_marks" } } },
+      "then": {
+        "properties": {
+          "origin": { "const": "human_marks" },
+          "radius_100": { "enum": [150, 300] },
+          "pigment": { "properties": { "ratio": { "const": 0 } } }
+        }
+      },
+      "else": { "properties": { "origin": { "const": "simulated_study" } } }
+    },
+    "seal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "count", "sha256"],
+      "properties": {
+        "kind": { "const": "seal" },
+        "count": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "sha256": {
+          "description": "H0 = 32 zero bytes. Hi = SHA-256(Hi-1 || ASCII(line with LF)) through last stroke.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

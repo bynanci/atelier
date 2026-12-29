@@ -9,6 +9,8 @@
   <title>心裡的畫 · atelier</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23b34330' d='M2 1 31 2 30 30 1 31Z'/%3E%3Cpath stroke='%23fff5e1' stroke-width='3' fill='none' d='M5 23Q12 3 16 15T27 9'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./studio.css">
+  <link rel="stylesheet" href="./replay.css">
+  <link rel="stylesheet" href="./spacetime.css">
   <script defer src="./canon-data.js"></script>
   <script defer src="./resonances.js"></script>
   <script defer src="./material-data.js"></script>
@@ -18,6 +20,14 @@
   <script defer src="./pigment.js"></script>
   <script defer src="./paper.js"></script>
   <script defer src="./brush.js"></script>
+  <script defer src="./study-data.js"></script>
+  <script defer src="./chronicle.js"></script>
+  <script defer src="./motion.js"></script>
+  <script defer src="./ink.js"></script>
+  <script defer src="./recorder.js"></script>
+  <script defer src="./spacetime.js"></script>
+  <script defer src="./spacetime-view.js"></script>
+  <script defer src="./replay.js"></script>
   <script defer src="./media.js"></script>
   <script defer src="./paint.js"></script>
   <script defer src="./voice.js"></script>
@@ -172,6 +182,7 @@
           <div class="artist-row">
             <label for="artist-select" class="sr" data-i="artistLabel">選擇畫家風格</label>
             <select id="artist-select"></select>
+            <button type="button" id="chronicle" aria-haspopup="dialog"><svg><use href="#icon-cycle"/></svg><span data-i="chronicle">逐筆回看</span></button>
           </div>
           <div id="tools" hidden>
             <div id="alternates">

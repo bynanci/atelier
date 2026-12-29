@@ -1339,8 +1339,8 @@ def _study_lines(sim, shade, bounds, weight=1.0):
     return lines
 
 
-def study_packet(item: dict, edition: int = 0) -> dict:
-    """Prepare a small public recipe, without speaker input or device samples."""
+def study_packet(item: dict, edition: int = 0, *, include_motion: bool = False) -> dict:
+    """Prepare a public recipe. Only the gallery needs the shared brush clocks."""
     if type(edition) is not int or not 0 <= edition <= 9999:
         raise ValueError("Edition must be in 0..9999")
     key = item["physical_medium"]["medium_preset"]
@@ -1407,7 +1407,7 @@ def study_packet(item: dict, edition: int = 0) -> dict:
     body = (62, 125, 270, 106) if quiet else (52, 48, 482, 192)
     end = (229, 199, 148, 58) if quiet else (329, 165, 236, 96)
     # The two renderers receive the exact same coordinates, opacity, and shade.
-    return {
+    packet = {
         "preset": key,
         "seed": seed,
         "size": list(STUDY_SIZE),
@@ -1426,6 +1426,18 @@ def study_packet(item: dict, edition: int = 0) -> dict:
         "radii": [1.65 if quiet else round(3.12 + 2.0 * p["impasto_height"], 2), 1.35 if quiet else 1.58],
         "notes": {lang: study_notes(item, lang) for lang in ("zh", "en")},
     }
+    if include_motion:
+        # One motion per brush, not per hair. Time already includes the dwell.
+        # Keep pressure separate from the bristles' pigment coverage and skips.
+        packet["motion"] = {
+            name: [
+                [round(m["time"] * 1000), round(m["pressure"] * 255),
+                 round(m["taper"] * 255), round(m["dwell"] * 1000)]
+                for m in sim["motion"]
+            ]
+            for name, sim in (("ghost", ghost_sim), ("broad", stroke), ("fine", tip))
+        }
+    return packet
 
 
 def max_ink_mask(lines: list[list[int]], width: int, height: int, radius: float) -> bytearray:
@@ -1817,7 +1829,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--format",
         dest="output_format",
-        choices=("markdown", "css", "svg", "json", "brief", "stages", "provenance"),
+        choices=("markdown", "css", "svg", "json", "brief", "stages", "provenance", "chronicle"),
         default="markdown",
         help="Output format when --id is specified (default: markdown).",
     )
@@ -1830,11 +1842,25 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--self-test", action="store_true", help="Run zero-dependency algorithm self-tests.")
     parser.add_argument("--stage", type=int, choices=range(1, 5), help="Cumulative SVG step (default: 4).")
     parser.add_argument("--edition", type=int, help="Repeatable study variant, 0..9999 (default: 0).")
+    parser.add_argument("--export-frames", type=Path, metavar="NEW_DIR", help="Lossless PNGs and frame hashes")
+    parser.add_argument("--chronicle", type=Path, help="Read a verified local JSONL instead of --id")
+    parser.add_argument("--every", type=int, help="One frame per N strokes, including the last")
     args = parser.parse_args()
+    if args.export_frames:
+        if (bool(args.artwork_id) == bool(args.chronicle) or args.mix or args.self_test or args.list_presets
+                or args.stage is not None or args.output_format not in ("markdown", "chronicle")):
+            parser.error("--export-frames needs exactly one --id or --chronicle and no other output mode")
+        args.output_format = "chronicle"
+    elif args.chronicle or args.every is not None:
+        parser.error("--chronicle and --every need --export-frames")
+    elif args.output_format == "chronicle" and (
+        not args.artwork_id or args.mix or args.self_test or args.list_presets
+    ):
+        parser.error("--format chronicle needs a single study with --id")
     if args.stage is not None and args.output_format != "svg":
         parser.error("--stage needs --format svg")
-    if args.edition is not None and (args.output_format not in ("svg", "stages", "provenance") or not 0 <= args.edition <= 9999):
-        parser.error("--edition needs --format svg, stages or provenance and an integer from 0 to 9999")
+    if args.edition is not None and (args.output_format not in ("svg", "stages", "provenance", "chronicle") or not 0 <= args.edition <= 9999):
+        parser.error("--edition needs --format svg, stages, provenance or chronicle and an integer from 0 to 9999")
     if (args.edition is not None or args.stage is not None) and (
         not args.artwork_id or args.mix or args.list_presets or args.self_test
     ):
@@ -1871,6 +1897,37 @@ def main() -> int:
         )
         return 0
 
+    if args.output_format == "chronicle":
+        # The read-only MCPB uses this file as a library. Only the full
+        # Skill and toolkit ship the local log and filesystem exporters.
+        scripts = Path(__file__).resolve().parent
+        modules = ["chronicle.py"] + (["chronicle_frames.py"] if args.export_frames else [])
+        if not all((scripts / name).is_file() for name in modules):
+            print("ERROR: use the full Atelier Skill or toolkit for local stroke exports.", file=sys.stderr)
+            return 2
+        sys.path.insert(0, str(scripts))
+        import chronicle
+
+    if args.export_frames:
+        import chronicle_frames
+
+        try:
+            if args.chronicle:
+                log = chronicle.read_log(args.chronicle)
+            else:
+                item = next((e for e in load_canon() if e["id"] == args.artwork_id), None)
+                if not item:
+                    raise ValueError("Unknown study")
+                edition = args.edition or 0
+                data = chronicle.serialize(*chronicle.study(item, study_packet(item, edition), edition))
+                log = chronicle.deserialize(data)
+            report = chronicle_frames.export(log, args.export_frames, 1 if args.every is None else args.every)
+        except (ValueError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        print(f"{len(report['frames'])} PNG frames, SHA-256 records in frames.json")
+        return 0
+
     if not args.artwork_id:
         print("ERROR: pass --id <artwork_id>, --mix <HEX_A> <HEX_B>, --list-presets, or --self-test.", file=sys.stderr)
         return 2
@@ -1894,6 +1951,10 @@ def main() -> int:
         print(format_tactile_svg(match, args.stage or 4, args.edition or 0, lang))
     elif args.output_format == "stages":
         print(json.dumps(format_tactile_stages(match, args.edition or 0, args.lang), ensure_ascii=False))
+    elif args.output_format == "chronicle":
+        edition = args.edition or 0
+        log = chronicle.study(match, study_packet(match, edition), edition)
+        sys.stdout.buffer.write(chronicle.serialize(*log))
     elif args.output_format == "provenance":
         print(json.dumps(build_process_provenance(match, args.edition or 0), indent=2, ensure_ascii=False))
     else:

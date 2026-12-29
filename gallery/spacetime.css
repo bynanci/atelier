@@ -1,0 +1,244 @@
+/* All views are stationary until the reader explicitly moves them. */
+.st-modes,
+.st-tools,
+.st-nav,
+.st-range {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.st-modes {
+  gap: 3px;
+  margin-left: auto;
+}
+.st-modes button {
+  min-height: 36px;
+  font-size: 13px;
+}
+.st-tools {
+  margin-top: 9px;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--ar-ink);
+}
+.st-nav {
+  gap: 12px;
+}
+.st-nav button {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.st-range {
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+.st-range input {
+  width: 100px;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--ar-ink);
+  cursor: pointer;
+}
+.st-range span {
+  min-width: 3.1em;
+  font-variant-numeric: tabular-nums;
+}
+.st-hint {
+  color: var(--ar-muted);
+  max-width: 24em;
+}
+.st-notice {
+  color: var(--ar-red);
+}
+.st-section,
+.st-scene {
+  width: 100%;
+  min-width: 0;
+  height: clamp(330px, 44svh, 470px);
+  position: relative;
+  background: #13282d;
+  color: #f7f2e7;
+}
+.st-section {
+  background: radial-gradient(ellipse at center, #2c4847, #13282d);
+}
+.st-sheet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 36%;
+  transform: translate(-50%, calc(-50% + var(--level) * 40%));
+  display: grid;
+  place-items: center;
+}
+.st-sheet canvas {
+  grid-area: 1/1;
+  width: 66%;
+  height: 100%;
+  max-height: clamp(132px, 17.6svh, 188px);
+  object-fit: contain;
+  background: #dedcc9ba;
+  border: 2px solid color-mix(in srgb, var(--tint) 72%, transparent);
+  transform: perspective(1300px) rotateX(71deg) rotateZ(-4deg);
+}
+.st-sheet span {
+  z-index: 1;
+  position: absolute;
+  inset: auto auto auto 2%;
+  padding: 4px 7px;
+  background: #13282de3;
+  border-left: 3px solid var(--tint);
+  max-width: 17%;
+  font-size: 13px;
+  line-height: 1.2;
+  color: #fefbf1;
+}
+.st-sheet.st-focus canvas {
+  background-color: #f9f3e2;
+  border: 3px solid var(--tint);
+}
+.st-sheet.st-focus span {
+  background: #f9f5ec;
+  color: #182f31;
+}
+.st-section.st-spread {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  padding: 15px;
+  perspective: none;
+}
+.st-spread .st-sheet {
+  inset: auto;
+  position: relative;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  transform: none;
+}
+.st-spread .st-sheet canvas {
+  width: 100%;
+  transform: none;
+  background-color: #e6e2d8;
+  border-color: transparent;
+}
+.st-spread .st-sheet span {
+  position: static;
+  max-width: 100%;
+  justify-self: start;
+}
+.st-spread .st-focus canvas {
+  border-color: var(--tint);
+  background-color: #fff9eb;
+}
+.st-scene canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.st-scene .st-ribbons {
+  cursor: grab;
+  touch-action: none;
+}
+.st-scene .st-ribbons:active {
+  cursor: grabbing;
+}
+.st-scene .st-ribbons:focus-visible {
+  outline: 2px solid #ffddab;
+  outline-offset: -3px;
+}
+.st-hud,
+.st-info {
+  pointer-events: none;
+}
+.st-info {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  padding: 4px 9px;
+  border-left: 3px solid;
+  background: #122a2df0;
+  color: #fff8e8;
+}
+.ar-content[data-view="orbit"] .ar-layer,
+.ar-content[data-view="strata"] .ar-layer {
+  border-left: 4px solid var(--tint);
+}
+@media (max-width: 900px) {
+  .st-modes {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+  .st-modes button {
+    flex: 1;
+    padding: 5px 2px;
+  }
+  .st-hint {
+    max-width: none;
+  }
+  .st-nav {
+    gap: 8px;
+  }
+}
+@media (max-width: 600px) {
+  .st-section,
+  .st-scene {
+    height: clamp(270px, 35svh, 350px);
+  }
+  .st-section.st-spread {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 8px;
+    gap: 6px;
+  }
+  .st-section:not(.st-spread) .st-sheet canvas {
+    max-height: clamp(108px, 14svh, 140px);
+    width: 64%;
+    margin-left: 22%;
+  }
+  .st-sheet span {
+    font-size: 12px;
+    padding: 2px 4px;
+    max-width: 25%;
+  }
+  .st-spread .st-sheet span {
+    max-width: 100%;
+  }
+  .st-modes button {
+    font-size: 12px;
+  }
+  .st-hint {
+    font-size: 12px;
+  }
+  .st-range {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .st-range input {
+    width: min(18vw, 80px);
+  }
+  .st-nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .st-info {
+    font-size: 11px;
+    bottom: 6px;
+    right: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-scene,
+  .st-section,
+  .st-sheet,
+  .st-sheet canvas {
+    animation: none;
+    transition: none;
+  }
+}

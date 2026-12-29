@@ -1,4 +1,20 @@
-# Atelier Provisional Mirror · 未完成的 AI 草稿
+# Atelier · 選配本機簽署
+
+## Stroke replay · 逐筆紀錄
+
+用 `--chronicle` 時，工具會驗證整份逐筆檔、重新繪製最後一格，只對這張本機產生的 PNG 簽章。這個模式不接受其他圖片，不含提示詞、筆跡點或原始檔名。簽章會揭露憑證持有者資訊，請自行選擇是否分享。影片及 ZIP 檔案不會自動簽署。
+
+After the isolated installation below, supply a verified log and your own ES256 certificate and key.
+
+```sh
+~/.venvs/atelier-sign/bin/python optional/c2pa-provenance/sign_draft.py \
+  --chronicle study.jsonl --cert ~/Private/chain.pem --key ~/Private/es256.pem --out replay.png
+~/.venvs/atelier-sign/bin/python scripts/verify_chronicle_chain.py study.jsonl --signed replay.png
+```
+
+The version 2 claim uses the custom assertion `io.github.bynanci.atelier.chronicle` and `c2pa.actions.v2`. Each origin present in the log contributes one action. The first creates the image. In a mixed log the second records an edit. The IPTC types are `algorithmicMedia` for the study and `digitalCreation` for the pen. The assertion carries the SHA-256 root, counts and source types. The verifier checks the chain, active manifest, signature, bound assertions and regenerated pixels. Physical input remains unverified. An unsigned local file can always be rewritten and resealed. The offline trust limitations below also apply to this profile.
+
+## Atelier Provisional Mirror · 未完成的 AI 草稿
 
 只在你確定這是一張由人提供提示、模型生成、尚未完成的氣氛草稿時使用。原本的離線畫室採用本機繪圖規則，下載的畫稿不會自動加上 AI 標籤。請勿對手繪作品、館藏、完稿或已簽署的檔案套用本工具。
 

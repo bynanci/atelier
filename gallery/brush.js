@@ -43,7 +43,7 @@ const AtelierBrush = (() => {
   }
   // Match Python's coverage plane, including the zero-contact breaks and rounding.
   // Never alpha-over two passes through the same pixel within a single gesture.
-  function maxInkMask(lines, w, h, radius) {
+  function maxInkMask(lines, w, h, radius, contact = null) {
     if (
       !Number.isInteger(w) ||
       !Number.isInteger(h) ||
@@ -75,7 +75,11 @@ const AtelierBrush = (() => {
               fringe = radius * (0.45 + (0.55 * ink) / 255) + 0.5 - d;
             if (fringe <= 0) continue;
             const k = y * w + x;
-            pixels[k] = Math.max(pixels[k], floor(ink * Math.min(1, fringe) + 0.5));
+            const amount = floor(ink * Math.min(1, fringe) + 0.5);
+            // The player needs all contacts, including an earlier, lighter
+            // crossing of the same pixel. The still only needs their maximum.
+            if (contact && amount) contact(k, amount, j / 3, t, d);
+            pixels[k] = Math.max(pixels[k], amount);
           }
       }
     return pixels;
@@ -97,15 +101,23 @@ const AtelierBrush = (() => {
       const ghost = maxInkMask(p.ghost, W, H, Math.max(0.85, radius * 0.5));
       for (let i = 0; i < ghost.length; i++) if (ghost[i] > a[i]) a[i] = ghost[i];
     }
+    return texture(p, a);
+  }
+  // Texture the raw coverage, never a previous textured frame. Include the
+  // incoming dust halo when updating a small rectangle during playback.
+  function texture(p, base, a = new Uint8Array(W * H), left = 0, top = 0, right = W, bottom = H) {
     const seed = p.seed, dry = p.dry, smudge = p.smudge || 0, rough = p.rough || 0;
+    for (let y = top; y < bottom; y++)
+      a.set(base.subarray(y * W + left, y * W + right), y * W + left);
     if (smudge > 0) {
-      const base = new Uint8Array(a);
       const rings = 1 + (smudge > 80 ? 1 : 0) + (smudge > 165 ? 1 : 0);
       const dustCut = 135 - floor(smudge / 3);
-      for (let i = 0; i < base.length; i++) {
+      const x0 = Math.max(0, left - rings), x1 = Math.min(W, right + rings);
+      const y0 = Math.max(0, top - rings), y1 = Math.min(H, bottom + rings);
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        const i = y * W + x;
         const v = base[i];
         if (v <= 20) continue;
-        const x = i % W, y = floor(i / W);
         if (x && x < W - 1 && y && y < H - 1 && base[i - 1] >= v && base[i + 1] >= v && base[i - W] >= v && base[i + W] >= v)
           continue;
         const vs = v * smudge;
@@ -113,7 +125,7 @@ const AtelierBrush = (() => {
           const denom = 510 * 255 * (d + 2);
           for (const [dx, dy] of SMUDGE_RINGS[d]) {
             const nx = x + dx, ny = y + dy;
-            if (nx >= 0 && nx < W && ny >= 0 && ny < H) {
+            if (nx >= left && nx < right && ny >= top && ny < bottom) {
               const nk = ny * W + nx;
               if (base[nk] < v) {
                 const dust = floor(255 * hash(nx, ny, seed + 19));
@@ -127,10 +139,10 @@ const AtelierBrush = (() => {
         }
       }
     }
-    for (let i = 0; i < a.length; i++) {
+    for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) {
+      const i = y * W + x;
       const v = a[i];
       if (!v) continue;
-      const x = i % W, y = floor(i / W);
       const bite = floor((floor(255 * hash(x, y, seed)) * dry * (305 - v)) / 76000);
       const edgeBite = rough && v < 235 ? floor((floor(255 * hash(x >> 1, y >> 2, seed + 7)) * rough * (235 - v)) / 62000) : 0;
       a[i] = Math.max(0, v - bite - edgeBite);
@@ -191,6 +203,27 @@ const AtelierBrush = (() => {
       }
     }
     ctx.restore();
+  }
+  // Six-layer replay. The searching marks share a max-coverage plane with
+  // the body. The wash enters underneath it so the last frame stays exact.
+  function drawStudy(ctx, stack, p, stage, progress) {
+    const partial = stack.slice();
+    partial.glaze = stack.glaze;
+    if (stage < 4) {
+      const wash = surface();
+      if (stage === 3) {
+        wash.beginPath();
+        wash.rect(0, 0, p.washBox[0] + (2 * progress - 1) * p.washBox[2], H);
+        wash.clip();
+        wash.drawImage(stack[1], 0, 0);
+      }
+      partial[1] = wash.canvas;
+    }
+    if (stage === 1 || stage === 2)
+      partial[2] = layer(studyMask(p, "broad"), p.colors[2]);
+    if (stage === 4 && progress < 1)
+      partial[3] = layer(studyMask(p, "fine"), p.colors[3]);
+    compose(ctx, partial, stage === 0 ? 1 : stage < 4 ? 3 : 4);
   }
   // The top sheet has no grain, resampling, smoothing or generated strokes.
   function drawMark(ctx, points, ink) {
@@ -269,8 +302,8 @@ const AtelierBrush = (() => {
       wrap,
       "small",
       tr(
-        "Simulated study · The last tenth stays open. Your marks live only on this page.",
-        "模擬試筆 · 右邊一成留白，手繪只留在這一頁。",
+        "Simulated study · The last tenth stays open. Your marks stay here until you save them.",
+        "推演習作 · 右邊一成留白，手繪在儲存前只留在這一頁。",
       ),
       "brush-hint",
     );
@@ -317,6 +350,7 @@ const AtelierBrush = (() => {
       for (const pt of events?.length ? events : [e]) {
         const x = ((pt.clientX - box.left) * W) / box.width,
           y = ((pt.clientY - box.top) * H) / box.height;
+        if (typeof AtelierChronicle !== "undefined") AtelierChronicle.capture(points, pt, [x, y]);
         const last = points[points.length - 1];
         if (!last || last[0] !== x || last[1] !== y) points.push([x, y]);
       }
@@ -350,6 +384,6 @@ const AtelierBrush = (() => {
     paint();
     return { canvas, sheet: sheet.canvas };
   }
-  return { maxInkMask, studyMask, valid, layers, compose, drawMark, mount, layer };
+  return { maxInkMask, studyMask, texture, valid, layers, compose, drawStudy, drawMark, mount, layer };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = AtelierBrush;

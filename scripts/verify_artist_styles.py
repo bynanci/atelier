@@ -175,6 +175,21 @@ def _fft1d(vals: list[complex]) -> list[complex]:
     return out
 
 
+def portrait_contrast(rgb: bytes) -> float:
+    """Mean absolute central luminance difference near features in the 240×260 fixture."""
+    def light(x: int, y: int) -> float:
+        i = (y * 240 + x) * 3
+        return 0.299 * rgb[i] + 0.587 * rgb[i+1] + 0.114 * rgb[i+2]
+
+    # Two eyes with brows, nose and mouth in _synthetic_portrait_gradient.
+    boxes = [(80, 92, 114, 119), (125, 92, 160, 119), (110, 114, 133, 136), (99, 138, 141, 156)]
+    values = [
+        0.5 * (abs(light(x+1, y) - light(x-1, y)) + abs(light(x, y+1) - light(x, y-1)))
+        for left, top, right, bottom in boxes for y in range(top, bottom) for x in range(left, right)
+    ]
+    return round(sum(values) / len(values), 3)
+
+
 def measure_grid_artifact(rgb: bytes, width: int, height: int) -> dict[str, float]:
     """Pure-stdlib 2D DFT radial peak-to-median ratio & lag spatial autocorrelation anti-grid detector."""
     if width < 128 or height < 128:
@@ -372,10 +387,13 @@ def verify_all_styles() -> dict:
     for aid in ANTI_GRID_CHECK_IDS:
         p_res = mt.transfer_to_artist(portrait_media, by_id[aid], width=240, height=260)
         ag = measure_grid_artifact(p_res["rgb"], p_res["width"], p_res["height"])
+        ag["feature_contrast"] = portrait_contrast(p_res["rgb"])
         anti_grid_scores[aid] = ag
         assert ag["dft_radial_peak_ratio"] < 22.0, f"{aid}: pill-grid DFT peak ratio too high ({ag})"
-        assert ag["max_lag_autocorr"] < 0.28, f"{aid}: periodic spatial autocorrelation too high ({ag})"
+        assert ag["max_lag_autocorr"] < 0.05, f"{aid}: periodic spatial autocorrelation too high ({ag})"
 
+    contrast = sum(v["feature_contrast"] for v in anti_grid_scores.values()) / len(anti_grid_scores)
+    assert contrast > 9.2, f"Final pass lost local contrasts ({contrast}, v2.7 baseline 9.03)"
     return {
         "works_verified": len(canon),
         "unique_renders": len(all_hashes),

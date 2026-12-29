@@ -86,7 +86,7 @@ def build_studies() -> str:
 
     entries = []
     for item in tp.load_canon():
-        packet = json.dumps(tp.study_packet(item), ensure_ascii=False, separators=(",", ":"))
+        packet = json.dumps(tp.study_packet(item, include_motion=True), ensure_ascii=False, separators=(",", ":"))
         entries.append(f'  "{item["id"]}": {packet}')
     return (
         "// Generated from tactile_paint.py by scripts/sync_gallery_data.py\n"

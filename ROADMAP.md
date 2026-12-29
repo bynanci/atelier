@@ -178,6 +178,30 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
+## v2.8 · Stroke chronicle and layer replay
+
+- [x] [Canonical JSONL](docs/chronicle.md) with exact coordinates, relative timing, pressure, orientation, pigment recipes and separate study and hand origins.
+- [x] Offline bilingual playback of five teaching layers plus an independent pen layer, adjustable pauses and native keyboard seeking. All 48 final study frames match the four-step viewer.
+- [x] Strengthen final-pass luminance weighting on synthetic transfers. At 240×260, require lag autocorrelation below 0.05 alongside the existing spectral gate.
+
+---
+
+## v2.9 · Offline time-lapse and provenance
+
+- [x] Native WebCodecs and an isolated local muxer for MP4/WebM, canvas and annotated exports, streaming and PNG ZIP fallback. Stress tests close all 1,000 native frames.
+- [x] Standard-library lossless frame CLI, independent SHA-256 verifier, and [optional signed replay](optional/c2pa-provenance/README.md) with separate algorithmic and digital pen actions. No automatic uploads or signatures.
+
+---
+
+## v3.0 · Three views of the same strokes
+
+- [x] Switch between the original 2D drawing, isolated CSS layers and an opt-in WebGL 2 time sculpture. [Explore the log](docs/chronicle.md#three-views-of-one-log) with keyboard sliders, a cutting plane and projection back to the paper.
+- [x] Cap display vertices, preserve pressure changes and corners, and fall back to layers after budget exhaustion or context loss. Verify no change to pen data or rendered marks.
+- [x] [Continuous brush motion](docs/chronicle.md#watch-the-tip-move) across the three views and offline movies. Group bristles on a shared clock, retain dry breaks, settle wet ink and keep the original v1 records available. Default video to 30 fps with optional 60 fps. Preserve PNG and CLI record stepping.
+- [ ] Confirm sustained ≥55 FPS at 20,000 vertices on a physical desktop integrated GPU and exercise the layer fallback on a low-end phone. The [offline benchmark](tests/benchmark_spacetime.html) separates software results from device measurements.
+
+---
+
 ## Non-Goals (Permanent Guardrails)
 
 `atelier` intentionally refuses to become:

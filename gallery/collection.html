@@ -9,6 +9,8 @@
   <title>atelier — Quiet Gallery</title>
   <meta name="description" content="Zero-tracker, offline-capable public-domain reference gallery for bynanci/atelier." />
   <link rel="stylesheet" href="./brush.css">
+  <link rel="stylesheet" href="./replay.css">
+  <link rel="stylesheet" href="./spacetime.css">
   <style>
     :root {
       --atelier-surface: #F6F4F0;
@@ -562,6 +564,13 @@
   <script src="./material-data.js"></script>
   <script src="./study-data.js"></script>
   <script src="./brush.js"></script>
+  <script src="./chronicle.js"></script>
+  <script src="./motion.js"></script>
+  <script src="./ink.js"></script>
+  <script src="./recorder.js"></script>
+  <script src="./spacetime.js"></script>
+  <script src="./spacetime-view.js"></script>
+  <script src="./replay.js"></script>
   <script src="./trace.js"></script>
   <script>
     (function () {
@@ -958,7 +967,22 @@
         const presetId = packet.preset;
         const p = AtelierMaterialData.physical[presetId];
         if (!studies.has(item.id)) studies.set(item.id, {});
-        AtelierBrush.mount(slot, packet, isZh, studies.get(item.id), AtelierTrace);
+        const local = studies.get(item.id);
+        AtelierBrush.mount(slot, packet, isZh, local, AtelierTrace);
+        const watch = document.createElement("button");
+        watch.type = "button";
+        watch.className = "watch-study";
+        watch.setAttribute("aria-haspopup", "dialog");
+        watch.textContent = isZh ? "站在大師身旁 · 逐筆回看" : "Beside the artist · Replay strokes";
+        watch.onclick = () => AtelierReplay.open({
+          zh: isZh, work: item, marks: local.marks, attached: !!local.original,
+          draw() {
+            const pen = slot.querySelector(".brush-actions button");
+            if (!local.edit) pen.click();
+            pen.focus();
+          },
+        });
+        slot.querySelector(".brush-study").append(watch);
         const ground = item.palette[0].hex;
         const ink = item.palette[item.palette.length - 1].hex;
         const [km25, km50, km75] = [0.25, 0.5, 0.75].map(t => kubelkaMunkMix(ground, ink, t));

@@ -14,7 +14,7 @@
 | `harness/` & `schemas/` | Machine-readable JSON acceptance contract (`harness/acceptance.json`) and its JSON Schema. |
 | `scripts/` | Deterministic validators, packagers, eval harnesses, and `harness_gate.py`. |
 | `evals/` | Frozen historical benchmarks, current rubrics, gesture controls, and visual eval specs. |
-| `tests/` | Node unit tests (`*.test.cjs`), Python `unittest` suites, and 9 Playwright Chrome E2E tests. |
+| `tests/` | Node unit tests (`*.test.cjs`), Python `unittest` suites, and Playwright Chrome E2E tests. |
 
 ## Non-Negotiable Invariants
 
@@ -34,11 +34,11 @@
   - `for f in gallery/*.js; do node --check "$f"; done && node --test tests/*.test.cjs`
   - `python3 -m unittest discover -s tests -v`
   - `python3 scripts/check_design_examples.py`
-  - `python3 skills/atelier/scripts/tactile_paint.py --self-test && python3 skills/atelier/scripts/media_transfer.py --self-test && python3 -IS scripts/verify_artist_styles.py --self-test`
+  - `python3 skills/atelier/scripts/tactile_paint.py --self-test && python3 skills/atelier/scripts/media_transfer.py --self-test && python3 -IS scripts/verify_artist_styles.py --self-test && python3 -IS scripts/verify_chronicle_chain.py --self-test`
   - `python3 scripts/run_evals.py --self-test && python3 scripts/benchmark_evals.py --self-test && python3 scripts/eval_2afc.py --self-test && python3 scripts/audit_no_beautification.py --self-test && python3 -IS scripts/eval_gestures.py --self-test && python3 -IS scripts/eval_visual.py --self-test`
   - `python3 -I mcp/atelier_mcp.py --self-test && python3 -I mcp/atelier_mcp.py --stdio-smoke-test`
   - `python3 scripts/build_mcpb.py --check-server-json --verify`
-- **Browser E2E suite (9 Chrome tests)**: run `python3 scripts/build_studio.py`, then `tests/browser_{studio,brush,mcp,voice,materials,paper,benchmark,blind,styles_multimodal}.py`, then `rm -rf dist`.
+- **Browser E2E suite (Chrome)**: run `python3 scripts/build_studio.py --include-benchmark`, then `tests/browser_{studio,brush,chronicle,recorder,spacetime,mcp,voice,materials,paper,benchmark,blind,styles_multimodal}.py`, then `rm -rf dist`.
 
 ## Review & Merge Policy (`full-stop`)
 
