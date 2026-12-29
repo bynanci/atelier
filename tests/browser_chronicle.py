@@ -100,6 +100,11 @@ def run(browser, directory):
     assert final != clean
     tab.click(".watch-study")
     assert tab.evaluate("document.querySelector('.ar-replay').scrollWidth<=document.querySelector('.ar-replay').clientWidth")
+    # The initial sweep lasts 540ms. Change the scale halfway through
+    # its 680ms pause. The underlying log must remain untouched.
+    tab.locator(".ar-seek").evaluate("el=>{el.value=880;el.dispatchEvent(new Event('input'))}")
+    tab.locator(".ar-options select").last.select_option("2")
+    assert tab.locator(".ar-seek").input_value() == "1220"
     tab.locator(".ar-options select").last.select_option("0")
     shots = []
     for layer in tab.locator(".ar-layer").all():

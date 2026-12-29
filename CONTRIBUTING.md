@@ -33,13 +33,14 @@ python3 scripts/run_evals.py --gestures --export-judge-prompts evals/gestures/ju
 python3 scripts/build_mcpb.py --update-server-json --verify
 ```
 
-The core checks use Python 3.12 in CI and the runner's Node.js for the drawing rules. The stdio runtime is also checked on Python 3.10 and 3.14. The runtime has no third-party Python or JavaScript dependencies.
+The core checks use Python 3.12 in CI and the runner's Node.js for the drawing rules. The stdio runtime is also checked on Python 3.10 and 3.14. The Python Skill, MCP and WebGL 2 viewer use no external runtime libraries. Video export uses the local [MPL 2.0 muxer](gallery/vendor/README.md). Keep it isolated from the core and load it on explicit video export only.
 
 ```bash
 python3 scripts/validate_canon.py
 node --test tests/*.test.cjs
 python3 -m unittest discover -s tests -v
 python3 skills/atelier/scripts/tactile_paint.py --self-test
+python3 -IS scripts/verify_chronicle_chain.py --self-test
 python3 scripts/run_evals.py --self-test
 python3 scripts/benchmark_evals.py --self-test
 python3 scripts/eval_2afc.py --self-test
@@ -56,9 +57,12 @@ Browser checks run separately. In a development virtual environment, install the
 
 ```bash
 python3 -m pip install -r tests/requirements-browser.txt
-python3 scripts/build_studio.py
+python3 scripts/build_studio.py --include-benchmark
 python3 tests/browser_studio.py
 python3 tests/browser_brush.py
+python3 tests/browser_chronicle.py
+python3 tests/browser_recorder.py
+python3 tests/browser_spacetime.py --benchmark --frames 45
 python3 tests/browser_materials.py
 python3 tests/browser_voice.py
 python3 tests/browser_mcp.py
@@ -67,6 +71,8 @@ python3 tests/browser_blind.py
 ```
 
 The tests start a loopback server on a free port. They check the drawing, reading, source links, mobile viewport, offline use, hand marks and separate downloads. The Skill Spec workflow uses the pinned official `skills-ref` validator. If installed locally, run `skills-ref validate skills/atelier`.
+
+The [replay tests](docs/chronicle.md) use synthetic pen data, local files and actual browser codecs. The [device benchmark](docs/chronicle.md#verify-a-device-locally) is separate from the studio. Only a physical integrated GPU run counts toward the desktop frame-rate target.
 
 The voice test emulates only the platform’s recognition, Web Audio and permission boundary. It measures actual canvas pixels. It needs no microphone or model. The MCP Apps test uses an offline sandbox and a simulated parent host. The optional [local ASR](optional/voice-companion/README.md) and [C2PA signature](optional/c2pa-provenance/README.md) checks use isolated environments. Keep personal files, model weights, signing keys and test credentials out of Git and the toolkit.
 

@@ -16,7 +16,7 @@ compatibility: >-
   scripts/tactile_paint.py, scripts/media_transfer.py, scripts/lint_output.py)
   and optional read-only stdio MCP server (mcp/atelier_mcp.py).
 metadata:
-  version: "2.9.0"
+  version: "3.0.0"
   author: "bynanci"
   repository: "https://github.com/bynanci/atelier"
 ---
@@ -53,6 +53,7 @@ Load **only** the file or tool needed for the current turn:
 | Anti-slop rules & public-domain moral rights | `references/anti-slop-doctrine.md`, `references/rights-and-citations.md` |
 | Painting grammar, physical tactility & multimodal transfer | `references/techniques/visual-grammar.md`, `references/techniques/physical-media-and-tactility.md`, `references/techniques/multimodal-transfer-and-style-verification.md` |
 | Mode B CSS/OKLCH/DTCG/Tailwind & photo/prose playbooks | `references/techniques/css-tokens-and-editorial.md`, `references/techniques/photography-and-prose.md` |
+| Replay and export simulated studies. Keep the pen layer for supplied marks only | `scripts/tactile_paint.py` with `--format chronicle` or `--export-frames`, `scripts/chronicle.py`, `scripts/chronicle_frames.py` |
 | Deterministic filter, tactility, transfer & output linter | `scripts/query_canon.py`, `scripts/tactile_paint.py`, `scripts/media_transfer.py`, `scripts/lint_output.py` |
 
 > **Optional Read-Only MCP**: `mcp/atelier_mcp.py` (dual-era `2026-07-28` + legacy stdio) exposes 4 read-only tools, 7 `atelier://` resources, 5 RFC 6570 templates, and 3 prompts.

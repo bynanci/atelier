@@ -50,6 +50,18 @@ class ReplayExport(unittest.TestCase):
             self.assertNotEqual(run_cli(cli, "--chronicle", log, "--export-frames", path/"c").returncode, 0)
             self.assertFalse((path/"c").exists())
 
+    def test_standalone_library_copy_explains_the_local_export_boundary(self):
+        with tempfile.TemporaryDirectory() as d:
+            library = Path(d) / "tactile_paint.py"
+            library.write_bytes((SCRIPTS / library.name).read_bytes())
+            result = run_cli(library, "--id", "fan-kuan-travelers-1000", "--format", "chronicle")
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("Skill or toolkit", result.stderr)
+            self.assertEqual(result.stdout, "")
+            self.assertNotIn("Traceback", result.stderr)
+            result = run_cli(library, "--format", "chronicle", "--list-presets")
+            self.assertIn("needs a single study", result.stderr)
+
     def test_chain_cli(self):
         cli = ROOT / "scripts/verify_chronicle_chain.py"
         with tempfile.TemporaryDirectory() as d:

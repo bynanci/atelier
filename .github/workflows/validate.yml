@@ -16,7 +16,7 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -71,7 +71,7 @@ jobs:
 
   studio:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
         with:
@@ -87,7 +87,7 @@ jobs:
         run: python3 -m pip install --disable-pip-version-check -r tests/requirements-browser.txt
 
       - name: Build standalone HTML and skill archive
-        run: python3 scripts/build_studio.py
+        run: python3 scripts/build_studio.py --include-benchmark
 
       - name: Exercise the studio, downloads and offline collection in Chrome
         run: |
@@ -95,6 +95,7 @@ jobs:
           python3 tests/browser_brush.py
           python3 tests/browser_chronicle.py
           python3 tests/browser_recorder.py
+          python3 tests/browser_spacetime.py --benchmark --frames 45
 
       - name: Check offline MCP Apps and on-device dictation with simulated host APIs
         run: |

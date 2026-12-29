@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+  <title>Atelier · 時空筆跡實機測試</title>
+  <style>
+    body { max-width: 768px; margin: 6vh auto; padding: 0 18px; font: 1rem/1.6 system-ui,sans-serif; background: #faf8f2; color: #182f31; }
+    h1 { font: 1.8rem/1.4 Georgia,serif; }
+    button { min-height: 44px; padding: .6em 1em; background: #173335; color: #fff; font: inherit; border: none; cursor: pointer; }
+    button:disabled { opacity: .65; }
+    #preview canvas { max-width: 100%; height: auto !important; }
+    #preview { margin-top: 1.2rem; }
+    #status { font-weight: bold; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Atelier · 時空筆跡實機測試</h1>
+    <p>以合成筆跡繪製 20,000 個頂點。按下後畫面會轉動，暖機 25 格再量 180 個影格間隔。請維持分頁可見。顯示卡資訊與結果只在此頁顯示。</p>
+    <button type="button" id="desktop">桌機 768 × 400</button>
+    <button type="button" id="compact">窄螢幕切片 375 × 284</button>
+    <div id="preview"></div>
+    <p id="status" role="status">桌機目標為整合顯卡每秒 55 格。請核對實際裝置與顯示卡。</p>
+    <pre id="report"></pre>
+  </main>
+  <script src="../gallery/chronicle.js"></script>
+  <script src="../gallery/spacetime.js"></script>
+  <script src="benchmark_spacetime.js"></script>
+  <script>
+    for (const button of document.querySelectorAll("button")) {
+      button.onclick = async () => {
+        const compact = button.id === "compact";
+        const status = document.getElementById("status");
+        const report = document.getElementById("report");
+        for (const control of document.querySelectorAll("button")) control.disabled = true;
+        status.textContent = "量測中…";
+        report.textContent = "";
+        try {
+          const details = await runSpacetimeBenchmark(compact ? { width: 375, height: 284, windowT: 0.25 } : {});
+          if (details.error) throw Error("WebGL " + details.error);
+          const note = details.software_or_unknown ? "軟體渲染或無法辨識顯示卡，列為參考值。" :
+            compact ? "切片測試，請另記實際手機型號。" : "請確認使用桌機整合顯卡。";
+          status.textContent = details.fps + " FPS · " + note;
+          report.textContent = JSON.stringify(details, null, 2);
+        } catch (error) {
+          status.textContent = "未取得有效量測。請檢查 WebGL 2，並保持分頁在前景。";
+          report.textContent = String(error);
+        } finally {
+          for (const control of document.querySelectorAll("button")) control.disabled = false;
+        }
+      };
+    }
+  </script>
+</body>
+</html>

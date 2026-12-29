@@ -1841,6 +1841,10 @@ def parse_args() -> argparse.Namespace:
         args.output_format = "chronicle"
     elif args.chronicle or args.every is not None:
         parser.error("--chronicle and --every need --export-frames")
+    elif args.output_format == "chronicle" and (
+        not args.artwork_id or args.mix or args.self_test or args.list_presets
+    ):
+        parser.error("--format chronicle needs a single study with --id")
     if args.stage is not None and args.output_format != "svg":
         parser.error("--stage needs --format svg")
     if args.edition is not None and (args.output_format not in ("svg", "stages", "provenance", "chronicle") or not 0 <= args.edition <= 9999):
@@ -1881,9 +1885,18 @@ def main() -> int:
         )
         return 0
 
-    if args.export_frames:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
+    if args.output_format == "chronicle":
+        # The read-only MCPB uses this file as a library. Only the full
+        # Skill and toolkit ship the local log and filesystem exporters.
+        scripts = Path(__file__).resolve().parent
+        modules = ["chronicle.py"] + (["chronicle_frames.py"] if args.export_frames else [])
+        if not all((scripts / name).is_file() for name in modules):
+            print("ERROR: use the full Atelier Skill or toolkit for local stroke exports.", file=sys.stderr)
+            return 2
+        sys.path.insert(0, str(scripts))
         import chronicle
+
+    if args.export_frames:
         import chronicle_frames
 
         try:
@@ -1927,9 +1940,6 @@ def main() -> int:
     elif args.output_format == "stages":
         print(json.dumps(format_tactile_stages(match, args.edition or 0, args.lang), ensure_ascii=False))
     elif args.output_format == "chronicle":
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        import chronicle
-
         edition = args.edition or 0
         log = chronicle.study(match, study_packet(match, edition), edition)
         sys.stdout.buffer.write(chronicle.serialize(*log))

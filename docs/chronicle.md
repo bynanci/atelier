@@ -28,7 +28,7 @@ python3 scripts/build_studio.py
 python3 tests/browser_chronicle.py
 ```
 
-The browser test uses Playwright and Chrome, separately from the Python runtime. File exports require Web Crypto. Use the local HTML file, localhost or a secure context. `atelier.html?collection` reopens the same local file so Web Crypto remains available. No online service or account is involved.
+Use the Skill archive or toolkit for the local export commands. The read-only MCP bundle omits the file exporters. The browser test uses Playwright and Chrome, separately from the Python runtime. File exports require Web Crypto. Use the local HTML file, localhost or a secure context. `atelier.html?collection` reopens the same local file so Web Crypto remains available. No online service or account is involved.
 
 ## atelier.chronicle/v1
 
@@ -62,3 +62,29 @@ python3 -IS skills/atelier/scripts/tactile_paint.py --id vermeer-milkmaid-1658 -
 Each output directory must be new. `frames.json` records the log root, numbered PNG filenames, final included stroke, end times and SHA-256 hashes. Use `--every N` to reduce the number of images. The local renderer caps the job at 500 million output pixels and two million pixels of hand travel. It uses the saved paper, wash, masks and exact stroke coordinates. Antialiasing and colour rounding differ between Python and browser rasterizers. A hash comparison must use the same renderer.
 
 The [optional C2PA signer](../optional/c2pa-provenance/README.md) signs a fresh final PNG rendered from the verified JSONL. The binding applies to **that image and its log**. The video and ZIP remain unsigned. The profile records the source groups, a rolling digest and counts. The signer receives no input image for this mode. A signature authenticates the signer's statement subject to certificate trust. It cannot establish physical input or authorship.
+
+## Three views of one log
+
+Choose a view at the top of **Replay strokes**. Switching views keeps the playhead, original samples and underlying canvas. Saving a log or exporting frames never captures the 3D scene, a selected slice or a reduced display mesh.
+
+* **2D canvas** shows proportions and colour at the selected time.
+* **2.5D layers** separates the study into its individual materials, with a sixth sheet for any pen strokes. A studio log shows the base and up to five chronological groups of pen strokes. Use **Side by side** to inspect a sheet without overlap. Selecting a layer on the timeline highlights its sheet.
+* **3D time** places later strokes higher. Width follows pressure. Colour distinguishes layers until you select **Pigment**. Hover or tap to project a stroke onto the final drawing on the floor. Drag to orbit, or focus the view and use the arrow keys. **Home** and **Reset view** restore the camera. On the timeline, **Home** and **End** seek to the start and end instead. The selected stroke also gets a projection when using the keyboard.
+* **Ma spacing** changes only the height allotted to gaps. **Time window** narrows the band around the horizontal playhead plane. Greyed strokes outside the band provide context. Use **Pauses** in the playback controls to change how long those gaps last in the player and time-lapse.
+
+No view moves automatically. The viewer honors reduced motion. The HTML controls, pen data and CSS sheets remain available when WebGL 2 cannot start or its context is lost. The display budget is 120,000 vertices on desktop and 24,000 for narrow, touch-first or low-memory devices. Above budget, the renderer reserves endpoints, bends, long dwells and significant pressure changes, then thins the remaining display samples. If the reserved points alone exceed the budget it opens the layer view. This never changes the source of a 2D replay, a signed frame or a JSONL.
+
+### Verify a device locally
+
+```sh
+python3 scripts/build_studio.py --include-benchmark
+python3 tests/browser_spacetime.py --benchmark
+# On a machine with a real display and its integrated GPU selected
+python3 tests/browser_spacetime.py --require-hardware
+```
+
+The separate `dist/spacetime-check.html` runs without Python, a server or a network. Open the file and start a test explicitly. No GPU probe runs in the studio. The test uses 50 synthetic strokes, 5,000 ribbon segments and 20,000 vertices. It discards 25 warm-up frames and measures 180 animation-frame intervals plus the final GPU drain. The JSON report includes renderer, dimensions, average FPS, p95 frame interval and GL error. Keep the page visible. Test results stay on the device.
+
+Use the full 768 × 400 view with the integrated GPU selected and a display set to at least 60 Hz. The hardware check rejects known software and unknown renderers and requires at least 55 FPS. Confirm the actual adapter independently because browser names do not reliably distinguish integrated and discrete hardware. The 375 × 284 view uses a 25% slice, drawing both context and selected ribbons. Run it on the target phone and also exercise an over-budget log in the studio to confirm the layers remain usable. A narrow desktop viewport tests layout only.
+
+CI uses SwiftShader for functional coverage and reports timings separately. During development one standalone run of Chrome Headless Shell 151 on Linux with SwiftShader measured 33.43 FPS on the full view and 17.36 FPS on the compact slice. Other full-view runs ranged from 18.87 to 21.22 FPS under different loads. Physical desktop and handset measurements remain open.

@@ -132,7 +132,7 @@ dialog.ar-replay::backdrop {
   color: var(--ar-muted);
   line-height: 1.45;
 }
-.ar-title span:last-child {
+.ar-title > span:nth-child(2) {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -403,4 +403,33 @@ dialog.ar-replay::backdrop {
 .ar-export [role="status"] {
   color: var(--ar-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.ar-replay .ar-seal {
+  font:
+    12px/1.6 ui-monospace,
+    monospace;
+  color: var(--ar-muted);
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.ar-replay .ar-single button {
+  pointer-events: none;
+  font-size: 14px;
+  color: var(--ar-muted);
+  background: none;
+  border: 0;
+  padding: 0;
+}
+@media (max-width: 580px) {
+  .ar-replay .ar-single {
+    order: 0;
+    flex-basis: auto;
+    width: auto;
+  }
+  .ar-replay .ar-single button {
+    font-size: 12px;
+  }
 }

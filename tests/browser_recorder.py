@@ -67,6 +67,29 @@ STREAM = """async () => {
   return [blob===null,size,writes,Array.from(bytes.slice(0,4))];
 }"""
 
+# Check the media-specific lesson in the rendered frame. Collect text calls
+# in the test only, without changing the exported pixels or network policy.
+NOTES = """() => {
+  const work=ATELIER_CANON[0],packet=AtelierStudies[work.id];
+  const log=AtelierChronicle.study(work,packet);
+  const plan=AtelierRecorder.schedule(AtelierChronicle.timeline(log,0));
+  for(const zh of [true,false]){
+    const movie=AtelierRecorder.movieFrames(log,null,plan,zh,true);
+    const ctx=movie.canvas.getContext("2d"),fill=ctx.fillText,lines=[];
+    ctx.fillText=function(...args){
+      if(args[2]>30) lines.push(args[0]);
+      if(args[2]>=116) throw Error("Clipped annotation");
+      fill.apply(this,args);
+    };
+    for(const [index,n] of [[0,0],[4,2],[13,1],[18,3]]) {
+      lines.length=0;
+      movie.render(index);
+      if(lines.join('').trim()!==packet.notes[zh?'zh':'en'][n])return false;
+    }
+  }
+  return true;
+}"""
+
 
 def save(page, path):
     with page.expect_download(timeout=30000) as d:
@@ -84,6 +107,7 @@ def run(browser, tmp):
     page.set_default_timeout(20000)
     page.goto(APP + "?collection#en")
     assert page.evaluate("isSecureContext && !!crypto.subtle && !!globalThis.VideoEncoder")
+    assert page.evaluate(NOTES)
     stats = page.evaluate(STRESS)
     assert stats["created"] == stats["closed"] == stats["packets"] == 1000 and not stats["live"]
     assert 0 < stats["peak"] <= 4

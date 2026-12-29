@@ -16,7 +16,7 @@
 
 若使用已發布的版本，從 [GitHub Releases](https://github.com/bynanci/atelier/releases/latest) 下載完整工具包，解壓縮後開啟 `atelier.html`。不需安裝 Python。參閱[繁中使用說明](docs/guide.zh-Hant.md)。
 
-「逐筆回看」能看見推演習作的用色、停頓和自己的手繪。參閱[離線操作與檔案格式](docs/chronicle.md)。
+「逐筆回看」可在平面、分層和 3D 時間軸間切換，也能離線匯出縮時。參閱[離線操作與檔案格式](docs/chronicle.md)。
 
 To work from source, open `gallery/index.html` in a modern browser. Build its standalone file with Python 3.10 or newer.
 

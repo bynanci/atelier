@@ -321,7 +321,8 @@ const AtelierRecorder = (() => {
     ink.height = height;
     const layer = ink.getContext("2d");
     const paint = AtelierReplay.renderer(log, base);
-    const notes = AtelierReplay.captions(log.header.track, zh);
+    const notes = AtelierReplay.captions(log.header, zh);
+    const work = AtelierReplay.workFor(log.header);
     let previous = null;
     function render(i) {
       const m = plan.at(i);
@@ -335,8 +336,10 @@ const AtelierRecorder = (() => {
         const s = m.stroke,
           { a, b, ratio } = s.pigment;
         const [name, lesson] = notes[m.stage];
-        const origin =
-          m.stage === 5 ? (zh ? "手繪紀錄" : "Recorded marks") : zh ? "推演習作" : "Simulated study";
+        let origin = zh ? "推演習作" : "Simulated study";
+        if (log.header.track === "studio") origin = zh ? "手繪紀錄" : "Recorded marks";
+        else if (m.stage === 5) origin += zh ? " + 手繪" : " + pen";
+        else if (work) origin += " · " + work.artist;
         ctx.save();
         ctx.translate(0, height);
         ctx.scale(scale, scale);
@@ -347,14 +350,14 @@ const AtelierRecorder = (() => {
         ctx.font = "600 16px system-ui, sans-serif";
         ctx.fillText(`${origin}  ·  ${name}  ·  ${m.index + 1} / ${log.strokes.length}`, 20, 30, right - 200);
         ctx.fillStyle = "#183739";
-        ctx.font = "16px system-ui, sans-serif";
+        ctx.font = "15px system-ui, sans-serif";
         let line = "",
-          y = 64;
+          y = 56;
         for (const part of zh ? Array.from(lesson) : lesson.split(" ").map((word) => word + " ")) {
           if (ctx.measureText(line + part).width > right - 20) {
             ctx.fillText(line, 20, y);
             line = "";
-            y += 23;
+            y += 21;
           }
           line += part;
         }

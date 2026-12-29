@@ -72,12 +72,12 @@ const AtelierReplay = (() => {
     const studio = h.track === "studio";
     const p = studio ? null : packet(log),
       stack = p && AtelierBrush.layers(p);
-    const hand = surface(w, height);
     const first = studio ? 0 : 19;
-    let lastIndex = first;
-    const checkpoint = surface(w, height);
+    let lastIndex = first,
+      hand = null,
+      checkpoint = null;
     function reset() {
-      checkpoint.clearRect(0, 0, w, height);
+      checkpoint?.clearRect(0, 0, w, height);
       lastIndex = first;
     }
     function paint(ctx, moment) {
@@ -107,26 +107,34 @@ const AtelierReplay = (() => {
         } else AtelierBrush.drawStudy(ctx, stack, partial, stage, progress);
       }
       if (stage !== 5) return;
+      // Allocate pen buffers only for a hand layer. A single stroke never
+      // needs a second checkpoint the size of the paper.
+      hand ??= surface(w, height);
       if (lastIndex > index) reset();
       while (lastIndex < index) {
+        checkpoint ??= surface(w, height);
         const s = strokes[lastIndex++];
         drawHand(checkpoint, s, s.samples.length, studio);
       }
       hand.clearRect(0, 0, w, height);
-      hand.drawImage(checkpoint.canvas, 0, 0);
+      if (checkpoint) hand.drawImage(checkpoint.canvas, 0, 0);
       drawHand(hand, strokes[index], visible, studio);
       ctx.drawImage(hand.canvas, 0, 0);
     }
     return paint;
   }
 
-  function captions(track, zh) {
+  function workFor(h) {
+    return window.ATELIER_CANON.find((w) => w.id === h.work && w.region === h.track);
+  }
+  // Use the same work-specific text for the player and the exported notes.
+  function captions(h, zh) {
     const t = tr(zh);
     const hand = [
-      t("你的手繪", "Your marks"),
+      t("手繪紀錄", "Recorded marks"),
       t(
         "筆跡留在最上層。停筆的長短、回頭的折線，都照原樣留下。",
-        "Your marks sit above the draft. Pauses and changes of direction stay as drawn.",
+        "Marks sit above the draft. Pauses and changes of direction stay as drawn.",
       ),
     ];
     const space = [
@@ -210,7 +218,18 @@ const AtelierReplay = (() => {
         ),
       ],
     ];
-    return [...(track === "east_asian" ? east : west), hand, space];
+    const names = [...(h.track === "east_asian" ? east : west), hand, space];
+    const work = workFor(h);
+    // Reuse each public packet's medium notes. Reserve the second layer
+    // for the explicit distinction between a study and physical evidence.
+    const notes = work && AtelierStudies[work.id]?.notes[zh ? "zh" : "en"];
+    if (notes) {
+      names[0][1] = notes[0];
+      names[2][1] = notes[2];
+      names[3][1] = notes[1];
+      names[4][1] = notes[3];
+    }
+    return names;
   }
   function element(parent, tag, css, text) {
     const node = document.createElement(tag);
@@ -247,6 +266,7 @@ const AtelierReplay = (() => {
     close.setAttribute("aria-label", t("關閉", "Close"));
     const page = element(dialog, "div", "ar-content");
     const io = element(dialog, "div", "ar-io");
+    const seal = element(dialog, "p", "ar-seal");
     const error = element(dialog, "p", "ar-error");
     error.setAttribute("role", "status");
     let dispose = () => {},
@@ -270,7 +290,12 @@ const AtelierReplay = (() => {
       page.replaceChildren();
       error.textContent = "";
       current = choice;
-      for (const entry of choices) entry.button.setAttribute("aria-pressed", String(choice === entry));
+      seal.textContent = choice.log.root ? "SHA-256 · " + choice.log.root : "";
+      for (const entry of choices) {
+        entry.button.setAttribute("aria-pressed", String(choice === entry));
+        entry.button.disabled = choices.length === 1;
+      }
+      sources.classList.toggle("ar-single", choices.length === 1);
       dispose = player(
         page,
         choice,
@@ -291,8 +316,10 @@ const AtelierReplay = (() => {
       save.disabled = true;
       try {
         const data = await C.serialize(current.log);
-        if (job === token)
+        if (job === token) {
+          seal.textContent = "SHA-256 · " + JSON.parse(data.trimEnd().split("\n").at(-1)).sha256;
           download(new Blob([data], { type: "application/x-ndjson" }), "atelier-chronicle.jsonl");
+        }
       } catch {
         if (job === token)
           error.textContent = t(
@@ -366,8 +393,8 @@ const AtelierReplay = (() => {
       { log, base } = choice,
       { header: h, strokes } = log;
     const studio = h.track === "studio";
-    const work = window.ATELIER_CANON.find((w) => w.id === h.work && w.region === h.track);
-    const names = captions(h.track, zh);
+    const work = workFor(h);
+    const names = captions(h, zh);
     const hand = strokes.at(-1).origin === "human_marks";
     const title = element(page, "div", "ar-title");
     element(
@@ -384,9 +411,12 @@ const AtelierReplay = (() => {
         ? base
           ? t("原稿作底，筆跡按記錄時間重播", "Recorded strokes over the current draft")
           : t("僅手繪層 · 原稿未存入檔案", "Hand layer only · base excluded")
-        : (work ? (zh ? work.title : work.en?.title || work.title) : h.work) +
+        : (work ? work.artist + " · " + (zh ? work.title : work.en?.title || work.title) : h.work) +
             " · " +
-            t("教學層序，非歷史錄影", "Teaching sequence, no historical footage"),
+            (h.track === "east_asian"
+              ? t("東亞層序", "East Asian exercise")
+              : t("西方層序", "Western exercise")) +
+            t("，非歷史錄影", " · No historical footage"),
     );
     if (attached)
       element(
@@ -476,7 +506,7 @@ const AtelierReplay = (() => {
       moment = clock.at(ms, through);
       const m = moment,
         i = empty ? 5 : m.stage;
-      paint(ctx, m);
+      if (!canvas.hidden) paint(ctx, m);
       slider.max = String(Math.max(1, clock.duration));
       slider.value = String(Math.round(m.time));
       const remaining = m.pause ? m.pause.start - m.time : 0;
@@ -559,8 +589,15 @@ const AtelierReplay = (() => {
     };
     ma.onchange = () => {
       pause();
+      const gap = moment.pause;
       clock = C.timeline(log, Number(ma.value));
-      refresh(clock.items[moment.index].start + moment.elapsed, blank, moment.index);
+      if (gap?.wait) {
+        // A change halfway through a pause keeps the playhead halfway
+        // through the new gap. Pen motion always uses the original clock.
+        const next = clock.items[gap.index];
+        const remaining = (gap.start - moment.time) / gap.wait;
+        refresh(next.start - remaining * next.wait);
+      } else refresh(clock.items[moment.index].start + moment.elapsed, blank, moment.index);
     };
     const onHide = () => {
       if (document.hidden) pause();
@@ -569,6 +606,22 @@ const AtelierReplay = (() => {
     const cleanup = [];
     // Optional views subscribe to this clock. Only an explicit action creates
     // an encoder or GPU context.
+    cleanup.push(
+      AtelierTimeView.mount({
+        page,
+        title,
+        viewport,
+        canvas,
+        log,
+        base,
+        zh,
+        labels: layerLabel,
+        redraw,
+        pause,
+        flatten: () => paint(ctx, moment),
+        drawFloor: (floor) => paint(floor, clock.at(clock.duration)),
+      }),
+    );
     cleanup.push(
       AtelierRecorder.mount({
         page,
@@ -586,5 +639,5 @@ const AtelierReplay = (() => {
       cleanup.forEach((fn) => fn());
     };
   }
-  return { open, renderer, captions, palette, download };
+  return { open, renderer, captions, workFor, palette, download, packet, drawHand };
 })();

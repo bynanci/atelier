@@ -128,6 +128,18 @@ if (collectionPage) {
     return page
 
 
+def build_benchmark() -> str:
+    """Package only the synthetic performance fixture for offline device checks."""
+    tests = ROOT / "tests"
+    page = (tests / "benchmark_spacetime.html").read_text(encoding="utf-8")
+    for path in ("../gallery/chronicle.js", "../gallery/spacetime.js", "benchmark_spacetime.js"):
+        marker = f'<script src="{path}"></script>'
+        if page.count(marker) != 1:
+            raise ValueError(f"Missing benchmark dependency {path}")
+        page = page.replace(marker, script((tests / path).read_text(encoding="utf-8")))
+    return page
+
+
 def build_skill() -> bytes:
     files = [SKILL / "SKILL.md", *sorted((SKILL / "scripts").glob("*.py"))]
     files.extend([SKILL / "agents/openai.yaml", SKILL / "assets/seal.png", SKILL / "assets/seal-512.png"])
@@ -145,9 +157,14 @@ def build_skill() -> bytes:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "dist")
+    parser.add_argument("--include-benchmark", action="store_true",
+                        help="Also build spacetime-check.html for offline device testing")
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    for name, data in (("atelier.html", build_html().encode("utf-8")), ("atelier-skill.zip", build_skill())):
+    outputs = {"atelier.html": build_html().encode("utf-8"), "atelier-skill.zip": build_skill()}
+    if args.include_benchmark:
+        outputs["spacetime-check.html"] = build_benchmark().encode("utf-8")
+    for name, data in outputs.items():
         path = args.output_dir / name
         path.write_bytes(data)
         print(f"{path} ({len(data):,} bytes)")

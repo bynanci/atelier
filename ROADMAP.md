@@ -193,6 +193,14 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
+## v3.0 · Three views of the same strokes
+
+- [x] Switch between the original 2D drawing, isolated CSS layers and an opt-in WebGL 2 time sculpture. [Explore the log](docs/chronicle.md#three-views-of-one-log) with keyboard sliders, a cutting plane and projection back to the paper.
+- [x] Cap display vertices, preserve pressure changes and corners, and fall back to layers after budget exhaustion or context loss. Verify no change to pen data or rendered marks.
+- [ ] Confirm sustained ≥55 FPS at 20,000 vertices on a physical desktop integrated GPU and exercise the layer fallback on a low-end phone. The [offline benchmark](tests/benchmark_spacetime.html) separates software results from device measurements.
+
+---
+
 ## Non-Goals (Permanent Guardrails)
 
 `atelier` intentionally refuses to become:
