@@ -1,6 +1,6 @@
 # 逐筆回看 · The stroke chronicle
 
-Open `gallery/index.html` or a newly built `atelier.html`. After drawing, select **Replay strokes → My marks**. The current draft stays still beneath the pen. The visible path, including a single dot and any backtracking, uses the same pen as the original canvas. Undo and redo operate on the drawing before opening a replay. Closing the dialog leaves the original unchanged.
+Open `gallery/index.html` or a newly built `atelier.html`. After drawing, select **Study & hand → My marks**. The current draft stays still beneath the pen. The visible path, including a single dot and any backtracking, uses the same pen as the original canvas. Undo and redo operate on the drawing before opening a replay. Closing the dialog leaves the original unchanged.
 
 **Beside the artist** opens a separate, public material study for the linked work. In the collection, open a work's tactile study and draw directly there to see your own sixth layer over that study. An attached PNG stays at native resolution on the original canvas and never enters the log. A studio log contains only the pen layer, so reopening one gives you plain paper. A collection log carries its public study plus any marks made on that study. Opening a log never replaces a drawing.
 
@@ -19,11 +19,19 @@ The wash enters beneath existing marks. The last tenth stays clear of generated 
 
 ### Watch the tip move
 
+[Download the offline demo](https://github.com/bynanci/atelier/raw/6964b18fe8ce4eef6941cbe9fdd7e0baf14cc3b7cdc4e25c96eee7bbd3bcb03b/docs/brush-audit/atelier-brush-demo-v3.0.0.zip), unzip it and open `demo.html`. Compare the pressure curve, bristle contact and the last 120 ms of colour change on any of the 48 studies. Try the Fan Kuan turn at 4.656 s and the dry return in Xu Wei. The [v3.0.0 audit and movie samples](https://github.com/bynanci/atelier/tree/6964b18fe8ce4eef6941cbe9fdd7e0baf14cc3b7cdc4e25c96eee7bbd3bcb03b/docs/brush-audit) include reproduction steps. The studio's **See it unfold** follows the speaker's phrases in separate pictures. **Beside the artist** always follows the selected study.
+
 **Brush motion** is the default study view. Try Fan Kuan at half speed. Three fine hairs test the outline. Nine strands land together, open as the brush loads, slow into the turn and separate on release. The wash wicks out from the path. Five hairs return for the accent. The changing edge of the ink locates the tip without a cursor. Pauses hold the preceding image. Reducing their duration leaves the turns and pressure changes inside a pass intact.
 
 **Individual records** lets you inspect the same 19 records one by one. Switching clocks retains the position within the pass, including the relative position in the wait before the next pass. A hand stroke keeps its recorded timing in both views. The moving hand edge is just the portion of the straight segment reached between two consecutive samples. The player never fits a curve or applies simulated pigment to your pen layer.
 
 The five-pass clock is a display copy. The gallery carries travel time, pressure, taper and dwell from the local brush simulation. An imported study only uses that clock when its edition, seed and bristle paths match. For other editions the player estimates travel and dwell from the supplied geometry. Each pixel keeps the strongest contact reached so far, even at a crossing. Fresh liquid settles into the original grain and dry skips stay open. Scrubbing discards future deposits. No derived timing or pixels enter the v1 log, its SHA-256 seal or the optional signature.
+
+### Keep the three kinds of time separate
+
+**Follow the brush** replays one to three named gestures on the current text-only draft. **By passage** adds subjects in phrase order. **Study & hand** offers a public material study and a pen log. The extra turn and phrase clocks change simulated timing only. A human trace keeps its original samples. In the study, optional damp paper, blotting and synthesized friction are local to the view. The final dry plate remains available with sound and simulation off.
+
+See [the measurements](quiet-studio/README.md), [multi-session notebooks and IIIF](archives.md) and [print size](scale.md). A standalone v1 chain never needs a new surface file. Import a matching sidecar explicitly or put both in one `.atelier` notebook.
 
 ## Export and verify locally
 
@@ -103,3 +111,5 @@ The separate `dist/spacetime-check.html` runs without Python, a server or a netw
 Use the full 768 × 400 view with the integrated GPU selected and a display set to at least 60 Hz. The hardware check rejects known software and unknown renderers and requires at least 55 FPS. Confirm the actual adapter independently because browser names do not reliably distinguish integrated and discrete hardware. The 375 × 284 view uses a 25% slice, drawing both context and selected ribbons. Run it on the target phone and also exercise an over-budget log in the studio to confirm the layers remain usable. A narrow desktop viewport tests layout only.
 
 CI uses SwiftShader for functional coverage and reports timings separately. During development one standalone run of Chrome Headless Shell 151 on Linux with SwiftShader measured 33.43 FPS on the full view and 17.36 FPS on the compact slice. Other full-view runs ranged from 18.87 to 21.22 FPS under different loads. Physical desktop and handset measurements remain open.
+
+On 2026-12-29 the v4 candidate ran the 180-frame check in Chromium 151 on Linux with ANGLE / Vulkan SwiftShader, at 768 × 400 with 20,000 vertices split across 20 batches. It took 7,971 ms, or 22.58 FPS, with a 98.7 ms p95 and GL error 0. This software run provides a reproducible workload. It does not qualify for the integrated GPU target. For a device report record the device, independently confirmed GPU, OS, browser, screen refresh, viewport and the exported JSON. Do not attach personal logs.

@@ -435,3 +435,53 @@ dialog.ar-replay::backdrop {
     font-size: 12px;
   }
 }
+
+/* A disposable optical layer. The other views still use the canonical plate. */
+.ar-content:not([data-view="flat"]) .wf-plane,
+.ar-content:not([data-view="flat"]) .ar-material { display: none; }
+.wf-plane {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: min(49svh, 510px);
+  margin: auto;
+  object-fit: contain;
+  pointer-events: none;
+}
+.ar-material {
+  margin-top: 8px;
+  border-top: 1px solid var(--ar-line);
+  color: var(--ar-muted);
+  font-size: 14px;
+}
+.ar-material summary { padding: 10px 0; cursor: pointer; color: var(--ar-ink); }
+.ar-material > div { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 10px 0; }
+.ar-material ol { flex-basis: 100%; margin: 0; padding-inline-start: 1.7em; max-height: 120px; overflow: auto; }
+.ar-material small { display: block; font-size: 13px; }
+.ar-material label { min-width: 0; }
+.ar-material select { max-width: 100%; }
+@media (max-width: 780px) {
+  .wf-plane { max-height: 40svh; }
+}
+
+.at-shelf { color: var(--ar-muted); font-size: 14px; margin-top: 12px; border-top: 1px solid var(--ar-line); }
+.at-shelf summary { color: var(--ar-ink); padding: 10px 0; cursor: pointer; }
+.at-shelf > div, .at-shelf li { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 10px 0; }
+.at-shelf input { color: var(--ar-ink); border: 1px solid var(--ar-line); padding: 6px; min-height: 40px; display: block; max-width: 100%; }
+.at-shelf ol { list-style: none; margin: 0; padding: 0; max-height: 160px; overflow-y: auto; }
+.at-shelf li span { align-self: center; margin-inline-end: auto; overflow-wrap: anywhere; }
+.at-shelf small { font-size: 13px; }
+.at-book { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 22mm 18mm; }
+  body.at-printing { display: block !important; height: auto; overflow: visible; background: white; }
+  body.at-printing > :not(.at-book), body.at-printing::before,
+  body.at-printing dialog::backdrop { display: none !important; }
+  body.at-printing > .at-book { display: block; }
+  .at-book article { break-inside: avoid; break-after: page; }
+  .at-book article:last-child { break-after: auto; }
+  .at-book h1 { font: 17pt Georgia, serif; color: #19282d; margin-bottom: 22mm; }
+  .at-book img { display: block; margin: auto; max-width: 100%; max-height: 159mm; object-fit: contain; print-color-adjust: exact; }
+  .at-book p { margin-top: 16mm; font-size: 10pt; white-space: pre-line; color: #38443f; }
+}

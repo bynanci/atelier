@@ -1,0 +1,209 @@
+{
+  "engine": "chromium",
+  "version": "151.0.7922.34",
+  "contexts": {
+    "hand": {
+      "studio": {
+        "timing": [
+          [
+            0,
+            true
+          ],
+          [
+            20,
+            true
+          ],
+          [
+            80,
+            true
+          ],
+          [
+            110,
+            true
+          ],
+          [
+            180,
+            true
+          ],
+          [
+            260,
+            true
+          ],
+          [
+            380,
+            true
+          ],
+          [
+            400,
+            true
+          ]
+        ],
+        "differentFiles": true,
+        "differentRibbons": true,
+        "exact": true
+      },
+      "collection": {
+        "timing": [
+          [
+            0,
+            true
+          ],
+          [
+            20,
+            true
+          ],
+          [
+            80,
+            true
+          ],
+          [
+            110,
+            true
+          ],
+          [
+            180,
+            true
+          ],
+          [
+            260,
+            true
+          ],
+          [
+            380,
+            true
+          ],
+          [
+            400,
+            true
+          ]
+        ],
+        "differentFiles": true,
+        "differentRibbons": true,
+        "exact": true
+      },
+      "xAt400": [
+        80,
+        20
+      ]
+    },
+    "file": {
+      "secure": true,
+      "subtle": true,
+      "coalesced": true,
+      "videoEncoder": true,
+      "draw": true,
+      "save": true,
+      "open": true
+    },
+    "loopback": {
+      "secure": true,
+      "subtle": true,
+      "coalesced": true,
+      "videoEncoder": true,
+      "draw": true,
+      "save": true,
+      "open": true
+    },
+    "http": {
+      "secure": false,
+      "subtle": false,
+      "coalesced": false,
+      "videoEncoder": false,
+      "draw": true,
+      "save": "Invalid chronicle Web Crypto unavailable",
+      "open": "Invalid chronicle Web Crypto unavailable"
+    },
+    "https": {
+      "secure": true,
+      "subtle": true,
+      "coalesced": true,
+      "videoEncoder": true,
+      "draw": true,
+      "save": true,
+      "open": true
+    }
+  },
+  "times": [
+    0,
+    1800,
+    3194,
+    4656,
+    5500,
+    11000,
+    11385
+  ],
+  "drafts": [
+    {
+      "words": "我想畫一座山。左邊有霧，右下角一間小屋。",
+      "draft": "b6a42da3681a0dc6d8013ee70206835a4ac3b74bfae9efa004f76b9c6ef392d9",
+      "excerpts": [
+        "我想畫一座山",
+        "左邊有霧",
+        "右下角一間小屋"
+      ],
+      "proof": [
+        "fd64ef06ee620afa3f4048bcf25170e7900e688f599493f103ecc0774b8d6790",
+        "871caefcf3ff191142cf239d18a858d912294808cc09e55d2b61814474f82666",
+        "b6a42da3681a0dc6d8013ee70206835a4ac3b74bfae9efa004f76b9c6ef392d9"
+      ],
+      "replay": [
+        "580b19e73867231a02265bd2be94063a0a367c202fed4959f3591e70a67bddac",
+        "29f263bbb11dafdb104417c951f83e9417da97a4ee53e00c2bf4cf46abd24268",
+        "d55170855058f06f6959420081042823b01adece3d198674a5f1862a10cf3d34",
+        "7c54b957cdbb2266c0d79fb1c82bb590d9a68fbb93a4009219c7a6caf812ac84",
+        "fac03e7f7eb86b4af37236272477cee0d798816c8b5e8d696a66a554741b00dd",
+        "b12b74ac328bd7964d42a0ebf668fa7445db2d73001d18cf24c640b4e4bd2177",
+        "350f0c93f869cdbbc12f229a6257badbe9f31064551366981108808d22b1c685"
+      ],
+      "jsonl": "2701c1269ea17be08c5216362749bc17a36638295adb7eeeb136e999cc704039"
+    },
+    {
+      "words": "三筆，最後一筆停在一半，不要補完。下面是一片海。",
+      "draft": "90261d368ab9d2c2a0d876761243a1a499365ab17a8aba1e6faee72fc35f7e9f",
+      "excerpts": [
+        "三筆，最後一筆停在一半",
+        "不要補完",
+        "下面是一片海"
+      ],
+      "proof": [
+        "086c315c2e43d4e02a4fb72a7632b99547d2fd313f99894f2f4b57555a2fb089",
+        "086c315c2e43d4e02a4fb72a7632b99547d2fd313f99894f2f4b57555a2fb089",
+        "90261d368ab9d2c2a0d876761243a1a499365ab17a8aba1e6faee72fc35f7e9f"
+      ],
+      "replay": [
+        "580b19e73867231a02265bd2be94063a0a367c202fed4959f3591e70a67bddac",
+        "29f263bbb11dafdb104417c951f83e9417da97a4ee53e00c2bf4cf46abd24268",
+        "d55170855058f06f6959420081042823b01adece3d198674a5f1862a10cf3d34",
+        "7c54b957cdbb2266c0d79fb1c82bb590d9a68fbb93a4009219c7a6caf812ac84",
+        "fac03e7f7eb86b4af37236272477cee0d798816c8b5e8d696a66a554741b00dd",
+        "b12b74ac328bd7964d42a0ebf668fa7445db2d73001d18cf24c640b4e4bd2177",
+        "350f0c93f869cdbbc12f229a6257badbe9f31064551366981108808d22b1c685"
+      ],
+      "jsonl": "2701c1269ea17be08c5216362749bc17a36638295adb7eeeb136e999cc704039"
+    },
+    {
+      "words": "星期三是濕的，樓梯往海底長，窗外有一條紅線。",
+      "draft": "f83086a0c9f95b0704f897021fd8ebfcfa01afe382a075c2af85e94ae5d9c0cf",
+      "excerpts": [
+        "星期三是濕的",
+        "樓梯往海底長",
+        "窗外有一條紅線"
+      ],
+      "proof": [
+        "ac53baa95284c08ab67df3061fe7560bb9f4b254b7a333fb3bb531a5a4265267",
+        "04ef53b29ce3dc4f5dac8c959aabcd037415dced9ad2560da8e7c1acb4e1fe64",
+        "f83086a0c9f95b0704f897021fd8ebfcfa01afe382a075c2af85e94ae5d9c0cf"
+      ],
+      "replay": [
+        "580b19e73867231a02265bd2be94063a0a367c202fed4959f3591e70a67bddac",
+        "29f263bbb11dafdb104417c951f83e9417da97a4ee53e00c2bf4cf46abd24268",
+        "d55170855058f06f6959420081042823b01adece3d198674a5f1862a10cf3d34",
+        "7c54b957cdbb2266c0d79fb1c82bb590d9a68fbb93a4009219c7a6caf812ac84",
+        "fac03e7f7eb86b4af37236272477cee0d798816c8b5e8d696a66a554741b00dd",
+        "b12b74ac328bd7964d42a0ebf668fa7445db2d73001d18cf24c640b4e4bd2177",
+        "350f0c93f869cdbbc12f229a6257badbe9f31064551366981108808d22b1c685"
+      ],
+      "jsonl": "2701c1269ea17be08c5216362749bc17a36638295adb7eeeb136e999cc704039"
+    }
+  ]
+}

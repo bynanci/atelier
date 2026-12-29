@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>一筆的起收 · Atelier v3.0.0 運筆實驗</title>
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <main>
+    <header><span class="wordmark">Atelier</span><span>運筆實驗</span>
+      <a href="README.md" id="reading">閱讀審計 ↗</a>
+      <span class="version">v3.0.0</span>
+    </header>
+    <section class="intro">
+      <div>
+        <h1>一筆的起收</h1>
+        <p>從落紙到提筆，看看施力、筆毛接觸與墨色變化怎樣錯開。</p>
+      </div>
+      <label class="catalog">研習作品
+        <select id="work" aria-label="研習作品"></select>
+      </label>
+    </section>
+    <p id="missing" role="alert">請保留完整儲存庫目錄，從 docs/brush-audit 開啟 demo.html。這份實驗需要本機 JavaScript。</p>
+    <div id="experiment" hidden>
+      <div class="sheets">
+        <figure>
+          <canvas id="art" width="640" height="288" aria-label="正式版研習的原色平面回放"></canvas>
+          <figcaption><strong id="phase"></strong><span id="medium"></span></figcaption>
+        </figure>
+        <aside>
+          <div class="row"><h2>紙上變化</h2><span>最近 120 ms</span></div>
+          <canvas id="change" width="640" height="288" aria-label="與 120 毫秒前比較，綠色標出差異"></canvas>
+          <dl>
+            <div><dt>模擬筆壓</dt><dd id="pressure"></dd></div>
+            <div><dt>接觸筆毛</dt><dd id="hairs"></dd></div>
+            <div><dt>變化像素</dt><dd id="pixels"></dd></div>
+          </dl>
+          <p id="state"></p>
+        </aside>
+      </div>
+      <div class="controls">
+        <button id="play" type="button">播放</button>
+        <span class="stepper">
+          <button id="back" type="button" aria-label="前一幀，按每秒 30 幀計">−1 幀</button>
+          <button id="next" type="button" aria-label="下一幀，按每秒 30 幀計">+1 幀</button>
+        </span>
+        <span id="time"></span>
+        <label>速度 <select id="speed">
+          <option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option>
+        </select></label>
+        <label>筆間停頓 <select id="ma">
+          <option value="0">0×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option>
+        </select></label>
+      </div>
+      <div class="timeline">
+        <canvas width="2200" height="164" aria-hidden="true" id="graph"></canvas>
+        <input type="range" min="0" max="1" step="1" value="0" id="seek" aria-label="回放時間，以毫秒計">
+      </div>
+      <div class="legend">
+        <span class="ink">模擬筆壓</span><span class="rust">筆毛觸紙</span>
+        <span class="wait">筆間停頓</span><span>拖曳時間軸或按方向鍵逐幀看</span>
+      </div>
+      <div class="jump">
+        <label>定位到 <select id="which">
+          <option value="1">試筆</option><option value="2" selected>主筆</option><option value="4">點筆</option>
+        </select></label>
+        <button id="single" type="button">播這一筆</button>
+        <button id="open" type="button">起筆</button>
+        <button id="turn" type="button">最大頓點</button>
+        <button id="lift" type="button">最後接觸</button>
+        <button id="end" type="button">段末</button>
+        <button id="home" type="button">回到開頭</button>
+      </div>
+      <p id="explain"></p>
+      <section class="cases">
+        <h2>選一處細看</h2>
+        <div class="examples">
+          <button data-work="fan-kuan" data-stage="2" data-at="turn"><b>范寬</b>轉彎時的減速</button>
+          <button data-work="ma-yuan" data-stage="1" data-at="end"><b>馬遠</b>淡到幾乎看不見的線</button>
+          <button data-work="xu-wei" data-stage="2" data-at="end"><b>徐渭</b>餘力與飛白</button>
+          <button data-work="vermeer" data-stage="4" data-at="lift"><b>維梅爾</b>點筆的最後一次接觸</button>
+        </div>
+      </section>
+      <details>
+        <summary>如何讀這張圖</summary>
+        <p>原色畫布使用儲存庫的自然運筆渲染器。這是依材料推演的研習。它不能重建畫家實際下筆的次序，也沒有讀取你的草稿和手跡。</p>
+        <p>曲線依原本的時間標出模擬筆壓，色帶表示至少一根筆毛在同一小段兩端都有覆蓋。段落交界顯示剛走完的小段。「最大頓點」取有接觸且程式分配停留時間最長的小段末端。底紙、渲染和等待沒有筆壓讀值。</p>
+        <p>綠色差分圖只標出兩個時刻之間，任一 RGB 通道相差至少 8 階的像素，包含乾濕變化。小圖放大差異的對比，原色畫布不加標記。播放時差分圖以約每秒 10 次更新，暫停和逐幀時對準指定時刻。統計門檻不代表肉眼可見性。</p>
+        <p>「筆間停頓」只改四段等待時間。選 0× 時，段末按鈕仍可單獨檢查交界前的畫面。按 ±1 幀對齊 30 fps 的相鄰取樣點。</p>
+      </details>
+      <footer><span id="credit"></span><span>Atelier · bynanci / Nan-Jun · MIT · 典藏文字 CC BY 4.0</span></footer>
+    </div>
+  </main>
+  <script src="../../gallery/canon-data.js"></script>
+  <script src="../../gallery/study-data.js"></script>
+  <script src="../../gallery/pigment.js"></script>
+  <script src="../../gallery/brush.js"></script>
+  <script src="../../gallery/chronicle.js"></script>
+  <script src="../../gallery/motion.js"></script>
+  <script src="../../gallery/ink.js"></script>
+  <script src="../../gallery/replay.js"></script>
+  <script src="contact.js"></script>
+  <script src="demo.js"></script>
+</body>
+</html>

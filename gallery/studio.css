@@ -189,6 +189,7 @@ nav a {
   gap: 0.36em;
 }
 .languages {
+  white-space: nowrap;
   gap: 12px;
   font-size: 13px;
   letter-spacing: 0.035em;
@@ -1011,10 +1012,15 @@ html:lang(en) .primary {
     font-size: 28px;
   }
   nav {
-    gap: 10px;
-  }
-  nav a {
+    gap: 9px;
     font-size: 12px;
+    letter-spacing: 0;
+  }
+  nav a svg {
+    display: none;
+  }
+  html:lang(en) .brand img {
+    display: none;
   }
   .form-actions {
     gap: 9px;
@@ -1365,3 +1371,43 @@ figcaption .artist-row {
     gap: 10px 16px;
   }
 }
+
+/* A local, scrub-first study of the marks on this particular draft. */
+#gesture {
+  color: var(--rust);
+  font-size: 14px;
+  margin-top: 5px;
+}
+#gesture-view {
+  width: min(94vw, 840px);
+  max-height: 96svh;
+  padding: clamp(14px, 3.2vw, 30px);
+}
+#gesture-view header, #gesture-view fieldset > div {
+  display: flex;
+  align-items: center;
+  gap: 6px 18px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+#gesture-view header {
+  margin: 0 0 12px;
+  padding: 0;
+  height: auto;
+}
+#gesture-view h2 { font: 500 22px/1.35 var(--serif); margin: 0; }
+#gesture-view fieldset { margin: 0; padding: 0; border: none; min-width: 0; }
+#gesture-view input { width: 100%; accent-color: var(--rust); min-height: 36px; margin: 0; }
+#gesture-view select, #gesture-view button { min-height: 42px; font-size: 15px; }
+#gesture-view select { color: var(--ink); background: var(--paper); border: 1px solid var(--rule); }
+#gesture-play { color: var(--rust); font-weight: 600; }
+#gesture-view output { font-variant-numeric: tabular-nums; }
+#gesture-view p, #gesture-view output { color: var(--soft); font-size: 13px; }
+#gesture-view p { margin: 12px 0 0; }
+.gesture-page {
+  width: min(100%, 57svh);
+  aspect-ratio: 25/27;
+  margin-inline: auto;
+  position: relative;
+}
+.gesture-page canvas { position: absolute; inset: 0; width: 100%; height: 100%; }

@@ -98,14 +98,73 @@ const AtelierMotion = (() => {
     return { ...middle, samples: centre, strands, motion };
   }
 
-  function view(log, packet) {
+  // Spend part of the existing dwell on a planted tip. Do not put a
+  // synthetic stop at a dry break, an approach or an unmarked departure.
+  function turns(s) {
+    const { motion, samples } = s;
+    const spans = [];
+    const duration = samples.at(-1)[2];
+    for (let i = 2; i < samples.length - 2; i++) {
+      const dwell = motion[i][3];
+      if (dwell < 24 || motion[i][1] < 60 || !s.strands.some(line =>
+        line[i - 1][3] && line[i][3] && line[i + 1][3])) continue;
+      const centre = samples[i][2];
+      const reach = Math.min(135, centre, duration - centre);
+      if (reach < 70) continue;
+      spans.push({ centre, reach, dwell });
+    }
+    const planted = [];
+    for (const turn of spans.sort((a, b) => b.dwell - a.dwell)) {
+      if (planted.length >= 3) break;
+      if (planted.some(s => Math.abs(s.centre - turn.centre) <= s.reach + turn.reach)) continue;
+      const budget = spans.filter(s => Math.abs(s.centre - turn.centre) < turn.reach)
+        .reduce((sum, s) => sum + s.dwell, 0);
+      const half = Math.min(Math.floor(turn.reach * 0.33), Math.round(budget * 0.42));
+      planted.push({ ...turn, half });
+    }
+    return planted.sort((a, b) => a.centre - b.centre);
+  }
+
+  function travel(elapsed, planted) {
+    for (const { centre, reach, half } of planted) {
+      const d = Math.abs(elapsed - centre);
+      if (d >= reach) continue;
+      if (d <= half) return centre;
+      // Cubic Hermite. At the shoulder the slope is one, at the hold zero.
+      const u = (d - half) / (reach - half);
+      return centre + Math.sign(elapsed - centre) * u * u * ((2 - u) * reach + (1 - u) * half);
+    }
+    return elapsed;
+  }
+
+  function view(log, packet, variant = "natural") {
     const { header, strokes: source } = log;
     if (header.track === "studio") return { header, strokes: source, source: log };
     const known = matches(header, source, packet);
     const strokes = [];
+    // Redistribute only these four simulated waits. Give the light search
+    // pass a shorter breath and let the wash settle before the last marks.
+    const indices = [1, 4, 13, 14];
+    const budget = indices.reduce((ms, i) => ms + source[i].pause_before_ms, 0);
+    const waits = new Map();
+    if (variant === "phrase" && budget) {
+      const wet = 1 - header.surface.dry / 255;
+      const weights = [0.8, 0.54, 1.22, 1 + wet * 1.15];
+      const total = weights.reduce((a, b) => a + b);
+      let used = 0;
+      for (const [i, key] of indices.entries()) {
+        const gap = i === 3 ? budget - used : 2 * Math.floor(budget * weights[i] / total / 2);
+        waits.set(key, gap);
+        used += gap;
+      }
+    }
     let time = 0;
     function add(s, from, to) {
-      const gap = source[from].pause_before_ms;
+      const gap = waits.get(from) ?? source[from].pause_before_ms;
+      if (variant === "press" && s.strands) {
+        const holds = turns(s);
+        s = { ...s, holds, travelAt: elapsed => travel(elapsed, holds) };
+      }
       time += gap;
       strokes.push({ ...s, first: from, last: to - 1, t_ms: time, pause_before_ms: gap });
       time += s.samples.at(-1)[2];
@@ -141,6 +200,14 @@ const AtelierMotion = (() => {
   // Keep the same place within a pass when opening its constituent records.
   // Inter-pass waits retain their own progress. Hand strokes map one-to-one.
   function remap(moment, from, to) {
+    if (from.items.length === to.items.length) {
+      const { index, pause } = moment;
+      if (pause?.wait) {
+        const gap = to.items[pause.index];
+        return { time: gap.start - gap.wait * (pause.start - moment.time) / pause.wait, index };
+      }
+      return { time: to.items[index].start + moment.elapsed, index };
+    }
     const grouped = moment.stroke.first !== undefined;
     const passes = grouped ? from : to,
       records = grouped ? to : from;

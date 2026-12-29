@@ -297,6 +297,9 @@ const AtelierReplay = (() => {
     const close = button(top, "×", () => dialog.close(), "ar-close");
     close.setAttribute("aria-label", t("關閉", "Close"));
     const page = element(dialog, "div", "ar-content");
+    if (globalThis.isSecureContext === false)
+      element(dialog, "p", "ar-seal", t("區網 HTTP 無法保證網頁來源。請用可信的本機檔案或 HTTPS。",
+        "HTTP cannot authenticate this page. Prefer a trusted local copy or HTTPS."));
     const io = element(dialog, "div", "ar-io");
     const seal = element(dialog, "p", "ar-seal");
     const error = element(dialog, "p", "ar-error");
@@ -362,6 +365,21 @@ const AtelierReplay = (() => {
         save.disabled = false;
       }
     });
+    function imported(log, surface = null) {
+      const label = t("已開啟的筆跡", "Opened strokes");
+      let choice = choices.find((v) => v.imported);
+      if (!choice) {
+        choice = { label, imported: true };
+        choice.button = button(sources, label, () => show(choice));
+        choices.push(choice);
+      }
+      choice.log = log;
+      choice.surface = surface;
+      show(choice);
+    }
+    if (typeof AtelierNotebook !== "undefined") AtelierNotebook.mount({
+      dialog, zh, active: () => current, show: imported, currentSurface: () => dispose.surface?.(),
+    });
     const input = element(io, "input");
     input.type = "file";
     input.accept = ".jsonl,application/x-ndjson";
@@ -380,15 +398,7 @@ const AtelierReplay = (() => {
           new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes),
         );
         if (token !== job) return;
-        const label = t("已開啟的筆跡", "Opened strokes");
-        let choice = choices.find((v) => v.imported);
-        if (!choice) {
-          choice = { label, imported: true };
-          choice.button = button(sources, label, () => show(choice));
-          choices.push(choice);
-        }
-        choice.log = log;
-        show(choice);
+        imported(log);
       } catch {
         if (token === job)
           error.textContent = t(
@@ -470,6 +480,7 @@ const AtelierReplay = (() => {
     canvas.height = h.height;
     canvas.setAttribute("role", "img");
     const ctx = canvas.getContext("2d");
+    let paperControls;
     let paint = renderer(log, base);
     const layers = element(space, "div", "ar-layers");
     layers.setAttribute("role", "group");
@@ -527,9 +538,12 @@ const AtelierReplay = (() => {
       const label = element(options, "label", null, t("運筆", "Replay"));
       const mode = element(label, "select", "ar-motion");
       element(mode, "option", null, t("自然運筆", "Brush motion")).value = "natural";
+      element(mode, "option", null, t("轉折按住 · 試看", "Hold at turns · trial")).value = "press";
+      element(mode, "option", null, t("分句停頓 · 試看", "Varied waits · trial")).value = "phrase";
       element(mode, "option", null, t("逐筆紀錄", "Individual records")).value = "records";
       mode.onchange = () => {
-        const next = mode.value === "natural" ? natural : raw;
+        const next = mode.value === "natural" ? natural : mode.value === "records" ? raw :
+          AtelierMotion.view(raw, AtelierStudies[h.work], mode.value);
         if (next === log) return;
         pause();
         const previous = clock;
@@ -600,10 +614,12 @@ const AtelierReplay = (() => {
       mix.textContent = (a === b ? "" : `K/M ${(1000 - ratio) / 10} ∶ ${ratio / 10} · `) + colour;
       recipe.hidden = empty;
       for (const fn of redraw) fn(m, log, paint);
+      paperControls?.update(m, log);
       if (frame === null)
         play.textContent = m.time >= clock.duration ? t("從頭播放", "Replay") : t("播放", "Play");
     }
     function pause() {
+      paperControls?.quiet();
       cancelAnimationFrame(frame);
       frame = null;
       play.textContent = moment.time >= clock.duration ? t("從頭播放", "Replay") : t("播放", "Play");
@@ -682,7 +698,10 @@ const AtelierReplay = (() => {
         labels: layerLabel,
         redraw,
         pause,
-        flatten: () => paint(ctx, moment),
+        flatten: () => {
+          paint(ctx, moment);
+          paperControls?.update(moment, log);
+        },
         drawFloor: (floor) => paint(floor, clock.at(clock.duration)),
       }),
     );
@@ -702,12 +721,26 @@ const AtelierReplay = (() => {
         }),
       }),
     );
+    if (!studio && typeof AtelierSurface !== "undefined") {
+      paperControls = AtelierSurface.mount({
+        page, viewport, canvas, raw, natural, packet: AtelierStudies[h.work], pause, zh,
+        initial: choice.surface,
+        playing: () => frame !== null,
+        seek: (stage, u) => {
+          const item = clock.items.find(e => e.stage === stage);
+          if (item) refresh(item.start + u * (item.end - item.start));
+        },
+      });
+      if (paperControls) cleanup.push(() => paperControls.close());
+    }
     refresh(clock.duration);
-    return () => {
+    function release() {
       pause();
       document.removeEventListener("visibilitychange", onHide);
       cleanup.forEach((fn) => fn());
-    };
+    }
+    release.surface = () => paperControls?.snapshot();
+    return release;
   }
   return { open, renderer, captions, workFor, palette, download, packet, drawHand };
 })();

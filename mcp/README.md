@@ -75,11 +75,17 @@ A legacy host negotiates once on its stdio pipe. Only a capability flag is retai
 - The [view](ui/studio.html) renders supplied words, the viewer’s reading and a separate editable note. The host can switch language, colours and theme. A colour tap only adds its hex value to the note. **Share note with model** explicitly sends the visible note via `ui/update-model-context`. The host controls subsequent processing and retention. Notes stay editable when sharing fails. `ui/resource-teardown` closes the view.
 - Serve it in the host’s standard sandbox. Allow no network, frames, device permissions, external assets or SDK. The page restricts scripts by SHA-256 and sets `connect-src 'none'`. It accepts only the parent window and pins the responding origin. The server has no voice or signing access.
 
+### 翻頁與分享 · Public pages and private marks
+
+A negotiated view adds `atelier_studio_page` with `_meta.ui.visibility: ["app"]`. The server accepts exactly one integer `page` from 1 to 48 and returns one public work under `_meta` with empty `content`. Only hosts offering `hostCapabilities.serverTools` get navigation. Press **Return** to revisit the tool result. The host sees the page request. Visibility tells a conforming host to hide this helper from its model. The helper has no access to marks even if invoked directly.
+
+**分享這一刻 / Share this moment** sends the public ID and the current step. Check **附上最後一筆座標 / Include last stroke coordinates** to send the last completed XY array too. No pressure, timestamps, previous strokes, source description or note are included. The separate **Share note** button sends only the editable note. Both actions check the UTF-8 byte length of the full JSON-RPC message, refuse 65,536 bytes or more, and leave oversize data intact. Host storage and processing rules still apply. A missing acknowledgement cannot guarantee non-delivery.
+
 ### Four-step brush study
 
-Open **Study a stroke in four steps** below a work to move between paper, wash, edge and lift. Each frame has a short note in the current language. Mark the right margin or draw across the page. Undo, redo, theme changes and stepping leave the pen layer independent of the simulated ink. Marks are held in the frame while a work remains in the current result. Closing the resource clears them.
+Open **Study a stroke in four steps** below a work to move between paper, wash, edge and lift. Each frame has a short note in the current language. Mark the right margin or draw across the page. Undo, redo, theme changes and stepping leave the pen layer independent of the simulated ink. Marks stay in memory when browsing pages. A replacement tool result drops works outside that result. Closing the resource clears the study state.
 
-For a negotiated view only, each public work in `_meta["dev.bynanci.atelier/works"]` includes a `study` recipe. The server creates it from a canon ID. It contains sampled bristles, a wash grid, colours and notes. The renderer validates its dimensions and never interprets it as HTML. The isolated view has no import, export, file access or network permission. Only the editable note can go to the model. Without all three UI assets the server falls back to its ordinary responses.
+For a negotiated view only, each public work in `_meta["dev.bynanci.atelier/works"]` includes a `study` recipe. The server creates it from a canon ID. It contains sampled bristles, a wash grid, colours and notes. The renderer validates its dimensions and never interprets it as HTML. The isolated view has no import, export, file access or network permission. Without all three UI assets the server falls back to its ordinary responses.
 
 The bundle includes the shared brush renderer and styles, the runtime JSON and the seven served Markdown guides. The separate Skill archive includes all reading guides. Both run without extra Python packages.
 

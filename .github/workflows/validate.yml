@@ -14,6 +14,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  replay-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["18.20.4", "20", "22"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: node --test tests/*.test.cjs
+
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -31,8 +50,14 @@ jobs:
             3.14
             3.12
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
       - name: Validate canon, rights, gallery, version and eval sync
-        run: python3 scripts/validate_canon.py
+        run: |
+          python3 scripts/validate_canon.py
+          python3 -IS scripts/check_lessons.py
 
       - name: Check descriptions, JS and Python agreement, skill archive and CLI exports
         run: |
@@ -68,6 +93,38 @@ jobs:
 
       - name: Verify MCP bundle, reproducibility, size and isolated execution
         run: python3 scripts/build_mcpb.py --check-server-json --verify
+
+  studio-experiments:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tests/requirements-browser.txt
+      - run: python3 -m pip install --disable-pip-version-check -r tests/requirements-browser.txt
+      - run: python3 scripts/build_studio.py
+      - name: Compare endpoints with the frozen brush demo and exercise blind forms
+        run: |
+          python3 tests/browser_gesture.py
+          python3 tests/browser_review.py
+      - name: Check wet and dry replay, local sound and multi-day notebooks
+        run: |
+          python3 tests/browser_surface.py
+          python3 tests/browser_archive.py
+      - name: Check bilingual paper studies, calibrated print and spatial files
+        run: |
+          python3 tests/browser_lessons.py
+          python3 tests/browser_scale.py
+      - name: Reproduce 18 Mode A notes and check all local toolkit guides
+        run: |
+          python3 tests/browser_benchmark.py --examples
+          python3 scripts/build_mcpb.py
+          python3 scripts/build_release.py
 
   studio:
     runs-on: ubuntu-latest
@@ -107,9 +164,6 @@ jobs:
           python3 tests/browser_materials.py
           python3 tests/browser_paper.py
           python3 tests/browser_styles_multimodal.py
-
-      - name: Reproduce all 18 Mode A note downloads offline
-        run: python3 tests/browser_benchmark.py
 
       - name: Exercise offline text and image review, downloads and mobile resume
         run: python3 tests/browser_blind.py

@@ -96,6 +96,17 @@ class LinkHealth(unittest.TestCase):
             self.open.side_effect = [Response(), Response(record)]
             self.assertEqual(links.check_one(self.work, 1, True)["state"], "broken")
 
+    def test_only_paginated_search_follows_the_object_request(self):
+        first = json.dumps({"total": 11, "objectIDs": list(range(10))}).encode()
+        self.open.side_effect = [TimeoutError(), Response(first), Response(b'{"total":11,"objectIDs":[45434]}')]
+        record = links._verify_met_api(self.work, 2)
+        self.assertEqual(record["verification"], "search_id")
+        self.assertNotIn("met_api_public_domain", record)
+        urls = [call.args[0].full_url for call in self.open.call_args_list]
+        self.assertIn("/v1/objects/45434", urls[0])
+        self.assertIn("/v1.1/search?q=JP1847&limit=10&offset=0", urls[1])
+        self.assertIn("/v1.1/search?q=JP1847&limit=10&offset=10", urls[2])
+
     def test_aic_even_a_live_image_must_belong_to_the_public_work(self):
         rights = self.work["rights"]
         rights.update(

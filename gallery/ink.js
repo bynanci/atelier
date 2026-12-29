@@ -277,7 +277,7 @@ const AtelierInk = (() => {
       return layers.get(key);
     }
     function layer(m, isolated = false, stage = m.stage) {
-      const elapsed = stage === m.stage ? m.elapsed : view.strokes[stage].samples.at(-1)[2];
+      const elapsed = stage === m.stage ? (m.travel ?? m.elapsed) : view.strokes[stage].samples.at(-1)[2];
       const moisture = m.stage === 2 ? 1 - smooth(unit(m.fraction / 0.68)) : 1;
       return prepare(stage, isolated)(stage === 0 || stage === 3 ? m.fraction : elapsed, moisture);
     }

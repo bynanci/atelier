@@ -130,8 +130,13 @@ class DescriptionTests(unittest.TestCase):
                 "a TRAIN",
                 "ｍｍ … ｍｍ … ｋ",
                 "don't feel alone",
+                "一筆，手提包很重。",
+                "一筆，手停一下。",
+                "Two strokes. One heavy. The other light.",
+                "One stroke. My suitcase is heavy.",
             ]
         )
+        phrases.extend((ROOT / "docs/brush-audit/phrases.txt").read_text(encoding="utf-8").splitlines())
         for entry in [*data["groups"].values(), *data["works"].values()]:
             phrases.extend(entry["cues"])
         js = """

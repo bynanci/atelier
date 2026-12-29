@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>兩次落筆 · 本機觀看片</title>
+<style>
+*{box-sizing:border-box}body{margin:3vh auto;padding:0 3vw;max-width:1470px;color:#19282d;background:#f8f7f2;font:16px/1.7 system-ui,sans-serif}
+h1{font:normal 2rem/1.3 Georgia,serif;margin:0}h2{font-size:1.14em}p{max-width:62em}small{color:#5e615b}figure{margin:0}
+#pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6vw;margin:1em 0}canvas{display:block;width:100%;max-width:640px;margin:auto}
+#pair.cue canvas{max-width:360px}figcaption{text-align:center;font:1.2rem/2 Georgia,serif}
+button,select{font:inherit;color:inherit;background:none;border:1px solid #9d9e94;padding:.5em .8em;margin:.35em;min-height:44px}
+button{cursor:pointer}button:not(:disabled):hover,button:focus-visible,button.primary{background:#203531;color:#fff}button:disabled{opacity:.54}
+fieldset{border:0;border-block-start:1px solid #cdcbbf;padding:1em 0;margin:1em 0}label{display:inline-block;margin:0 1em .45em 0}
+[hidden]{display:none!important}#notice{color:#863828}
+</style>
+<main>
+<h1>兩次落筆</h1>
+<p id="intro">這是自願參與的觀看實驗。兩輪都可休息，關閉即停止。頁面不錄音、不連網，也不收集姓名。完成時可自行下載匿名選擇，是否交給主持人由你決定。請單獨觀看，保持視窗和顯示亮度不變。</p>
+<small id="block"></small>
+<button id="begin">開始觀看</button>
+<section hidden id="trial">
+<h2 id="question"></h2>
+<div id="pair">
+<figure><canvas id="left" aria-label="畫面 A"></canvas><figcaption>A</figcaption></figure>
+<figure><canvas id="right" aria-label="畫面 B"></canvas><figcaption>B</figcaption></figure>
+</div>
+<button id="play">同時播放</button>
+<form>
+<fieldset id="labels" hidden>
+<legend>先記下 A 畫面看見的筆數和位置。直筆由左到右算。</legend>
+<label>筆數 <select id="count"></select></label>
+<label>較重 <select id="heavy"></select></label>
+<label>半途停下 <select id="stop"></select></label>
+</fieldset>
+<fieldset>
+<legend id="choice"></legend>
+<label><input type="radio" name="answer" value="A" required> A</label>
+<label><input type="radio" name="answer" value="B" required> B</label>
+<label><input type="checkbox" id="unclear"> 無法辨認差異，仍請憑第一印象選一邊</label>
+<button class="primary" id="next" disabled>確定</button>
+</fieldset>
+</form>
+</section>
+<p role="status" id="notice"></p>
+<button hidden id="save">下載我的選擇</button>
+</main>
+<script>
+/*RENDERER*/
+</script>
+<script>
+"use strict";
+/*PACKET*/
+(() => {
+  const pick = id => document.getElementById(id);
+  const form = document.querySelector("form");
+  const {deck,design,group,observer,release}=setup;
+  const rows=[], canvases=[pick("left"),pick("right")];
+  const codes=["count","heavy","stop"];
+  for(const name of codes) {
+    const select=pick(name);
+    select.add(new Option("請選擇",""));
+    for(let i=0;i<=3;i++) select.add(new Option(i===0?(name==="count"?"沒看見":"沒有"):name==="count"?i+" 筆":"第 "+i+" 筆",i));
+  }
+  let raf=0, playing=false;
+  function show() {
+    const i=rows.length, trial=deck[i];
+    pick("begin").hidden=pick("intro").hidden=true;
+    pick("notice").textContent="";
+    pick("trial").hidden=true;
+    if(!trial) {
+      pick("notice").textContent="觀看完畢。選擇只在此頁，關閉後即清除。";
+      pick("save").hidden=false;
+      return;
+    }
+    pick("block").textContent=(i<deck.length/2?"第一輪":"第二輪")+" · "+(i%(deck.length/2)+1)+" / "+(deck.length/2);
+    form.reset();
+    const cue=trial.arm==="cue";
+    const {item}=trial;
+    pick("labels").hidden=!cue;
+    for(const k of codes) pick(k).required=cue;
+    pick("trial").hidden=false;
+    pick("play").hidden=cue;
+    pick("pair").classList.toggle("cue",cue);
+    pick("question").textContent=cue?design.cues[item].raw:"從筆尖碰到紙的那一刻開始看。";
+    pick("choice").textContent=cue?"哪張更接近原話？":"哪一段作畫的過程較自然？";
+    pick("next").disabled=!cue;
+    if(cue) {
+      canvases.forEach((canvas,j)=>{
+        const raw=design.cues[(j===0)===trial.left?item:item^1].raw;
+        AtelierPrint.draw(canvas,AtelierReading.compose(raw,ATELIER_CANON,ATELIER_NOTES),0,480);
+      });
+      pick("count").focus();
+      return;
+    }
+    const id=design.works[item],p=AtelierStudies[id];
+    const raw=AtelierChronicle.study(ATELIER_CANON.find(w=>w.id===id),p);
+    const views=canvases.map((canvas,j)=>{
+      canvas.width=640;canvas.height=288;
+      const ctx=canvas.getContext("2d",{willReadFrequently:true});
+      const score=AtelierMotion.view(raw,p,(j===0)===trial.left?trial.arm:"natural");
+      const clock=AtelierChronicle.timeline(score), paint=AtelierReplay.renderer(score);
+      return {ms:clock.duration, at:t=>paint(ctx,clock.at(t))};
+    });
+    if(views[0].ms!==views[1].ms) throw Error("Mismatched clocks");
+    const frame=ms=>views.forEach(v=>v.at(ms));
+    frame(0);
+    const play=pick("play");
+    play.textContent="同時播放";
+    play.onclick=()=>{
+      let start;
+      play.disabled=pick("next").disabled=playing=true;
+      pick("notice").textContent="";
+      function tick(now) {
+        start??=now;
+        const elapsed=now-start;
+        frame(elapsed);
+        if(elapsed<views[0].ms) raf=requestAnimationFrame(tick);
+        else {
+          play.disabled=pick("next").disabled=playing=false;
+          play.textContent="再看一次";
+        }
+      }
+      raf=requestAnimationFrame(tick);
+    };
+    play.focus();
+  }
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden||!playing) return;
+    cancelAnimationFrame(raf);
+    playing=pick("play").disabled=false;
+    pick("notice").textContent="畫面離開了前景，請重新播放。";
+  });
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if(pick("next").disabled || playing) return;
+    const row={answer:form.elements.answer.value,unclear:pick("unclear").checked};
+    if(deck[rows.length].arm==="cue") row.seen=Object.fromEntries(codes.map(k=>[k,Number(pick(k).value)]));
+    rows.push(row);
+    if(rows.length===deck.length/2) {
+      pick("trial").hidden=true;
+      pick("notice").textContent="第一輪結束，請先休息。準備好再進入下一輪。";
+      pick("begin").hidden=false;pick("begin").textContent="開始第二輪";pick("begin").focus();
+    } else show();
+  };
+  pick("save").onclick=()=>{
+    const a=document.createElement("a");
+    a.download="brush-"+group+"-"+observer+".json";
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({schema:design.schema,release,observer,group,rows})],{type:"application/json"}));
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  };
+  pick("begin").onclick=show;
+})();
+</script>
+</html>

@@ -27,16 +27,18 @@ Regenerate only the affected outputs. `server.json` contains a checksum of the e
 
 ```bash
 python3 scripts/sync_gallery_data.py
+python3 -IS scripts/check_lessons.py --sync
 python3 scripts/sync_evals_json.py
 python3 scripts/run_evals.py --export-judge-prompts evals/benchmarks/judge-rubrics.jsonl
 python3 scripts/run_evals.py --gestures --export-judge-prompts evals/gestures/judge-rubrics.jsonl
 python3 scripts/build_mcpb.py --update-server-json --verify
 ```
 
-The core checks use Python 3.12 in CI and the runner's Node.js for the drawing rules. The stdio runtime is also checked on Python 3.10 and 3.14. The Python Skill, MCP and WebGL 2 viewer use no external runtime libraries. Video export uses the local [MPL 2.0 muxer](gallery/vendor/README.md). Keep it isolated from the core and load it on explicit video export only.
+The core checks use Python 3.12 in CI. The drawing rules run on Node.js 18.20.4, 20, 22 and 24. The stdio runtime is also checked on Python 3.10 and 3.14. The Python Skill, MCP and WebGL 2 viewer use no external runtime libraries. Video export uses the local [MPL 2.0 muxer](gallery/vendor/README.md). Keep it isolated from the core and load it on explicit video export only.
 
 ```bash
 python3 scripts/validate_canon.py
+python3 -IS scripts/check_lessons.py
 node --test tests/*.test.cjs
 python3 -m unittest discover -s tests -v
 python3 skills/atelier/scripts/tactile_paint.py --self-test
@@ -61,9 +63,17 @@ python3 scripts/build_studio.py --include-benchmark
 python3 tests/browser_studio.py
 python3 tests/browser_brush.py
 python3 tests/browser_chronicle.py
+python3 tests/browser_gesture.py
+python3 tests/browser_review.py
 python3 tests/browser_recorder.py
 python3 tests/browser_spacetime.py --benchmark --frames 45
 python3 tests/browser_materials.py
+python3 tests/browser_paper.py
+python3 tests/browser_surface.py
+python3 tests/browser_archive.py
+python3 tests/browser_lessons.py
+python3 tests/browser_scale.py
+python3 tests/browser_styles_multimodal.py
 python3 tests/browser_voice.py
 python3 tests/browser_mcp.py
 python3 tests/browser_benchmark.py
@@ -85,11 +95,14 @@ Changes to `material-directions.json`, brush dynamics and the tactile parameters
 The [evaluation guide](evals/benchmarks/README.md) covers scoring, browser evidence and the frozen comparison. Use fictional text only. For link audits, keep the online job separate from offline PR checks.
 
 ```bash
+python3 -IS scripts/check_lessons.py --online
 python3 scripts/check_links.py --verify-museum-apis --strict --report dist/links.json
 python3 scripts/check_links.py --check-iiif-cors --strict --report dist/iiif.json
 ```
 
 A warning identifies a gated page or restricted browser access. Inspect the accompanying API fields. A wrong accession, invalid IIIF payload or dead link fails the strict run. Only a timed-out endpoint gets one more attempt. The report preserves the first timeout and a repeated failure still fails the job. GitHub Actions keeps the JSON evidence for 30 days.
+
+The [v4 demo](docs/quiet-studio/README.md) is a snapshot. For v4.0.0, compare the checked-in ZIP to the current build with `python3 -IS scripts/build_studio_demo.py --check`. Use `--output dist/demo.zip` for a new local copy. The earlier v3 brush demo stays fixed as the motion control.
 
 ## Prepare a version
 

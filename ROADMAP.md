@@ -2,6 +2,8 @@
 
 > Protect the quiet core: use AI to filter 99% of noise in the backstage, leaving the final 10% of lived human voice open.
 
+The [v4.0.0 guide](docs/releases/v4.0.0.md) links the new experiments, paired lessons, notebooks and physical-size tests. Independent human and device checks are still open.
+
 This roadmap charts how `atelier` grows from a clean first-look skill into a trustworthy, bilingual, rights-first craft reference—without ever turning into a noisy 500-artist prompt dump.
 
 ---
@@ -163,14 +165,14 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
-## v2.4 · 48-master style verification & offline multimodal transfer *(PR #18 — CI green, awaiting merge)*
+## v2.4 · 48-master style verification & offline multimodal transfer *(merged in PR #18)*
 
 - [x] Verified cross-artist differentiation across all 48 public-domain masters, 9 physical media presets, and 11 brushwork grammars (`scripts/verify_artist_styles.py`, side-by-side 6-master `#compare` modal cycling all 48 works in `gallery/studio.js`).
 - [x] Added offline Image, Video (optical-flow kinetic trails), and Sound (PCM Goertzel spectral bands preserving silent *Ma*) transfer in both browser Studio (`gallery/media.js`, `gallery/paint.js`) and zero-dependency Python CLI (`skills/atelier/scripts/media_transfer.py`), verified by 9 headless Chrome E2E tests ([v2.4.0 notes](docs/releases/v2.4.0.md)).
 
 ---
 
-## v2.5 · 2026 Agent Harness engineering upgrade & organic stroke transfer *(PR #19 + fix/v2.5.1 — awaiting merge)*
+## v2.5 · 2026 Agent Harness engineering upgrade & organic stroke transfer *(PR #19 changes landed with v2.5.1 in PR #20)*
 
 - [x] Pruned `skills/atelier/SKILL.md` (`1,886 → 568` body words, `-69.9%`, `119 → 75` lines) into a lean map while moving step-by-step Mode A/B scaffolding to `skills/atelier/references/workflows/structured-playbook.md` for mid-tier/fast models ([v2.5.0 notes](docs/releases/v2.5.0.md), [harness architecture](docs/harness-architecture.md)).
 - [x] Added root `AGENTS.md` (55 lines), `CLAUDE.md` (12 lines), standalone `skills/atelier/scripts/lint_output.py`, `.claude/settings.json` deny/hook guardrails, immutable `harness/acceptance.json` (+ JSON Schema), and `scripts/harness_gate.py` (AST stdlib audit, SHA-256 frozen-benchmark tamper protection, bounded Stop hook `--max-blocks 2`, and one-shot `--review-packet`).
@@ -199,6 +201,40 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 - [x] Cap display vertices, preserve pressure changes and corners, and fall back to layers after budget exhaustion or context loss. Verify no change to pen data or rendered marks.
 - [x] [Continuous brush motion](docs/chronicle.md#watch-the-tip-move) across the three views and offline movies. Group bristles on a shared clock, retain dry breaks, settle wet ink and keep the original v1 records available. Default video to 30 fps with optional 60 fps. Preserve PNG and CLI record stepping.
 - [ ] Confirm sustained ≥55 FPS at 20,000 vertices on a physical desktop integrated GPU and exercise the layer fallback on a low-end phone. The [offline benchmark](tests/benchmark_spacetime.html) separates software results from device measurements.
+
+---
+
+## v3.1.0 · Let the speaker decide how a stroke ends
+
+- [x] Document the [v3.0.0 brush audit](docs/brush-audit/README.md), [offline demo](docs/brush-audit/demo.html) and [reproducible measurements](docs/brush-audit/METHOD.md). The baseline covers 48 simulated studies, 28 phrasing controls and 102 local movie exports. Independent preferences remain pending.
+- [x] Bind ordinals, pressure and negation to the named stroke. Keep the draft, the linked material exercise and the person's unaltered hand layer distinguishable. Start with explicitly counted strokes.
+- [x] Distinguish deceleration, a loaded turn, a dry break and lift. Compare the same final marks at the same duration. Preserve the original v1 logs and manual timing.
+- [x] Verify offline save and reopen across supported contexts. Test quiet holds and faint ink together during movie export. Keep the physical hardware checks above open until measured.
+- [x] Ship [reproducible matched-frame comparisons](docs/quiet-studio/README.md) and an [offline review kit](evals/brush-trial/README.md) with balanced orders, separate cue fidelity and work-level uncertainty.
+- [ ] Run a preregistered, position-swapped review with independent readers. Report ties, uncertainty and cue fidelity separately. See the [proposed acceptance tests](docs/brush-audit/PLAN.md).
+
+## v3.2.0 · Water and friction on the study sheet
+
+- [x] Add an opt-in 320 × 144 WebGL 2 feedback field, a half-size Canvas fallback and a 640 × 288 WebGPU D2Q9 experiment with fibre drag, pigment transport and reflecting edges. Verify repeatable state on each backend, dry end frames and no redraw at rest.
+- [x] Record optional dry and blot events in [a separate, root-bound surface file](docs/quiet-studio/README.md#v32--水與摩擦聲). Keep archived v1 bytes and all hand samples intact.
+- [x] Generate paper friction locally with Web Audio. Keep it off by default and mute for reduced motion, silence and playback teardown.
+- [ ] Compare diffusion and sound with physical supports and devices. The local control uses software GPU drivers.
+
+## v3.3.0 · Keep separate sittings together
+
+- [x] Save, reopen and print [local notebooks](docs/archives.md) with explicit wall times, RO-Crate 1.2, full BagIt checksums, exact cross-runtime round trips and optional attachments.
+- [x] Export IIIF Presentation 3.0 Choice layers and video fragments. Check against the IIIF validator's schema using a local copy. Preserve source bytes and require an explicit hand-layer flag.
+- [x] Add [app-only public paging and opt-in sharing](mcp/README.md#翻頁與分享--public-pages-and-private-marks) below 64 KiB. Exercise the four-tool fallback, sandbox, no-network path, stale replies and rejected shares.
+- [ ] Collect compatibility notes from external repositories, IIIF viewers and live MCP hosts before claiming broad interoperability.
+
+## v4.0.0 · Paper lessons and physical scale
+
+- [x] Add two [paired lessons](lessons/README.md) with independent historical records from Iran, Taiwan, India and Mexico. Keep the 48-work core unchanged. Include object and maker Q-items, dates, credits, measured extent and explicit digital rights. Taipei's scan stays link-only.
+- [x] Offer four original stroke demonstrations on a shared time slider in both languages. Keep the editor, hand layer and teaching materials separate. No sign-in, submission, activity feed, ranking or automatic external loads.
+- [x] Check the four records against live museum pages, policies and Wikidata with `scripts/check_lessons.py --online`. Enforce offline checks in CI. Page the Met search fallback through `v1.1/search`, retaining the documented `v1/objects/{id}` lookup.
+- [x] Package the [offline studio demo](docs/quiet-studio/atelier-v4-demo.zip?raw=1), two synthetic sittings, device check and [silent paper studies](docs/quiet-studio/README.md). Check the extracted files and replay without a connection.
+- [x] Add [local ruler calibration, true-size print crops, GLB and USDZ](docs/scale.md). Read back a PDF crop and both file formats, preserving the visible sheet and its proportions. Include a reproducible USDC packaging example.
+- [ ] Check physical print scaling, iPad Quick Look and Android viewers with a measured support. Keep Apple Pencil twist, mobile GPU timings and the independent blind review open until measured.
 
 ---
 

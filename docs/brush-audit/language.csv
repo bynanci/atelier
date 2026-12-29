@@ -1,0 +1,29 @@
+text,parts,stamps,lengths,widths,stamp_ids
+一筆。,trace1,1,618,66.7,78f268d679c34af6
+一筆很輕。,trace1,1,618,61.8309,09258e393dd59330
+一筆很重。,trace1,1,667.44,61.8309,09258e393dd59330
+一筆慢慢畫。,trace1,1,618,66.7,78f268d679c34af6
+一筆快快畫。,trace1,1,618,66.7,78f268d679c34af6
+一筆，停在一半。,trace1,1,309,72.15606,823d9a5194f060f4
+一筆，不要停在一半。,trace1 pause,1,618,72.15606,823d9a5194f060f4
+兩筆。,trace2,2,618 618,66.7 66.7,78f268d679c34af6 542c1470b1a273c9
+兩筆，第二筆停在一半。,trace2,2,618 309,72.15606 72.15606,823d9a5194f060f4 b86e4df1e80fe6c2
+兩筆，第二筆不要停在一半。,trace2 trace2,4,380 380 380 380,72.15606 72.15606 72.15606 72.15606,823d9a5194f060f4 b86e4df1e80fe6c2 446108a421f32291 9c13d4a12fd623d6
+兩筆，一筆重，一筆很輕。,trace2 trace1 trace1,4,380 380 380 380,61.8309 61.8309 61.8309 61.8309,09258e393dd59330 fb090ff278ebd8ab fc96d0ffaa0756af cc0d41875edc96f5
+兩筆，第一筆重，第二筆很輕。,trace2 trace1 trace2,5,380 380 380 380 380,61.8309 61.8309 61.8309 61.8309 61.8309,09258e393dd59330 fb090ff278ebd8ab fc96d0ffaa0756af cc0d41875edc96f5 ad64be5487fb1238
+兩筆，第一筆很輕，第二筆重。,trace2 trace1 trace2,5,380 380 380 380 380,61.8309 61.8309 61.8309 61.8309 61.8309,09258e393dd59330 fb090ff278ebd8ab fc96d0ffaa0756af cc0d41875edc96f5 ad64be5487fb1238
+三筆墨，第二筆停在一半。,trace3,3,618 309 618,72.15606 72.15606 72.15606,823d9a5194f060f4 b86e4df1e80fe6c2 0e9ab56cff3e2eef
+最後一筆停在一半。,trace1,1,618,72.15606,823d9a5194f060f4
+一筆粗。,trace1,1,618,118.9,78f268d679c34af6
+一筆細。,trace1,1,618,20.3,78f268d679c34af6
+一筆橫線。,trace1,1,618,66.7,78f268d679c34af6
+一筆，停一下，再繼續。,trace1 trace trace,1,380,67.6338,120e9169c64b7c8b
+一筆，不必畫到盡頭。,trace1 trace,1,380,66.7,78f268d679c34af6
+One stroke.,trace1,1,618,66.7,78f268d679c34af6
+One light stroke.,light,0,,,
+One heavy stroke.,trace1,1,667.44,61.8309,09258e393dd59330
+Two strokes. Stop the second one halfway.,trace2,2,618 309,66.7 66.7,78f268d679c34af6 542c1470b1a273c9
+"Two strokes, the first heavy, the second light.",trace2 trace light,2,380 380,61.8309 61.8309,09258e393dd59330 fb090ff278ebd8ab
+"Two strokes, the first light, the second heavy.",trace2 light trace,2,380 380,61.8309 61.8309,09258e393dd59330 fb090ff278ebd8ab
+"Three strokes, leave the last one halfway.",trace3,3,618 618 309,66.7 66.7 66.7,78f268d679c34af6 542c1470b1a273c9 672dfee1447e449c
+"Three strokes, do not stop halfway.",trace3 pause,3,618 618 618,66.7 66.7 66.7,78f268d679c34af6 542c1470b1a273c9 672dfee1447e449c

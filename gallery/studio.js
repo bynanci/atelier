@@ -5,6 +5,8 @@
   const copy = {
     pageTitle: ["心裡的畫 · atelier", "Paint in words · atelier"],
     gallery: ["典藏畫廊", "Collection"],
+    lessons: ["紙上課", "Lessons"],
+    scale: ["紙上尺度", "Print size"],
     about: ["關於", "About"],
     kicker: ["心裡的畫", "Paint in words"],
     title1: ["把心裡的畫，", "A painting,"],
@@ -66,8 +68,9 @@
     sampleReady: ["已帶入範例。可以改寫任何一段。", "Example inserted. Edit any part you like."],
     draft: ["畫稿", "Draft"],
     sampleLabel: ["範例", "Example"],
-    process: ["逐句看畫", "See it unfold"],
-    chronicle: ["逐筆回看", "Replay strokes"],
+    process: ["逐句看畫", "By passage"],
+    chronicle: ["研習與手繪", "Study & hand"],
+    gesture: ["看這一筆", "Follow the brush"],
     earlier: ["上一段", "Previous passage"],
     later: ["下一段", "Next passage"],
     added: ["你留下的筆跡", "Marks by hand"],
@@ -208,18 +211,26 @@
     const veiled = a.find((f) => f.veil);
     const recoloured = a.find((mark) => mark.revision);
     const counted = a.find((mark) => mark.strokes);
-    if (counted?.stop)
-      say(
-        "第" + counted.stop.index + "筆走到一半就提起來，後半段露出紙面。",
-        "Lift the brush halfway through stroke " +
-          counted.stop.index +
-          ", leaving the rest of its path bare.",
-      );
-    if (counted && !counted.stop)
-      say(
-        "每一筆在轉折處稍微停住，墨色聚起來，提筆時幾根筆毛先離開紙面。",
-        "A slight pause deepens the colour at the turn. A few bristles lift before the others.",
-      );
+    if (counted) {
+      const phrases = counted.gestures.map((g, i) => {
+        const words = [];
+        if (g.weight === "heavy") words.push(both("重按", "press firmly"));
+        if (g.weight === "light") words.push(both("輕觸", "touch lightly"));
+        if (g.weight === "light-heavy") words.push(both("先輕後重", "start light and press down"));
+        if (g.weight === "heavy-light") words.push(both("先重後輕", "press down and ease up"));
+        if (g.pace) words.push(g.pace === "slow" ? both("慢行", "move slowly") : both("快走", "move quickly"));
+        if (g.hold) words.push(both("停一下再走", "pause and continue"));
+        if (g.end === "half") words.push(both("停在一半", "stop halfway"));
+        if (g.end === "open") words.push(both("留一段不走完", "leave a stretch unpainted"));
+        if (g.end === "hook") words.push(both("回鋒", "turn the tip back"));
+        if (g.end === "flick") words.push(both("向上挑起", "flick up"));
+        if (g.reverse) words.push(both("逆入", "enter against the stroke"));
+        if (g.dry) words.push(both("留出飛白", "let the dry fibres part"));
+        if (!words.length) words.push(both("走到收鋒處", "follow through to the lift"));
+        return both("第" + (i + 1) + "筆", "Stroke " + (i + 1) + ", ") + words.join(both("，", ", "));
+      });
+      lines.push(phrases.join(both("。", ". ")) + both("。", "."));
+    }
     if (recoloured) {
       const c = AtelierReading.pigments[recoloured.colour];
       say(
@@ -665,6 +676,7 @@
   function writeNote() {
     const { raw, link } = current;
     $("original").textContent = raw;
+    $("gesture").hidden = !AtelierGestureView.available(current);
     $("process").hidden = AtelierReading.stages(current).length < 2 && !strokes.length;
     $("original").classList.toggle("long", raw.length > 96 || raw.split("\n").length > 4);
     $("noteTitle").textContent = tr(revised === null ? "perspective" : "personal");
@@ -766,6 +778,8 @@
       "clear-media",
       "compare-styles",
       "chronicle",
+      "lessons-open",
+      "open-scale",
     ])
       $(id).disabled = yes;
     document.querySelector(".loader").hidden = !yes;
@@ -1100,6 +1114,21 @@
     feedback(tr("penTip"));
     swatches[ink].focus({ preventScroll: true });
   };
+  $("gesture").onclick = () => {
+    if (!drag && current && AtelierGestureView.available(current))
+      AtelierGestureView.open({ model: current, edition, sheet, overlay, zh: lang === "zh" });
+  };
+  $("lessons-open").onclick = () => {
+    const empty = () => !busy && !isResult() && !words.value && !attachedMedia;
+    AtelierLessons.open({ zh: lang === "zh", useWords: empty() ? text => {
+      if (!empty()) return;
+      voice.restore();
+      words.value = text;
+      updateEntry();
+      words.focus();
+      $("live").textContent = tr("sampleReady");
+    } : null });
+  };
   $("chronicle").onclick = () => {
     if (drag) return;
     const works = window.ATELIER_CANON;
@@ -1161,6 +1190,9 @@
     if ($("perspective").textContent.trim())
       paragraphs.push($("noteTitle").textContent + "\n" + $("perspective").textContent);
     paragraphs.push(tr("onPaper") + "\n" + $("decisions").textContent);
+    if (AtelierGestureView.available(current))
+      paragraphs.push(both("指定筆觸的歷程由原話推演。逐句畫面依描述次序疊放。典藏研習另有自己的筆序。",
+        "Named strokes are inferred from the text. Passage views accumulate phrases. Collection studies use a separate score."));
     if (current.material) paragraphs.push(tr("materials") + "\n" + $("surface").textContent);
     const steps = AtelierReading.stages(current);
     if (steps.length > 1) {
@@ -1312,6 +1344,9 @@
   $("compare-more").onclick = () => {
     compareGroup = (compareGroup + 1) % COMPARE_GROUPS.length;
     renderCompare();
+  };
+  $("open-scale").onclick = () => {
+    if (!busy) AtelierScale.open({ source:merged(document.createElement("canvas")), zh:lang === "zh", save });
   };
   $("enlarge").onclick = () => {
     const alt = sheet.getAttribute("aria-label");

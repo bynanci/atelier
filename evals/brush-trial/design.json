@@ -1,0 +1,28 @@
+{
+  "schema": "atelier.brush-trial/1",
+  "seed": 31048,
+  "works": [
+    "fan-kuan-travelers-1000",
+    "ma-yuan-angler-1195",
+    "xu-wei-miscellaneous-flowers-1575",
+    "hokusai-great-wave-1831",
+    "sakai-hoitsu-summer-autumn-grasses-1821",
+    "huang-tu-shui-water-buffalo-1930",
+    "vermeer-milkmaid-1658",
+    "van-gogh-almond-blossom-1890",
+    "redon-closed-eyes-1890",
+    "kathe-kollwitz-self-portrait-1915",
+    "fra-angelico-annunciation-san-marco-1443",
+    "rembrandt-jewish-bride-1667"
+  ],
+  "cues": [
+    {"raw":"兩筆，第一筆重，第二筆很輕。","count":2,"heavy":1,"stop":0},
+    {"raw":"兩筆，第一筆很輕，第二筆重。","count":2,"heavy":2,"stop":0},
+    {"raw":"Two strokes, the first heavy, the second light.","count":2,"heavy":1,"stop":0},
+    {"raw":"Two strokes, the first light, the second heavy.","count":2,"heavy":2,"stop":0},
+    {"raw":"兩筆，第二筆停在一半。","count":2,"heavy":0,"stop":2},
+    {"raw":"兩筆，第二筆不要停在一半。","count":2,"heavy":0,"stop":0},
+    {"raw":"Three strokes, leave the last one halfway.","count":3,"heavy":0,"stop":3},
+    {"raw":"Three strokes, do not stop halfway.","count":3,"heavy":0,"stop":0}
+  ]
+}

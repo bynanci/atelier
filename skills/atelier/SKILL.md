@@ -16,7 +16,7 @@ compatibility: >-
   scripts/tactile_paint.py, scripts/media_transfer.py, scripts/lint_output.py)
   and optional read-only stdio MCP server (mcp/atelier_mcp.py).
 metadata:
-  version: "3.0.0"
+  version: "4.0.0"
   author: "bynanci"
   repository: "https://github.com/bynanci/atelier"
 ---
@@ -47,6 +47,7 @@ Load **only** the file or tool needed for the current turn:
 | Need | Path |
 | :--- | :--- |
 | Step-by-step Mode A/B scaffolding (mid-tier/fast models) | `references/workflows/structured-playbook.md` |
+| Pressure, pauses, incomplete marks and reading a gesture | `references/workflows/gesture-study.md` |
 | Mode A examples, dream logic, sound, revisions | `references/description-to-painting.md` |
 | 48-work index, lineages, bilingual metadata & pairings | `references/canon-index.md`, `references/artists-and-thinking.md`, `references/canon.json`, `references/curatorial-pairings.md` |
 | Optional emotion cues & studio notes | `references/emotions/emotion-tensions.md`, `references/emotions/resonances.json`, `references/material-directions.json` |
@@ -56,7 +57,7 @@ Load **only** the file or tool needed for the current turn:
 | Replay and export simulated studies. Keep the pen layer for supplied marks only | `scripts/tactile_paint.py` with `--format chronicle` or `--export-frames`, `scripts/chronicle.py`, `scripts/chronicle_frames.py` |
 | Deterministic filter, tactility, transfer & output linter | `scripts/query_canon.py`, `scripts/tactile_paint.py`, `scripts/media_transfer.py`, `scripts/lint_output.py` |
 
-> **Optional Read-Only MCP**: `mcp/atelier_mcp.py` (dual-era `2026-07-28` + legacy stdio) exposes 4 read-only tools, 7 `atelier://` resources, 5 RFC 6570 templates, and 3 prompts.
+> **Optional Read-Only MCP**: `mcp/atelier_mcp.py` (dual-era `2026-07-28` + legacy stdio) exposes 4 read-only tools, 7 `atelier://` resources, 5 RFC 6570 templates, and 3 prompts. A negotiated app may also page through public studies. Only the speaker chooses whether to share a note or the last stroke.
 
 ## No-Shell / Cloud-Sandbox Fallback
 
