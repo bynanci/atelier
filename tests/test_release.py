@@ -78,6 +78,14 @@ class Publication(unittest.TestCase):
             for name, data in files.items():
                 self.assertEqual(archive.read(f"Atelier-{self.version}/{name}"), data)
 
+    def test_guide_links_resolve_inside_the_kit(self):
+        files = {"docs/start.md": b"[here](#here) [info](https://example.org/) [open](../my%20study.html#ink)",
+                 "my study.html": b"offline"}
+        release.check_guide_links(files)
+        del files["my study.html"]
+        with self.assertRaisesRegex(ValueError, "docs/start.md"):
+            release.check_guide_links(files)
+
     def test_offline_demo_has_only_public_studies_and_all_checksums(self):
         with zipfile.ZipFile(ROOT / "docs/quiet-studio/atelier-v4-demo.zip") as kit:
             names = sorted(["atelier.html", "spacetime-check.html", "two-days.atelier",

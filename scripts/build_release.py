@@ -10,10 +10,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import posixpath
+import re
 import struct
 import zipfile
 import zlib
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 import build_mcpb
 import build_studio
@@ -23,6 +26,20 @@ import eval_brush_review
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 EXAMPLES = ("whale", "wednesday", "shoes")
+
+
+def check_guide_links(files: dict[str, bytes]) -> None:
+    """Check local inline Markdown targets inside the package, without network access."""
+    for name, data in files.items():
+        if not name.endswith(".md"):
+            continue
+        for link in re.findall(r"\]\(([^)\s]+)\)", data.decode("utf-8")):
+            target = urlsplit(link)
+            if target.scheme or target.netloc or not target.path:
+                continue
+            relative = posixpath.join(posixpath.dirname(name), unquote(target.path))
+            if posixpath.normpath(relative) not in files:
+                raise ValueError(f"Missing toolkit link in {name} to {link}")
 
 
 def verify_png(data: bytes) -> None:
@@ -65,6 +82,11 @@ def collect(version: str) -> dict[str, bytes]:
     for name, expected in files.items():
         if (DIST / name).read_bytes() != expected:
             raise ValueError(f"Regenerate stale dist/{name} before packaging")
+    # CLI and optional routing tests use the complete, identical skill. Read
+    # the explicit build_skill() selection, never a second directory walk.
+    with zipfile.ZipFile(io.BytesIO(files["atelier-skill.zip"])) as skill:
+        for member in skill.namelist():
+            files[f"skills/{member}"] = skill.read(member)
     # Bundle only code and guides. No virtual environments, audio, transcripts,
     # downloaded models, credentials or personal drafts, even if stored nearby.
     for name in (
@@ -75,6 +97,9 @@ def collect(version: str) -> dict[str, bytes]:
         "optional/c2pa-provenance/README.md",
         "optional/c2pa-provenance/requirements.txt",
         "evals/requirements-eval.txt",
+        "evals/package.json",
+        "evals/promptfoo.yaml",
+        "evals/stage-routing.mjs",
         "evals/visual/README.md",
         "evals/visual/cases.jsonl",
         "evals/visual/prompts.sha256",
@@ -102,7 +127,11 @@ def collect(version: str) -> dict[str, bytes]:
         "evals/spoken-prompts.jsonl",
         "evals/evals.json",
         "evals/fixtures/sample-responses.jsonl",
+        "evals/benchmarks/README.md",
         "evals/benchmarks/BENCHMARK_REPORT.md",
+        "evals/benchmarks/BENCHMARK_REPORT-v1.4.md",
+        "evals/benchmarks/scorecard-v1.4.json",
+        "evals/benchmarks/studio-v1.5.0.jsonl",
         "evals/benchmarks/scorecard.json",
         "evals/benchmarks/spoken-prompts-v1.4.jsonl",
         "evals/benchmarks/judge-rubrics.jsonl",
@@ -111,9 +140,6 @@ def collect(version: str) -> dict[str, bytes]:
         "evals/benchmarks/live-gemini-run.jsonl",
         "evals/benchmarks/reference-baseline.jsonl",
         "evals/benchmarks/adversarial-slop-baseline.jsonl",
-        "skills/atelier/scripts/tactile_paint.py",
-        "skills/atelier/scripts/chronicle.py",
-        "skills/atelier/scripts/chronicle_frames.py",
         "scripts/verify_chronicle_chain.py",
         "scripts/pack_atelier_archive.py",
         "scripts/export_iiif.py",
@@ -132,6 +158,7 @@ def collect(version: str) -> dict[str, bytes]:
         "lessons/pairs/light.json",
         "lessons/pairs/weight.json",
         "tests/requirements-browser.txt",
+        "tests/browser_benchmark.py",
         "docs/guide.zh-Hant.md",
         "docs/archives.md",
         "docs/scale.md",
@@ -147,10 +174,6 @@ def collect(version: str) -> dict[str, bytes]:
         "gallery/vendor/README.md",
         "schemas/chronicle.schema.json",
         "docs/chronicle.md",
-        "skills/atelier/references/material-directions.json",
-        "skills/atelier/scripts/query_canon.py",
-        "skills/atelier/references/canon.json",
-        "skills/atelier/references/emotions/resonances.json",
     ):
         files[name] = (ROOT / name).read_bytes()
     files["spacetime-check.html"] = build_studio.build_benchmark().encode()
@@ -164,7 +187,7 @@ def collect(version: str) -> dict[str, bytes]:
     files[study] = files[study].decode().replace(
         "](../brush-audit/README.md)",
         "](https://github.com/bynanci/atelier/tree/6964b18fe8ce4eef6941cbe9fdd7e0baf14cc3b7cdc4e25c96eee7bbd3bcb03b/docs/brush-audit)",
-    ).replace("](atelier-v4-demo.zip?raw=1)", "](../../atelier.html)").encode()
+    ).replace("](atelier-v4-demo.zip?raw=1)", "](../../atelier.html)").replace("paper.mp4?raw=1", "paper.mp4").encode()
     files["LICENSE"] = (ROOT / "LICENSE").read_bytes()
     files["examples/wednesday-steps.webp"] = (ROOT / "docs/wednesday.webp").read_bytes()
     for name in EXAMPLES:
@@ -176,6 +199,7 @@ def collect(version: str) -> dict[str, bytes]:
         text = files[note].decode("utf-8")
         if any(word not in text for word in ("創作手記", "你的原話", "落在紙上", "逐句看畫")):
             raise ValueError(f"Missing studio content in {note}")
+    check_guide_links(files)
     return files
 
 

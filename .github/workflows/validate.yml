@@ -120,6 +120,11 @@ jobs:
         run: |
           python3 tests/browser_lessons.py
           python3 tests/browser_scale.py
+      - name: Reproduce 18 Mode A notes and check all local toolkit guides
+        run: |
+          python3 tests/browser_benchmark.py --examples
+          python3 scripts/build_mcpb.py
+          python3 scripts/build_release.py
 
   studio:
     runs-on: ubuntu-latest
@@ -159,9 +164,6 @@ jobs:
           python3 tests/browser_materials.py
           python3 tests/browser_paper.py
           python3 tests/browser_styles_multimodal.py
-
-      - name: Reproduce all 18 Mode A note downloads offline
-        run: python3 tests/browser_benchmark.py
 
       - name: Exercise offline text and image review, downloads and mobile resume
         run: python3 tests/browser_blind.py
