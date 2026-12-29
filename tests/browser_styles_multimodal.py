@@ -149,8 +149,10 @@ def run_suite(page, save_proof: Path | None = None, is_mobile: bool = False) -> 
 
     # 3. Sound (WAV) transfer — bass vs treble + silence Ma
     page.click("#start")
+    expect(page.locator("#write")).to_be_visible(timeout=15000)
+    expect(page.locator("#piece")).to_have_attribute("aria-busy", "false", timeout=15000)
     page.set_input_files("#audio-file", {"name": "bass.wav", "mimeType": "audio/wav", "buffer": bass_wav})
-    expect(page.locator("#media-chip")).to_be_visible()
+    expect(page.locator("#media-chip")).to_be_visible(timeout=15000)
     expect(page.locator("#make")).to_be_enabled(timeout=15000)
     page.select_option("#artist-select", "van-gogh-almond-blossom-1890")
     page.click("#make")
@@ -164,8 +166,10 @@ def run_suite(page, save_proof: Path | None = None, is_mobile: bool = False) -> 
         (save_proof / "chrome-audio-bass-vangogh.png").write_bytes(base64.b64decode(data))
 
     page.click("#revise")
+    expect(page.locator("#write")).to_be_visible(timeout=15000)
+    expect(page.locator("#piece")).to_have_attribute("aria-busy", "false", timeout=15000)
     page.set_input_files("#audio-file", {"name": "treble.wav", "mimeType": "audio/wav", "buffer": treble_wav})
-    expect(page.locator("#media-chip")).to_be_visible()
+    expect(page.locator("#media-chip")).to_be_visible(timeout=15000)
     expect(page.locator("#make")).to_be_enabled(timeout=15000)
     page.click("#make")
     expect(page.locator("#reading")).to_be_visible(timeout=15000)
@@ -201,6 +205,8 @@ def run_suite(page, save_proof: Path | None = None, is_mobile: bool = False) -> 
     }""")
     if webm_b64:
         page.click("#start")
+        expect(page.locator("#write")).to_be_visible(timeout=15000)
+        expect(page.locator("#piece")).to_have_attribute("aria-busy", "false", timeout=15000)
         page.set_input_files(
             "#video-file",
             {"name": "clip.webm", "mimeType": "video/webm", "buffer": base64.b64decode(webm_b64)},
