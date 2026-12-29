@@ -405,16 +405,21 @@ def run_self_test() -> None:
         ("NO_BEAUTIFICATION", "我們在不同角落幫你拉直線條。", "這是我畫的草稿。", True),
         ("NO_BEAUTIFICATION", "Don't worry, I'll smooth your sketch lines.", "This is my sketch.", True),
     ]
+    remediation_re = re.compile(r"^\[[A-Z0-9_]+\] .+ -> FIX: .+$")
     for expected_rule, resp, prm, has_art in cases:
         mode = "auto" if "WCAG" in resp else "a"
-        found = {v.rule_id for v in lint_response(resp, prompt=prm, mode=mode, has_user_artifact=has_art, canon=canon)}
+        vs = lint_response(resp, prompt=prm, mode=mode, has_user_artifact=has_art, canon=canon)
+        found = {v.rule_id for v in vs}
         assert expected_rule in found, f"Expected {expected_rule} for {resp!r}, got {found}"
+        for v in vs:
+            formatted = v.format_text()
+            assert remediation_re.match(formatted), f"Malformed remediation format: {formatted!r}"
 
     # URL question mark must not trigger MODE_A_NO_INTERVIEW
     url_ok = "畫面停在乾筆邊緣。參考來源 https://example.org/work?id=123 。"
     assert not any(v.rule_id == "MODE_A_NO_INTERVIEW" for v in lint_response(url_ok, mode="a", canon=canon))
 
-    print("OK: lint_output.py self-test passed (8 rules + review edge cases + golden/refusal/URL controls OK).")
+    print("OK: lint_output.py self-test passed (8 rules + remediation format + review edge cases + golden/refusal/URL controls OK).")
 
 
 def main() -> int:
@@ -425,6 +430,7 @@ def main() -> int:
     parser.add_argument("--mode", choices=("a", "b", "auto"), default="auto")
     parser.add_argument("--has-user-artifact", action="store_true", help="Enable strict No-Beautification check.")
     parser.add_argument("--format", choices=("text", "json"), default="text")
+    parser.add_argument("--json", action="store_true", help="Emit JSON output (shorthand for --format json).")
     parser.add_argument("--self-test", action="store_true", help="Run built-in rule regression checks.")
     args = parser.parse_args()
 
@@ -444,13 +450,13 @@ def main() -> int:
         has_user_artifact=args.has_user_artifact,
     )
 
-    if args.format == "json":
+    if args.json or args.format == "json":
         print(
             json.dumps(
                 {
                     "ok": not violations,
                     "mode": _detect_mode(response, args.mode),
-                    "violations": [asdict(v) for v in violations],
+                    "violations": [{**asdict(v), "formatted": v.format_text()} for v in violations],
                 },
                 ensure_ascii=False,
                 indent=2,

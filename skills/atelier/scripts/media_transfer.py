@@ -16,6 +16,7 @@ import hashlib
 import json
 import math
 import random
+import re
 import struct
 import sys
 import wave
@@ -665,11 +666,14 @@ def analyze_video_sequence(frames: list[tuple[bytes, int, int]]) -> dict[str, An
 
 def _goertzel_band(samples: list[float], start: int, length: int, sr: int, freqs: tuple[float, ...]) -> float:
     total = 0.0
-    step = 2 if length > 512 else 1
+    valid = 0
+    # Only decimate by 2 on long windows when every target frequency stays strictly below decimated Nyquist.
+    step = 2 if (length > 512 and freqs and max(freqs) < (sr * 0.5) * 0.48) else 1
+    eff_sr = sr / step
     for f in freqs:
-        if f >= sr * 0.48:
+        if f >= eff_sr * 0.48:
             continue
-        w = 2.0 * math.pi * f / sr
+        w = 2.0 * math.pi * f / eff_sr
         coeff = 2.0 * math.cos(w)
         s1 = s2 = 0.0
         cnt = 0
@@ -679,7 +683,8 @@ def _goertzel_band(samples: list[float], start: int, length: int, sr: int, freqs
             cnt += 1
         pwr = max(0.0, s1 * s1 + s2 * s2 - coeff * s1 * s2) / max(1, cnt * cnt)
         total += math.sqrt(pwr)
-    return total / len(freqs)
+        valid += 1
+    return total / max(1, valid)
 
 
 def analyze_audio_samples(samples: list[float], sample_rate: int) -> dict[str, Any]:
@@ -809,17 +814,19 @@ def match_master_from_media(media: dict[str, Any], canon: list[dict[str, Any]]) 
 # ---------------------------------------------------------------------------
 
 def _make_pigment_mapper(st: dict[str, Any]):
-    """Build a fast cached Kubelka-Munk pigment mapper for the given artist style."""
+    """Build a fast cached Kubelka-Munk pigment mapper with soft IDW swatch interpolation."""
     p = st["palette"]
     is_mono = p["is_monochrome"]
     swatches = p["swatches"]
     sw_rgb = [tuple(c / 255.0 for c in _hex_rgb(h)) for h in swatches]
-    cache: dict[tuple[int, int, int], tuple[int, int, int]] = {}
+    cache: dict[tuple[int, int, int, int, int], tuple[int, int, int]] = {}
+    base_cache: dict[int, str] = {}
+    pair_cache: dict[tuple[int, int, int], str] = {}
 
     def map_rgb(lum: float, cr: float, cg: float, cb: float) -> tuple[int, int, int]:
         lum_q = int(_clamp(lum) * 63.0 + 0.5)
         if is_mono:
-            key = (lum_q, 0, 0)
+            key = (lum_q, 0, 0, 0, 0)
             hit = cache.get(key)
             if hit is not None:
                 return hit
@@ -834,28 +841,51 @@ def _make_pigment_mapper(st: dict[str, Any]):
             return res
 
         sat = max(cr, cg, cb) - min(cr, cg, cb)
-        sat_q = int(_clamp(sat) * 7.0 + 0.5) if sat > 0.14 and len(swatches) >= 3 else 0
-        best_i = 0
+        # Smoothstep ramp from sat=0.06 to sat=0.44 eliminates hard discontinuity at sat=0.14.
+        sr = _clamp((sat - 0.06) / 0.38)
+        w_sat = (sr * sr * (3.0 - 2.0 * sr)) * 0.56
+        sat_q = int(w_sat * 31.0 + 0.5) if len(swatches) >= 3 else 0
+
+        i0 = i1 = ratio_q = 0
         if sat_q > 0:
-            best_d = 1e9
-            for idx, (sr, sg, sb) in enumerate(sw_rgb):
-                d = (sr - cr) ** 2 + (sg - cg) ** 2 + (sb - cb) ** 2
-                if d < best_d:
-                    best_d = d
-                    best_i = idx
-        key = (lum_q, sat_q, best_i)
+            # Soft inverse-distance weights across top-2 nearest swatches prevent Voronoi color jumps.
+            w0 = w1 = -1.0
+            for idx, (sr_c, sg_c, sb_c) in enumerate(sw_rgb):
+                d2 = (sr_c - cr) ** 2 + (sg_c - cg) ** 2 + (sb_c - cb) ** 2
+                w = 1.0 / (d2 + 0.035)
+                if w > w0:
+                    w1, i1 = w0, i0
+                    w0, i0 = w, idx
+                elif w > w1:
+                    w1, i1 = w, idx
+            if i0 > i1:
+                i0, i1, w0, w1 = i1, i0, w1, w0
+            alpha_12 = w1 / max(1e-9, w0 + w1)
+            ratio_q = int(alpha_12 * 15.0 + 0.5)
+
+        key = (lum_q, sat_q, i0, i1, ratio_q)
         hit = cache.get(key)
         if hit is not None:
             return hit
-        t = _clamp(1.0 - lum_q / 63.0)
-        if t < 0.35:
-            base = tp.kubelka_munk_mix(p["ground"], p["mid"], t / 0.35)
-        elif t < 0.72:
-            base = tp.kubelka_munk_mix(p["mid"], p["accent"], (t - 0.35) / 0.37)
-        else:
-            base = tp.kubelka_munk_mix(p["accent"], p["ink"], (t - 0.72) / 0.28)
+
+        base = base_cache.get(lum_q)
+        if base is None:
+            t = _clamp(1.0 - lum_q / 63.0)
+            if t < 0.35:
+                base = tp.kubelka_munk_mix(p["ground"], p["mid"], t / 0.35)
+            elif t < 0.72:
+                base = tp.kubelka_munk_mix(p["mid"], p["accent"], (t - 0.35) / 0.37)
+            else:
+                base = tp.kubelka_munk_mix(p["accent"], p["ink"], (t - 0.72) / 0.28)
+            base_cache[lum_q] = base
+
         if sat_q > 0:
-            hx = tp.kubelka_munk_mix(base, swatches[best_i], _clamp((sat_q / 7.0) * 0.85, 0.12, 0.62))
+            pkey = (i0, i1, ratio_q)
+            sw_blend = pair_cache.get(pkey)
+            if sw_blend is None:
+                sw_blend = tp.kubelka_munk_mix(swatches[i0], swatches[i1], ratio_q / 15.0)
+                pair_cache[pkey] = sw_blend
+            hx = tp.kubelka_munk_mix(base, sw_blend, sat_q / 31.0)
         else:
             hx = base
         res = _hex_rgb(hx)
@@ -1681,15 +1711,51 @@ def transfer_to_artist(
     }
 
 
-def format_transfer_svg(result: dict[str, Any], work: dict[str, Any]) -> str:
+_MARKS_OPEN_RE = re.compile(r"""<g\b[^>]*\bid=(["'])your-marks\1[^>]*?(/)?>""", re.IGNORECASE | re.DOTALL)
+_G_TAG_RE = re.compile(r"""<(/?)g\b[^>]*?(/)?>""", re.IGNORECASE | re.DOTALL)
+
+
+def extract_your_marks_group(svg_text: str) -> str | None:
+    """Return the exact raw `<g ... id="your-marks"...>...</g>` slice verbatim without XML re-serialization."""
+    m = _MARKS_OPEN_RE.search(svg_text)
+    if not m:
+        return None
+    if m.group(2) == "/":
+        return svg_text[m.start() : m.end()]
+    depth = 1
+    pos = m.end()
+    for tag in _G_TAG_RE.finditer(svg_text, pos):
+        is_close = tag.group(1) == "/"
+        is_self = tag.group(2) == "/"
+        if is_close:
+            depth -= 1
+            if depth == 0:
+                return svg_text[m.start() : tag.end()]
+        elif not is_self:
+            depth += 1
+    raise ValueError('Unclosed <g id="your-marks"> group in existing_marks_svg')
+
+
+def format_transfer_svg(
+    result: dict[str, Any],
+    work: dict[str, Any],
+    *,
+    existing_marks_svg: str | None = None,
+) -> str:
+    """Format transferred raster as SVG, preserving existing `<g id="your-marks">` children byte-identically."""
     w, h = result["width"], result["height"]
     uri = "data:image/png;base64," + base64.b64encode(result["png"]).decode("ascii")
     title = escape(f"{work['artist']} — {work['title']} ({work['year']}) · {result['media_kind']} transfer")
+    if existing_marks_svg:
+        extracted = extract_your_marks_group(existing_marks_svg)
+        marks_layer = extracted if extracted is not None else f'<g id="your-marks">{existing_marks_svg}</g>'
+    else:
+        marks_layer = '<g id="your-marks"/>'
     return "\n".join([
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img">',
         f"<title>{title}</title>",
         f'<g id="transferred-art"><image width="{w}" height="{h}" href="{uri}"/></g>',
-        '<g id="your-marks"/>',
+        marks_layer,
         "</svg>",
     ])
 
@@ -1774,6 +1840,18 @@ def run_self_test() -> int:
     assert len({r_i["sha256"], r_v["sha256"], r_a["sha256"]}) == 3, "Image/video/audio must differ"
     assert aud_m["ma_ratio"] > 0.1 and vid_m["stats"]["motion_energy"] > 0.0
 
+    # Verify byte-identical <g id="your-marks"> preservation across background artist re-transfer.
+    sample_marks = (
+        '<g id="your-marks" data-owner="human">\n'
+        '  <path d="M 11.3 24.7 L 19.8 22.1 L 28.4 26.9" fill="none" stroke="#182738" stroke-width="1.7"/>\n'
+        '  <g id="sub-note"><polyline points="40,12 43,15 41,19" stroke="#b63b29"/></g>\n'
+        "</g>"
+    )
+    svg_a = format_transfer_svg(r_i, chosen[0], existing_marks_svg=sample_marks)
+    svg_b = format_transfer_svg(transfer_to_artist(img_m, chosen[1], width=96, height=104), chosen[1], existing_marks_svg=svg_a)
+    assert extract_your_marks_group(svg_a) == sample_marks
+    assert extract_your_marks_group(svg_b) == sample_marks
+
     # Verify adaptive aspect-ratio preservation for 3:2 and 2:3 inputs.
     for rw, rh in ((150, 100), (100, 150)):
         buf = bytes((180, 160, 140)) * (rw * rh)
@@ -1784,7 +1862,7 @@ def run_self_test() -> int:
 
     print(
         f"OK: media_transfer.py self-test passed (5 distinct masters, 3 modalities, "
-        f"adaptive 3:2 & 2:3 aspect OK, Ma={aud_m['ma_ratio']:.2f}, motion={vid_m['stats']['motion_energy']:.2f})."
+        f"adaptive 3:2 & 2:3 aspect & SVG your-marks round-trip OK, Ma={aud_m['ma_ratio']:.2f}, motion={vid_m['stats']['motion_energy']:.2f})."
     )
     return 0
 
@@ -1798,6 +1876,7 @@ def main() -> int:
     parser.add_argument("--artist", default="auto", help="Canon artwork ID or 'auto'.")
     parser.add_argument("--format", choices=("png", "svg", "json", "markdown"), default="json")
     parser.add_argument("--output", type=Path, help="Output file path (required for png).")
+    parser.add_argument("--preserve-marks", type=Path, help="Existing SVG whose <g id='your-marks'> layer is preserved byte-identically.")
     parser.add_argument("--width", type=int, default=None, help="Optional output width (preserves aspect ratio if omitted).")
     parser.add_argument("--height", type=int, default=None, help="Optional output height (preserves aspect ratio if omitted).")
     parser.add_argument("--edition", type=int, default=0)
@@ -1826,7 +1905,8 @@ def main() -> int:
         args.output.write_bytes(result["png"])
         print(f"Wrote {args.output} ({len(result['png'])} bytes, sha256={result['sha256'][:16]}...)")
     elif args.format == "svg":
-        out = format_transfer_svg(result, work)
+        existing_svg = args.preserve_marks.read_text(encoding="utf-8") if args.preserve_marks else None
+        out = format_transfer_svg(result, work, existing_marks_svg=existing_svg)
         args.output.write_text(out, encoding="utf-8") if args.output else print(out)
     elif args.format == "markdown":
         out = format_transfer_markdown(result, work, args.lang)
