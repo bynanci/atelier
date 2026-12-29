@@ -67,6 +67,7 @@
     draft: ["畫稿", "Draft"],
     sampleLabel: ["範例", "Example"],
     process: ["逐句看畫", "See it unfold"],
+    chronicle: ["逐筆回看", "Replay strokes"],
     earlier: ["上一段", "Previous passage"],
     later: ["下一段", "Next passage"],
     added: ["你留下的筆跡", "Marks by hand"],
@@ -764,6 +765,7 @@
       "pick-audio",
       "clear-media",
       "compare-styles",
+      "chronicle",
     ])
       $(id).disabled = yes;
     document.querySelector(".loader").hidden = !yes;
@@ -1054,6 +1056,7 @@
     e.preventDefault();
     overlay.setPointerCapture(e.pointerId);
     drag = { id: e.pointerId, colour: brushes[ink], points: [point(e)] };
+    AtelierChronicle.capture(drag, e, drag.points[0]);
     segment(drag.colour, drag.points[0]);
   };
   overlay.onpointermove = (e) => {
@@ -1061,6 +1064,7 @@
     const batch = e.getCoalescedEvents?.();
     for (const p of batch?.length ? batch : [e]) {
       const next = point(p);
+      AtelierChronicle.capture(drag, p, next);
       segment(drag.colour, drag.points.at(-1), next);
       drag.points.push(next);
     }
@@ -1095,6 +1099,16 @@
     setPen(true);
     feedback(tr("penTip"));
     swatches[ink].focus({ preventScroll: true });
+  };
+  $("chronicle").onclick = () => {
+    if (drag) return;
+    const works = window.ATELIER_CANON;
+    const active = isResult() ? current : compose(sample());
+    const work = active.link?.work || works.find(w => w.physical_medium.medium_preset === sheet.dataset.medium) || works[0];
+    AtelierReplay.open({
+      zh: lang === "zh", work, marks: isResult() ? strokes : [], base: sheet,
+      draw: isResult() ? () => $("pen").click() : null,
+    });
   };
   $("done").onclick = () => {
     setPen(false);

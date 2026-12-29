@@ -178,6 +178,14 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
+## v2.8 · Stroke chronicle and layer replay
+
+- [x] [Canonical JSONL](docs/chronicle.md) with exact coordinates, relative timing, pressure, orientation, pigment recipes and separate study and hand origins.
+- [x] Offline bilingual playback of five teaching layers plus an independent pen layer, adjustable pauses and native keyboard seeking. All 48 final study frames match the four-step viewer.
+- [x] Strengthen final-pass luminance weighting on synthetic transfers. At 240×260, require lag autocorrelation below 0.05 alongside the existing spectral gate.
+
+---
+
 ## Non-Goals (Permanent Guardrails)
 
 `atelier` intentionally refuses to become:

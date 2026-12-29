@@ -92,6 +92,7 @@ jobs:
         run: |
           python3 tests/browser_studio.py
           python3 tests/browser_brush.py
+          python3 tests/browser_chronicle.py
 
       - name: Check offline MCP Apps and on-device dictation with simulated host APIs
         run: |

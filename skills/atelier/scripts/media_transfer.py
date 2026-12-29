@@ -1493,6 +1493,11 @@ def transfer_to_artist(
                         max_d = d
                         best_x, best_y = xx, yy
             area_err = err_sum / max(1, cnt)
+            # Only the generated final pass should resolve small changes in light.
+            # Use the source luminance field, independent of the chosen palette.
+            if layer_idx == 2:
+                edge = _sample_field_bilinear(mag, cols, rows, best_x * iw, best_y * ih)
+                area_err *= 1.0 + 0.9 * edge
             if area_err > err_thresh:
                 accepted.append((float(best_x) + 0.5, float(best_y) + 0.5, area_err))
 
@@ -1525,6 +1530,14 @@ def transfer_to_artist(
             stroke_len = base_rad * g["stroke_len"] * (1.85 + 2.65 * an) * (0.85 + 0.35 * tone)
             step_len = max(1.1, stroke_rad * 0.65)
             alpha = _clamp((0.46 + 0.36 * tone + 0.22 * area_err) * (0.78 if layer_idx == 0 else 0.92), 0.24, 0.92)
+
+            if layer_idx == 2:
+                # Stay on this side of a short edge (eye, lip, dark fold).
+                # No face detection or edits to the underlying image.
+                stroke_rad *= 1.0 - 0.28 * m
+                stroke_len *= 1.0 - 0.36 * m
+                step_len = max(1.1, stroke_rad * 0.65)
+                alpha += (0.94 - alpha) * 0.74 * m
 
             if gr == "monumental_raindrop":
                 pts = _trace_flow_curve(

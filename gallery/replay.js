@@ -1,0 +1,580 @@
+// Shared by the studio and collection. All user input stays in this dialog's
+// local snapshot. The optional study, raw hand layer and base are independent.
+"use strict";
+const AtelierReplay = (() => {
+  const C = AtelierChronicle;
+  const tr = (zh) => (tw, en) => (zh ? tw : en);
+  const sec = (ms) => (ms / 1000).toFixed(2);
+  function surface(w, h) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return c.getContext("2d");
+  }
+  function palette(s) {
+    const { a, b, ratio } = s.pigment;
+    return AtelierPigment.kubelkaMunkMix(a, b, ratio / 1000);
+  }
+  // Recover the original study packet without consulting the network or a
+  // particular edition of the catalogue. Study pressure is the coverage byte.
+  function packet(log) {
+    const { surface: s, paper } = log.header;
+    const ink = log.strokes[1],
+      wash = log.strokes[13],
+      accent = log.strokes[14];
+    const path = (stroke) => stroke.samples.flatMap(([x, y, , a]) => [x, y, a]);
+    return {
+      ...s,
+      grain: s.grain_milli / 1000,
+      field: 32,
+      washBox: s.wash_box,
+      wash: Uint8Array.from(atob(s.wash), (c) => c.charCodeAt(0)),
+      colors: [paper, palette(wash), palette(ink), palette(accent)],
+      ghost: log.strokes.slice(1, 4).map(path),
+      broad: log.strokes.slice(4, 13).map(path),
+      fine: log.strokes.slice(14, 19).map(path),
+      radii: [log.strokes[4].radius_100 / 100, accent.radius_100 / 100],
+    };
+  }
+  function drawHand(ctx, stroke, visible, studio) {
+    const rows = stroke.samples,
+      ink = stroke.pigment.a;
+    if (!visible) return;
+    if (!studio) {
+      // The collection pen uses one round-joined path. Repeated pressure
+      // samples stay in the log but must not turn a single dab into a line.
+      const points = [];
+      for (let i = 0; i < visible; i++) {
+        const [x, y] = rows[i],
+          last = points.at(-1);
+        if (!last || x !== last[0] || y !== last[1]) points.push([x, y]);
+      }
+      AtelierBrush.drawMark(ctx, points, ink);
+      return;
+    }
+    // Match the studio's original dab and independent round caps exactly.
+    ctx.strokeStyle = ctx.fillStyle = ink;
+    ctx.lineCap = "round";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(rows[0][0], rows[0][1], 3, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 1; i < visible; i++) {
+      ctx.beginPath();
+      ctx.moveTo(rows[i - 1][0], rows[i - 1][1]);
+      ctx.lineTo(rows[i][0], rows[i][1]);
+      ctx.stroke();
+    }
+  }
+  function renderer(log, base = null) {
+    const { header: h, strokes } = log,
+      { width: w, height: height } = h;
+    const studio = h.track === "studio";
+    const p = studio ? null : packet(log),
+      stack = p && AtelierBrush.layers(p);
+    const hand = surface(w, height);
+    const first = studio ? 0 : 19;
+    let lastIndex = first;
+    const checkpoint = surface(w, height);
+    function reset() {
+      checkpoint.clearRect(0, 0, w, height);
+      lastIndex = first;
+    }
+    function paint(ctx, moment) {
+      const { stage, index, visible, fraction } = moment;
+      if (studio) {
+        ctx.fillStyle = h.paper;
+        ctx.fillRect(0, 0, w, height);
+        if (base) ctx.drawImage(base, 0, 0);
+      } else if (stage === 5) {
+        AtelierBrush.compose(ctx, stack, 4);
+      } else {
+        const lines = (name, from) =>
+          p[name]
+            .slice(0, Math.max(0, index - from + 1))
+            .map((line, i) => (i + from === index ? line.slice(0, visible * 3) : line));
+        const partial = { ...p, ghost: lines("ghost", 1), broad: lines("broad", 4), fine: lines("fine", 14) };
+        const progress = stage === 4 && index < 18 ? 0 : fraction;
+        if (stage === 0 && fraction < 1) {
+          ctx.fillStyle = h.paper;
+          ctx.fillRect(0, 0, w, height);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, w * fraction, height);
+          ctx.clip();
+          AtelierBrush.drawStudy(ctx, stack, partial, stage, progress);
+          ctx.restore();
+        } else AtelierBrush.drawStudy(ctx, stack, partial, stage, progress);
+      }
+      if (stage !== 5) return;
+      if (lastIndex > index) reset();
+      while (lastIndex < index) {
+        const s = strokes[lastIndex++];
+        drawHand(checkpoint, s, s.samples.length, studio);
+      }
+      hand.clearRect(0, 0, w, height);
+      hand.drawImage(checkpoint.canvas, 0, 0);
+      drawHand(hand, strokes[index], visible, studio);
+      ctx.drawImage(hand.canvas, 0, 0);
+    }
+    return paint;
+  }
+
+  function captions(track, zh) {
+    const t = tr(zh);
+    const hand = [
+      t("你的手繪", "Your marks"),
+      t(
+        "筆跡留在最上層。停筆的長短、回頭的折線，都照原樣留下。",
+        "Your marks sit above the draft. Pauses and changes of direction stay as drawn.",
+      ),
+    ];
+    const space = [
+      t("留給你的那一筆", "Space for your hand"),
+      t(
+        "右邊一成留白。可以在這裡收手，也可以回到紙上添一筆。",
+        "The last tenth stays open. Stop here, or return to the page to add a mark.",
+      ),
+    ];
+    const east = [
+      [
+        t("托底與施膠", "Size the support"),
+        t(
+          "先看底色和紙紋。留白的地方也會透出這層光。",
+          "Notice the grain and the paper colour that will carry light through the empty spaces.",
+        ),
+      ],
+      [
+        t("勾勒", "Trace the form"),
+        t(
+          "先用淡線試探轉折。停一停，看看哪一段需要留空。",
+          "A tentative line tests the turn. Pause to see where it could break.",
+        ),
+      ],
+      [
+        t("皴擦", "Build texture"),
+        t(
+          "順著形體落筆。筆鋒分開時，讓紙紋露出來。",
+          "Follow the form. When the bristles part, let the paper show through.",
+        ),
+      ],
+      [
+        t("渲染", "Spread the wash"),
+        t(
+          "讓水色在筆痕底下展開。等淡色停住，再看深淺。",
+          "Let the wash settle beneath the marks before judging the darks.",
+        ),
+      ],
+      [
+        t("點苔與收邊", "Place accents"),
+        t(
+          "回到轉折，補幾個落點。沒接上的線可以留著。",
+          "Return to the turn for a few touches. Leave a gap between the lines.",
+        ),
+      ],
+    ];
+    const west = [
+      [
+        t("打底", "Lay the ground"),
+        t(
+          "先看底色吸走多少光。後面的亮處會從這裡開始。",
+          "See how much light the ground takes in before placing the lights.",
+        ),
+      ],
+      [
+        t("薄底與底稿", "Underdrawing"),
+        t(
+          "淡淡的試線留下第二種輪廓。這是推演的改筆，沒有作品檢測佐證。",
+          "A faint search line leaves a second outline. This revision is simulated, with no claim of technical evidence.",
+        ),
+      ],
+      [
+        t("鋪明暗", "Block in values"),
+        t(
+          "先把暗部當成一整塊。停在邊緣，看看重心落在哪裡。",
+          "Read the shadows as one mass. Pause at the edge to see where the weight falls.",
+        ),
+      ],
+      [
+        t("罩染與乾掃", "Glaze and scumble"),
+        t(
+          "薄色從結構線下透出。等兩層相遇，再決定哪裡要亮。",
+          "Let a thin colour show through the structure before choosing where to add light.",
+        ),
+      ],
+      [
+        t("厚塗與提亮", "Raise the lights"),
+        t(
+          "回到窄邊，用短筆收住亮處。剩下的底色先留著。",
+          "Return with a shorter stroke on a narrow edge. Leave the remaining ground exposed.",
+        ),
+      ],
+    ];
+    return [...(track === "east_asian" ? east : west), hand, space];
+  }
+  function element(parent, tag, css, text) {
+    const node = document.createElement(tag);
+    if (css) node.className = css;
+    if (text !== undefined) node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+  function button(parent, label, fn, css) {
+    const node = element(parent, "button", css, label);
+    node.type = "button";
+    node.onclick = fn;
+    return node;
+  }
+  function download(blob, name) {
+    const a = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  function open({ zh, work, marks = [], base = null, attached = false, draw = null }) {
+    const t = tr(zh);
+    const dialog = element(document.body, "dialog", "ar-replay");
+    dialog.setAttribute("aria-labelledby", "ar-title");
+    const top = element(dialog, "div", "ar-top");
+    const title = element(top, "h2", null, t("逐筆回看", "Replay strokes"));
+    title.id = "ar-title";
+    const sources = element(top, "div", "ar-sources");
+    const close = button(top, "×", () => dialog.close(), "ar-close");
+    close.setAttribute("aria-label", t("關閉", "Close"));
+    const page = element(dialog, "div", "ar-content");
+    const io = element(dialog, "div", "ar-io");
+    const error = element(dialog, "p", "ar-error");
+    error.setAttribute("role", "status");
+    let dispose = () => {},
+      current,
+      token = 0;
+    const choices = [];
+    const local = base && marks.length;
+    if (local)
+      choices.push({
+        label: t("我的手繪", "My marks"),
+        log: C.appendMarks(C.studio(base.width, base.height), marks),
+        base,
+      });
+    const packet = AtelierStudies[work.id];
+    const study = C.study(work, packet);
+    if (!base) C.appendMarks(study, marks, packet.colors[2]);
+    choices.push({ label: t("站在大師身旁", "Beside the artist"), log: study });
+    function show(choice) {
+      token++;
+      dispose();
+      page.replaceChildren();
+      error.textContent = "";
+      current = choice;
+      for (const entry of choices) entry.button.setAttribute("aria-pressed", String(choice === entry));
+      dispose = player(
+        page,
+        choice,
+        zh,
+        attached,
+        draw && !choice.imported
+          ? () => {
+              dialog.close();
+              draw();
+            }
+          : null,
+      );
+    }
+    for (const choice of choices) choice.button = button(sources, choice.label, () => show(choice));
+    const save = button(io, t("儲存筆跡 JSONL", "Save strokes · JSONL"), async () => {
+      const job = token;
+      error.textContent = "";
+      save.disabled = true;
+      try {
+        const data = await C.serialize(current.log);
+        if (job === token)
+          download(new Blob([data], { type: "application/x-ndjson" }), "atelier-chronicle.jsonl");
+      } catch {
+        if (job === token)
+          error.textContent = t(
+            "無法儲存。請檢查筆跡大小，並在本機檔案或安全連線使用。",
+            "Cannot save. Check the size and open the local file or a secure connection.",
+          );
+      } finally {
+        save.disabled = false;
+      }
+    });
+    const input = element(io, "input");
+    input.type = "file";
+    input.accept = ".jsonl,application/x-ndjson";
+    input.hidden = true;
+    const load = button(io, t("開啟筆跡", "Open strokes"), () => input.click());
+    input.onchange = async () => {
+      const [file] = input.files;
+      if (!file) return;
+      input.value = "";
+      load.disabled = true;
+      const job = ++token;
+      try {
+        if (file.size > C.MAX_BYTES) throw Error();
+        const bytes = await file.arrayBuffer();
+        const log = await C.deserialize(
+          new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes),
+        );
+        if (token !== job) return;
+        const label = t("已開啟的筆跡", "Opened strokes");
+        let choice = choices.find((v) => v.imported);
+        if (!choice) {
+          choice = { label, imported: true };
+          choice.button = button(sources, label, () => show(choice));
+          choices.push(choice);
+        }
+        choice.log = log;
+        show(choice);
+      } catch {
+        if (token === job)
+          error.textContent = t(
+            "無法開啟。請檢查格式、雜湊鏈或 12 MiB 的容量限制。原稿維持不變。",
+            "Check the format, hash chain and 12 MiB limit. Your draft is untouched.",
+          );
+      } finally {
+        load.disabled = false;
+      }
+    };
+    element(
+      io,
+      "small",
+      null,
+      t(
+        "檔案含筆跡、筆壓與時間，不含原圖或文字。雜湊可核對檔案，無法證明執筆者身分。",
+        "Files include marks, pressure and timing. Images and text stay out. A checksum cannot identify the person holding the pen.",
+      ),
+    );
+    dialog.addEventListener(
+      "close",
+      () => {
+        token++;
+        dispose();
+        dialog.remove();
+      },
+      { once: true },
+    );
+    show(choices[0]);
+    dialog.showModal();
+  }
+  function player(page, choice, zh, attached, draw) {
+    const t = tr(zh),
+      { log, base } = choice,
+      { header: h, strokes } = log;
+    const studio = h.track === "studio";
+    const work = window.ATELIER_CANON.find((w) => w.id === h.work && w.region === h.track);
+    const names = captions(h.track, zh);
+    const hand = strokes.at(-1).origin === "human_marks";
+    const title = element(page, "div", "ar-title");
+    element(
+      title,
+      "span",
+      "ar-type",
+      studio ? t("手繪紀錄", "Hand layer") : t("推演習作", "Simulated study"),
+    );
+    element(
+      title,
+      "span",
+      null,
+      studio
+        ? base
+          ? t("原稿作底，筆跡按記錄時間重播", "Recorded strokes over the current draft")
+          : t("僅手繪層 · 原稿未存入檔案", "Hand layer only · base excluded")
+        : (work ? (zh ? work.title : work.en?.title || work.title) : h.work) +
+            " · " +
+            t("教學層序，非歷史錄影", "Teaching sequence, no historical footage"),
+    );
+    if (attached)
+      element(
+        page,
+        "small",
+        null,
+        t(
+          "另附的 PNG 保留在原畫面，回看與匯出皆不含手稿影像。",
+          "Your attached PNG stays on the original canvas and is excluded from replay and exports.",
+        ),
+      );
+    const space = element(page, "div", "ar-space");
+    const viewport = element(space, "div", "ar-view");
+    const canvas = element(viewport, "canvas", "ar-paper");
+    canvas.width = h.width;
+    canvas.height = h.height;
+    canvas.setAttribute("role", "img");
+    const ctx = canvas.getContext("2d");
+    const paint = renderer(log, base);
+    const layers = element(space, "div", "ar-layers");
+    layers.setAttribute("role", "group");
+    layers.setAttribute("aria-label", t("畫層", "Layers"));
+    const stageButtons = [];
+    let clock = C.timeline(log),
+      moment,
+      frame = null,
+      last = 0,
+      blank = false;
+    function layerLabel(i) {
+      return names[i === 5 && !hand ? 6 : i];
+    }
+    for (let i = studio ? 5 : 0; i < 6; i++) {
+      const b = button(
+        layers,
+        "",
+        () => {
+          pause();
+          const item = clock.items.findLast((e) => e.stage === i);
+          refresh(item ? item.end : clock.duration, !item, item?.index);
+        },
+        "ar-layer",
+      );
+      element(b, "span", null, "0" + (i + 1));
+      element(b, "span", null, layerLabel(i)[0]);
+      b.dataset.layer = C.STAGES[i];
+      stageButtons[i] = b;
+    }
+    const recipe = element(layers, "div", "ar-recipe");
+    const swatches = element(recipe, "div", "ar-swatches");
+    const chips = Array.from({ length: 3 }, () => element(swatches, "i"));
+    const mix = element(recipe, "span");
+    const controls = element(page, "div", "ar-controls");
+    const play = button(controls, "", () => (frame === null ? run() : pause()), "ar-play");
+    const slider = element(controls, "input", "ar-seek");
+    slider.type = "range";
+    slider.min = "0";
+    slider.step = "1";
+    slider.setAttribute("aria-label", t("作畫時間", "Drawing time"));
+    const time = element(controls, "output", "ar-time");
+    time.setAttribute("aria-live", "off");
+    const options = element(controls, "div", "ar-options");
+    function select(label, values) {
+      const l = element(options, "label", null, label);
+      const s = element(l, "select");
+      for (const v of values) {
+        const opt = element(s, "option", null, v + "×");
+        opt.value = String(v);
+        opt.selected = v === 1;
+      }
+      return s;
+    }
+    const speed = select(t("速度", "Speed"), [0.25, 0.5, 1, 2, 4, 8]);
+    const ma = select(t("停頓", "Pauses"), [0, 0.5, 1, 2, 4]);
+    const note = element(page, "div", "ar-note");
+    const noteIndex = element(note, "strong");
+    const caption = element(note, "span");
+    if (draw) button(note, t("回去添一筆", "Draw on the page"), draw, "ar-return");
+    const description = element(page, "p", "ar-description");
+    if (choice.imported)
+      description.textContent = t(
+        "來源為檔案自述，僅核對內部雜湊。",
+        "Origins are self-declared. Only the internal checksum was checked.",
+      );
+    const redraw = [];
+    function refresh(ms, empty = false, through) {
+      blank = empty;
+      moment = clock.at(ms, through);
+      const m = moment,
+        i = empty ? 5 : m.stage;
+      paint(ctx, m);
+      slider.max = String(Math.max(1, clock.duration));
+      slider.value = String(Math.round(m.time));
+      const remaining = m.pause ? m.pause.start - m.time : 0;
+      const count = t(
+        `第 ${m.index + 1} 筆，共 ${strokes.length} 筆`,
+        `Stroke ${m.index + 1} of ${strokes.length}`,
+      );
+      const status = empty
+        ? layerLabel(5)[0]
+        : [
+            layerLabel(i)[0],
+            count,
+            t(
+              `停頓 ${sec(m.pause ? remaining : m.wait)} 秒`,
+              `Pause ${sec(m.pause ? remaining : m.wait)} seconds`,
+            ),
+          ].join(" · ");
+      slider.setAttribute("aria-valuetext", status);
+      canvas.setAttribute("aria-label", status);
+      time.textContent = sec(m.time) + " / " + sec(clock.duration) + " s";
+      stageButtons.forEach((node, k) => node.setAttribute("aria-pressed", String(i === k)));
+      noteIndex.textContent = empty
+        ? t("留白", "Open")
+        : m.pause
+          ? t("間 · ", "Ma · ") + sec(remaining) + " s"
+          : count;
+      caption.textContent = layerLabel(i)[1];
+      const { a, b, ratio } = m.stroke.pigment,
+        colour = palette(m.stroke);
+      [a, b, colour].forEach((v, k) => {
+        chips[k].style.backgroundColor = v;
+        chips[k].title = v;
+      });
+      chips[0].hidden = chips[1].hidden = a === b;
+      mix.textContent = (a === b ? "" : `K/M ${(1000 - ratio) / 10} ∶ ${ratio / 10} · `) + colour;
+      recipe.hidden = empty;
+      for (const fn of redraw) fn(m, clock);
+      if (frame === null)
+        play.textContent = m.time >= clock.duration ? t("從頭播放", "Replay") : t("播放", "Play");
+    }
+    function pause() {
+      cancelAnimationFrame(frame);
+      frame = null;
+      play.textContent = moment.time >= clock.duration ? t("從頭播放", "Replay") : t("播放", "Play");
+    }
+    function tick(now) {
+      const delta = Math.max(0, now - last);
+      last = now;
+      refresh(moment.time + delta * Number(speed.value));
+      if (moment.time >= clock.duration) pause();
+      else frame = requestAnimationFrame(tick);
+    }
+    function run() {
+      if (moment.time >= clock.duration) refresh(0);
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+      play.textContent = t("暫停", "Pause");
+    }
+    slider.oninput = () => {
+      pause();
+      refresh(Number(slider.value));
+    };
+    slider.onkeydown = (e) => {
+      if (
+        !["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", "Home", "End", "PageUp", "PageDown"].includes(
+          e.key,
+        )
+      )
+        return;
+      e.preventDefault();
+      pause();
+      const dir = ["ArrowUp", "ArrowRight", "PageUp"].includes(e.key) ? 1 : -1;
+      if (e.key === "Home" || e.key === "End")
+        refresh(e.key === "Home" ? 0 : clock.duration, e.key === "End" && !hand);
+      else if (e.key.startsWith("Page")) refresh(moment.time + dir * Math.max(1, clock.duration / 10));
+      else {
+        const next = dir < 0 && moment.pause ? moment.index : moment.index + dir;
+        refresh(clock.items[next]?.end ?? (dir > 0 ? clock.duration : 0), false, clock.items[next]?.index);
+      }
+    };
+    ma.onchange = () => {
+      pause();
+      clock = C.timeline(log, Number(ma.value));
+      refresh(clock.items[moment.index].start + moment.elapsed, blank, moment.index);
+    };
+    const onHide = () => {
+      if (document.hidden) pause();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    const cleanup = [];
+    // Optional views subscribe to this clock. Only an explicit action creates
+    // an encoder or GPU context.
+    refresh(clock.duration);
+    return () => {
+      pause();
+      document.removeEventListener("visibilitychange", onHide);
+      cleanup.forEach((fn) => fn());
+    };
+  }
+  return { open, renderer, captions, palette, download };
+})();

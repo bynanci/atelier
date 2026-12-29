@@ -192,6 +192,27 @@ const AtelierBrush = (() => {
     }
     ctx.restore();
   }
+  // Six-layer replay. The searching marks share a max-coverage plane with
+  // the body. The wash enters underneath it so the last frame stays exact.
+  function drawStudy(ctx, stack, p, stage, progress) {
+    const partial = stack.slice();
+    partial.glaze = stack.glaze;
+    if (stage < 4) {
+      const wash = surface();
+      if (stage === 3) {
+        wash.beginPath();
+        wash.rect(0, 0, p.washBox[0] + (2 * progress - 1) * p.washBox[2], H);
+        wash.clip();
+        wash.drawImage(stack[1], 0, 0);
+      }
+      partial[1] = wash.canvas;
+    }
+    if (stage === 1 || stage === 2)
+      partial[2] = layer(studyMask(p, "broad"), p.colors[2]);
+    if (stage === 4 && progress < 1)
+      partial[3] = layer(studyMask(p, "fine"), p.colors[3]);
+    compose(ctx, partial, stage === 0 ? 1 : stage < 4 ? 3 : 4);
+  }
   // The top sheet has no grain, resampling, smoothing or generated strokes.
   function drawMark(ctx, points, ink) {
     if (!points.length) return;
@@ -269,8 +290,8 @@ const AtelierBrush = (() => {
       wrap,
       "small",
       tr(
-        "Simulated study · The last tenth stays open. Your marks live only on this page.",
-        "模擬試筆 · 右邊一成留白，手繪只留在這一頁。",
+        "Simulated study · The last tenth stays open. Your marks stay here until you save them.",
+        "推演習作 · 右邊一成留白，手繪在儲存前只留在這一頁。",
       ),
       "brush-hint",
     );
@@ -317,6 +338,7 @@ const AtelierBrush = (() => {
       for (const pt of events?.length ? events : [e]) {
         const x = ((pt.clientX - box.left) * W) / box.width,
           y = ((pt.clientY - box.top) * H) / box.height;
+        if (typeof AtelierChronicle !== "undefined") AtelierChronicle.capture(points, pt, [x, y]);
         const last = points[points.length - 1];
         if (!last || last[0] !== x || last[1] !== y) points.push([x, y]);
       }
@@ -350,6 +372,6 @@ const AtelierBrush = (() => {
     paint();
     return { canvas, sheet: sheet.canvas };
   }
-  return { maxInkMask, studyMask, valid, layers, compose, drawMark, mount, layer };
+  return { maxInkMask, studyMask, valid, layers, compose, drawStudy, drawMark, mount, layer };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = AtelierBrush;

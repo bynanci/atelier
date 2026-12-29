@@ -1,0 +1,497 @@
+// atelier.chronicle/v1 · portable stroke data, never an image, utterance or device ID.
+// The binary format, limits and teaching clock are shared with chronicle.py.
+"use strict";
+const AtelierChronicle = (() => {
+  const SCHEMA = "atelier.chronicle/v1";
+  const STAGES = ["ground", "underdrawing", "structure", "wash_glaze", "impasto_accent", "human_marks"];
+  const MAX_POINTS = 250000,
+    MAX_BYTES = 12 * 1024 * 1024,
+    MAX_STROKES = 10000,
+    MAX_MS = 2147483647;
+  const STUDY = [
+    [0, 2],
+    ...Array(3).fill([1, 16]),
+    ...Array(9).fill([2, 72]),
+    [3, 2],
+    ...Array(5).fill([4, 32]),
+  ];
+  const integer = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+  const hex = (s) => typeof s === "string" && /^#[0-9A-F]{6}$/.test(s);
+  function check(condition, name) {
+    if (!condition) throw new Error("Invalid chronicle " + name);
+  }
+  function keys(obj, names) {
+    check(
+      obj &&
+        Object.getPrototypeOf(obj) === Object.prototype &&
+        Object.keys(obj).sort().join(" ") === names.split(" ").sort().join(" ") &&
+        names.split(" ").every((k) => Object.hasOwn(obj, k)),
+      names,
+    );
+  }
+  function b64(bytes) {
+    let str = "";
+    for (let i = 0; i < bytes.length; i += 16384) str += String.fromCharCode(...bytes.subarray(i, i + 16384));
+    return btoa(str);
+  }
+  function binary(text, limit) {
+    check(typeof text === "string" && text.length && text.length <= 4 * Math.ceil(limit / 3), "payload size");
+    const data = atob(text);
+    check(btoa(data) === text, "base64");
+    return Uint8Array.from(data, (c) => c.charCodeAt(0));
+  }
+  function point(row, last) {
+    check(
+      Array.isArray(row) &&
+        row.length === 6 &&
+        Number.isFinite(row[0]) &&
+        Number.isFinite(row[1]) &&
+        Math.abs(row[0]) <= 32768 &&
+        Math.abs(row[1]) <= 32768 &&
+        integer(row[2], last, MAX_MS) &&
+        integer(row[3], 0, 1024) &&
+        integer(row[4], -90, 90) &&
+        integer(row[5], -90, 90),
+      "sample",
+    );
+  }
+  function encodePoints(samples) {
+    check(integer(samples.length, 1, MAX_POINTS), "sample count");
+    const pos = Array(6).fill(0),
+      step = pos.slice(),
+      bytes = new Uint8Array(samples.length * 37);
+    const view = new DataView(bytes.buffer);
+    let j = 0;
+    for (const row of samples) {
+      point(row, pos[2]);
+      const mask = j++;
+      for (let i = 0; i < 6; i++) {
+        const value = row[i] * (i < 2 ? 256 : 1);
+        if (!Number.isInteger(value)) {
+          bytes[mask] |= 64 << i;
+          view.setFloat64(j, row[i], true);
+          j += 8;
+          pos[i] = step[i] = 0;
+          continue;
+        }
+        const diff = value - pos[i],
+          error = diff - step[i];
+        pos[i] = value;
+        step[i] = diff;
+        if (error) {
+          bytes[mask] |= 1 << i;
+          let n = error > 0 ? 2 * error : -2 * error - 1;
+          while (n >= 128) {
+            bytes[j++] = (n & 127) | 128;
+            n = Math.floor(n / 128);
+          }
+          bytes[j++] = n;
+        }
+      }
+    }
+    return b64(bytes.subarray(0, j));
+  }
+  function decodePoints(points, n) {
+    check(integer(n, 1, MAX_POINTS), "sample count");
+    const bytes = binary(points, n * 37),
+      view = new DataView(bytes.buffer);
+    const pos = Array(6).fill(0),
+      step = pos.slice(),
+      rows = [];
+    let j = 0;
+    for (let k = 0; k < n; k++) {
+      check(j < bytes.length, "truncated sample");
+      const row = [],
+        mask = bytes[j++];
+      for (let i = 0; i < 6; i++) {
+        if (mask & (64 << i)) {
+          row.push(view.getFloat64(j, true));
+          j += 8;
+          pos[i] = step[i] = 0;
+          continue;
+        }
+        if (mask & (1 << i)) {
+          let v = 0,
+            shift = 0,
+            byte;
+          do {
+            check(j < bytes.length && shift <= 28, "delta");
+            byte = bytes[j++];
+            v += (byte & 127) * 2 ** shift;
+            shift += 7;
+          } while (byte & 128);
+          step[i] += v % 2 ? -(v + 1) / 2 : v / 2;
+        }
+        pos[i] += step[i];
+        row.push(pos[i] / (i < 2 ? 256 : 1));
+      }
+      point(row, rows.at(-1)?.[2] ?? 0);
+      rows.push(row);
+    }
+    check(j === bytes.length && encodePoints(rows) === points, "non-canonical samples");
+    return rows;
+  }
+  function validateHeader(h) {
+    keys(h, "schema kind track work edition width height paper surface");
+    check(
+      h.kind === "header" &&
+        h.schema === SCHEMA &&
+        hex(h.paper) &&
+        integer(h.width, 1, 4096) &&
+        integer(h.height, 1, 4096) &&
+        integer(h.edition, 0, 9999),
+      "header",
+    );
+    const s = h.surface;
+    if (h.track === "studio") {
+      check(s === null && h.work === null && h.edition === 0, "studio");
+      return;
+    }
+    check(
+      ["western", "east_asian"].includes(h.track) &&
+        typeof h.work === "string" &&
+        /^[a-z0-9-]{1,96}$/.test(h.work) &&
+        h.width === 640 &&
+        h.height === 288,
+      "study",
+    );
+    keys(s, "grain_milli dry smudge rough glaze seed wash wash_box");
+    check(
+      ["dry", "smudge", "rough", "glaze"].every((k) => integer(s[k], 0, 255)) &&
+        integer(s.grain_milli, 0, 1000) &&
+        integer(s.seed, 0, 10999999) &&
+        Array.isArray(s.wash_box) &&
+        s.wash_box.length === 4 &&
+        s.wash_box.every((v) => integer(v, 1, 768)) &&
+        binary(s.wash, 1024).length === 1024,
+      "surface",
+    );
+  }
+  function validateStroke(s, i, end, study) {
+    keys(s, "kind stage origin t_ms pause_before_ms pigment radius_100 samples");
+    check(
+      s.kind === "stroke" &&
+        integer(s.t_ms, end, MAX_MS) &&
+        integer(s.pause_before_ms, 0, MAX_MS) &&
+        s.pause_before_ms === s.t_ms - end,
+      "time",
+    );
+    const pg = s.pigment,
+      rows = s.samples;
+    keys(pg, "a b ratio");
+    check(
+      hex(pg.a) &&
+        hex(pg.b) &&
+        integer(pg.ratio, 0, 1000) &&
+        integer(s.radius_100, 1, 600) &&
+        rows.length &&
+        rows[0][2] === 0,
+      "recipe",
+    );
+    if (study && i < STUDY.length) {
+      const [stage, n] = STUDY[i];
+      check(
+        s.origin === "simulated_study" &&
+          s.stage === STAGES[stage] &&
+          rows.length === n &&
+          rows.every(
+            ([x, y, , p], j) =>
+              Math.abs(x) <= 768 &&
+              Math.abs(y) <= 768 &&
+              p <= 255 &&
+              (!j ||
+                stage === 0 ||
+                stage === 3 ||
+                (Math.abs(x - rows[j - 1][0]) <= 96 && Math.abs(y - rows[j - 1][1]) <= 96)),
+          ),
+        "simulated study",
+      );
+    } else {
+      check(
+        s.origin === "human_marks" &&
+          s.stage === "human_marks" &&
+          pg.a === pg.b &&
+          pg.ratio === 0 &&
+          s.radius_100 === (study ? 150 : 300),
+        "human marks",
+      );
+    }
+    const next = s.t_ms + rows.at(-1)[2];
+    check(next <= MAX_MS, "duration");
+    return next;
+  }
+  const line = (obj) =>
+    JSON.stringify(obj, (_k, v) =>
+      v && Object.getPrototypeOf(v) === Object.prototype
+        ? Object.fromEntries(
+            Object.keys(v)
+              .sort()
+              .map((k) => [k, v[k]]),
+          )
+        : v,
+    ) + "\n";
+  async function serialize({ header, strokes }) {
+    validateHeader(header);
+    const study = header.track !== "studio";
+    check(integer(strokes.length, study ? STUDY.length : 1, MAX_STROKES), "stroke count");
+    let end = 0,
+      count = 0;
+    const lines = [line(header)];
+    for (const [i, s] of strokes.entries()) {
+      const { samples, ...record } = s;
+      count += samples.length;
+      check(count <= MAX_POINTS, "point budget");
+      const points = encodePoints(samples);
+      end = validateStroke(s, i, end, study);
+      lines.push(line({ ...record, n: samples.length, points }));
+    }
+    if (study) {
+      const body = strokes[4].radius_100,
+        tip = strokes[14].radius_100;
+      const paper = header.paper,
+        ink = strokes[1].pigment.a,
+        accent = strokes[14].pigment.a;
+      const colors = [
+        pigment(paper),
+        pigment(ink),
+        pigment(ink),
+        pigment(paper, accent, 720),
+        pigment(accent),
+      ];
+      const radii = [100, Math.max(85, Math.round(body / 2)), body, 600, tip];
+      STUDY.forEach(([stage], i) =>
+        check(
+          line(strokes[i].pigment) === line(colors[stage]) && strokes[i].radius_100 === radii[stage],
+          "study plane",
+        ),
+      );
+    }
+    const encoder = new TextEncoder();
+    let digest = new Uint8Array(32);
+    // Web Crypto on file:// and secure origins. Never accept an unverified import.
+    check(globalThis.crypto?.subtle, "Web Crypto unavailable");
+    for (const text of lines) {
+      const data = new Uint8Array(32 + text.length);
+      data.set(digest);
+      encoder.encodeInto(text, data.subarray(32));
+      digest = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+    }
+    const sha256 = Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
+    lines.push(line({ kind: "seal", count: strokes.length, sha256 }));
+    const data = lines.join("");
+    check(data.length <= MAX_BYTES, "byte budget");
+    return data;
+  }
+  async function deserialize(data, expectedRoot = null) {
+    check(typeof data === "string" && data.length <= MAX_BYTES && data.endsWith("\n"), "size");
+    for (let i = -1, n = 0; (i = data.indexOf("\n", i + 1)) !== -1;)
+      check(++n <= MAX_STROKES + 2, "line count");
+    const lines = data.slice(0, -1).split("\n");
+    check(lines.length >= 3, "line count");
+    const header = JSON.parse(lines.shift()),
+      strokes = [];
+    validateHeader(header);
+    const seal = lines.pop();
+    let count = 0;
+    for (const str of lines) {
+      const row = JSON.parse(str);
+      keys(row, "kind stage origin t_ms pause_before_ms pigment radius_100 points n");
+      const { points, n, ...stroke } = row;
+      check(integer(n, 1, MAX_POINTS - count), "point budget");
+      count += n;
+      strokes.push({ ...stroke, samples: decodePoints(points, n) });
+    }
+    check((await serialize({ header, strokes })) === data, "chain or non-canonical JSONL");
+    const root = JSON.parse(seal).sha256;
+    check(expectedRoot === null || expectedRoot === root, "external root");
+    return { header, strokes, root };
+  }
+
+  const pigment = (a, b = a, ratio = 0) => ({ a: a.toUpperCase(), b: b.toUpperCase(), ratio });
+  function study(item, p, edition = 0) {
+    const [paper, , ink, accent] = p.colors;
+    const { dry, smudge, rough, glaze, seed } = p;
+    const header = {
+      schema: SCHEMA,
+      kind: "header",
+      track: item.region,
+      work: item.id,
+      edition,
+      width: 640,
+      height: 288,
+      paper: paper.toUpperCase(),
+      surface: {
+        dry,
+        smudge,
+        rough,
+        glaze,
+        seed,
+        grain_milli: Math.round(p.grain * 1000),
+        wash: b64(Uint8Array.from(p.wash)),
+        wash_box: p.washBox,
+      },
+    };
+    let end = 0;
+    const strokes = [];
+    function add(stage, line, radius, recipe, pause) {
+      const samples = [];
+      let elapsed = 0;
+      for (let i = 0; i < line.length; i += 3) {
+        const [x, y, alpha] = line.slice(i, i + 3);
+        if (i) {
+          const turn =
+            i >= 6 &&
+            (x - line[i - 3]) * (line[i - 3] - line[i - 6]) +
+              (y - line[i - 2]) * (line[i - 2] - line[i - 5]) <=
+              0;
+          elapsed += [0, 3].includes(stage)
+            ? 540
+            : 8 + Math.floor(Math.abs(alpha - line[i - 1]) / 8) + (turn ? 32 : 0);
+        }
+        samples.push([x, y, elapsed, alpha, 0, 0]);
+      }
+      end += pause;
+      strokes.push({
+        kind: "stroke",
+        stage: STAGES[stage],
+        origin: "simulated_study",
+        t_ms: end,
+        pause_before_ms: pause,
+        radius_100: radius,
+        pigment: recipe,
+        samples,
+      });
+      end += elapsed;
+    }
+    add(0, [0, 144, 255, 576, 144, 255], 100, pigment(paper), 0);
+    const [r, tip] = p.radii.map((v) => Math.round(v * 100));
+    p.ghost.forEach((v, i) => add(1, v, Math.max(85, Math.round(r / 2)), pigment(ink), i ? 120 : 680));
+    p.broad.forEach((v, i) => add(2, v, r, pigment(ink), i ? 160 : 920));
+    const [x, y, rx] = p.washBox;
+    add(3, [x - rx, y, 190, x + rx, y, 190], 600, pigment(paper, accent, 720), 1200);
+    p.fine.forEach((v, i) => add(4, v, tip, pigment(accent), i ? 230 : 1150));
+    return { header, strokes };
+  }
+  function studio(width, height, paper = "#FBF7EC") {
+    return {
+      header: {
+        schema: SCHEMA,
+        kind: "header",
+        track: "studio",
+        work: null,
+        edition: 0,
+        width,
+        height,
+        paper: paper.toUpperCase(),
+        surface: null,
+      },
+      strokes: [],
+    };
+  }
+
+  // Normalize Pointer Events L3 altitude / azimuth to signed degrees from vertical.
+  // Use the hardware's tilt pair when supplied. Keep pressure-only and stationary samples.
+  function tilt(e) {
+    const limit = (v) => Math.max(-90, Math.min(90, Math.round(v)));
+    if ((e.tiltX || e.tiltY) && [e.tiltX, e.tiltY].every(Number.isFinite))
+      return [limit(e.tiltX), limit(e.tiltY)];
+    if (![e.altitudeAngle, e.azimuthAngle].every(Number.isFinite)) return [0, 0];
+    const z = Math.tan(Math.max(0, Math.min(Math.PI / 2, e.altitudeAngle)));
+    return [Math.cos(e.azimuthAngle), Math.sin(e.azimuthAngle)].map((v) =>
+      Math.abs(v) < 1e-10 ? 0 : limit((Math.atan2(v, z) * 180) / Math.PI),
+    );
+  }
+  function capture(mark, e, [x, y]) {
+    const clock = Math.max(0, Math.round(e.timeStamp));
+    mark.startMs ??= clock;
+    const rows = (mark.samples ??= []);
+    rows.push([
+      x,
+      y,
+      Math.max(rows.at(-1)?.[2] ?? 0, clock - mark.startMs),
+      Math.round(1024 * Math.min(1, Math.max(0, e.pressure ?? 0.5))),
+      ...tilt(e),
+    ]);
+  }
+  function appendMarks(log, marks, ink) {
+    let last = null;
+    for (const mark of marks) {
+      if (!mark.samples?.length) continue;
+      const prev = log.strokes.at(-1);
+      const end = prev ? prev.t_ms + prev.samples.at(-1)[2] : 0;
+      const gap = last === null ? 0 : Math.max(0, mark.startMs - last);
+      log.strokes.push({
+        kind: "stroke",
+        stage: "human_marks",
+        origin: "human_marks",
+        t_ms: end + gap,
+        pause_before_ms: gap,
+        radius_100: log.header.track === "studio" ? 300 : 150,
+        pigment: pigment(mark.colour || ink),
+        samples: mark.samples,
+      });
+      last = mark.startMs + mark.samples.at(-1)[2];
+    }
+    return log;
+  }
+  // One clock for interactive replay, frame stepping and the time axis. A
+  // pause belongs to the next stroke. Changing Ma never edits recorded times.
+  function timeline(log, ma = 1) {
+    check(Number.isFinite(ma) && ma >= 0 && ma <= 8, "pause scale");
+    let end = 0;
+    const items = log.strokes.map((stroke, index) => {
+      const wait = Math.round(stroke.pause_before_ms * ma);
+      const start = end + wait;
+      end = start + stroke.samples.at(-1)[2];
+      return { stroke, index, stage: STAGES.indexOf(stroke.stage), wait, start, end };
+    });
+    function at(ms, through = items.length - 1) {
+      const time = Math.max(0, Math.min(end, ms));
+      let l = 0,
+        r = through;
+      while (l < r) {
+        const mid = (l + r + 1) >> 1;
+        if (items[mid].start <= time) l = mid;
+        else r = mid - 1;
+      }
+      const item = items[l];
+      const elapsed = Math.max(0, Math.min(time, item.end) - item.start);
+      const pause = time < item.start ? item : time > item.end ? items[l + 1] : null;
+      let low = 0,
+        high = item.stroke.samples.length;
+      while (low < high) {
+        const mid = (low + high) >> 1;
+        if (item.stroke.samples[mid][2] <= elapsed) low = mid + 1;
+        else high = mid;
+      }
+      return {
+        ...item,
+        time,
+        pause,
+        elapsed,
+        visible: time < item.start ? 0 : low,
+        fraction: item.end > item.start ? elapsed / (item.end - item.start) : 1,
+      };
+    }
+    return { items, duration: end, at };
+  }
+  return {
+    timeline,
+    SCHEMA,
+    STAGES,
+    MAX_BYTES,
+    MAX_POINTS,
+    MAX_STROKES,
+    encodePoints,
+    decodePoints,
+    serialize,
+    deserialize,
+    pigment,
+    study,
+    studio,
+    tilt,
+    capture,
+    appendMarks,
+  };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = AtelierChronicle;

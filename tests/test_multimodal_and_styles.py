@@ -230,7 +230,7 @@ class MultimodalAndStyleTests(unittest.TestCase):
         self.assertIn("2:3", report["aspect_ratio_checks"])
         for aid, scores in report["anti_grid_portrait_240x260"].items():
             self.assertLess(scores["dft_radial_peak_ratio"], 22.0, aid)
-            self.assertLess(scores["max_lag_autocorr"], 0.28, aid)
+            self.assertLess(scores["max_lag_autocorr"], 0.05, aid)
 
 
 if __name__ == "__main__":

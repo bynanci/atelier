@@ -1817,7 +1817,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--format",
         dest="output_format",
-        choices=("markdown", "css", "svg", "json", "brief", "stages", "provenance"),
+        choices=("markdown", "css", "svg", "json", "brief", "stages", "provenance", "chronicle"),
         default="markdown",
         help="Output format when --id is specified (default: markdown).",
     )
@@ -1833,8 +1833,8 @@ def parse_args() -> argparse.Namespace:
     args = parser.parse_args()
     if args.stage is not None and args.output_format != "svg":
         parser.error("--stage needs --format svg")
-    if args.edition is not None and (args.output_format not in ("svg", "stages", "provenance") or not 0 <= args.edition <= 9999):
-        parser.error("--edition needs --format svg, stages or provenance and an integer from 0 to 9999")
+    if args.edition is not None and (args.output_format not in ("svg", "stages", "provenance", "chronicle") or not 0 <= args.edition <= 9999):
+        parser.error("--edition needs --format svg, stages, provenance or chronicle and an integer from 0 to 9999")
     if (args.edition is not None or args.stage is not None) and (
         not args.artwork_id or args.mix or args.list_presets or args.self_test
     ):
@@ -1894,6 +1894,13 @@ def main() -> int:
         print(format_tactile_svg(match, args.stage or 4, args.edition or 0, lang))
     elif args.output_format == "stages":
         print(json.dumps(format_tactile_stages(match, args.edition or 0, args.lang), ensure_ascii=False))
+    elif args.output_format == "chronicle":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import chronicle
+
+        edition = args.edition or 0
+        log = chronicle.study(match, study_packet(match, edition), edition)
+        sys.stdout.buffer.write(chronicle.serialize(*log))
     elif args.output_format == "provenance":
         print(json.dumps(build_process_provenance(match, args.edition or 0), indent=2, ensure_ascii=False))
     else:
