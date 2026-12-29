@@ -209,13 +209,16 @@ def _write_deterministic_entry(zf: zipfile.ZipFile, arcname: str, data: bytes) -
 def build_mcpb_bytes(repo_root: Path, version: str) -> tuple[bytes, str, list[str]]:
     files = _collect_files(repo_root)
     manifest = build_manifest(repo_root, version)
-    manifest_bytes = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    manifest_bytes = (json.dumps(manifest, separators=(",", ":"), ensure_ascii=False) + "\n").encode("utf-8")
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         _write_deterministic_entry(zf, "manifest.json", manifest_bytes)
         for src, arcname in files:
-            _write_deterministic_entry(zf, arcname, src.read_bytes())
+            raw = src.read_bytes()
+            if arcname.endswith(".json"):
+                raw = (json.dumps(json.loads(raw.decode("utf-8")), separators=(",", ":"), ensure_ascii=False) + "\n").encode("utf-8")
+            _write_deterministic_entry(zf, arcname, raw)
 
     archive_bytes = buf.getvalue()
     sha256 = hashlib.sha256(archive_bytes).hexdigest()

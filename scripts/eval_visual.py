@@ -242,6 +242,7 @@ def measure(run: Path, slots: dict) -> dict:
         "direction": "material - control",
         "bootstrap_iterations": pixels.DRAWS if complete else 0,
         "paired": pixels.paired(pairs) if complete else None,
+        "tier1_medium": pixels.evaluate_tier1_cases(records),
         "review": {"preference": "pending", "labels": "pending"},
         "cases": records,
     }
@@ -501,6 +502,18 @@ def markdown(report: dict) -> str:
             m = row[arm].get("metrics")
             values = [f"{m[k]:.3f}" if m else "pending" for k in pixels.METRICS]
             lines.append(f"| {row['id']} | {arm} | " + " | ".join(values) + " |")
+    if report.get("tier1_medium"):
+        t1 = report["tier1_medium"]
+        lines += ["", "## 分媒材 Tier-I 條件化檢查", ""]
+        if t1["status"] == "complete":
+            mc = t1["mcnemar"]
+            lines.append(
+                f"完成 {t1['evaluated_pairs']}/{t1['target_pairs']} 組配對："
+                f"對照符合 {t1['control_pass']}、媒材符合 {t1['material_pass']}，"
+                f"雙尾 McNemar p = {mc['p']:.5f}。"
+            )
+        else:
+            lines.append(f"分媒材 Tier-I 檢查 pending（已量測 {t1['evaluated_pairs']}/{t1['target_pairs']} 組）。")
     lines += ["", "## 獨立評閱", ""]
     review = report["review"]
     if review["preference"] == "pending":
@@ -539,6 +552,20 @@ def self_test() -> None:
     rng = random.Random(151)
     noise = pixels.measure_rgb(bytes(v for _ in range(256) for v in [rng.randrange(256)] * 3), 16, 16)
     assert noise["colorfulness"] == 0 and noise["texture"] > 5
+    # Medium-conditioned Tier-I checks: all 9 presets covered; soft veiled/fresco media pass low-texture quiet washes
+    # while high-grain media require micro-surface texture and reject flat smooth renders.
+    assert set(pixels.TIER1_MEDIUM_BANDS) == set(paint.VALID_MEDIUM_PRESETS)
+    soft_wash = {"texture": 0.15, "colorfulness": 8.0, "saturation_pct": 4.0, "ma_pct": 72.0, "hard_pct": 2.5}
+    raw_ink = {"texture": 2.4, "colorfulness": 6.0, "saturation_pct": 3.0, "ma_pct": 48.0, "hard_pct": 6.0}
+    neon_hard = {"texture": 0.2, "colorfulness": 60.0, "saturation_pct": 55.0, "ma_pct": 12.0, "hard_pct": 25.0}
+    assert pixels.evaluate_tier1_medium(soft_wash, "sized_silk_ink")["passed"]
+    assert pixels.evaluate_tier1_medium(soft_wash, "buon_fresco_plaster")["passed"]
+    assert not pixels.evaluate_tier1_medium(neon_hard, "sized_silk_ink")["passed"]
+    assert not pixels.evaluate_tier1_medium(soft_wash, "raw_xuan_ink")["passed"]
+    assert pixels.evaluate_tier1_medium(raw_ink, "raw_xuan_ink")["passed"]
+    assert pixels.evaluate_tier1_medium(raw_ink, "woodblock_bokashi")["passed"]
+    pending_tier1 = pixels.evaluate_tier1_cases([{"id": "v01", "preset": "sized_silk_ink", "control": {}, "material": {}}])
+    assert pending_tier1["status"] == "pending" and pending_tier1["mcnemar"] is None
     assert pixels.signed_rank([1, 2, 3])["p"] == 0.25
     assert pixels.signed_rank([0, 1, -1]) == {"p": 1, "w": 1.5, "nonzero": 2}
     assert pixels.mcnemar([(False, True)] * 6)["p"] == 0.03125
@@ -557,8 +584,8 @@ def self_test() -> None:
         else:
             raise AssertionError("Same-family or unverified model review allowed")
     print(
-        "OK: 12 frozen pairs, 6 × 2 cells, 9 media, 5 descriptors, 5,000 paired draws, "
-        "exact Wilcoxon/McNemar, Holm and reviewer guards."
+        "OK: 12 frozen pairs, 6 × 2 cells, 9 media (medium-conditioned Tier-I), 5 descriptors, "
+        "5,000 paired draws, exact Wilcoxon/McNemar, Holm and reviewer guards."
     )
 
 

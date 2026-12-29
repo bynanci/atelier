@@ -1597,6 +1597,25 @@ def format_tactile_svg(item: dict[str, Any], stage: int = 4, edition: int = 0, l
     return study_svg(item, packet, study_layers(packet), stage, lang)
 
 
+def build_process_provenance(item: dict[str, Any], edition: int = 0, packet: dict | None = None) -> dict:
+    p = packet if packet is not None else study_packet(item, edition)
+    edge_n = len(p["ghost"]) + len(p["broad"])
+    lift_n = len(p["fine"])
+    return {
+        "schema": "atelier.process-provenance/v1",
+        "artwork_id": item["id"],
+        "medium_preset": p["preset"],
+        "edition": edition,
+        "source": "procedural",
+        "stages": list(STUDY_STAGES),
+        "stroke_count": edge_n + lift_n,
+        "stage_strokes": {"paper": 0, "wash": 1, "edge": edge_n, "lift": lift_n},
+        "ai_scope": "provisional_procedural_study_90pct",
+        "human_reserved_fraction": 0.1,
+        "human_layer_id": "your-marks",
+    }
+
+
 def format_tactile_stages(item: dict[str, Any], edition: int = 0, lang: str = "both") -> dict:
     packet = study_packet(item, edition)
     layers = study_layers(packet)
@@ -1606,6 +1625,7 @@ def format_tactile_stages(item: dict[str, Any], edition: int = 0, lang: str = "b
         "edition": edition,
         "source": "procedural",
         "reserved_right": 0.1,
+        "process_provenance": build_process_provenance(item, edition, packet),
         "frames": [
             {
                 "step": i + 1,
@@ -1797,7 +1817,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--format",
         dest="output_format",
-        choices=("markdown", "css", "svg", "json", "brief", "stages"),
+        choices=("markdown", "css", "svg", "json", "brief", "stages", "provenance"),
         default="markdown",
         help="Output format when --id is specified (default: markdown).",
     )
@@ -1813,8 +1833,8 @@ def parse_args() -> argparse.Namespace:
     args = parser.parse_args()
     if args.stage is not None and args.output_format != "svg":
         parser.error("--stage needs --format svg")
-    if args.edition is not None and (args.output_format not in ("svg", "stages") or not 0 <= args.edition <= 9999):
-        parser.error("--edition needs --format svg or stages and an integer from 0 to 9999")
+    if args.edition is not None and (args.output_format not in ("svg", "stages", "provenance") or not 0 <= args.edition <= 9999):
+        parser.error("--edition needs --format svg, stages or provenance and an integer from 0 to 9999")
     if (args.edition is not None or args.stage is not None) and (
         not args.artwork_id or args.mix or args.list_presets or args.self_test
     ):
@@ -1874,6 +1894,8 @@ def main() -> int:
         print(format_tactile_svg(match, args.stage or 4, args.edition or 0, lang))
     elif args.output_format == "stages":
         print(json.dumps(format_tactile_stages(match, args.edition or 0, args.lang), ensure_ascii=False))
+    elif args.output_format == "provenance":
+        print(json.dumps(build_process_provenance(match, args.edition or 0), indent=2, ensure_ascii=False))
     else:
         print(format_tactile_markdown(match, lang=args.lang))
     return 0
