@@ -42,13 +42,36 @@ STRESS = """async () => {
 PLAY = """async path => {
   const f=document.createElement("video");
   f.muted=true;
+  document.body.append(f);
   const blob=new Blob([Uint8Array.from(atob(path.bytes),c=>c.charCodeAt(0))],{type:"video/"+path.ext});
   f.src=URL.createObjectURL(blob);
   try {
     return await new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>reject(Error("decoder timed out")),8000);
+      const timer=setTimeout(()=>reject(Error("decoder timed out waiting for the requested frames")),20000);
       f.onerror=()=>reject(Error(f.error?.message));
-      f.onloadeddata=()=>{clearTimeout(timer);resolve([f.videoWidth,f.videoHeight,f.duration])};
+      f.onloadeddata=async ()=>{
+        const canvas=Object.assign(document.createElement('canvas'),{width:640,height:288});
+        const ctx=canvas.getContext("2d");
+        const grab=t=>new Promise(done=>{
+          // A seek may finish before the compositor presents the new frame.
+          // Only sample pixels from a frame at the requested media time.
+          const sample=(_,metadata)=>{
+            if(Math.abs(metadata.mediaTime-t)>1/path.fps+.002){
+              f.requestVideoFrameCallback(sample);
+              return;
+            }
+            ctx.drawImage(f,0,0);
+            done(ctx.getImageData(0,0,640,288).data);
+          };
+          f.requestVideoFrameCallback(sample);
+          f.currentTime=t;
+        });
+        const a=await grab(path.times[0]), b=await grab(path.times[1]);
+        let changed=0;
+        for(let i=0;i<a.length;i+=4) if(Math.abs(a[i+1]-b[i+1])>=20) changed++;
+        clearTimeout(timer);
+        resolve([f.videoWidth,f.videoHeight,f.duration,changed]);
+      };
     });
   } finally { URL.revokeObjectURL(f.src);f.remove(); }
 }"""
@@ -72,7 +95,7 @@ STREAM = """async () => {
 NOTES = """() => {
   const work=ATELIER_CANON[0],packet=AtelierStudies[work.id];
   const log=AtelierChronicle.study(work,packet);
-  const plan=AtelierRecorder.schedule(AtelierChronicle.timeline(log,0));
+  const plan=AtelierRecorder.schedule(AtelierChronicle.timeline(log,0),{every:1,fps:12});
   for(const zh of [true,false]){
     const movie=AtelierRecorder.movieFrames(log,null,plan,zh,true);
     const ctx=movie.canvas.getContext("2d"),fill=ctx.fillText,lines=[];
@@ -92,7 +115,7 @@ NOTES = """() => {
 
 
 def save(page, path):
-    with page.expect_download(timeout=30000) as d:
+    with page.expect_download(timeout=90000) as d:
         page.locator(".ar-export button").first.click()
     d.value.save_as(path)
     return path.read_bytes()
@@ -116,19 +139,68 @@ def run(browser, tmp):
     assert ok and size > 1000 and writes and magic == [26, 69, 223, 163]
     page.locator(".tactile-study-btn").first.click()
     page.locator(".watch-study").click()
-    page.locator(".ar-options select").last.select_option("0")
     page.locator(".ar-export summary").click()
     selectors = page.locator(".ar-export select")
+    expect(selectors.nth(2)).to_have_value("0")
+    expect(selectors.last).to_have_value("30")
+    estimate = page.locator(".ar-export small[aria-live]")
+    expect(estimate).to_contain_text("Brush motion")
+    selectors.first.select_option("zip")
+    expect(selectors.nth(2)).to_have_value("1")
+    expect(selectors.last).to_have_value("12")
+    page.locator(".ar-options select").last.select_option("0")
+    expect(estimate).to_contain_text("19 frames")
+    selectors.first.select_option("mp4")
+    page.locator(".ar-motion").select_option("records")
+    expect(estimate).to_contain_text("Individual records")
+    page.locator(".ar-motion").select_option("natural")
+    page.locator(".ar-options select").last.select_option("1")
+    expect(selectors.nth(2)).to_have_value("0")
+    expect(selectors.last).to_have_value("30")
+    duration, times = page.evaluate("""() => {
+      const w=ATELIER_CANON[0],p=AtelierStudies[w.id];
+      const clock=AtelierChronicle.timeline(AtelierMotion.view(AtelierChronicle.study(w,p),p));
+      const main=clock.items[2];
+      return [clock.duration,[.25,.58].map(u=>(main.start+u*(main.end-main.start))/1000)];
+    }""")
     for annotated, ext in enumerate(("mp4", "webm")):
+        fps = 60 if annotated else 30
+        speed = 2 if annotated else 1
         selectors.first.select_option(ext)
         selectors.nth(1).select_option(str(annotated))
+        if annotated:
+            selectors.last.select_option("60")
+            page.locator(".ar-options select").nth(1).select_option("2")
+        count = (duration * fps + speed * 1000 - 1) // (speed * 1000) + 1
+        expect(estimate).to_contain_text(f"{count} frames")
         data = save(page, tmp/f"replay.{ext}")
         assert len(data) > 3000
         assert b"ftyp" == data[4:8] if ext == "mp4" else data.startswith(b"\x1aE\xdf\xa3")
-        w, h, seconds = page.evaluate(PLAY, {"bytes": base64.b64encode(data).decode(), "ext": ext})
+        w, h, seconds, changed = page.evaluate(PLAY, {
+            "bytes": base64.b64encode(data).decode(), "ext": ext, "fps": fps,
+            "times": [t / speed for t in times],
+        })
         assert (w, h) == (640, 404 if annotated else 288)
-        assert abs(seconds - 19/12) < 0.1
-        print("PASS offline", ext, w, h, seconds)
+        assert abs(seconds - count/fps) < 0.015
+        assert changed > 1000, changed
+        print("PASS offline", ext, w, h, fps, "fps", seconds, "s", changed, "changed pixels within one pass")
+    # Switching the format restores the previous lossless record timing.
+    selectors.first.select_option("zip")
+    selectors.nth(1).select_option("0")
+    page.locator(".ar-options select").last.select_option("0")
+    expect(estimate).to_contain_text("19 frames")
+    expect(selectors.last).to_have_value("12")
+    with zipfile.ZipFile(io.BytesIO(save(page, tmp/"original-steps.zip"))) as archive:
+        assert len(archive.namelist()) == 19
+        last = archive.read(archive.namelist()[-1])
+        assert page.locator(".ar-paper").evaluate("""async (c,bytes)=>{
+          const image=await createImageBitmap(new Blob([Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))],
+            {type:"image/png"}));
+          const target=c.cloneNode();
+          target.getContext("2d").drawImage(image,0,0);
+          image.close();
+          return target.toDataURL()===c.toDataURL();
+        }""",base64.b64encode(last).decode())
     page.close()
 
     # Standard canvas fallback with no codec API or muxer. A second export
@@ -140,6 +212,8 @@ def run(browser, tmp):
     fallback.locator(".ar-options select").last.select_option("0")
     fallback.locator(".ar-export summary").click()
     expect(fallback.locator(".ar-export select").first).to_have_value("zip")
+    expect(fallback.locator(".ar-export select").nth(2)).to_have_value("1")
+    expect(fallback.locator(".ar-export select").last).to_have_value("12")
     fallback.locator(".ar-export select").nth(2).select_option("5")
     for i in range(2):
         raw = save(fallback, tmp/f"frames{i}.zip")

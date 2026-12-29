@@ -3,11 +3,75 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const R = require("../gallery/recorder.js");
 const C = require("../gallery/chronicle.js");
+const M = require("../gallery/motion.js");
+const packets = require("../gallery/study-data.js");
+const works = require("../skills/atelier/references/canon.json");
 const { createHash } = require("node:crypto");
 const { readFileSync } = require("node:fs");
 const { resolve } = require("node:path");
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+test("movies sample the moving brush at 30 fps by default, including entry, turns and release", () => {
+  for (const work of works) {
+    const p = packets[work.id],
+      raw = C.study(work, p);
+    const view = M.view(raw, p),
+      clock = C.timeline(view);
+    const normal = R.schedule(clock);
+    assert.equal(normal.fps, 30);
+    assert.equal(R.schedule(C.timeline(raw), { every: 1 }).fps, 12);
+    assert.equal(normal.count, Math.ceil(clock.duration * 0.03) + 1);
+    const fast = R.schedule(clock, { fps: 60, speed: 2 });
+    assert.equal(fast.count, normal.count);
+    assert.equal(normal.at(0).time, 0);
+    assert.equal(normal.at(normal.count - 1).time, clock.duration);
+    assert.equal(normal.at(normal.count - 1).fraction, 1);
+    const parts = [0, 0, 0];
+    for (let i = 0; i < normal.count; i++) {
+      const m = normal.at(i);
+      assert.equal(m.time, fast.at(i).time);
+      if (m.pause) {
+        assert.equal(m.blend, 0);
+        assert.equal(m.fraction, 1);
+      } else if (m.stage === 2 && m.blend) {
+        parts[Math.min(2, Math.floor(3 * m.fraction))]++;
+      }
+    }
+    assert.ok(
+      parts.every((n) => n > 4),
+      work.id,
+    );
+    assert.ok(R.schedule(C.timeline(view, 0)).count < normal.count);
+    assert.equal(R.schedule(clock, { fps: 60 }).count, Math.ceil(clock.duration * 0.06) + 1);
+    for (const every of [1, 2, 5, 10]) {
+      const step = R.schedule(C.timeline(raw, 0), { every, fps: 12 });
+      assert.equal(step.count, Math.ceil(19 / every));
+      assert.equal(step.at(step.count - 1).index, 18);
+    }
+  }
+});
+
+test("a sparse pen follows its own sample times, including zero pressure and stationary holds", () => {
+  const raw = C.appendMarks(C.studio(180, 90), [
+    {
+      colour: "#291611",
+      startMs: 10,
+      samples: [
+        [0, 24, 0, 0, 0, 0],
+        [120, 24, 1000, 651, 8, 0],
+        [120, 24, 1330, 0, 0, 0],
+      ],
+    },
+    { colour: "#291611", startMs: 2010, samples: [[130, 60, 0, 600, 0, 0]] },
+  ]);
+  const plan = R.schedule(C.timeline(M.view(raw)));
+  assert.equal(plan.count, 61);
+  assert.deepEqual(M.tip(plan.at(15)), [60, 24, 500]);
+  assert.deepEqual(M.tip(plan.at(33)), [120, 24, 1100]);
+  assert.equal(plan.at(50).pause.index, 1);
+  assert.equal(plan.at(60).index, 1);
+});
 
 function codec({ encodeError = false, callbackError = false } = {}) {
   const stats = { frames: 0, closed: 0, peak: 0, times: [], encodersClosed: 0 };

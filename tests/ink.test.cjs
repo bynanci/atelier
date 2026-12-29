@@ -29,11 +29,15 @@ test("updating the active footprint, scrubbing and playing to the end match all 
       for (let t = 20; t < half; t += 37) pen.advance(t);
       pen.advance(half);
       const expected = Buffer.from(pen.alpha);
+      const wet = Buffer.from(pen.film);
+      assert.ok(!wet.some((v, k) => v > pen.raw[k]), work.id + " film outside a contact");
       assert.equal(pen.advance(half), null);
       pen.advance(end);
+      assert.ok(!pen.film.some(Boolean), work.id + " wet after lift");
       assert.ok(Buffer.from(pen.alpha).equals(target), work.id + " " + stage);
       pen.advance(half);
       assert.ok(expected.equals(pen.alpha), work.id + " seek " + stage);
+      assert.ok(wet.equals(pen.film), work.id + " wet edge on seek " + stage);
       pen.advance(0);
       pen.advance(end);
       assert.ok(Buffer.from(pen.alpha).equals(target), work.id + " restart " + stage);
@@ -56,18 +60,21 @@ test("the first crossing is light, dry lifts stay open, and contact grows within
     strands: [rows],
     motion: rows.map(([, , t, p]) => [t, p, 255, 0]),
   };
-  const { alpha, advance } = I.deposits(p, stroke);
+  const { alpha, advance, film } = I.deposits(p, stroke);
   const at = (x, y) => alpha[y * 640 + x];
   advance(0);
   assert.equal(at(20, 10), 0);
   advance(210);
+  assert.ok(film[10 * 640 + 34] > 0);
   assert.equal(at(30, 10), 80);
   assert.equal(at(60, 10), 0);
   const box = advance(640);
+  assert.equal(film[10 * 640 + 34], 0);
   assert.ok(box[2] - box[0] < 70 && box[3] - box[1] < 12);
   assert.equal(at(60, 10), 80);
   assert.equal(at(95, 10), 0);
   advance(1300);
+  assert.equal(film[30 * 640 + 100], 0);
   assert.equal(at(60, 10), 80);
   assert.equal(at(100, 30), 0);
   advance(1560);

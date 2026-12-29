@@ -38,6 +38,12 @@ const AtelierInk = (() => {
     const under = withGround ? B.maxInkMask(p.ghost, W, H, Math.max(0.85, p.radii[0] * 0.5)) : null;
     const raw = new Uint8Array(W * H),
       alpha = new Uint8Array(W * H);
+    // A just-deposited hair still carries liquid above the paper tooth.
+    // Calculate that film from the contact's age, never from frame count.
+    // The faint underdrawing has a separate, longer absorption clock.
+    const drying = stroke.stage === "underdrawing" ? 0 : 100 + 112 * wet;
+    const film = new Uint8Array(W * H),
+      fresh = [];
     let prior = -1,
       first = 0;
     function advance(elapsed) {
@@ -53,6 +59,20 @@ const AtelierInk = (() => {
         x1 = reset ? W : 0,
         y0 = reset ? 0 : H,
         y1 = reset ? H : 0;
+      const touch = (k) => {
+        const x = k % W,
+          y = Math.floor(k / W);
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x + 1);
+        y1 = Math.max(y1, y + 1);
+      };
+      for (const k of fresh) {
+        film[k] = 0;
+        touch(k);
+      }
+      fresh.length = 0;
+      const strength = (0.74 + 0.16 * wet) * smooth(unit((duration - elapsed) / 95));
       for (let i = first; i < spans.length && spans[i].start <= elapsed; i++) {
         const { dabs, end } = spans[i];
         for (let j = 0; j < dabs.length; j += 4) {
@@ -60,18 +80,21 @@ const AtelierInk = (() => {
             peak = dabs[j + 1],
             dt = elapsed - dabs[j + 2],
             spread = dabs[j + 3];
-          if (dt < 0 || raw[k] >= peak) continue;
+          if (dt < 0) continue;
           const value = dt >= spread || elapsed >= duration ? peak : Math.round(peak * smooth(dt / spread));
+          if (drying && dt < spread + drying) {
+            const damp = Math.round(value * strength * (1 - smooth(unit((dt - spread) / drying))));
+            if (damp > film[k]) {
+              if (!film[k]) fresh.push(k);
+              film[k] = damp;
+              touch(k);
+            }
+          }
           if (value <= raw[k]) continue;
           raw[k] = value;
-          const x = k % W,
-            y = Math.floor(k / W);
-          x0 = Math.min(x0, x);
-          y0 = Math.min(y0, y);
-          x1 = Math.max(x1, x + 1);
-          y1 = Math.max(y1, y + 1);
+          touch(k);
         }
-        if (i === first && elapsed >= end) first++;
+        if (i === first && elapsed >= end + drying) first++;
       }
       if (x0 >= x1) return null;
       // Smudge has at most three rings plus the neighbouring edge test.
@@ -85,14 +108,14 @@ const AtelierInk = (() => {
       B.texture(p, raw, alpha, ...box);
       return box;
     }
-    return { advance, alpha, raw, under };
+    return { advance, alpha, raw, under, film };
   }
 
   function surface() {
     return Object.assign(document.createElement("canvas"), { width: W, height: H }).getContext("2d");
   }
   function inkLayer(p, stroke, colour, under) {
-    const { advance, alpha, raw, under: ground } = deposits(p, stroke, under);
+    const { advance, alpha, raw, film, under: ground } = deposits(p, stroke, under);
     const ctx = surface(),
       image = ctx.createImageData(W, H);
     const rgb = Number.parseInt(colour.slice(1), 16);
@@ -133,13 +156,14 @@ const AtelierInk = (() => {
         for (let y = t; y < b; y++)
           for (let x = l; x < r; x++) {
             const k = y * W + x;
-            image.data[4 * k + 3] = searching ? Math.max(Math.round(raw[k] * moisture), alpha[k]) : alpha[k];
+            image.data[4 * k + 3] = Math.max(alpha[k], searching ? Math.round(raw[k] * moisture) : film[k]);
           }
         ctx.putImageData(image, 0, 0, l, t, r - l, b - t);
       }
       if (wet.length && (moisture !== lastWet || (rect && moisture))) {
         lastWet = moisture;
-        for (const k of wet) image.data[4 * k + 3] = Math.max(alpha[k], Math.round(moisture * ground[k]));
+        for (const k of wet)
+          image.data[4 * k + 3] = Math.max(alpha[k], film[k], Math.round(moisture * ground[k]));
         ctx.putImageData(image, 0, 0, x0, y0, x1 - x0, y1 - y0);
       }
       return ctx.canvas;
@@ -261,6 +285,9 @@ const AtelierInk = (() => {
     function paint(ctx, m) {
       if (m.stage === 0) {
         ctx.fillStyle = p.colors[0];
+        ctx.fillRect(0, 0, W, H);
+        // Untreated paper reflects slightly more light before sizing.
+        ctx.fillStyle = "rgba(255,255,255,.22)";
         ctx.fillRect(0, 0, W, H);
         ctx.drawImage(layer(m), 0, 0);
         return;

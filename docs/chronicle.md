@@ -15,7 +15,15 @@ These are **simulated studies** of bristles from `study_packet`. The clock is a 
 | 5 | Accents and edge | Return and place accents 點苔 |
 | 6 | Independent hand layer | Independent hand layer |
 
-The wash enters beneath existing marks. The last tenth stays clear of generated pigment. The fifth stop matches the legacy fourth step. Without a hand stroke the sixth stop stays open. A layer button jumps to the end of that layer. On the time slider use arrows for adjacent strokes, Home / End for the limits and Page Up / Down for larger steps. Speed and pause scale affect playback only.
+The wash enters beneath existing marks. The last tenth stays clear of generated pigment. The fifth stop matches the legacy fourth step. Without a hand stroke the sixth stop stays open. A layer button jumps to the end of that layer. On the time slider use arrows for adjacent passes or records, Home / End for the limits and Page Up / Down for larger steps. Speed and pause scale affect playback and movie timing. Neither changes the file.
+
+### Watch the tip move
+
+**Brush motion** is the default study view. Try Fan Kuan at half speed. Three fine hairs test the outline. Nine strands land together, open as the brush loads, slow into the turn and separate on release. The wash wicks out from the path. Five hairs return for the accent. The changing edge of the ink locates the tip without a cursor. Pauses hold the preceding image. Reducing their duration leaves the turns and pressure changes inside a pass intact.
+
+**Individual records** lets you inspect the same 19 records one by one. Switching clocks retains the position within the pass, including the relative position in the wait before the next pass. A hand stroke keeps its recorded timing in both views. The moving hand edge is just the portion of the straight segment reached between two consecutive samples. The player never fits a curve or applies simulated pigment to your pen layer.
+
+The five-pass clock is a display copy. The gallery carries travel time, pressure, taper and dwell from the local brush simulation. An imported study only uses that clock when its edition, seed and bristle paths match. For other editions the player estimates travel and dwell from the supplied geometry. Each pixel keeps the strongest contact reached so far, even at a crossing. Fresh liquid settles into the original grain and dry skips stay open. Scrubbing discards future deposits. No derived timing or pixels enter the v1 log, its SHA-256 seal or the optional signature.
 
 ## Export and verify locally
 
@@ -47,7 +55,12 @@ The size regressions use 50 moving, pressure-varying strokes with 200 samples ea
 
 ## Local time-lapse and provenance
 
-In **Replay strokes → Export a local time-lapse**, choose a canvas or add bilingual stage commentary in the current language with a palette bar. Pick the elapsed-time clock or one frame per 1, 2, 5 or 10 strokes. Stroke stepping holds the preceding stroke during Ma gaps, including pauses within the first group. At zero pause scale, a group produces exactly one frame. Elapsed-time playback samples partial paths at the chosen speed. Both plans include the last stroke. Exports use the original canvas at 1:1. An odd video dimension is padded. There is no audio. A movie of “My marks” **includes** the visible draft, even though a JSONL never contains it. A collection PNG attachment is excluded from both. Use the original PNG export to keep it.
+In **Replay strokes → Export a local time-lapse**, choose a canvas or add commentary in the current language with a palette bar. Check the mode, frame count and duration before exporting.
+
+* MP4 and WebM start at **As played**, 30 fps. Choose 60 fps for finer sampling. The current replay mode, speed and pauses determine the clock. Sample times start at zero, advance by the playback speed divided by the frame rate in seconds, and include an explicit final frame. At 1×, the 11,385 ms Fan Kuan exercise yields 343 frames at 30 fps.
+* PNG ZIP starts at **Every stroke**, 12 fps. Positive steps always count the original records. Choose 1, 2, 5 or 10. Stepping holds the preceding image during Ma gaps, including pauses inside a group. At zero pause scale, one frame per record yields 19 PNGs for a study with no pen strokes. The Python frame exporter also follows the original records. Changing format keeps the movie and PNG timing selections separate.
+
+Both plans include the last stroke. Exports use the original canvas at 1:1. An odd video dimension is padded. There is no audio. A movie of “My marks” **includes** the visible draft, even though a JSONL never contains it. A collection PNG attachment is excluded from both. Use the original PNG export to keep it.
 
 The browser creates the encoder on request. MP4 tries AVC then VP9. WebM tries VP9 then VP8. See the [local muxer notice](../gallery/vendor/README.md). Fixed timestamps are rounded independently in microseconds. Every frame closes immediately after `encode`. The encoder queue is limited to four pending inputs and packet writes are serialized. After 16 outstanding submissions, the encoder and file writer drain before any more input, even for codecs deferring output until a flush. Native codec output varies by implementation. The reproducibility checks cover the frame plan, pixels and lossless frame hashes. When WebCodecs is missing, choose **PNG · ZIP**. The fallback works without any muxer.
 

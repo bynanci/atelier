@@ -529,9 +529,11 @@ const AtelierReplay = (() => {
       element(mode, "option", null, t("自然運筆", "Brush motion")).value = "natural";
       element(mode, "option", null, t("逐筆紀錄", "Individual records")).value = "records";
       mode.onchange = () => {
+        const next = mode.value === "natural" ? natural : raw;
+        if (next === log) return;
         pause();
         const previous = clock;
-        log = mode.value === "natural" ? natural : raw;
+        log = next;
         strokes = log.strokes;
         paint = renderer(log, base);
         clock = C.timeline(log, Number(ma.value));
@@ -687,11 +689,17 @@ const AtelierReplay = (() => {
     cleanup.push(
       AtelierRecorder.mount({
         page,
-        log: raw,
         base,
         zh,
         pause,
-        settings: () => ({ clock: C.timeline(raw, Number(ma.value)), speed: Number(speed.value) }),
+        // Elapsed-time movies follow the selected player. Each positive
+        // step always counts the original records, including all 19 hairs
+        // and material passes in a study.
+        settings: (stepped) => ({
+          log: stepped ? raw : log,
+          clock: stepped ? C.timeline(raw, Number(ma.value)) : clock,
+          speed: Number(speed.value),
+        }),
       }),
     );
     refresh(clock.duration);

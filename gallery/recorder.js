@@ -14,7 +14,7 @@ const AtelierRecorder = (() => {
 
   // every=0 samples the clock, including partial pen paths. Positive N keeps
   // one frame per N strokes. Ma holds the prior frame, never a future mark.
-  function schedule(clock, { fps = 12, every = 1, speed = 1 } = {}) {
+  function schedule(clock, { every = 0, fps = every ? 12 : 30, speed = 1 } = {}) {
     if (
       !Number.isInteger(fps) ||
       fps < 1 ||
@@ -182,7 +182,17 @@ const AtelierRecorder = (() => {
     if (!globalThis.VideoEncoder || !globalThis.VideoFrame) return null;
     // MP4 prefers H.264. Browsers without an AVC encoder can mux VP9 in MP4.
     const pixels = width * height;
-    const avc = pixels <= 921600 ? "avc1.42001f" : pixels <= 2073600 ? "avc1.420029" : "avc1.420033";
+    // At 60 fps even a 720p pen canvas can exceed Level 3.1's throughput.
+    const blocks = Math.ceil(width / 16) * Math.ceil(height / 16);
+    const level = [
+      [3600, 108000, "1f"],
+      [5120, 216000, "20"],
+      [8192, 245760, "29"],
+      [8704, 522240, "2a"],
+      [36864, 983040, "33"],
+      [36864, 2073600, "34"],
+    ].find(([max, perSecond]) => blocks <= max && blocks * fps <= perSecond);
+    const avc = "avc1.4200" + (level?.[2] ?? "34");
     const codecs =
       format === "mp4"
         ? [
@@ -337,7 +347,10 @@ const AtelierRecorder = (() => {
     let previous = null;
     function render(i) {
       const m = plan.at(i);
-      if (previous && previous.time === m.time && previous.index === m.index) return canvas;
+      // A held pose has no changing timestamp on the strip. Keep encoding
+      // its frames, but don't paint the identical pixels for every tick.
+      if (previous?.index === m.index && previous.elapsed === m.elapsed && previous.visible === m.visible)
+        return canvas;
       previous = m;
       paint(layer, m);
       ctx.fillStyle = paper;
@@ -389,7 +402,7 @@ const AtelierRecorder = (() => {
     return { render, canvas };
   }
 
-  function mount({ page, log, base, zh, pause, settings }) {
+  function mount({ page, base, zh, pause, settings }) {
     const t = (a, b) => (zh ? a : b);
     const details = document.createElement("details");
     details.className = "ar-export";
@@ -417,21 +430,34 @@ const AtelierRecorder = (() => {
       [0, t("純畫布", "Canvas")],
       [1, t("註解與調色盤", "Notes and palette")],
     ]);
-    const every = select(t("步進", "Timing"), [
+    const every = select(t("取樣", "Timing"), [
+      [0, t("照回放時間", "As played")],
       [1, t("每一筆", "Every stroke")],
       [2, t("每兩筆", "Every 2 strokes")],
       [5, t("每五筆", "Every 5 strokes")],
       [10, t("每十筆", "Every 10 strokes")],
-      [0, t("照時間", "Elapsed time")],
     ]);
     const fps = select(
       t("每秒幀數", "FPS"),
-      [8, 12, 24, 30].map((n) => [n, n]),
+      [8, 12, 24, 30, 60].map((n) => [n, n]),
     );
-    fps.value = "12";
+    // PNG sequences retain the original economical record-by-record plan.
+    // Keep the two choices separate when switching between formats.
+    const timings = { movie: ["0", "30"], zip: ["1", "12"] };
+    let timing = "movie";
+    function switchFormat() {
+      const next = format.value === "zip" ? "zip" : "movie";
+      if (next !== timing) timings[timing] = [every.value, fps.value];
+      else return;
+      timing = next;
+      [every.value, fps.value] = timings[timing];
+    }
+    [every.value, fps.value] = timings.movie;
+    format.onchange = switchFormat;
     const native = !!(globalThis.VideoEncoder && globalThis.VideoFrame);
     if (!native) {
       format.value = "zip";
+      switchFormat();
       format.options[0].disabled = format.options[1].disabled = true;
       add(
         "small",
@@ -446,9 +472,14 @@ const AtelierRecorder = (() => {
       "small",
       details,
       (base ? t("影片與影格含目前畫稿和手繪。", "Frames include this draft and your pen layer. ") : "") +
-        t("依畫面上的停頓倍率輸出。全程在本機，無聲音。", "Uses the current pause scale. Silent, on device."),
+        t(
+          "照回放時間可看見行筆。逐筆取樣會保留原始紀錄的收筆和停頓。全程在本機，無聲音。",
+          "As played follows the moving stroke. Stepping keeps original record ends and pauses. Silent, on device.",
+        ),
     );
     const actions = add("div", details);
+    const estimate = add("small", actions);
+    estimate.setAttribute("aria-live", "polite");
     const streamLabel = add("label", actions);
     const stream = add("input", streamLabel);
     stream.type = "checkbox";
@@ -461,6 +492,35 @@ const AtelierRecorder = (() => {
     const status = add("span", actions);
     status.setAttribute("role", "status");
     let job = null;
+    function snapshot() {
+      const step = Number(every.value);
+      const { clock, log, speed } = settings(step !== 0);
+      return { log, plan: schedule(clock, { fps: Number(fps.value), every: step, speed }) };
+    }
+    function preview() {
+      if (!details.open || job) return;
+      try {
+        const { log, plan } = snapshot();
+        const mode =
+          log.header.track === "studio"
+            ? t("手繪紀錄", "Hand layer")
+            : log.source
+              ? t("自然運筆", "Brush motion")
+              : t("逐筆紀錄", "Individual records");
+        estimate.textContent = [
+          mode,
+          plan.count + " " + t("幀", "frames"),
+          (plan.count / plan.fps).toFixed(2) + " s",
+        ].join(" · ");
+      } catch {
+        estimate.textContent = t(
+          "超過 18,000 幀，請提高速度或減少取樣。",
+          "Over 18,000 frames. Raise the speed or sample less often.",
+        );
+      }
+    }
+    details.ontoggle = preview;
+    page.addEventListener("change", preview);
     cancel.onclick = () => job?.abort();
     function busy(active) {
       for (const el of [format, style, every, fps, stream, go]) el.disabled = active;
@@ -477,8 +537,7 @@ const AtelierRecorder = (() => {
       busy(true);
       status.textContent = t("準備影格…", "Preparing frames…");
       try {
-        const { clock, speed } = settings();
-        const plan = schedule(clock, { fps: Number(fps.value), every: Number(every.value), speed });
+        const { log, plan } = snapshot();
         if (!streamLabel.hidden && stream.checked) {
           const handle = await showSaveFilePicker({ suggestedName: name });
           checkAbort(signal);
@@ -510,6 +569,7 @@ const AtelierRecorder = (() => {
           );
         else if (ext !== "zip") {
           format.value = "zip";
+          switchFormat();
           status.textContent = t(
             "此格式無法匯出。可改選 WebM，或再按匯出下載 PNG 序列。",
             "Format unavailable. Try WebM or export again for a PNG sequence.",
@@ -522,9 +582,13 @@ const AtelierRecorder = (() => {
       } finally {
         busy(false);
         job = null;
+        preview();
       }
     };
-    return () => job?.abort();
+    return () => {
+      page.removeEventListener("change", preview);
+      job?.abort();
+    };
   }
   return { mount, movieFrames, schedule, encodeFrames, profile, video, pngZip };
 })();
