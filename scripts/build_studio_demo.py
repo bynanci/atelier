@@ -32,6 +32,8 @@ README = """Atelier · 兩天之間 / Between two days
 4. 回到自己的稿子，展開「紙上尺度」。借一把尺量螢幕上的參考線。
    列印時請選實際大小，量紙上的 50 mm 線段再判斷比例。
 
+另開 pressure.html，拖曳同一條時間軸，比對起收、頓挫和力道。
+用 lens.html 逐格檢查淡墨在 MP4 與 WebM 裡留下的變化。
 two-days.atelier 是取材於范寬與徐渭的模擬練習。時間為虛構範例。
 重新開啟頁面會清空未另存的紀錄。個人畫冊沒有加密。
 spacetime-check.html 可單獨打開測試 3D 效能。資料留在本機。
@@ -45,6 +47,8 @@ Extract the files and open atelier.html offline. Switch to English if needed.
 4. Back on your draft, use the paper scale with a ruler. Print at actual size
    and check the 50 mm bar before trusting the scale.
 
+Open pressure.html to compare two brush movements on a shared clock.
+Open lens.html to see what MP4 and WebM preserve in a faint mark.
 Both dates are fictional. Both studies after Fan Kuan and Xu Wei are simulations.
 Save before closing. Notebook files are unencrypted. The optional hardware test
 in spacetime-check.html runs entirely on your device.
@@ -67,9 +71,23 @@ def notebook() -> bytes:
     return data
 
 
+def pressure() -> bytes:
+    page = (ROOT / "docs/quiet-studio/pressure.html").read_text(encoding="utf-8")
+    for name in ("brush", "material-data", "touch"):
+        tag = f'<script src="../../gallery/{name}.js"></script>'
+        if page.count(tag) != 1:
+            raise ValueError(f"Missing pressure study script {name}")
+        page = page.replace(tag, build_studio.script(build_studio.read(f"{name}.js")))
+    if "<script src=" in page:
+        raise ValueError("Unbundled script in the pressure study")
+    return page.encode()
+
+
 def package() -> bytes:
     files = {
         "atelier.html": build_studio.build_html().encode(),
+        "pressure.html": pressure(),
+        "lens.html": (ROOT / "docs/quiet-studio/lens.html").read_bytes(),
         "spacetime-check.html": build_studio.build_benchmark().encode(),
         "two-days.atelier": notebook(),
         "README.txt": README.encode(),

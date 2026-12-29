@@ -165,6 +165,8 @@ def collect(version: str) -> dict[str, bytes]:
         "docs/quiet-studio/README.md",
         "docs/quiet-studio/video-v3.1.csv",
         "docs/quiet-studio/video_probe.py",
+        "docs/quiet-studio/lens.html",
+        "docs/quiet-studio/lens.py",
         "docs/quiet-studio/film.py",
         "docs/quiet-studio/film.js",
         "docs/quiet-studio/paper-2.png",
@@ -176,6 +178,7 @@ def collect(version: str) -> dict[str, bytes]:
         "docs/chronicle.md",
     ):
         files[name] = (ROOT / name).read_bytes()
+    files["docs/quiet-studio/pressure.html"] = build_studio_demo.pressure()
     files["spacetime-check.html"] = build_studio.build_benchmark().encode()
     files["examples/two-days.atelier"] = build_studio_demo.notebook()
     # The Chinese quick start lives at the root as well as inside docs/.

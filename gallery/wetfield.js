@@ -76,18 +76,30 @@ const AtelierWetfield = (() => {
     }
     for (const stage of [1, 2, 4]) {
       const { start, stroke: s } = clock.items[stage];
-      const mask = new Uint8Array(n), when = new Uint16Array(n);
+      // maxInkMask visits hair by hair. Sort the contacts by material tick
+      // before taking a running maximum, so a later heavy return cannot
+      // move the first water past a blot or dry checkpoint.
+      const mask = new Uint8Array(n);
+      const contacts = new Map();
       const lines = s.strands.map(line => line.flatMap(([x, y, , a]) => [x, y, a]));
       B.maxInkMask(lines, 640, 288, s.radius_100 / 100, (k, coverage, i, u) => {
         const x = k % 640, y = Math.floor(k / 640);
         const j = Math.floor(x / stride) + w * Math.floor(y / stride);
-        if (coverage <= mask[j]) return;
-        mask[j] = coverage;
-        when[j] = Math.ceil((start + (1 - u) * s.samples[i - 1][2] + u * s.samples[i][2]) / DT);
+        const tick = Math.ceil((start + (1 - u) * s.samples[i - 1][2] + u * s.samples[i][2]) / DT);
+        if (!contacts.has(tick)) contacts.set(tick, new Map());
+        const row = contacts.get(tick);
+        row.set(j, Math.max(coverage, row.get(j) || 0));
       });
-      for (let k = 0; k < n; k++) if (mask[k]) {
-        const amount = mask[k] * (stage === 1 ? 0.56 : 1);
-        loads[when[k]].push(k, byte(amount * (1.4 - rate * 0.72)), byte(amount));
+      const ink = stage === 1 ? 0.56 : 1, water = ink * (1.4 - rate * 0.72);
+      for (const tick of [...contacts.keys()].sort((a, b) => a - b)) {
+        for (const [k, peak] of contacts.get(tick)) {
+          const prev = mask[k];
+          if (peak <= prev) continue;
+          // Difference after rounding keeps the total equal to the dry
+          // footprint even if the hairs cross the same cell many times.
+          loads[tick].push(k, byte(peak * water) - byte(prev * water), byte(peak * ink) - byte(prev * ink));
+          mask[k] = peak;
+        }
       }
     }
     // The 32² wash is carried in v1. Keep the liquid local to that wash.

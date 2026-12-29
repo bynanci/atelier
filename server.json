@@ -14,7 +14,7 @@
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/bynanci/atelier/releases/download/v4.0.0/atelier.mcpb",
-      "fileSha256": "6b62960a3192ab1a569cd2dd472e6653bb0399f06d4f8dd371a83284b5b701e6",
+      "fileSha256": "4b49c6f531d85590815d183dfc796fe49044f2d69d96d1635ebad09b1e9fb605",
       "transport": {
         "type": "stdio"
       }

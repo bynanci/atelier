@@ -31,7 +31,7 @@ const AtelierGesture = (() => {
 
   // Keep ordinary subjects such as "my bag feels heavy" available to
   // the drawing and the curator, even in a passage with a counted line.
-  const instruction = /^(?:(?:再|然後|接著|先|慢慢|請|有點|稍微|非常|很|別|不要|不必|不用|繼續|把它|讓它|畫|用|手(?=停|頓|壓|按)|一重一輕|一輕一重|輕|重|快|慢|粗|細|橫|豎|停|頓|稍停|向|往|朝|提|逆|回|壓|飛白|乾[筆斷])|(?:(?:then|and|please|very|a little|make it|keep it|do not|don't|don't ever|never|no) )*(?:(?:one|the other)(?: is)? (?:heavy|light)$|start (?:light|heavy)|pause|stop|flick|lift|hook|reverse|heavy|light|slow|slowly|quick|quickly|fast|soft|softly|hard|firm|press|halfway|dry|thin|fine|thick|up|down|left|right|hold|hesitate|turn|complete|go|draw)\b)/;
+  const instruction = /^(?:(?:再|然後|接著|先|慢慢|請|有點|稍微|非常|很|別|不要|不必|不用|繼續|把它|讓它|畫|用|手(?=停|頓|壓|按)|一重一輕|一輕一重|輕|重|快|慢|粗|細|橫|豎|停|頓|稍停|向|往|朝|提|逆|回|壓|飛白|乾[筆斷])|(?:(?:then|and|please|very|a little|make it|keep it|do not|don't|don't ever|never|no) )*(?:(?:one|the other)(?: is)? (?:heavy|light)$|start (?:light|heavy)|pauses?|stops?|flicks?|lifts?|hooks?|reverse|heavy|light|slow|slowly|quick|quickly|fast|soft|softly|hard|firm|press|halfway|dry|thin|fine|thick|up|down|left|right|hold|hesitate|turn|complete|go|draw)\b)/;
   function cues(text) {
     let open = false;
     return text.replace(/[^,、。!?…;\n|/.]+/g, raw => {
@@ -75,7 +75,7 @@ const AtelierGesture = (() => {
       g.hold = true;
     if (/乾斷|飛白|乾筆|\b(?:dry break|dry brush|broken)\b/.test(text)) g.dry = true;
     if (/逆入|逆鋒|\breverse entry\b/.test(text)) g.reverse = true;
-    if (!g.end && /(?:向|往)?上挑|挑起|挑出|\bflick up(?:wards?)?\b/.test(text)) {
+    if (!g.end && /(?:向|往)?上挑|挑起|挑出|\bflicks? up(?:wards?)?\b/.test(text)) {
       g.end = "flick";
       delete g.direction;
     }
@@ -114,6 +114,9 @@ const AtelierGesture = (() => {
       if (!n || n + mark.strokes > 3 || (part.colour && part.colour !== mark.colour)) return false;
       mark.gestures.push(...Array.from({ length: n }, () => ({ ...props })));
       mark.strokes += n;
+      mark.nextGesture = mark.strokes;
+      if (props.end === "half" || props.end === "open")
+        mark.stop = { index: mark.strokes, raw: piece.raw };
       return true;
     }
     if (resume && (!props.end || mark.stop)) return true;

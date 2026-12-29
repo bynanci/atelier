@@ -18,7 +18,6 @@ ENCODE = """async ([id, fps, format, bitrateScale]) => {
   const log=AtelierMotion.view(AtelierChronicle.study(w,p),p);
   const plan=AtelierRecorder.schedule(AtelierChronicle.timeline(log),{fps});
   const {canvas,render}=AtelierRecorder.movieFrames(log,null,plan,true,false);
-  const {config}=await AtelierRecorder.profile(format,640,288,fps);
   const rows=[];
   let prev,prevM;
   const record=i=>{
@@ -41,10 +40,17 @@ ENCODE = """async ([id, fps, format, bitrateScale]) => {
     prev=curr;prevM=m;
     return c;
   };
-  const {blob}=await AtelierRecorder.video({plan,canvas,render:record,format,bitrateScale});
+  let blob, target=0;
+  if(format==="zip"){
+    ({blob}=await AtelierRecorder.pngZip({plan,render:record,progress(){}}));
+  }else{
+    const {config}=await AtelierRecorder.profile(format,640,288,fps);
+    target=config.bitrate*bitrateScale;
+    ({blob}=await AtelierRecorder.video({plan,canvas,render:record,format,bitrateScale}));
+  }
   const a=document.createElement('a');a.download='local.'+format;
   a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-  return {rows, target:config.bitrate*bitrateScale};
+  return {rows, target};
 }"""
 
 
@@ -53,7 +59,7 @@ def crop(data, x, y):
     return b"".join(data[i:i+29] for i in range(start, start+29*640, 640))
 
 
-def measure(path, fps, rows):
+def measure(path, fps, rows, on_tip=None):
     probe = json.loads(subprocess.check_output([
         "ffprobe", "-v", "error", "-show_entries",
         "stream=codec_name,width,height:frame=best_effort_timestamp_time", "-of", "json", str(path),
@@ -70,14 +76,17 @@ def measure(path, fps, rows):
         "ffmpeg", "-v", "error", "-xerror", "-nostdin", "-threads", "2", "-i", str(path),
         "-fps_mode", "passthrough", "-pix_fmt", "gray", "-f", "rawvideo", "-",
     ], stdout=subprocess.PIPE) as process:
-        for row in rows:
+        for i, row in enumerate(rows):
             data = process.stdout.read(640*288)
             if len(data) != 640*288:
                 raise ValueError("Missing frame")
             if row["change"]:
                 x, y = row["x"], row["y"]
                 active += 1
-                still = crop(prev, x, y) == crop(data, x, y)
+                before, after = crop(prev, x, y), crop(data, x, y)
+                still = before == after
+                if on_tip:
+                    on_tip(i, before, after)
                 frozen += int(still)
                 run = run+1 if still else 0
                 longest = max(longest, run)

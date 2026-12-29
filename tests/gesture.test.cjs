@@ -42,6 +42,15 @@ test("a direction can change independently of a new subject or an explicit addit
   assert.deepEqual(paths("三筆，最後一筆停在一半，別補完。"), [{}, {}, { end: "half" }]);
   assert.deepEqual(paths("Two strokes. Do not stop the second halfway."), [{}, { end: "lift" }]);
   assert.deepEqual(paths("兩筆，再添一筆。"), [{}, {}, {}]);
+  for (const raw of ["兩筆，第一筆重，第二筆很輕。再添一筆，停在一半。",
+    "Two strokes. First heavy, second very light. Add one more stroke. Stop halfway."]) {
+    assert.deepEqual(paths(raw), [{ weight: "heavy" }, { weight: "light" }, { end: "half" }]);
+    assert.equal(compose(raw).marks[0].stop.index, 3);
+  }
+  assert.equal(compose("一筆。再添一筆停在一半。").marks[0].stop.index, 2);
+  const example = compose("Two strokes. The second pauses, then flicks up.");
+  assert.equal(example.marks.length, 1);
+  assert.deepEqual(example.marks[0].gestures, [{}, { hold: true, end: "flick" }]);
   assert.deepEqual(paths("Two strokes. Add one more stroke."), [{}, {}, {}]);
   assert.deepEqual(paths("兩筆，不要再添一筆。"), [{}, {}]);
   assert.deepEqual(paths("一筆逆入，停一下，回鋒。"), [{ reverse: true, hold: true, end: "hook" }]);
@@ -125,6 +134,25 @@ test("arc-length cut preserves the original prefix, a hold freezes travel, heavi
       assert.ok(render({ pace: "fast" }).duration < render({ pace: "slow" }).duration);
       assert.equal(T.elapsed(hold, hold.pivot), T.elapsed(hold, hold.pivot + hold.hold));
       assert.ok(T.elapsed(hold, hold.pivot + hold.hold + 1) > hold.pivot);
+    }
+  }
+});
+
+test("neither the spread nor the loaded tip reaches a raster edge on any material", () => {
+  for (const [medium, templates] of Object.entries(touches)) {
+    for (const template of templates) {
+      for (const end of ["hook", "flick", "lift"]) {
+        const { mask } = T.score({
+          g: { end, weight: "heavy", reverse: true }, template, length: 618, thickness: 67, timing: false,
+        });
+        const name = medium + " " + end;
+        assert.ok(mask.some(Boolean), name);
+        assert.equal(mask.subarray(0, T.W).some(Boolean), false, name);
+        assert.equal(mask.subarray(-T.W).some(Boolean), false, name);
+        for (let y = 0; y < T.H; y++) {
+          assert.equal(mask[y * T.W] + mask[(y + 1) * T.W - 1], 0, name);
+        }
+      }
     }
   }
 });

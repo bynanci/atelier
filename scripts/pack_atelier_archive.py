@@ -166,7 +166,7 @@ def members(data):
         for info in z.infolist():
             name = info.filename
             require(info.orig_filename == name and name not in result and
-                    (name in TAG_FILES or (re.fullmatch(r"data/[0-9]{3}/[a-z]+\.[a-z]+", name)
+                    (name in TAG_FILES or (re.fullmatch(r"data/[0-9]{3}/[a-z]+\.[a-z0-9]+", name)
                                             and name.split("/")[-1] in TYPES)), "duplicate or unsafe path")
             require(info.compress_type == zipfile.ZIP_STORED and not info.flag_bits
                     and info.external_attr == 0o100644 << 16 and info.compress_size == info.file_size <= FILE_LIMIT

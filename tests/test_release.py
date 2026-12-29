@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import csv
 import hashlib
 import io
 import json
@@ -11,6 +12,7 @@ import sys
 import unittest
 import zipfile
 import zlib
+from base64 import b64decode
 from pathlib import Path
 from unittest.mock import patch
 
@@ -88,11 +90,14 @@ class Publication(unittest.TestCase):
 
     def test_offline_demo_has_only_public_studies_and_all_checksums(self):
         with zipfile.ZipFile(ROOT / "docs/quiet-studio/atelier-v4-demo.zip") as kit:
-            names = sorted(["atelier.html", "spacetime-check.html", "two-days.atelier",
+            names = sorted(["atelier.html", "pressure.html", "lens.html", "spacetime-check.html", "two-days.atelier",
                             "README.txt", "LICENSE", "mediabunny.LICENSE"])
             self.assertEqual(kit.namelist(), sorted([*names, "SHA256SUMS.txt"]))
             checks = "".join(f"{hashlib.sha256(kit.read(n)).hexdigest()}  {n}\n" for n in names)
             self.assertEqual(kit.read("SHA256SUMS.txt").decode(), checks)
+            self.assertEqual(kit.read("pressure.html"), demo.pressure())
+            self.assertNotIn(b"<script src=", kit.read("pressure.html"))
+            self.assertEqual(kit.read("lens.html"), (ROOT / "docs/quiet-studio/lens.html").read_bytes())
             book = kit.read("two-days.atelier")
             self.assertEqual(demo.notebook(), book)
             rows = demo.archive.verify(book)
@@ -104,6 +109,29 @@ class Publication(unittest.TestCase):
                 header, strokes, _ = demo.chronicle.deserialize(files["chronicle.jsonl"])
                 self.assertEqual(header["work"], work)
                 self.assertEqual({s["origin"] for s in strokes}, {"simulated_study"})
+
+    def test_lens_matches_the_captured_movie_results(self):
+        folder = ROOT / "docs/quiet-studio"
+        html = (folder / "lens.html").read_text(encoding="utf-8")
+        data = json.loads(html.split('<script type="application/json" id="study">')[1].split("</script>")[0])
+        with (folder / "video-v3.1.csv").open(encoding="utf-8") as f:
+            records = [r for r in csv.DictReader(f) if
+                       (r["work"], r["fps"], r["scale"]) == ("ma-yuan-angler-1195", "60", "1")]
+        self.assertEqual({r["container"] for r in records}, {"mp4", "webm"})
+        for row in records:
+            for key, value in data["scores"][row["container"]].items():
+                self.assertEqual(str(value), row[key])
+        steps = data["steps"]
+        self.assertEqual([r["i"] for r in steps], list(range(75, 88)))
+        self.assertEqual(round(len(steps)*1000/data["fps"], 2), data["scores"]["mp4"]["longest_ms"])
+        for row in steps:
+            for fmt in ("png", "mp4", "webm"):
+                a, b = (b64decode(s, validate=True) for s in row[fmt])
+                self.assertEqual((len(a), len(b)), (29**2, 29**2))
+                if fmt == "png":
+                    self.assertNotEqual(a, b)
+                if fmt == "mp4":
+                    self.assertEqual(a, b)
 
     def test_damaged_or_tagged_png_rejected(self):
         image = (ROOT / "skills/atelier/assets/seal.png").read_bytes()

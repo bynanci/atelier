@@ -14,6 +14,12 @@
 
 「研習與手繪」裡的「跨日畫冊」可讀入 `two-days.atelier`（完整工具包放在 `examples/`）。兩次模擬研習使用虛構日期。可以分別回看，或印在兩頁紙上。詳見[畫冊與保存](../archives.md)及[實體尺寸](../scale.md)。`spacetime-check.html` 供本機測 3D 繪圖，無自動回傳。
 
+## 一筆之內 · Compare two brush movements
+
+用瀏覽器打開 demo 裡的 `pressure.html`，或完整工具包的 [`docs/quiet-studio/pressure.html`](pressure.html)。不用輸入文字。切換「力道」「停頓」「起筆」「收筆」「留白」，選九種材料中的一種。上下兩筆共用同一個時間軸。按 Home 從頭開始，方向鍵移一毫秒，End 看終點。試著在「停頓」看見一筆先停住，另一筆多走了一段，最後兩筆重合。
+
+This sheet compares the actual seven-bristle masks and the contact clock before the studio adds scenery or surface effects. Paper texture and ink colour stay fixed. Change the template to see how a dry break affects the last loaded part of a turn. Press Play to start. Nothing moves on its own.
+
 ## v3.1 · 在自己的草稿上看那一筆
 
 在畫室寫下「兩筆，第一筆重，第二筆很輕。第二筆停在一半，別補完。」按「讓文字入畫」，再按「看這一筆」。拖動時間軸。第二筆行經的前半段保留原來的長度與紙紋。回到原話，在「停在一半」前加上「不要」，再看空白如何改變。
@@ -36,6 +42,7 @@ python3 tests/browser_gesture.py --engine webkit
 python3 tests/browser_review.py
 python3 docs/quiet-studio/film.py /tmp/atelier-paper
 python3 docs/quiet-studio/video_probe.py /tmp/atelier-film-study
+python3 docs/quiet-studio/lens.py /tmp/atelier-film-study /tmp/atelier-tip
 ```
 
 以上從儲存庫根目錄執行。瀏覽器測試另需 [Playwright](../../tests/requirements-browser.txt) 與指定引擎。影片實驗另需 FFmpeg 及 ffprobe。這些工具只在本機跑測試時使用。輸出請指定新目錄。
@@ -70,6 +77,27 @@ SHA-256 依序選用 Web Crypto、CommonJS 的 `node:crypto`、本機 FIPS 180-4
 
 這三例提高 MP4 的目標位元率並未消除停格。想觀察細筆可以試 WebM 並檢查留白。需逐像素比對時可選 PNG 序列與「照回放時間」。保留原本的格式預設。實體整合顯卡、低階手機、Apple Pencil Pro、兩組獨立觀者與跨家族外評仍待專門測試。
 
+### 筆尖是真的停了，還是影片沒有留下這一格
+
+打開離線 demo 的 `lens.html`，或工具包內的 [逐格對照頁](lens.html)。以馬遠材料研習、60 fps、預設位元率為例。先看第 87 幀到第 88 幀。29 × 29 的小區域裡，原始 PNG 有 17 個像素改變亮度，MP4 是 0 個，WebM 有 271 個。右欄把絕對亮度差乘以 32，超過 255 的地方以白色顯示。黑色代表該處亮度相同。變動的數量也包含雜訊。
+
+按 Home 回到第 75 幀。接下來 13 次比較，原稿都有變，MP4 的筆尖區都沒變。這是該片連續最久的一段，合計 216.67 ms。每一對都在當格筆尖的同一個位置取樣，兩對之間則跟著筆走。這個特例不能代表整部影片或所有裝置。
+
+[量測程式](lens.py)讀取上一步的 MP4、WebM 和 `video.csv`。它重新匯出 PNG，檢查同一瀏覽器版本、兩種編碼的所有量測和時間戳，找最長的一段，並列最長時取最早的一段。重跑需同時具備 FFmpeg 的 `libx264rgb` 編碼器、H.264 及 VP9 解碼器。不同版本的編碼器可能選出不同片段。離線對照頁已內含這次的灰階取樣，觀看時不需要解碼器。
+
+### 保留原畫面的離線選項
+
+想保留每一幀時，先在「匯出離線縮時」選 PNG 序列，再選「照回放時間」與 60 fps。解開 ZIP，在有 `frame-000001.png` 的目錄執行以下指令。若選了別的幀率，請一併調整 `-framerate`。這適合這裡的純畫布 RGB 畫面，沒有保存透明度、聲音或可編輯的筆跡。
+
+```sh
+ffmpeg -n -framerate 60 -start_number 1 -i frame-%06d.png \
+  -c:v libx264rgb -crf 0 -preset veryfast -pix_fmt rgb24 -threads 2 paper-rgb.mkv
+```
+
+`lens.py` 也做這次轉檔，並把解碼出的 694 幀逐格和原 PNG 的 RGB 位元組比對，這次全部相同。保留 PNG 或畫冊作為原始資料。部分播放器無法播放 RGB H.264。只要分享觀看版，仍可用畫室內建的 MP4 或 WebM。請先檢查畫面上有沒有不想公開的筆跡或文字。
+
+For a close look, open `lens.html` offline. The three rows compare source PNGs, decoded H.264 and VP9. This is one selected run of faint ink from a simulated study. Use the slider or arrow keys. An optional lossless RGB round trip verified every frame of this clip. These observations do not estimate viewer preference.
+
 ## v3.2 · 水與摩擦聲
 
 在研習的 2D 畫布展開「濕中濕與紙面聲」。選紙面後按「看主筆」，讓播放停在已落墨的地方。分別試「晾乾」和「吸水」。前者將懸浮顏料沉積到紙上，後者在吸水時帶走大部分浮色。厚塗材料另從顏料高度差估算偏左上方的側光。原稿和錄影仍使用乾紙底圖。
@@ -79,6 +107,8 @@ SHA-256 依序選用 Web Crypto、CommonJS 的 `node:crypto`、本機 FIPS 180-4
 [精細 WebGPU 模式](../../gallery/wet-gpu.js)在 640 × 288 紙面使用 D2Q9 格子波茲曼法。每格保留靜止、上下左右和四個對角方向的水量。每一步從相鄰格接水，碰到紙邊就折返。纖維阻力、有限速度與 BGK 鬆弛控制接下來的流向。移動的水帶走一部分浮色。周圍全乾的紙會略過運算。這是簡化的教學模型，沒有對特定紙張校準，也沒有重現整套 MoXi。
 
 測試在一格注入 180 單位的水。紙吸收及蒸發後留下 167。下一步中心留 68，四個軸向鄰格各有 15，四個斜向鄰格各有 2。改在角落滴水，折返讓角落留下 116。晾乾後再走一格時間，沉積色保持不變。
+
+徐渭的研習有一個淡墨先過、濃墨再過的位置。在原尺寸 (296, 91) 處，依目前的主筆接觸取樣，4,096、4,544、4,608 ms 分別增加 120、31、10 單位墨量。可在 4,224 ms 試一次吸水，先前落下的墨會先受影響。這些時間來自材料實驗，並無畫家的歷史筆序紀錄。
 
 事件時間取自然運筆的材料時鐘，向下對齊 64 ms。一個時格只保留最後一次操作。使用 `atelier.surface/v1` JSON，最多 128 次。`duration_ms` 是材料時鐘的總長，`root` 是對應 `atelier.chronicle/v1` 的末行摘要，另以 SHA-256 核對規範化事件。驗證失敗保留原狀。請一併保存兩份檔案。事件不含描述文字、照片或裝置資料。最後回到原始乾紙畫面。影片、逐筆、3D 及手繪保留原本的顯示。
 

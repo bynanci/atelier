@@ -41,6 +41,28 @@ test("material ticks are reproducible after rewind, idle and dry/blot edits on a
   assert.throws(() => F.source(M.view(C.studio(640,288)), null));
 });
 
+test("a lighter crossing reaches the paper before a heavier return, without doubling ink", () => {
+  const w = works.find(row => row.id === "xu-wei-miscellaneous-flowers-1575");
+  const packet = p[w.id], view = M.view(C.study(w, packet), packet);
+  for (const full of [true, false]) {
+    const src = F.source(view, physical[packet.preset], full);
+    const k = 4 * ((full ? 91 : 45) * src.w + (full ? 296 : 148));
+    const load = [0, 0], final = full ? [135, 161] : [142, 169];
+    const main = src.clock.items[2];
+    for (let tick = Math.ceil(main.start/F.DT); tick <= Math.ceil(main.end/F.DT); tick++) {
+      const ms = tick * F.DT;
+      const input = src.deposit(tick, ms === 4224 ? "blot" : null);
+      load[0] += input[k];
+      load[1] += input[k+1];
+      if (ms === 4224) {
+        assert.equal(input[k+3], 2);
+        assert.ok(load[1] >= 120 && load[1] < final[1]);
+      }
+    }
+    assert.deepEqual(load, final);
+  }
+});
+
 test("sidecar is canonical, sealed against a v1 root, ordered and bounded", async () => {
   const root = "f".repeat(64);
   const events = F.edit(F.edit([], "dry", 3011, 6000), "blot", 211, 6000);

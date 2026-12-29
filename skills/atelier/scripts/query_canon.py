@@ -641,7 +641,7 @@ def find_resonance(entries: list[dict[str, Any]], description: str) -> dict[str,
             counted = re.search(r"[一二兩三123]筆|\b(?:one|two|three|[123]|a) (?:[a-z]+ ){0,3}(?:brush ?)?strokes?\b", phrase)
             named = re.search(r"第\s*[一二三123]\s*[筆道條]|最後(?:一)?[筆道條]|\b(?:first|second|third|last)\b", phrase)
             direction = re.match(r"再|然後|接著|先|慢慢|請|有點|稍微|非常|很|別|不要|不必|不用|繼續|把它|讓它|畫|用|手(?=停|頓|壓|按)|一重一輕|一輕一重|輕|重|快|慢|粗|細|橫|豎|停|頓|稍停|向|往|朝|提|逆|回|壓|飛白|乾[筆斷]|"
-                                 r"(?:(?:then|and|please|very|a little|make it|keep it|do not|don't|don't ever|never|no) )*(?:(?:one|the other)(?: is)? (?:heavy|light)$|start (?:light|heavy)|pause|stop|flick|lift|hook|reverse|heavy|light|slow|slowly|quick|quickly|fast|soft|softly|hard|firm|press|halfway|dry|thin|fine|thick|up|down|left|right|hold|hesitate|turn|complete|go|draw)\b", phrase)
+                                 r"(?:(?:then|and|please|very|a little|make it|keep it|do not|don't|don't ever|never|no) )*(?:(?:one|the other)(?: is)? (?:heavy|light)$|start (?:light|heavy)|pauses?|stops?|flicks?|lifts?|hooks?|reverse|heavy|light|slow|slowly|quick|quickly|fast|soft|softly|hard|firm|press|halfway|dry|thin|fine|thick|up|down|left|right|hold|hesitate|turn|complete|go|draw)\b", phrase)
             active = bool(counted or (active and (named or direction)))
             return re.sub(r"(?:停在?|只畫|畫到|走到)一半|停一下|很[輕重]|\bheavy\b", " ", match[0]) if active else match[0]
 

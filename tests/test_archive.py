@@ -24,6 +24,24 @@ def days():
     ]
 
 
+def attachments():
+    with zipfile.ZipFile(ROOT / "docs/quiet-studio/atelier-v4-demo.zip") as demo:
+        book = a.verify(demo.read("two-days.atelier"))
+    files = book[0][2]
+    _, _, root = a.chronicle.deserialize(files["chronicle.jsonl"])
+    surface = dict(schema="atelier.surface/v1", root=root, duration_ms=11385,
+                   events=[dict(kind="blot", at_ms=4224)])
+    files.update({
+        "surface.json": a.canonical({**surface, "sha256": a.digest(a.canonical(surface))}) + b"\n",
+        "still.png": (ROOT / "skills/atelier/assets/seal.png").read_bytes(),
+        "still.jpg": (ROOT / "docs/brush-audit/turn.jpg").read_bytes(),
+        "film.mp4": (ROOT / "docs/quiet-studio/paper.mp4").read_bytes(),
+        "film.webm": b"\x1aE\xdf\xa3opaque-test-payload",
+        "note.txt": "第一筆，墨還很淡。".encode(),
+    })
+    return book
+
+
 def zip_bytes(files):
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as z:
@@ -35,6 +53,22 @@ def zip_bytes(files):
 
 
 class TestNotebook(unittest.TestCase):
+    def test_every_attachment_survives_pack_verify_and_extraction(self):
+        book = attachments()
+        files = book[0][2]
+        self.assertEqual(files.keys(), a.TYPES.keys())
+        data = a.pack(book)
+        self.assertEqual(a.verify(data), book)
+        with tempfile.TemporaryDirectory() as folder:
+            path, out = Path(folder) / "book.atelier", Path(folder) / "unpacked"
+            path.write_bytes(data)
+            subprocess.run([sys.executable, "-IS", a.__file__, "verify", path, "--extract", out],
+                           check=True, capture_output=True)
+            for name, body in files.items():
+                self.assertEqual((out / "data/001" / name).read_bytes(), body)
+        with self.assertRaises(ValueError):
+            a.verify(data.replace(b"film.mp4", b"film.mp9"))
+
     def test_every_bit_and_manifest(self):
         book = days()
         data = a.pack(book)
@@ -92,7 +126,6 @@ class TestNotebook(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("node"), "requires Node.js")
     def test_node_round_trip_and_bad_packet(self):
-        data = a.pack(days())
         script = """
           const assert=require("node:assert/strict"), A=require("./gallery/archive");
           (async()=>{
@@ -106,6 +139,8 @@ class TestNotebook(unittest.TestCase):
             process.stdout.write(out);
           })();
         """
-        rebuilt = subprocess.check_output(["node", "-e", script], cwd=ROOT, input=data)
-        self.assertEqual(data, rebuilt)
-        self.assertEqual(days(), a.verify(rebuilt))
+        for book in (days(), attachments()):
+            data = a.pack(book)
+            rebuilt = subprocess.check_output(["node", "-e", script], cwd=ROOT, input=data)
+            self.assertEqual(data, rebuilt)
+            self.assertEqual(book, a.verify(rebuilt))

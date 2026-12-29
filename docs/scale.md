@@ -34,7 +34,10 @@ if Path("quick-look.usdz").exists():
     raise FileExistsError("quick-look.usdz")
 if not UsdUtils.CreateNewARKitUsdzPackage(Sdf.AssetPath("plate.usda"), "quick-look.usdz"):
     raise RuntimeError("ARKit packaging failed")
-print(Usd.Stage.Open("quick-look.usdz").GetDefaultPrim())
+stage = Usd.Stage.Open("quick-look.usdz")
+if not stage or not stage.GetDefaultPrim():
+    raise ValueError("USDZ has no default prim")
+print(stage.GetDefaultPrim().GetPath())
 ```
 
 ### What was checked
