@@ -283,6 +283,54 @@ def fixture():
     return tuple(grayscale(w, h, plane) for plane in (raw, mask, smooth, straight, sharp, redraw))
 
 
+_SVG_MARKS_OPEN_RE = re.compile(r"""<g\b[^>]*\bid=(["'])your-marks\1[^>]*(/?)>""")
+_SVG_G_TAG_RE = re.compile(r"<(/?)g\b[^>]*(/?)>")
+
+
+def extract_svg_marks(svg_text: str) -> str | None:
+    """Return the exact raw UTF-8 slice of `<g id="your-marks">...</g>` (or self-closing)."""
+    m = _SVG_MARKS_OPEN_RE.search(svg_text)
+    if not m:
+        return None
+    if m.group(2) == "/":
+        return svg_text[m.start() : m.end()]
+    depth = 1
+    pos = m.end()
+    for tm in _SVG_G_TAG_RE.finditer(svg_text, pos):
+        is_close = tm.group(1) == "/"
+        is_self = tm.group(2) == "/"
+        if is_close:
+            depth -= 1
+            if depth == 0:
+                return svg_text[m.start() : tm.end()]
+        elif not is_self:
+            depth += 1
+    return None
+
+
+def audit_svg_marks(original_svg: str, output_svg: str) -> dict:
+    """Verify `<g id="your-marks">` survives background re-transfer byte-identically."""
+    orig_marks = extract_svg_marks(original_svg)
+    out_marks = extract_svg_marks(output_svg)
+    issues = []
+    if orig_marks is None:
+        issues.append("missing_original_marks")
+    if out_marks is None:
+        issues.append("missing_output_marks")
+    orig_bytes = orig_marks.encode("utf-8") if orig_marks is not None else b""
+    out_bytes = out_marks.encode("utf-8") if out_marks is not None else b""
+    if orig_marks is not None and out_marks is not None and orig_bytes != out_bytes:
+        issues.append("marks_modified")
+    return {
+        "passed": not issues,
+        "issues": issues,
+        "original_sha256": hashlib.sha256(orig_bytes).hexdigest() if orig_marks is not None else None,
+        "output_sha256": hashlib.sha256(out_bytes).hexdigest() if out_marks is not None else None,
+        "original_bytes": len(orig_bytes),
+        "output_bytes": len(out_bytes),
+    }
+
+
 def self_test():
     raw, mask, smooth, straight, sharp, redraw = fixture()
     assert audit(raw, raw, mask)["passed"]
@@ -295,7 +343,35 @@ def self_test():
         result = audit(raw, image, mask)
         assert not result["passed"] and reason in result["issues"], result
         print(f"OK: negative control FAIL ({reason}), energy ratio {result['edit']['energy_retention']:.4f}")
-    print("OK: raw trace PASS. No optional packages or network needed.")
+
+    marks_block = (
+        '<g id="your-marks" data-owner="user">'
+        '<path d="M 12.5 18.2 L 19.8 14.1 L 27.3 21.9" fill="none" stroke="#111" stroke-width="2"/>'
+        '<g data-layer="notes"><polyline points="30,40 34,37 39,42" fill="none" stroke="#222"/></g>'
+        "</g>"
+    )
+    svg_orig = f'<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/png;base64,AAA"/>{marks_block}</svg>'
+    svg_rebg = f'<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/png;base64,BBB"/>{marks_block}</svg>'
+    assert audit_svg_marks(svg_orig, svg_rebg)["passed"]
+
+    svg_smoothed = svg_rebg.replace("19.8 14.1", "20.0 18.0")
+    svg_reordered = (
+        '<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/png;base64,BBB"/>'
+        '<g id="your-marks" data-owner="user">'
+        '<g data-layer="notes"><polyline points="30,40 34,37 39,42" fill="none" stroke="#222"/></g>'
+        '<path d="M 12.5 18.2 L 19.8 14.1 L 27.3 21.9" fill="none" stroke="#111" stroke-width="2"/>'
+        "</g></svg>"
+    )
+    svg_dropped = '<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/png;base64,BBB"/></svg>'
+    for tampered, reason in (
+        (svg_smoothed, "marks_modified"),
+        (svg_reordered, "marks_modified"),
+        (svg_dropped, "missing_output_marks"),
+    ):
+        res = audit_svg_marks(svg_orig, tampered)
+        assert not res["passed"] and reason in res["issues"], res
+        print(f"OK: SVG marks negative control FAIL ({reason})")
+    print("OK: raw trace & SVG marks PASS. No optional packages or network needed.")
 
 
 def main():
@@ -303,6 +379,8 @@ def main():
     parser.add_argument("--self-test", action="store_true")
     for name in ("original", "edited", "mask"):
         parser.add_argument("--" + name, type=Path)
+    parser.add_argument("--original-svg", type=Path, help="Original SVG containing <g id=\"your-marks\">.")
+    parser.add_argument("--edited-svg", type=Path, help="Re-transferred SVG to audit for byte-identical marks.")
     for name, default in (
         ("ssim-min", 0.99),
         ("local-min", 0.85),
@@ -319,6 +397,15 @@ def main():
     if args.self_test:
         self_test()
         return 0
+    if args.original_svg or args.edited_svg:
+        if not (args.original_svg and args.edited_svg):
+            parser.error("--original-svg and --edited-svg must both be provided")
+        result = audit_svg_marks(
+            args.original_svg.read_text(encoding="utf-8"),
+            args.edited_svg.read_text(encoding="utf-8"),
+        )
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return 0 if result["passed"] else 1
     if not all((args.original, args.edited, args.mask)):
         parser.error("--original, --edited and --mask are required")
     try:

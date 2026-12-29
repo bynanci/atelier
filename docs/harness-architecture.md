@@ -31,6 +31,25 @@ Prose instructions that frontier models already infer are pruned into compact ma
 - **No Looping Multi-Agent Debates**: Following *MAST* failure and token-overhead findings, Atelier uses deterministic E2E checks as the primary gate and at most one fresh-context review before human merge.
 - **Actionable Linter Remediation**: Both `lint_output.py` and `harness_gate.py` format every failure as `[RULE_ID] <message> -> FIX: <concrete action>` so repair guidance enters context directly.
 
+```bash
+printf 'An 8k photorealistic masterpiece.\n' | python3 skills/atelier/scripts/lint_output.py --response - --mode a --json
+```
+
+```json
+{
+  "ok": false,
+  "mode": "a",
+  "violations": [
+    {
+      "rule_id": "FIRST_ORDER_SLOP",
+      "message": "Detected banned AI-slop keywords: 8k, masterpiece, photorealistic.",
+      "fix": "Replace generic buzzwords with concrete craft nouns (pigment, paper grain, light direction, brush edge).",
+      "formatted": "[FIRST_ORDER_SLOP] Detected banned AI-slop keywords: 8k, masterpiece, photorealistic. -> FIX: Replace generic buzzwords with concrete craft nouns (pigment, paper grain, light direction, brush edge)."
+    }
+  ]
+}
+```
+
 ## Context & Artifact Budgets
 
 | Artifact | Limit | Current |
