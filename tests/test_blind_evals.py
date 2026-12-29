@@ -138,7 +138,7 @@ class BlindReview(unittest.TestCase):
         swapped = [{"id": d["id"], "choice": "B" if d["choice"] == "A" else "A"} for d in decisions]
         second = blind.score(self.key, swapped)
         self.assertTrue(all("Decide-Only" in row["instruction"] for row in self.cards))
-        self.assertEqual(first["bootstrap_iterations"], 1000)
+        self.assertEqual(first["bootstrap_iterations"], 5000)
         self.assertEqual(first["ratings"]["elo_gap"], -second["ratings"]["elo_gap"])
         self.assertEqual(first["ratings"]["elo_first"], second["ratings"]["elo_second"])
         self.assertGreater(first["ratings"]["bradley_terry_95"][0], 0)

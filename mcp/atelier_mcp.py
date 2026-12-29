@@ -77,7 +77,7 @@ CACHE_TTL_MS = 3600000
 VALID_LANGS = ("zh", "en", "both")
 VALID_REGIONS = ("east_asian", "western")
 VALID_GET_FORMATS = ("markdown", "json", "citation")
-VALID_TOKEN_FORMATS = ("css", "dtcg", "tailwind", "tactile-css", "tactile-json")
+VALID_TOKEN_FORMATS = ("css", "dtcg", "tailwind", "tactile-css", "tactile-json", "process-provenance")
 VALID_DTCG_COMPATS = ("2025.10", "hex")
 
 READ_ONLY_TOOL_ANNOTATIONS: dict[str, Any] = {
@@ -688,6 +688,8 @@ def handle_tool_call(
             text = tp.format_tactile_css(matches[0])
         elif fmt == "tactile-json":
             text = json.dumps(tp.build_tactility_profile(matches[0]), ensure_ascii=False, indent=2)
+        elif fmt == "process-provenance":
+            text = json.dumps(tp.build_process_provenance(matches[0]), ensure_ascii=False, indent=2)
         else:
             text = qc.format_css(matches)
         return illustrated(text, matches)

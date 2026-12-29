@@ -194,3 +194,106 @@ def fisher_exact(row_a: tuple[int, int], row_b: tuple[int, int]) -> float:
     observed = weight(row_a[0])
     support = range(max(0, successes - n_b), min(n_a, successes) + 1)
     return sum(weight(x) for x in support if weight(x) <= observed) / math.comb(n_a + n_b, successes)
+
+
+# Medium-conditioned Tier-I physical-surface expectations.
+# High-grain/dry-brush media expect active micro-surface residuals; deliberately
+# veiled/atmospheric/fresco media instead expect low hard-edge density, high quiet
+# Ma, and low neon saturation (S > 0.65), preventing false failures on soft masters.
+TIER1_MEDIUM_BANDS: dict[str, dict] = {
+    "raw_xuan_ink": {
+        "profile": "high_micro_surface",
+        "bounds": {"texture": {"min": 0.8}, "ma_pct": {"min": 20.0}, "saturation_pct": {"max": 25.0}},
+    },
+    "woodblock_bokashi": {
+        "profile": "high_micro_surface",
+        "bounds": {"texture": {"min": 0.8}, "saturation_pct": {"max": 45.0}},
+    },
+    "lithograph_laid_paper": {
+        "profile": "high_micro_surface",
+        "bounds": {"texture": {"min": 0.8}, "ma_pct": {"min": 15.0}, "saturation_pct": {"max": 15.0}},
+    },
+    "oil_impasto_glaze": {
+        "profile": "high_micro_surface",
+        "bounds": {"texture": {"min": 0.9}, "saturation_pct": {"max": 45.0}},
+    },
+    "plaster_bas_relief": {
+        "profile": "high_micro_surface",
+        "bounds": {"texture": {"min": 0.7}, "saturation_pct": {"max": 20.0}},
+    },
+    "sized_silk_ink": {
+        "profile": "soft_atmospheric",
+        "bounds": {"hard_pct": {"max": 8.0}, "ma_pct": {"min": 40.0}, "saturation_pct": {"max": 22.0}},
+    },
+    "buon_fresco_plaster": {
+        "profile": "soft_atmospheric",
+        "bounds": {"hard_pct": {"max": 10.0}, "ma_pct": {"min": 35.0}, "saturation_pct": {"max": 22.0}},
+    },
+    "chalk_matte_oil": {
+        "profile": "soft_atmospheric",
+        "bounds": {"hard_pct": {"max": 10.0}, "ma_pct": {"min": 30.0}, "saturation_pct": {"max": 28.0}},
+    },
+    "silver_foil_tarashikomi": {
+        "profile": "soft_atmospheric",
+        "bounds": {"hard_pct": {"max": 12.0}, "ma_pct": {"min": 30.0}, "saturation_pct": {"max": 30.0}},
+    },
+}
+
+
+def evaluate_tier1_medium(metrics: dict[str, float], preset: str) -> dict:
+    """Evaluate one image's descriptors against its medium-conditioned Tier-I interval."""
+    spec = TIER1_MEDIUM_BANDS.get(preset)
+    if spec is None:
+        raise ValueError(f"Unknown medium preset for Tier-I evaluation: {preset!r}")
+    checks: dict[str, dict] = {}
+    failed: list[str] = []
+    for metric, rule in spec["bounds"].items():
+        if metric not in metrics:
+            raise ValueError(f"Missing descriptor {metric!r} for Tier-I evaluation")
+        val = float(metrics[metric])
+        ok = True
+        if "min" in rule and val < rule["min"]:
+            ok = False
+        if "max" in rule and val > rule["max"]:
+            ok = False
+        checks[metric] = {"value": round(val, 4), **rule, "passed": ok}
+        if not ok:
+            failed.append(metric)
+    return {
+        "preset": preset,
+        "profile": spec["profile"],
+        "passed": not failed,
+        "checks": checks,
+        "failed_checks": failed,
+    }
+
+
+def evaluate_tier1_cases(records: list[dict]) -> dict:
+    """Evaluate matched control/material records under medium-conditioned Tier-I bands.
+
+    Missing images remain strictly 'pending'—never fabricated.
+    """
+    by_case: dict[str, dict] = {}
+    paired_pass: list[tuple[bool, bool]] = []
+    for row in records:
+        preset = row["preset"]
+        case_out: dict[str, dict] = {"preset": preset, "profile": TIER1_MEDIUM_BANDS[preset]["profile"]}
+        for arm in ("control", "material"):
+            m = row.get(arm, {}).get("metrics")
+            if m is None:
+                case_out[arm] = {"status": "pending"}
+            else:
+                case_out[arm] = {"status": "evaluated", **evaluate_tier1_medium(m, preset)}
+        if case_out["control"].get("status") == "evaluated" and case_out["material"].get("status") == "evaluated":
+            paired_pass.append((bool(case_out["control"]["passed"]), bool(case_out["material"]["passed"])))
+        by_case[row["id"]] = case_out
+    complete = len(paired_pass) == len(records) and len(records) > 0
+    return {
+        "status": "complete" if complete else "pending",
+        "evaluated_pairs": len(paired_pass),
+        "target_pairs": len(records),
+        "control_pass": sum(a for a, _ in paired_pass),
+        "material_pass": sum(b for _, b in paired_pass),
+        "mcnemar": mcnemar(paired_pass) if complete else None,
+        "by_case": by_case,
+    }
