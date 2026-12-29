@@ -473,6 +473,7 @@ const AtelierReplay = (() => {
     canvas.height = h.height;
     canvas.setAttribute("role", "img");
     const ctx = canvas.getContext("2d");
+    let paperControls;
     let paint = renderer(log, base);
     const layers = element(space, "div", "ar-layers");
     layers.setAttribute("role", "group");
@@ -606,10 +607,12 @@ const AtelierReplay = (() => {
       mix.textContent = (a === b ? "" : `K/M ${(1000 - ratio) / 10} ∶ ${ratio / 10} · `) + colour;
       recipe.hidden = empty;
       for (const fn of redraw) fn(m, log, paint);
+      paperControls?.update(m, log);
       if (frame === null)
         play.textContent = m.time >= clock.duration ? t("從頭播放", "Replay") : t("播放", "Play");
     }
     function pause() {
+      paperControls?.quiet();
       cancelAnimationFrame(frame);
       frame = null;
       play.textContent = moment.time >= clock.duration ? t("從頭播放", "Replay") : t("播放", "Play");
@@ -688,7 +691,10 @@ const AtelierReplay = (() => {
         labels: layerLabel,
         redraw,
         pause,
-        flatten: () => paint(ctx, moment),
+        flatten: () => {
+          paint(ctx, moment);
+          paperControls?.update(moment, log);
+        },
         drawFloor: (floor) => paint(floor, clock.at(clock.duration)),
       }),
     );
@@ -708,6 +714,17 @@ const AtelierReplay = (() => {
         }),
       }),
     );
+    if (!studio && typeof AtelierSurface !== "undefined") {
+      paperControls = AtelierSurface.mount({
+        page, viewport, canvas, raw, natural, packet: AtelierStudies[h.work], pause, zh,
+        playing: () => frame !== null,
+        seek: (stage, u) => {
+          const item = clock.items.find(e => e.stage === stage);
+          if (item) refresh(item.start + u * (item.end - item.start));
+        },
+      });
+      if (paperControls) cleanup.push(() => paperControls.close());
+    }
     refresh(clock.duration);
     return () => {
       pause();

@@ -211,6 +211,13 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 - [x] Ship [reproducible matched-frame comparisons](docs/quiet-studio/README.md) and an [offline review kit](evals/brush-trial/README.md) with balanced orders, separate cue fidelity and work-level uncertainty.
 - [ ] Run a preregistered, position-swapped review with independent readers. Report ties, uncertainty and cue fidelity separately. See the [proposed acceptance tests](docs/brush-audit/PLAN.md).
 
+## v3.2.0 · Water and friction on the study sheet
+
+- [x] Add an opt-in 320 × 144 WebGL 2 feedback field, a half-size Canvas fallback and a 640 × 288 WebGPU compute experiment. Verify repeatable state on each backend, dry end frames and no redraw at rest.
+- [x] Record optional dry and blot events in [a separate, root-bound surface file](docs/quiet-studio/README.md#v32--水與摩擦聲). Keep archived v1 bytes and all hand samples intact.
+- [x] Generate paper friction locally with Web Audio. Keep it off by default and mute for reduced motion, silence and playback teardown.
+- [ ] Compare diffusion and sound with physical supports and devices. The local control uses software GPU drivers.
+
 ---
 
 ## Non-Goals (Permanent Guardrails)
