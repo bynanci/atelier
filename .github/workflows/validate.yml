@@ -45,6 +45,9 @@ jobs:
 
       - name: Exercise tactile painting and current and historical evaluations
         run: |
+          python3 scripts/harness_gate.py --check
+          python3 scripts/harness_gate.py --self-test
+          python3 skills/atelier/scripts/lint_output.py --self-test
           python3 skills/atelier/scripts/tactile_paint.py --self-test
           python3 skills/atelier/scripts/media_transfer.py --self-test
           python3 -IS scripts/verify_artist_styles.py --self-test

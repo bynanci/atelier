@@ -82,6 +82,23 @@ class MultimodalAndStyleTests(unittest.TestCase):
             md = mt.format_transfer_markdown(res, work)
             self.assertIn("ukiyoe_bokashi", md)
 
+    def test_adaptive_aspect_and_anti_grid_controls(self):
+        by_id = {w["id"]: w for w in tp.load_canon()}
+        # 3:2 landscape and 2:3 portrait preserve aspect ratio in both analysis grid and default output.
+        for rw, rh in ((180, 120), (120, 180)):
+            rgb, w, h = vas._synthetic_aspect_scene(rw, rh)
+            media = mt.analyze_image_rgb(rgb, w, h)
+            self.assertLess(abs((media["cols"] / media["rows"]) - (rw / rh)), 0.04)
+            self.assertIn("aniso", media)
+            self.assertEqual(len(media["aniso"]), media["cols"] * media["rows"])
+            res = mt.transfer_to_artist(media, by_id["vermeer-milkmaid-1658"])
+            self.assertLess(abs((res["width"] / res["height"]) - (rw / rh)), 0.04)
+
+        # Negative control pill-grid is strongly caught by 2D DFT + autocorrelation detector.
+        ctrl = vas.measure_grid_artifact(vas._synthetic_pill_grid_control(240, 260, pitch=10), 240, 260)
+        self.assertGreater(ctrl["dft_radial_peak_ratio"], 25.0)
+        self.assertGreater(ctrl["max_lag_autocorr"], 0.35)
+
     def test_all_48_styles_verified(self):
         report = vas.verify_all_styles()
         self.assertEqual(report["works_verified"], 48)
@@ -91,6 +108,11 @@ class MultimodalAndStyleTests(unittest.TestCase):
         self.assertGreater(report["chromatic_colorfulness"], report["monochrome_colorfulness"])
         self.assertLess(report["chiaroscuro_luma"], report["light_ground_luma"])
         self.assertGreater(report["min_pairwise_distance"], 0.04)
+        self.assertIn("3:2", report["aspect_ratio_checks"])
+        self.assertIn("2:3", report["aspect_ratio_checks"])
+        for aid, scores in report["anti_grid_portrait_240x260"].items():
+            self.assertLess(scores["dft_radial_peak_ratio"], 22.0, aid)
+            self.assertLess(scores["max_lag_autocorr"], 0.28, aid)
 
 
 if __name__ == "__main__":

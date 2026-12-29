@@ -157,6 +157,27 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 ---
 
+## v2.3 · Kinematic brush tactility & drying calibration *(Merged in PR #17)*
+
+- [x] Added hand-drawn brush kinematics (`gallery/brush.js`, `gallery/paint.js`, `skills/atelier/scripts/tactile_paint.py`): entry/exit taper cones, low-speed curved micro-tremor, corner overshoot, pentimento revision traces, drying/seepage calibration, and charcoal smudge/rough edges ([v2.3.0 notes](docs/releases/v2.3.0.md)).
+
+---
+
+## v2.4 · 48-master style verification & offline multimodal transfer *(PR #18 — CI green, awaiting merge)*
+
+- [x] Verified cross-artist differentiation across all 48 public-domain masters, 9 physical media presets, and 11 brushwork grammars (`scripts/verify_artist_styles.py`, side-by-side 6-master `#compare` modal cycling all 48 works in `gallery/studio.js`).
+- [x] Added offline Image, Video (optical-flow kinetic trails), and Sound (PCM Goertzel spectral bands preserving silent *Ma*) transfer in both browser Studio (`gallery/media.js`, `gallery/paint.js`) and zero-dependency Python CLI (`skills/atelier/scripts/media_transfer.py`), verified by 9 headless Chrome E2E tests ([v2.4.0 notes](docs/releases/v2.4.0.md)).
+
+---
+
+## v2.5 · 2026 Agent Harness engineering upgrade & organic stroke transfer *(PR #19 + fix/v2.5.1 — awaiting merge)*
+
+- [x] Pruned `skills/atelier/SKILL.md` (`1,886 → 568` body words, `-69.9%`, `119 → 75` lines) into a lean map while moving step-by-step Mode A/B scaffolding to `skills/atelier/references/workflows/structured-playbook.md` for mid-tier/fast models ([v2.5.0 notes](docs/releases/v2.5.0.md), [harness architecture](docs/harness-architecture.md)).
+- [x] Added root `AGENTS.md` (55 lines), `CLAUDE.md` (12 lines), standalone `skills/atelier/scripts/lint_output.py`, `.claude/settings.json` deny/hook guardrails, immutable `harness/acceptance.json` (+ JSON Schema), and `scripts/harness_gate.py` (AST stdlib audit, SHA-256 frozen-benchmark tamper protection, bounded Stop hook `--max-blocks 2`, and one-shot `--review-packet`).
+- [x] **`v2.5.1` organic stroke transfer fix (`fix/v2.5.1-organic-stroke-transfer`)**: eliminated the `48×52` pill-grid artifact in `skills/atelier/scripts/media_transfer.py` via adaptive aspect-ratio bilinear analysis (up to 96–128 long edge), separable Gaussian structure tensor (`E, F, G`, `σ=2.0`) with anisotropy-guided curved Bézier/polyline strokes, deterministic Bridson Poisson-disk sampling (`r/√2`, `k=30`) + shuffled Z-order, 3-layer Hertzmann coarse-to-fine residual painting, and pure-stdlib 2D DFT radial peak-ratio + spatial autocorrelation anti-grid gates at `240×260` in `scripts/verify_artist_styles.py`.
+
+---
+
 ## Non-Goals (Permanent Guardrails)
 
 `atelier` intentionally refuses to become:

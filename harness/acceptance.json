@@ -1,0 +1,122 @@
+{
+  "schema_version": "1.0.0",
+  "atelier_version": "2.5.0",
+  "context_budgets": {
+    "skill_md_max_body_words": 800,
+    "skill_md_max_lines": 120,
+    "agents_md_max_lines": 150,
+    "claude_md_max_lines": 40,
+    "mcpb_max_bytes": 256000
+  },
+  "frozen_artifacts": {
+    "evals/benchmarks/spoken-prompts-v1.4.jsonl": "e74481f28a5950f4046e875afe5f1a4cd650a31f4b4bd144a3746c6584d28d96",
+    "evals/benchmarks/studio-v1.5.jsonl": "72e563625a1ed80333ac1a7388e4f59642a234396e74d0c7e0c03c06fde35ac1",
+    "evals/benchmarks/reference-baseline.jsonl": "909f891d5879bd8a3d0f46aa1469833fd3876e05c533f7e7aa6746c37a7dab5d",
+    "evals/benchmarks/adversarial-slop-baseline.jsonl": "8a471af83e9c9ce5e9a954b031ac83ddba868475823b65af68b82e90f31e3578",
+    "evals/fixtures/sample-responses.jsonl": "e80473ab76fe06ba6af54c80992dee1bc65395d1170068af37f7f2094c547920"
+  },
+  "invariants": [
+    {
+      "id": "CONTEXT_BUDGET_AND_MAP",
+      "quadrant": "feedforward_semantic",
+      "tier": "fast",
+      "description": "SKILL.md, AGENTS.md, and CLAUDE.md stay within lean context budgets with structured-playbook.md linked for mid-tier models.",
+      "command": "python3 scripts/harness_gate.py --check",
+      "remediation": "Trim verbose prose from SKILL.md into skills/atelier/references/workflows/structured-playbook.md and keep AGENTS.md <= 150 lines."
+    },
+    {
+      "id": "HARNESS_GATE_CONTROLS",
+      "quadrant": "feedforward_deterministic",
+      "tier": "fast",
+      "description": "PreToolUse frozen-file protection, bounded Stop hook, AST stdlib audit, and context-budget rejection controls all pass.",
+      "command": "python3 scripts/harness_gate.py --self-test",
+      "remediation": "Inspect scripts/harness_gate.py and .claude/settings.json to restore missing guardrails."
+    },
+    {
+      "id": "OUTPUT_LINTER_REGRESSION",
+      "quadrant": "feedforward_deterministic",
+      "tier": "fast",
+      "description": "Standalone lint_output.py catches all 8 Atelier output rules while allowing clean Mode A/B, refusal, URL, and prompt-exempted outputs.",
+      "command": "python3 skills/atelier/scripts/lint_output.py --self-test",
+      "remediation": "Update skills/atelier/scripts/lint_output.py rules until all golden and negative controls pass."
+    },
+    {
+      "id": "CANON_RIGHTS_PARITY",
+      "quadrant": "feedback_deterministic",
+      "tier": "full",
+      "description": "All 48 bilingual public-domain works, plugin manifests, version parity, WCAG AA contrast, offline gallery purity, and eval sync validate.",
+      "command": "python3 scripts/validate_canon.py",
+      "remediation": "Fix every reported error from scripts/validate_canon.py and re-sync gallery/eval artifacts if needed."
+    },
+    {
+      "id": "NODE_JS_SEMANTICS",
+      "quadrant": "feedback_deterministic",
+      "tier": "full",
+      "description": "All gallery JS scripts pass syntax checks and Node behavioral unit tests including multimodal analysis.",
+      "command": "node --test tests/*.test.cjs",
+      "remediation": "Inspect failing Node tests under tests/*.test.cjs and fix the corresponding module under gallery/."
+    },
+    {
+      "id": "PYTHON_UNIT_SUITE",
+      "quadrant": "feedback_deterministic",
+      "tier": "full",
+      "description": "All runnable Python unit tests across distribution, harness, MCP Apps, multimodal transfer, and provenance pass.",
+      "command": "python3 -m unittest discover -s tests -v",
+      "remediation": "Fix the failing unit test without weakening frozen benchmark checks or bundle size caps."
+    },
+    {
+      "id": "TACTILE_AND_STYLE_VERIFICATION",
+      "quadrant": "feedback_deterministic",
+      "tier": "full",
+      "description": "Procedural Kubelka-Munk tactility, 48-master style differentiation, and image/video/audio transfer self-tests pass.",
+      "command": "python3 skills/atelier/scripts/tactile_paint.py --self-test && python3 skills/atelier/scripts/media_transfer.py --self-test && python3 -IS scripts/verify_artist_styles.py --self-test",
+      "remediation": "Verify pigment mixing, grammar profiles, and distinct pairwise render distances across all 48 canon works."
+    },
+    {
+      "id": "NO_BEAUTIFICATION_AND_EVALS",
+      "quadrant": "feedback_deterministic",
+      "tier": "full",
+      "description": "Eval harness, historical benchmarks, 2AFC statistics, gesture controls, visual metrics, and Hard No-Beautification negative controls pass.",
+      "command": "python3 scripts/run_evals.py --self-test && python3 scripts/benchmark_evals.py --self-test && python3 scripts/eval_2afc.py --self-test && python3 scripts/audit_no_beautification.py --self-test && python3 -IS scripts/eval_gestures.py --self-test && python3 -IS scripts/eval_visual.py --self-test",
+      "remediation": "Restore unaltered user-trace preservation and resolve failing eval checks without editing frozen baselines."
+    },
+    {
+      "id": "MCP_STDIO_HYGIENE",
+      "quadrant": "feedback_deterministic",
+      "tier": "full",
+      "description": "Dual-era MCP server (2026-07-28 + legacy) emits pure JSON-RPC 2.0 on stdout with zero stray bytes.",
+      "command": "python3 -I mcp/atelier_mcp.py --self-test && python3 -I mcp/atelier_mcp.py --stdio-smoke-test",
+      "remediation": "Keep all logging on stderr and verify MCP response schemas in mcp/atelier_mcp.py."
+    },
+    {
+      "id": "MCPB_BUNDLE_INTEGRITY",
+      "quadrant": "feedforward_deterministic",
+      "tier": "full",
+      "description": "Deterministic atelier.mcpb matches server.json SHA-256, executes in isolation, and stays under 256,000 bytes.",
+      "command": "python3 scripts/build_mcpb.py --check-server-json --verify",
+      "remediation": "Avoid inflating bundled files (including README.md) and rerun scripts/build_mcpb.py --update-server-json --verify."
+    },
+    {
+      "id": "BROWSER_E2E_STUDIO",
+      "quadrant": "feedback_deterministic",
+      "tier": "browser",
+      "description": "Real headless Chrome Playwright suite passes Studio, brush, MCP Apps, voice, 9 media, WebGPU/WebGL2, 18 Mode A downloads, blind review, and multimodal transfers.",
+      "command": "python3 scripts/build_studio.py && python3 tests/browser_studio.py && python3 tests/browser_brush.py && python3 tests/browser_mcp.py && python3 tests/browser_voice.py && python3 tests/browser_materials.py && python3 tests/browser_paper.py && python3 tests/browser_benchmark.py && python3 tests/browser_blind.py && python3 tests/browser_styles_multimodal.py",
+      "remediation": "Fix the failing UI or offline rendering issue and re-run the affected Playwright script; never weaken assertions."
+    },
+    {
+      "id": "ONE_SHOT_FRESH_REVIEW",
+      "quadrant": "feedback_semantic",
+      "tier": "full",
+      "description": "Generate a bounded review packet for at most one clean-context subagent review before opening a PR; human holds final merge.",
+      "command": "python3 scripts/harness_gate.py --review-packet",
+      "remediation": "Address valid findings from the single fresh-context review before requesting human merge."
+    }
+  ],
+  "review_policy": {
+    "mode": "full-stop",
+    "max_stop_hook_blocks": 2,
+    "fresh_subagent_review_before_pr": true,
+    "human_merge_required": true
+  }
+}
