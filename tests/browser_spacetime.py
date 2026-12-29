@@ -138,6 +138,26 @@ def check_view(page):
     assert saved == paper.evaluate("c=>c.toDataURL()")
 
 
+def check_hover_contrast(page):
+    """The Studio's normal hover colour must stay off dark replay controls."""
+    for selector in ('.st-modes [aria-pressed="true"]', '.ar-layer[aria-pressed="true"]', ".ar-play"):
+        control = page.locator(selector)
+        control.hover()
+        ratio = control.evaluate(r"""button => {
+          const luminance = css => {
+            const [r,g,b] = css.match(/\d+/g).map(n => {
+              const c = Number(n)/255;
+              return c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)**2.4;
+            });
+            return 0.2126*r + 0.7152*g + 0.0722*b;
+          };
+          const style = getComputedStyle(button);
+          const a = luminance(style.color), b = luminance(style.backgroundColor);
+          return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+        }""")
+        assert ratio >= 4.5, (selector, ratio)
+
+
 def check_fallback(page):
     page.goto(APP + "#en")
     page.evaluate("""() => {
@@ -147,6 +167,7 @@ def check_fallback(page):
       };
     }""")
     page.click("#chronicle")
+    check_hover_contrast(page)
     mode(page, "orbit")
     expect(page.locator(".ar-content")).to_have_attribute("data-view", "strata")
     expect(page.locator(".st-notice")).to_contain_text("WebGL 2 unavailable")

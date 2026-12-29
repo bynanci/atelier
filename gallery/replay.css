@@ -79,6 +79,8 @@ dialog.ar-replay::backdrop {
   border: 1px solid var(--ar-line);
   cursor: pointer;
   text-align: center;
+  /* Change text and background together without fading through grey. */
+  transition: none;
 }
 .ar-replay :is(button, select):hover:enabled {
   border-color: var(--ar-ink);
@@ -92,8 +94,7 @@ dialog.ar-replay::backdrop {
   color: var(--ar-muted);
   opacity: 0.75;
 }
-.ar-replay [aria-pressed="true"],
-.ar-replay .ar-play {
+.ar-replay button:is([aria-pressed="true"], .ar-play):enabled {
   color: #fffdf6;
   background: var(--ar-ink);
   border-color: var(--ar-ink);
@@ -419,6 +420,7 @@ dialog.ar-replay::backdrop {
   pointer-events: none;
   font-size: 14px;
   color: var(--ar-muted);
+  opacity: 1;
   background: none;
   border: 0;
   padding: 0;
