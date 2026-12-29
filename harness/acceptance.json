@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "atelier_version": "2.5.0",
+  "atelier_version": "2.7.0",
   "context_budgets": {
     "skill_md_max_body_words": 800,
     "skill_md_max_lines": 120,
