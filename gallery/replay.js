@@ -18,6 +18,7 @@ const AtelierReplay = (() => {
   // Recover the original study packet without consulting the network or a
   // particular edition of the catalogue. Study pressure is the coverage byte.
   function packet(log) {
+    if (log.source) log = log.source;
     const { surface: s, paper } = log.header;
     const ink = log.strokes[1],
       wash = log.strokes[13],
@@ -36,7 +37,7 @@ const AtelierReplay = (() => {
       radii: [log.strokes[4].radius_100 / 100, accent.radius_100 / 100],
     };
   }
-  function drawHand(ctx, stroke, visible, studio) {
+  function drawHand(ctx, stroke, visible, studio, tip = null, from = 0) {
     const rows = stroke.samples,
       ink = stroke.pigment.a;
     if (!visible) return;
@@ -49,6 +50,7 @@ const AtelierReplay = (() => {
           last = points.at(-1);
         if (!last || x !== last[0] || y !== last[1]) points.push([x, y]);
       }
+      if (tip && (tip[0] !== points.at(-1)[0] || tip[1] !== points.at(-1)[1])) points.push([tip[0], tip[1]]);
       AtelierBrush.drawMark(ctx, points, ink);
       return;
     }
@@ -56,13 +58,22 @@ const AtelierReplay = (() => {
     ctx.strokeStyle = ctx.fillStyle = ink;
     ctx.lineCap = "round";
     ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(rows[0][0], rows[0][1], 3, 0, Math.PI * 2);
-    ctx.fill();
-    for (let i = 1; i < visible; i++) {
+    if (!from) {
+      ctx.beginPath();
+      ctx.arc(rows[0][0], rows[0][1], 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = Math.max(1, from); i < visible; i++) {
       ctx.beginPath();
       ctx.moveTo(rows[i - 1][0], rows[i - 1][1]);
       ctx.lineTo(rows[i][0], rows[i][1]);
+      ctx.stroke();
+    }
+    const last = rows[visible - 1];
+    if (tip && (tip[0] !== last[0] || tip[1] !== last[1])) {
+      ctx.beginPath();
+      ctx.moveTo(last[0], last[1]);
+      ctx.lineTo(tip[0], tip[1]);
       ctx.stroke();
     }
   }
@@ -72,13 +83,16 @@ const AtelierReplay = (() => {
     const studio = h.track === "studio";
     const p = studio ? null : packet(log),
       stack = p && AtelierBrush.layers(p);
-    const first = studio ? 0 : 19;
+    const ink = p && log.source && AtelierInk.painter(p, stack, log);
+    const first = studio ? 0 : ink ? 5 : 19;
     let lastIndex = first,
+      completed = 0,
       hand = null,
       checkpoint = null;
     function reset() {
       checkpoint?.clearRect(0, 0, w, height);
       lastIndex = first;
+      completed = 0;
     }
     function paint(ctx, moment) {
       const { stage, index, visible, fraction } = moment;
@@ -86,8 +100,10 @@ const AtelierReplay = (() => {
         ctx.fillStyle = h.paper;
         ctx.fillRect(0, 0, w, height);
         if (base) ctx.drawImage(base, 0, 0);
-      } else if (stage === 5) {
+      } else if (stage === 5 || (ink && stage === 4 && fraction === 1)) {
         AtelierBrush.compose(ctx, stack, 4);
+      } else if (ink) {
+        ink.paint(ctx, moment);
       } else {
         const lines = (name, from) =>
           p[name]
@@ -107,20 +123,36 @@ const AtelierReplay = (() => {
         } else AtelierBrush.drawStudy(ctx, stack, partial, stage, progress);
       }
       if (stage !== 5) return;
-      // Allocate pen buffers only for a hand layer. A single stroke never
-      // needs a second checkpoint the size of the paper.
+      // Only full studio segments enter the checkpoint. A partial tip is
+      // redrawn on a separate sheet so it cannot round off the next corner.
+      // Collection marks remain one round-joined path, even on a long hold.
       hand ??= surface(w, height);
-      if (lastIndex > index) reset();
+      if (lastIndex > index || (lastIndex === index && completed > visible)) reset();
       while (lastIndex < index) {
         checkpoint ??= surface(w, height);
         const s = strokes[lastIndex++];
-        drawHand(checkpoint, s, s.samples.length, studio);
+        drawHand(checkpoint, s, s.samples.length, studio, null, completed);
+        completed = 0;
+      }
+      if (studio && strokes[index].samples.length > 256 && visible > completed) {
+        checkpoint ??= surface(w, height);
+        drawHand(checkpoint, strokes[index], visible, true, null, completed);
+        completed = visible;
       }
       hand.clearRect(0, 0, w, height);
       if (checkpoint) hand.drawImage(checkpoint.canvas, 0, 0);
-      drawHand(hand, strokes[index], visible, studio);
+      drawHand(
+        hand,
+        strokes[index],
+        visible,
+        studio,
+        moment.blend ? AtelierMotion.tip(moment) : null,
+        completed,
+      );
       ctx.drawImage(hand.canvas, 0, 0);
     }
+    paint.layer = ink?.layer;
+    paint.prepare = ink?.prepare;
     return paint;
   }
 
@@ -390,8 +422,11 @@ const AtelierReplay = (() => {
   }
   function player(page, choice, zh, attached, draw) {
     const t = tr(zh),
-      { log, base } = choice,
-      { header: h, strokes } = log;
+      { log: raw, base } = choice,
+      h = raw.header;
+    const natural = AtelierMotion.view(raw, AtelierStudies[h.work]);
+    let log = natural,
+      strokes = log.strokes;
     const studio = h.track === "studio";
     const work = workFor(h);
     const names = captions(h, zh);
@@ -435,7 +470,7 @@ const AtelierReplay = (() => {
     canvas.height = h.height;
     canvas.setAttribute("role", "img");
     const ctx = canvas.getContext("2d");
-    const paint = renderer(log, base);
+    let paint = renderer(log, base);
     const layers = element(space, "div", "ar-layers");
     layers.setAttribute("role", "group");
     layers.setAttribute("aria-label", t("畫層", "Layers"));
@@ -488,6 +523,22 @@ const AtelierReplay = (() => {
       }
       return s;
     }
+    if (!studio) {
+      const label = element(options, "label", null, t("運筆", "Replay"));
+      const mode = element(label, "select", "ar-motion");
+      element(mode, "option", null, t("自然運筆", "Brush motion")).value = "natural";
+      element(mode, "option", null, t("逐筆紀錄", "Individual records")).value = "records";
+      mode.onchange = () => {
+        pause();
+        const previous = clock;
+        log = mode.value === "natural" ? natural : raw;
+        strokes = log.strokes;
+        paint = renderer(log, base);
+        clock = C.timeline(log, Number(ma.value));
+        const target = AtelierMotion.remap(moment, previous, clock);
+        refresh(target.time, blank, target.index);
+      };
+    }
     const speed = select(t("速度", "Speed"), [0.25, 0.5, 1, 2, 4, 8]);
     const ma = select(t("停頓", "Pauses"), [0, 0.5, 1, 2, 4]);
     const note = element(page, "div", "ar-note");
@@ -502,18 +553,23 @@ const AtelierReplay = (() => {
       );
     const redraw = [];
     function refresh(ms, empty = false, through) {
+      const previous = moment;
       blank = empty;
       moment = clock.at(ms, through);
       const m = moment,
         i = empty ? 5 : m.stage;
-      if (!canvas.hidden) paint(ctx, m);
+      if (
+        !canvas.hidden &&
+        (previous?.stroke !== m.stroke || previous.elapsed !== m.elapsed || previous.visible !== m.visible)
+      )
+        paint(ctx, m);
       slider.max = String(clock.duration || Math.max(1, strokes.length - 1));
       slider.value = String(clock.duration ? Math.round(m.time) : m.index);
       const remaining = m.pause ? m.pause.start - m.time : 0;
-      const count = t(
-        `第 ${m.index + 1} 筆，共 ${strokes.length} 筆`,
-        `Stroke ${m.index + 1} of ${strokes.length}`,
-      );
+      const count =
+        !studio && log.source
+          ? t(`第 ${m.index + 1} 段，共 ${strokes.length} 段`, `Pass ${m.index + 1} of ${strokes.length}`)
+          : t(`第 ${m.index + 1} 筆，共 ${strokes.length} 筆`, `Stroke ${m.index + 1} of ${strokes.length}`);
       const status = [
         layerLabel(i)[0],
         count,
@@ -541,7 +597,7 @@ const AtelierReplay = (() => {
       chips[0].hidden = chips[1].hidden = a === b;
       mix.textContent = (a === b ? "" : `K/M ${(1000 - ratio) / 10} ∶ ${ratio / 10} · `) + colour;
       recipe.hidden = empty;
-      for (const fn of redraw) fn(m, clock);
+      for (const fn of redraw) fn(m, log, paint);
       if (frame === null)
         play.textContent = m.time >= clock.duration ? t("從頭播放", "Replay") : t("播放", "Play");
     }
@@ -554,6 +610,10 @@ const AtelierReplay = (() => {
       const delta = Math.max(0, now - last);
       last = now;
       refresh(moment.time + delta * Number(speed.value));
+      // Compile coverage during the preceding still, leaving the first
+      // frame of contact free to show the tip instead of skipping ahead.
+      if (moment.pause?.stage < 5 && page.dataset.view !== "orbit")
+        paint.prepare?.(moment.pause.stage, page.dataset.view === "strata");
       if (moment.time >= clock.duration) pause();
       else frame = requestAnimationFrame(tick);
     }
@@ -615,7 +675,6 @@ const AtelierReplay = (() => {
         title,
         viewport,
         canvas,
-        log,
         base,
         zh,
         labels: layerLabel,
@@ -628,11 +687,11 @@ const AtelierReplay = (() => {
     cleanup.push(
       AtelierRecorder.mount({
         page,
-        log,
+        log: raw,
         base,
         zh,
         pause,
-        settings: () => ({ clock, speed: Number(speed.value) }),
+        settings: () => ({ clock: C.timeline(raw, Number(ma.value)), speed: Number(speed.value) }),
       }),
     );
     refresh(clock.duration);

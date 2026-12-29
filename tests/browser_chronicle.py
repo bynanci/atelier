@@ -109,6 +109,79 @@ def check_capture_path(page, path):
     page.keyboard.press("Escape")
 
 
+def check_motion(page):
+    """An active edge must move between events, while a pause leaves the paper alone."""
+    assert page.evaluate("""() => {
+      const C=AtelierChronicle, R=AtelierReplay;
+      const sheet=(width,height)=>Object.assign(document.createElement('canvas'),{width,height}).getContext('2d');
+      const marks=[{colour:"#171717",startMs:50,samples:[
+        [10,20,0,0,0,0],[110,20,500,505,-12,36],[110,20,650,100,0,0],[110,80,720,0,-10,4]
+      ]},{colour:"#171717",startMs:1500,samples:[[135,50,0,0,0,0]]}];
+      const log=C.appendMarks(C.studio(160,100),marks), original=JSON.stringify(log);
+      const clock=C.timeline(AtelierMotion.view(log)), pen=R.renderer(log), ctx=sheet(160,100);
+      const dark=(x,y)=>ctx.getImageData(x,y,1,1).data[0]<50;
+      pen(ctx,clock.at(250));
+      if(!dark(55,20)||dark(66,20)||dark(110,26)) return false;
+      pen(ctx,clock.at(550));
+      if(!dark(110,20)||dark(110,25)) return false;
+      pen(ctx,clock.at(685));
+      if(!dark(110,47)||dark(110,55)) return false;
+      pen(ctx,clock.at(1230));
+      if(!dark(110,80)||dark(135,50)) return false;
+      pen(ctx,clock.at(clock.duration));
+      if(!dark(135,50)) return false;
+      const final=ctx.canvas.toDataURL();
+      pen(ctx,clock.at(250));
+      if(dark(135,50)||dark(110,20)) return false;
+      pen(ctx,clock.at(clock.duration));
+      return original===JSON.stringify(log) && final===ctx.canvas.toDataURL();
+    }""")
+    result = page.evaluate("""() => {
+      const results=[];
+      for (const work of ATELIER_CANON.filter(w=>/fan-kuan|vermeer|tohaku/.test(w.id))) {
+        const p=AtelierStudies[work.id],raw=AtelierChronicle.study(work,p);
+        const view=AtelierMotion.view(raw,p), clock=AtelierChronicle.timeline(view);
+        const ctx=Object.assign(document.createElement('canvas'),{width:640,height:288}).getContext('2d');
+        const paint=AtelierReplay.renderer(view);
+        const frame=t=>{paint(ctx,clock.at(t));return ctx.canvas.toDataURL()};
+        for (const item of clock.items) {
+          const after=frame(item.end);
+          const next=clock.items[item.index+1];
+          if(next && (frame(item.end+1)!==after || frame(next.start)!==after))
+            results.push([work.id,item.stage,"jump between layers"]);
+          const mid=item.start+.47*(item.end-item.start);
+          const first=frame(mid);
+          if(first===after || first===frame(mid+42) || frame(mid)!==first || frame(item.end)!==after)
+            results.push([work.id,item.stage,"active edge or reverse seek"]);
+        }
+      }
+      return results;
+    }""")
+    assert not result, result
+    # For a long studio trace, compare the incremental checkpoint with a
+    # fresh, independent render of the original recorded edges at each seek.
+    assert page.evaluate("""() => {
+      const rows=Array.from({length:650},(_,i)=>[15+(i%150)*1.05,55+35*Math.sin(i*.12),i*12,512,0,0]);
+      const log=AtelierChronicle.appendMarks(AtelierChronicle.studio(200,100),[
+        {colour:'#382035',startMs:0,samples:rows},
+        {colour:'#A12300',startMs:8900,samples:rows.slice(0,20)}]);
+      const sheet=()=>Object.assign(document.createElement('canvas'),{width:200,height:100}).getContext('2d');
+      const paint=AtelierReplay.renderer(log), clock=AtelierChronicle.timeline(log), ctx=sheet();
+      const target=sheet(), hand=sheet();
+      return [15,130,900,6062,7800,9000,6102,1139,1919,9100,clock.duration].every(t=>{
+        const m=clock.at(t);
+        paint(ctx,m);
+        hand.clearRect(0,0,200,100);
+        if(m.index) AtelierReplay.drawHand(hand,log.strokes[0],rows.length,true);
+        AtelierReplay.drawHand(hand,m.stroke,m.visible,true,m.blend?AtelierMotion.tip(m):null);
+        target.fillStyle=log.header.paper;
+        target.fillRect(0,0,200,100);
+        target.drawImage(hand.canvas,0,0);
+        return target.canvas.toDataURL()===ctx.canvas.toDataURL();
+      });
+    }""")
+
+
 def check_zero_duration_keys(page):
     page.evaluate("""()=>{
       const base=Object.assign(document.createElement('canvas'),{width:160,height:80});
@@ -160,11 +233,16 @@ def run(browser, directory):
     expect(page.locator(".ar-note")).to_contain_text("留白")
     page.locator(".ar-seek").press("End")
     label = page.locator(".ar-seek").get_attribute("aria-valuetext")
+    assert "留給你的那一筆" in label and "第 5 段" in label and "停頓" in label
+    expect(page.locator(".ar-motion")).to_have_value("natural")
+    page.locator(".ar-motion").select_option("records")
+    label = page.locator(".ar-seek").get_attribute("aria-valuetext")
     assert "留給你的那一筆" in label and "第 19 筆" in label and "停頓" in label
     page.keyboard.press("Escape")
     assert original == page.locator("#marks").evaluate("c=>c.toDataURL()")
     check_capture_path(page, directory / "coalesced.jsonl")
     check_zero_duration_keys(page)
+    check_motion(page)
     tab = ctx.new_page()
     tab.set_viewport_size({"width": 365, "height": 810})
     tab.goto(page.evaluate("window.ATELIER_COLLECTION"))
@@ -211,10 +289,12 @@ def run(browser, directory):
       const a=make(),b=make();
       return ATELIER_CANON.filter(work=>{
         const p=AtelierStudies[work.id], log=AtelierChronicle.study(work,p);
-        const clock=AtelierChronicle.timeline(log);
-        AtelierReplay.renderer(log)(a.getContext('2d'),clock.at(clock.duration));
         AtelierBrush.compose(b.getContext('2d'),AtelierBrush.layers(p),4);
-        return a.toDataURL()!==b.toDataURL();
+        return [log,AtelierMotion.view(log,p)].some(view=>{
+          const clock=AtelierChronicle.timeline(view);
+          AtelierReplay.renderer(view)(a.getContext('2d'),clock.at(clock.duration));
+          return a.toDataURL()!==b.toDataURL();
+        });
       }).map(w=>w.id)
     }""") == []
     assert not errors, errors

@@ -45,19 +45,20 @@ const AtelierSpacetime = (() => {
     const runs = [];
     let full = 0;
     for (const [i, s] of log.strokes.entries()) {
-      let start = -1;
-      const rows = s.samples,
-        hand = s.origin === "human_marks";
-      for (let j = 0; j <= rows.length; j++) {
-        if (j < rows.length && (hand || rows[j][3])) {
-          if (start < 0) start = j;
-        } else if (start >= 0) {
-          if (hand || j - start > 1) {
-            runs.push([i, start, j - 1]);
-            full += Math.max(1, j - start - 1);
-            if (runs.length > cap) return null;
+      const hand = s.origin === "human_marks";
+      for (const rows of s.strands || [s.samples]) {
+        let start = -1;
+        for (let j = 0; j <= rows.length; j++) {
+          if (j < rows.length && (hand || rows[j][3])) {
+            if (start < 0) start = j;
+          } else if (start >= 0) {
+            if (hand || j - start > 1) {
+              runs.push([i, start, j - 1, rows]);
+              full += Math.max(1, j - start - 1);
+              if (runs.length > cap) return null;
+            }
+            start = -1;
           }
-          start = -1;
         }
       }
     }
@@ -67,10 +68,9 @@ const AtelierSpacetime = (() => {
     const critical = new Map();
     let mandatory = runs.length;
     if (full > cap) {
-      for (const [i, start, end] of runs) {
-        const rows = log.strokes[i].samples;
-        if (!critical.has(i)) critical.set(i, new Uint8Array(rows.length));
-        const selected = critical.get(i);
+      for (const [, start, end, rows] of runs) {
+        if (!critical.has(rows)) critical.set(rows, new Uint8Array(rows.length));
+        const selected = critical.get(rows);
         for (let j = start + 1; j < end; j++) {
           const a = rows[j - 1],
             b = rows[j],
@@ -92,9 +92,8 @@ const AtelierSpacetime = (() => {
     const data = new Float32Array(Math.min(full, cap) * STRIDE);
     let count = 0,
       credit = 0;
-    for (const [i, start, end] of runs) {
+    for (const [i, start, end, rows] of runs) {
       const s = log.strokes[i],
-        rows = s.samples,
         { move, wait } = layers.starts[i],
         stage = STAGES.indexOf(s.stage);
       const color = rgb(palette(s)),
@@ -107,7 +106,7 @@ const AtelierSpacetime = (() => {
             : 0.75 + Math.min(5.2, s.radius_100 / 90) * (0.24 + (0.76 * p) / (stage === 5 ? 1024 : 255));
       let previous = start;
       for (let j = start === end ? start : start + 1; j <= end; j++) {
-        if (full > cap && j < end && !critical.get(i)[j]) {
+        if (full > cap && j < end && !critical.get(rows)[j]) {
           credit += take;
           if (credit < optional) continue;
           credit -= optional;
@@ -141,7 +140,7 @@ const AtelierSpacetime = (() => {
       full,
       axis: layers,
       vertices: count * 4,
-      firstHand: log.header.track === "studio" ? 0 : 19,
+      firstHand: log.header.track === "studio" ? 0 : log.source ? 5 : 19,
     };
   }
 

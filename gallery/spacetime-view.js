@@ -38,7 +38,7 @@ const AtelierTimeView = (() => {
   }
 
   // True isolated layers, never a stack of repeated cumulative screenshots.
-  function strata(host, log, base, labels, t) {
+  function strata(host, log, base, labels, t, paint) {
     const { header: h, strokes } = log;
     const studio = h.track === "studio",
       entries = [];
@@ -52,7 +52,7 @@ const AtelierTimeView = (() => {
       paper.height = Math.round(h.height * scale) || 1;
       const ctx = paper.getContext("2d");
       ctx.scale(scale, scale);
-      entries.push({ sheet, start, end });
+      entries.push({ sheet, ctx, stage, start, end });
       return ctx;
     };
     if (studio) {
@@ -67,9 +67,7 @@ const AtelierTimeView = (() => {
         const start = Math.floor((group * strokes.length) / n),
           end = Math.floor(((group + 1) * strokes.length) / n);
         const label = start === end - 1 ? String(end) : `${start + 1}–${end}`;
-        const pen = append(t("手繪 ", "Pen ") + label, 5, start, end - 1);
-        for (let j = start; j < end; j++)
-          AtelierReplay.drawHand(pen, strokes[j], strokes[j].samples.length, true);
+        append(t("手繪 ", "Pen ") + label, 5, start, end - 1);
       }
     } else {
       const p = AtelierReplay.packet(log);
@@ -77,7 +75,7 @@ const AtelierTimeView = (() => {
       const shape = (ghost, broad) =>
         AtelierBrush.layer(AtelierBrush.studyMask({ ...p, ghost, broad }, "broad"), p.colors[2]);
       const sources = [paper, shape(p.ghost, []), shape([], p.broad), wash, fine];
-      const bounds = [0, 1, 4, 13, 14, 19, strokes.length];
+      const bounds = log.source ? [0, 1, 2, 3, 4, 5, strokes.length] : [0, 1, 4, 13, 14, 19, strokes.length];
       for (let i = 0; i < 6; i++) {
         if (bounds[i] === bounds[i + 1]) continue;
         const ctx = append(labels(i)[0], i, bounds[i], bounds[i + 1] - 1);
@@ -87,17 +85,43 @@ const AtelierTimeView = (() => {
             ctx.rect(0, 0, h.width * 0.9, h.height);
             ctx.clip();
           }
-          ctx.drawImage(sources[i], 0, 0);
-        } else {
-          for (const stroke of strokes.slice(19))
-            AtelierReplay.drawHand(ctx, stroke, stroke.samples.length, false);
+          entries.at(-1).full = sources[i];
         }
       }
     }
     entries.forEach(({ sheet }, i) => sheet.style.setProperty("--level", (entries.length - 1) / 2 - i));
-    return (index) => {
-      for (const { sheet, start, end } of entries)
-        sheet.classList.toggle("st-focus", start <= index && index <= end);
+    return (m) => {
+      for (const entry of entries) {
+        const { sheet, ctx, start, end, stage, full } = entry;
+        const active = start <= m.index && m.index <= end;
+        sheet.classList.toggle("st-focus", active);
+        if (start < 0) continue;
+        const drying = log.source && stage === 1 && m.stage === 2 && m.fraction < 0.68;
+        const key =
+          !log.source || (end < m.index && !drying)
+            ? "full"
+            : start > m.index
+              ? "empty"
+              : m.index + "-" + m.elapsed;
+        if (entry.last === key) continue;
+        entry.last = key;
+        ctx.clearRect(0, 0, h.width, h.height);
+        if (key === "empty") continue;
+        if (stage < 5) {
+          ctx.drawImage(key === "full" ? full : paint.layer(m, true, stage), 0, 0);
+        } else {
+          for (let j = start; j <= end && (key === "full" || j <= m.index); j++) {
+            const current = key !== "full" && j === m.index;
+            AtelierReplay.drawHand(
+              ctx,
+              strokes[j],
+              current ? m.visible : strokes[j].samples.length,
+              studio,
+              current && m.blend ? AtelierMotion.tip(m) : null,
+            );
+          }
+        }
+      }
     };
   }
 
@@ -159,20 +183,7 @@ const AtelierTimeView = (() => {
     ctx.fillText(sec(m.time), x + 16 * dpr, y);
   }
 
-  function mount({
-    page,
-    title,
-    viewport,
-    canvas,
-    log,
-    base,
-    zh,
-    labels,
-    redraw,
-    flatten,
-    drawFloor,
-    pause,
-  }) {
+  function mount({ page, title, viewport, canvas, base, zh, labels, redraw, flatten, drawFloor, pause }) {
     const t = (tw, en) => (zh ? tw : en);
     page.querySelectorAll(".ar-layer").forEach((b) => {
       b.style.setProperty("--tint", S.COLORS[AtelierChronicle.STAGES.indexOf(b.dataset.layer)]);
@@ -249,6 +260,7 @@ const AtelierTimeView = (() => {
       b.dataset.mode = key;
       return b;
     });
+    let log, renderer;
     let mode = "flat",
       drawing = null,
       geometry = null,
@@ -298,7 +310,7 @@ const AtelierTimeView = (() => {
       const rows = m.stroke.samples;
       let last = Math.max(0, m.visible - 1);
       if (m.stage !== 5) while (last > 0 && !rows[last][3]) last--;
-      const s = rows[last],
+      const s = AtelierMotion.tip(m) || rows[last],
         entry = geometry.axis.starts[m.index];
       const height = (entry.move + s[2] + entry.wait * scale) / geometry.axis.length(scale);
       const index = hover?.index ?? m.index;
@@ -309,7 +321,11 @@ const AtelierTimeView = (() => {
         z: height,
       };
       guides(hud.getContext("2d"), view, slice, m, selected, dpr, w, h);
-      info.textContent = labels(stage)[0] + " · " + t(`第 ${index + 1} 筆`, `Stroke ${index + 1}`);
+      const label =
+        log.source && log.header.track !== "studio"
+          ? t(`第 ${index + 1} 段`, `Pass ${index + 1}`)
+          : t(`第 ${index + 1} 筆`, `Stroke ${index + 1}`);
+      info.textContent = labels(stage)[0] + " · " + label;
       info.dataset.stroke = index + 1;
       info.dataset.hover = String(!!hover);
       info.style.borderColor = pigment ? AtelierReplay.palette(log.strokes[index]) : S.COLORS[stage];
@@ -367,8 +383,8 @@ const AtelierTimeView = (() => {
       notice.hidden = !notice.textContent;
       if (flat && m) flatten();
       if (mode === "strata") {
-        flatLayers ??= strata(section, log, base, labels, t);
-        flatLayers(m.index);
+        flatLayers ??= strata(section, log, base, labels, t, renderer);
+        flatLayers(m);
       }
       if (orbit) layout();
     }
@@ -442,10 +458,23 @@ const AtelierTimeView = (() => {
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(layout) : null;
     if (observer) observer.observe(scene);
     else window.addEventListener("resize", layout);
-    redraw.push((moment) => {
+    redraw.push((moment, current, currentPaint) => {
       if (m?.index !== moment.index) hover = pendingPick = null;
       m = moment;
-      if (mode === "strata") flatLayers(m.index);
+      if (log !== current) {
+        const switching = !!log;
+        log = current;
+        renderer = currentPaint;
+        if (switching) {
+          drawing?.destroy();
+          drawing = geometry = flatLayers = null;
+          section.replaceChildren();
+          delete ribbons.dataset.lod;
+          choose(mode);
+          return;
+        }
+      }
+      if (mode === "strata") flatLayers(m);
       else if (mode === "orbit") render();
     });
     choose("flat");

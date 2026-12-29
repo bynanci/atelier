@@ -103,3 +103,35 @@ test("the moving tip stays on the recorded segment, including pauses, repeats an
   assert.equal(together.strokes[6].t_ms - together.strokes[5].t_ms, 590);
   assert.equal(C.timeline(together).duration, together.strokes[6].t_ms);
 });
+
+test("switching clocks preserves position within each pass, its following wait and the pen", () => {
+  const p = packets[works[0].id];
+  const pen = {
+    colour: "#701122",
+    startMs: 100,
+    samples: [
+      [0, 0, 0, 0, 0, 0],
+      [54, 52, 830, 512, 0, 0],
+    ],
+  };
+  const raw = C.appendMarks(C.study(works[0], p), [pen, { ...pen, startMs: 1350 }]);
+  for (const ma of [0, 0.5, 1, 4]) {
+    const natural = C.timeline(M.view(raw, p), ma),
+      records = C.timeline(raw, ma);
+    for (let t = 0; t <= natural.duration; t += 11) {
+      const here = natural.at(t);
+      const mapped = M.remap(here, natural, records);
+      const there = records.at(mapped.time, mapped.index);
+      assert.equal(here.stage, there.stage);
+      if (here.stage === 5) assert.ok(Math.abs(here.elapsed - there.elapsed) < 1e-8);
+      if (here.pause) assert.equal(there.pause?.stage, here.pause.stage);
+      const back = M.remap(there, records, natural);
+      assert.ok(Math.abs(back.time - t) < 1e-8, [ma, t, mapped.time, back.time].join("/"));
+    }
+    const main = natural.items[2];
+    const start = M.remap(natural.at(main.start), natural, records);
+    assert.equal(start.time, records.items[4].start);
+    const end = M.remap(natural.at(main.end, 2), natural, records);
+    assert.equal(end.time, records.items[12].end);
+  }
+});

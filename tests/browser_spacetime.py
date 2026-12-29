@@ -30,7 +30,7 @@ OBSERVE = """() => {
 }"""
 PROBE = """() => {
   const work=ATELIER_CANON[0];
-  const log=AtelierChronicle.study(work,AtelierStudies[work.id]),S=AtelierSpacetime;
+  const p=AtelierStudies[work.id],log=AtelierMotion.view(AtelierChronicle.study(work,p),p),S=AtelierSpacetime;
   const canvas=document.querySelector('.st-ribbons'),ratio=canvas.width/canvas.clientWidth;
   const view=S.camera(canvas.width,canvas.height,640/288,-0.48,0.55);
   const g=S.mesh(log),i=Math.floor(g.count/2)*16;
@@ -48,6 +48,59 @@ PEN = """bends => {
 
 def mode(page, name):
     page.locator(f'[data-mode="{name}"]').click()
+
+
+def check_shared_clock(page):
+    """The ink, lifted sheets and WebGL slice all follow the same scrubber."""
+    slider = page.locator(".ar-seek")
+    select = page.locator(".ar-motion")
+    earlier, later = page.evaluate("""() => {
+      const w=ATELIER_CANON[0], p=AtelierStudies[w.id];
+      const main=AtelierChronicle.timeline(AtelierMotion.view(AtelierChronicle.study(w,p),p)).items[2];
+      return [.31,.56].map(u=>Math.round(main.start+(main.end-main.start)*u));
+    }""")
+
+    def seek(t):
+        slider.evaluate("(el,t)=>{el.value=t;el.dispatchEvent(new Event('input'))}", t)
+
+    def snapshot(selector):
+        return page.locator(selector).evaluate("c=>c.toDataURL()")
+
+    seek(earlier)
+    first = snapshot(".ar-paper")
+    seek(later)
+    second = snapshot(".ar-paper")
+    assert first != second
+    mode(page, "strata")
+    sheets = page.locator(".st-sheet")
+    at_later = snapshot(".st-focus canvas")
+    assert int(slider.input_value()) == later
+    assert sheets.nth(2).evaluate("s=>s.classList.contains('st-focus')")
+    # In the midst of the main brush, the later layers are still blank.
+    assert all(s.locator("canvas").evaluate(
+        "c=>!c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(Boolean)"
+    ) for s in sheets.all()[3:])
+    seek(earlier)
+    assert snapshot(".st-focus canvas") != at_later
+    seek(later)
+    assert snapshot(".st-focus canvas") == at_later
+    select.select_option("records")
+    select.select_option("natural")
+    assert int(slider.input_value()) == later and snapshot(".st-focus canvas") == at_later
+    mode(page, "orbit")
+    info = page.locator(".st-info")
+    expect(info).to_have_attribute("data-stroke", "3")
+    capture = snapshot(".st-hud")
+    seek(earlier)
+    page.wait_for_function("url=>document.querySelector('.st-hud').toDataURL()!==url", arg=capture)
+    select.select_option("records")
+    expect(info).to_have_attribute("data-stroke", re.compile("^(?:[5-9]|1[0-3])$"))
+    select.select_option("natural")
+    expect(info).to_have_attribute("data-stroke", "3")
+    assert int(slider.input_value()) == earlier
+    mode(page, "flat")
+    assert snapshot(".ar-paper") == first
+    slider.press("End")
 
 
 def check_view(page):
@@ -70,6 +123,7 @@ def check_view(page):
     panel = page.locator(".ar-content")
     expect(panel).to_have_attribute("data-view", "flat")
     assert not page.evaluate("draws.length")
+    check_shared_clock(page)
     mode(page, "strata")
     expect(page.locator(".st-sheet")).to_have_count(6)
     expect(page.locator(".st-sheet.st-focus")).to_have_count(1)
@@ -94,7 +148,7 @@ def check_view(page):
         sliders.first.press("ArrowRight")
     sliders.last.press("End")
     page.locator(".ar-seek").press("End")
-    expect(page.locator(".ar-seek")).to_have_attribute("aria-valuetext", re.compile(r"手繪.*筆.*停頓.*秒"))
+    expect(page.locator(".ar-seek")).to_have_attribute("aria-valuetext", re.compile(r"手繪.*段.*停頓.*秒"))
     before = gl.screenshot()
     gl.press("ArrowRight")
     gl.press("ArrowDown")

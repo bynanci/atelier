@@ -112,7 +112,13 @@ const AtelierMotion = (() => {
     }
     add(source[0], 0, 1);
     for (const [name, from, to] of GROUPS) {
-      if (from === 14) add(source[13], 13, 14);
+      if (from === 14) {
+        // Give the wash time to wick into the paper. It has only two
+        // coordinates in the archival sweep, independent of the support.
+        const wash = source[13];
+        const ms = 960 + 2 * (255 - header.surface.dry);
+        add({ ...wash, samples: wash.samples.map((s, i) => [s[0], s[1], i * ms, ...s.slice(3)]) }, 13, 14);
+      }
       add(gesture(source.slice(from, to), known ? packet.motion[name] : null), from, to);
     }
     for (let i = 19; i < source.length; i++) add(source[i], i, i + 1);
@@ -132,6 +138,29 @@ const AtelierMotion = (() => {
     if (!b || !m.blend || (!hand && !b[3])) return a;
     return [a[0] + (b[0] - a[0]) * m.blend, a[1] + (b[1] - a[1]) * m.blend, m.elapsed];
   }
-  return { view, tip };
+  // Keep the same place within a pass when opening its constituent records.
+  // Inter-pass waits retain their own progress. Hand strokes map one-to-one.
+  function remap(moment, from, to) {
+    const grouped = moment.stroke.first !== undefined;
+    const passes = grouped ? from : to,
+      records = grouped ? to : from;
+    const pass = grouped ? moment : passes.items.find((e) => e.stroke.last >= moment.index);
+    const { first, last } = pass.stroke;
+    const start = records.items[first].start,
+      end = records.items[last].end;
+    const sourceEnd = grouped ? pass.end : end;
+    const targetEnd = grouped ? end : pass.end;
+    const index = grouped ? last : pass.index;
+    if (moment.time > sourceEnd && moment.pause) {
+      const waited = (moment.time - sourceEnd) / moment.pause.wait;
+      return { time: targetEnd + waited * to.items[index + 1].wait, index };
+    }
+    const sourceStart = grouped ? pass.start : start;
+    const targetStart = grouped ? start : pass.start;
+    const span = sourceEnd - sourceStart;
+    const progress = span ? (moment.time - sourceStart) / span : 1;
+    return { time: targetStart + progress * (targetEnd - targetStart), index };
+  }
+  return { view, tip, remap };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = AtelierMotion;
