@@ -24,6 +24,22 @@ SVG = "{http://www.w3.org/2000/svg}"
 
 
 class GestureTests(unittest.TestCase):
+    def test_gallery_motion_is_optional_and_retains_the_physics(self):
+        work = tp.load_canon()[0]
+        packet = tp.study_packet(work, include_motion=True)
+        clocks = packet.pop("motion")
+        self.assertEqual(packet, tp.study_packet(work))
+        for key, count in (("ghost", 16), ("broad", 72), ("fine", 32)):
+            rows = clocks[key]
+            self.assertEqual(len(rows), count)
+            self.assertEqual(rows[0][0], 0)
+            self.assertTrue(all(a[0] < b[0] for a, b in zip(rows, rows[1:])))
+            self.assertEqual(rows[-1][1:3], [0, 0])
+            self.assertGreater(max(r[3] for r in rows), 0)
+        motion = tp.study_stroke(work, packet["seed"])["motion"]
+        self.assertEqual([r[0] for r in clocks["broad"]], [round(m["time"] * 1000) for m in motion])
+        self.assertEqual([r[1] for r in clocks["broad"]], [round(m["pressure"] * 255) for m in motion])
+
     def test_power_law_dwell_inertia_and_lift(self):
         for preset in tp.MEDIUM_PRESETS.values():
             with self.subTest(surface=preset["tooth_pattern"]):

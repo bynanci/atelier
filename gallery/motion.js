@@ -1,0 +1,137 @@
+// A playback score is a view of the chronicle. It has no seal and is never
+// serialized. The three groups below are the hairs of three simulated brushes.
+"use strict";
+const AtelierMotion = (() => {
+  const GROUPS = [
+    ["ghost", 1, 4],
+    ["broad", 4, 13],
+    ["fine", 14, 19],
+  ];
+
+  function matches(header, strokes, packet) {
+    if (!packet?.motion || header.edition !== 0 || packet.seed !== header.surface.seed) return false;
+    // An imported log may name a known work but contain a different gesture.
+    // Never apply the gallery clock just because the filename or id matches.
+    return GROUPS.every(([name, from, to]) => {
+      const path = packet.motion[name];
+      return (
+        path?.length === strokes[from].samples.length &&
+        path.every(
+          ([t, p, lift, hold], i) =>
+            Number.isSafeInteger(t) &&
+            (i ? t > path[i - 1][0] : t === 0) &&
+            p >= 0 &&
+            p <= 255 &&
+            lift >= 0 &&
+            lift <= 255 &&
+            hold >= 0,
+        ) &&
+        strokes.slice(from, to).every((s, i) => {
+          const line = packet[name][i];
+          return s.samples.every(
+            ([x, y, , a], j) => line[j * 3] === x && line[j * 3 + 1] === y && line[j * 3 + 2] === a,
+          );
+        })
+      );
+    });
+  }
+
+  // Imported editions need no lookup or added file fields. Recover travel
+  // from the given geometry, retaining the original dry gaps in every hair.
+  function estimate(rows) {
+    let time = 0;
+    return rows.map(([x, y, , coverage], i) => {
+      const a = rows[i - 1],
+        b = rows[i + 1];
+      const distance = a ? Math.hypot(x - a[0], y - a[1]) : 0;
+      const next = b ? Math.hypot(b[0] - x, b[1] - y) : 0;
+      const turn =
+        distance && next
+          ? Math.acos(
+              Math.max(
+                -1,
+                Math.min(1, ((x - a[0]) * (b[0] - x) + (y - a[1]) * (b[1] - y)) / (distance * next)),
+              ),
+            )
+          : 0;
+      const dwell = Math.round(38 * turn);
+      if (i) time += 8 + Math.round(3 * distance) + dwell;
+      return [time, coverage, Math.round(255 * Math.min(1, i / 3, (rows.length - 1 - i) / 4)), dwell];
+    });
+  }
+
+  function gesture(lines, motion) {
+    const middle = lines[Math.floor(lines.length / 2)];
+    const centre = middle.samples.map((row, i) => {
+      let x = 0,
+        y = 0,
+        load = 0,
+        peak = 0;
+      for (const line of lines) {
+        const [px, py, , a] = line.samples[i];
+        x += px * a;
+        y += py * a;
+        load += a;
+        peak = Math.max(peak, a);
+      }
+      return [load ? x / load : row[0], load ? y / load : row[1], 0, peak, 0, 0];
+    });
+    motion ??= estimate(centre);
+    const down = centre.map((_, i) => i > 0 && lines.some((s) => s.samples[i - 1][3] && s.samples[i][3]));
+    const first = down.indexOf(true),
+      last = down.lastIndexOf(true);
+    let time = 0;
+    // Ease into and out of actual contact. Some dry studies have a long
+    // invisible approach or tail. Spend the time on the paper instead.
+    const span = Math.max(1, last - first + 1);
+    const ease = (distance) => Math.max(0, 1 - distance / Math.min(6, span / 3)) ** 2;
+    for (let i = 1; i < motion.length; i++) {
+      const dt = motion[i][0] - motion[i - 1][0];
+      const contact = first >= 0 && i >= first && i <= last;
+      const landing = contact ? 67 * ease(i - first) + 73 * ease(last - i) : 0;
+      time += Math.max(1, Math.round((contact ? dt : Math.min(6, dt)) + landing));
+      centre[i][2] = time;
+    }
+    // A shared clock keeps the pressure cone intact. Lag and split are
+    // already encoded in each bristle's coordinates and contact coverage.
+    const strands = lines.map((s) => s.samples.map(([x, y, , a], i) => [x, y, centre[i][2], a]));
+    return { ...middle, samples: centre, strands, motion };
+  }
+
+  function view(log, packet) {
+    const { header, strokes: source } = log;
+    if (header.track === "studio") return { header, strokes: source, source: log };
+    const known = matches(header, source, packet);
+    const strokes = [];
+    let time = 0;
+    function add(s, from, to) {
+      const gap = source[from].pause_before_ms;
+      time += gap;
+      strokes.push({ ...s, first: from, last: to - 1, t_ms: time, pause_before_ms: gap });
+      time += s.samples.at(-1)[2];
+    }
+    add(source[0], 0, 1);
+    for (const [name, from, to] of GROUPS) {
+      if (from === 14) add(source[13], 13, 14);
+      add(gesture(source.slice(from, to), known ? packet.motion[name] : null), from, to);
+    }
+    for (let i = 19; i < source.length; i++) add(source[i], i, i + 1);
+    return { header, strokes, source: log };
+  }
+
+  // The visible tip is only a partial edge. Do not add points to the source
+  // or interpolate through a lift, a pen-up pause or coincident time samples.
+  function tip(m) {
+    const rows = m.stroke.samples;
+    let i = m.visible - 1;
+    if (i < 0) return null;
+    const hand = m.stroke.origin === "human_marks";
+    if (!hand && !rows[i][3]) return null;
+    const a = rows[i],
+      b = rows[i + 1];
+    if (!b || !m.blend || (!hand && !b[3])) return a;
+    return [a[0] + (b[0] - a[0]) * m.blend, a[1] + (b[1] - a[1]) * m.blend, m.elapsed];
+  }
+  return { view, tip };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = AtelierMotion;

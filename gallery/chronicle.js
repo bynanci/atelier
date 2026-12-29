@@ -559,12 +559,19 @@ const AtelierChronicle = (() => {
         if (item.stroke.samples[mid][2] <= elapsed) low = mid + 1;
         else high = mid;
       }
+      // Upper bound places coincident samples on the same instant. If there
+      // is a following point its time is strictly greater than elapsed.
+      const rows = item.stroke.samples;
+      const blend = low > 0 && low < rows.length && !pause
+        ? (elapsed - rows[low - 1][2]) / (rows[low][2] - rows[low - 1][2])
+        : 0;
       return {
         ...item,
         time,
         pause,
         elapsed,
         visible: time < item.start ? 0 : low,
+        blend,
         fraction: item.end > item.start ? elapsed / (item.end - item.start) : 1,
       };
     }

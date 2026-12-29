@@ -1339,8 +1339,8 @@ def _study_lines(sim, shade, bounds, weight=1.0):
     return lines
 
 
-def study_packet(item: dict, edition: int = 0) -> dict:
-    """Prepare a small public recipe, without speaker input or device samples."""
+def study_packet(item: dict, edition: int = 0, *, include_motion: bool = False) -> dict:
+    """Prepare a public recipe. Only the gallery needs the shared brush clocks."""
     if type(edition) is not int or not 0 <= edition <= 9999:
         raise ValueError("Edition must be in 0..9999")
     key = item["physical_medium"]["medium_preset"]
@@ -1407,7 +1407,7 @@ def study_packet(item: dict, edition: int = 0) -> dict:
     body = (62, 125, 270, 106) if quiet else (52, 48, 482, 192)
     end = (229, 199, 148, 58) if quiet else (329, 165, 236, 96)
     # The two renderers receive the exact same coordinates, opacity, and shade.
-    return {
+    packet = {
         "preset": key,
         "seed": seed,
         "size": list(STUDY_SIZE),
@@ -1426,6 +1426,18 @@ def study_packet(item: dict, edition: int = 0) -> dict:
         "radii": [1.65 if quiet else round(3.12 + 2.0 * p["impasto_height"], 2), 1.35 if quiet else 1.58],
         "notes": {lang: study_notes(item, lang) for lang in ("zh", "en")},
     }
+    if include_motion:
+        # One motion per brush, not per hair. Time already includes the dwell.
+        # Keep pressure separate from the bristles' pigment coverage and skips.
+        packet["motion"] = {
+            name: [
+                [round(m["time"] * 1000), round(m["pressure"] * 255),
+                 round(m["taper"] * 255), round(m["dwell"] * 1000)]
+                for m in sim["motion"]
+            ]
+            for name, sim in (("ghost", ghost_sim), ("broad", stroke), ("fine", tip))
+        }
+    return packet
 
 
 def max_ink_mask(lines: list[list[int]], width: int, height: int, radius: float) -> bytearray:
