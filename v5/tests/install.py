@@ -13,6 +13,8 @@ from pathlib import Path
 DIST = Path(__file__).resolve().parents[2] / "dist/v5"
 NODE = shutil.which("node")
 assert NODE is not None
+# Python's default MIME table differs by platform; YAML has a registered type.
+mimetypes.add_type("application/yaml", ".yaml", strict=False)
 
 
 def run(root, entry, *args, data=None, code=0):
