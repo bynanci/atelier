@@ -1,9 +1,19 @@
 /** JSON-RPC boundary. Validate untrusted messages before dispatch. */
+import { randomBytes } from 'node:crypto'
+
 export type Params = Record<string, unknown>;
 export type RequestID = string | number | bigint;
 
 const maxDepth = 128;
 const maxIntegerDigits = 4300;
+const hasSourceContext = (() => {
+  let source: string | undefined;
+  JSON.parse("0", ((_: string, value: unknown, context?: { source?: string }) => {
+    source = context?.source;
+    return value;
+  }) as any);
+  return source === "0";
+})();
 
 // Preserve JSON number syntax for id, page and limit. A token like 1.0 is
 // deliberately distinct from 1, even when its binary64 value is integral.
@@ -31,6 +41,7 @@ export function parseFrame(line: string): unknown {
   // duplicate key. JSON.parse's reviver sees only the last value for a key.
   const numeric = /-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
   let depth = 0, quoted = false;
+  const numbers: { start: number; end: number; token: string }[] = [];
   for (let i = 0; i < line.length; i++) {
     const c = line[i];
     if (quoted && c === "\\") { ++i; continue; }
@@ -49,28 +60,73 @@ export function parseFrame(line: string): unknown {
       } else if (token.length - Number(c === "-") > maxIntegerDigits) {
         throw new Error("JSON integer exceeds the digit limit");
       }
+      numbers.push({ start: i, end: i + token.length, token });
       i += token.length - 1;
     }
   }
 
-  // Recover exact integer IDs using the original source supplied by Node 22.
-  return JSON.parse(line, (_key: string, value: unknown, context?: { source?: string }) => {
+  if (hasSourceContext) return JSON.parse(line, ((_key: string, value: unknown, context?: { source?: string }) => {
     if (typeof value !== "number") return value;
     const token = context?.source;
-    if (!token) throw new Error("JSON source unavailable. Use Node.js 22 or newer.");
+    if (!token) throw new Error("JSON source unavailable");
     if (/[.eE]/.test(token)) return new FloatToken(value);
     return Number.isSafeInteger(value) ? value : BigInt(token);
-  });
+  }) as any);
+
+  // JSON.parse's reviver source context is unavailable in Node 18. Replace
+  // numeric tokens with private sentinels, then restore their exact syntax.
+  // The random marker cannot collide with attacker-controlled request text.
+  const marker = `\u0000atelier-json-number:${randomBytes(16).toString('hex')}:`;
+  let rewritten = "";
+  let cursor = 0;
+  for (let index = 0; index < numbers.length; index++) {
+    const number = numbers[index];
+    rewritten += line.slice(cursor, number.start) + JSON.stringify(marker + index);
+    cursor = number.end;
+  }
+  rewritten += line.slice(cursor);
+  const parsed = JSON.parse(rewritten);
+  const restore = (value: unknown): unknown => {
+    if (typeof value === "string" && value.startsWith(marker)) {
+      const suffix = value.slice(marker.length);
+      if (/^(?:0|[1-9]\d*)$/.test(suffix)) {
+        const number = numbers[Number(suffix)];
+        if (number && marker + Number(suffix) === value) {
+          if (/[.eE]/.test(number.token)) return new FloatToken(Number(number.token));
+          const integerValue = Number(number.token);
+          return Number.isSafeInteger(integerValue) ? integerValue : BigInt(number.token);
+        }
+      }
+    }
+    if (Array.isArray(value)) return value.map(restore);
+    if (object(value)) {
+      for (const [key, item] of Object.entries(value)) {
+        Object.defineProperty(value, key, { value: restore(item), enumerable: true, writable: true, configurable: true });
+      }
+    }
+    return value;
+  };
+  return restore(parsed);
 }
 
 export function encodeFrame(payload: unknown) {
-  return JSON.stringify(payload, (_key, value: unknown) => {
+  const rawJSON = (JSON as JSON & { rawJSON?: (token: string) => unknown }).rawJSON;
+  let bigintMarker: string | undefined;
+  const pending = new Map<string, string>();
+  const serialized = JSON.stringify(payload, (_key, value: unknown) => {
     if (typeof value === "number" && !Number.isFinite(value)) throw new Error("Non-finite JSON result");
     if (typeof value === "bigint") {
-      return (JSON as JSON & { rawJSON(token: string): unknown }).rawJSON(String(value));
+      if (rawJSON) return rawJSON(String(value));
+      bigintMarker ??= `__atelier_raw_bigint_${randomBytes(16).toString('hex')}_`;
+      const marker = bigintMarker + pending.size + "__";
+      pending.set(JSON.stringify(marker), String(value));
+      return marker;
     }
     return value;
   });
+  let output = serialized;
+  for (const [marker, digits] of pending) output = output.replace(marker, digits);
+  return output;
 }
 
 export function rpcError(id: RequestID | null, code: number, message: string, data?: Params) {

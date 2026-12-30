@@ -2,7 +2,7 @@
 
 [package]
 name = "atelier-c2pa"
-version = "5.0.0"
+version = "5.0.1"
 edition = "2024"
 rust-version = "1.96"
 publish = false

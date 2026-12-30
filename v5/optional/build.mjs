@@ -1,9 +1,10 @@
 // Explicit installation only. No toolkit or MCP invocation runs Cargo.
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const here = import.meta.dirname
+const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
 const offline = args.includes('--offline')
 const tools = [...new Set(args.filter((arg) => arg !== '--offline'))]

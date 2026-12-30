@@ -301,11 +301,16 @@ export function formatCSS(items: StudyReference[], tailwind = false) {
 
 const extensions = (data: object) => ({ "dev.bynanci.atelier": data });
 
-// Node 22 supports rawJSON. Preserve the .0 suffix of integral DTCG color components.
+// Use rawJSON when available to preserve the .0 suffix of integral DTCG color components.
+class DecimalFallback {
+  constructor(private readonly value: number) {}
+  toJSON() { return `__ATELIER_DTCG_DECIMAL_${this.value.toFixed(1)}__`; }
+}
+
 function decimal(value: number) {
-  return Number.isInteger(value)
-    ? (JSON as JSON & { rawJSON(token: string): unknown }).rawJSON(value.toFixed(1))
-    : value;
+  if (!Number.isInteger(value)) return value;
+  const rawJSON = (JSON as JSON & { rawJSON?: (token: string) => unknown }).rawJSON;
+  return rawJSON ? rawJSON(value.toFixed(1)) : new DecimalFallback(value);
 }
 
 export function formatDTCG(items: StudyReference[], compat = "2025.10") {
@@ -369,7 +374,10 @@ export function formatDTCG(items: StudyReference[], compat = "2025.10") {
     $extensions: extensions({ ...metadata, count: items.length }),
     artworks: Object.fromEntries(items.map(item => [item.id, tokens(item)])),
   };
-  return JSON.stringify(payload, null, 2);
+  const output = JSON.stringify(payload, null, 2);
+  return typeof (JSON as JSON & { rawJSON?: unknown }).rawJSON === "function"
+    ? output
+    : output.replace(/"__ATELIER_DTCG_DECIMAL_(-?\d+\.\d)__"/g, "$1");
 }
 
 const formats = [...getFormats, "css", "dtcg", "tailwind"];

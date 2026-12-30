@@ -179,7 +179,7 @@ dependencies = [
 
 [[package]]
 name = "atelier-c2pa"
-version = "5.0.0"
+version = "5.0.1"
 dependencies = [
  "base64 0.22.1",
  "c2pa",
