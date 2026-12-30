@@ -107,6 +107,26 @@ function renderer(log:Log, base:HTMLCanvasElement|null = null, originalHand?:HTM
     stack = p && AtelierBrush.layers(p);
   const ink = p && log.source && AtelierInk.painter(p, stack!, log as unknown as Parameters<typeof AtelierInk.painter>[2]);
   const first = studio ? 0 : ink ? 5 : 19;
+  // A second transparent surface can round antialiased pixels on transfer.
+  // Draw ordinary hand logs directly. For dense recordings, check the
+  // browser's alpha-copy path before keeping an incremental checkpoint.
+  let incremental = !studio || strokes.reduce((n, s) => n + s.samples.length, 0) > 4096;
+  let testedCopy = !studio;
+  function canCopy(source:Context, destination:Context) {
+    const side = Math.min(64, w, height);
+    source.fillStyle = "#382035";
+    for (let i = 0; i < 256; i++) {
+      source.globalAlpha = (i + 1) / 256;
+      source.fillRect(i % side, Math.floor(i / side) % side, 1, 1);
+    }
+    source.globalAlpha = 1;
+    destination.drawImage(source.canvas, 0, 0);
+    const bytes = source.getImageData(0, 0, side, side).data;
+    const copied = destination.getImageData(0, 0, side, side).data;
+    source.clearRect(0,0,w,height);
+    destination.clearRect(0,0,w,height);
+    return bytes.every((v,i) => v === copied[i]);
+  }
   let lastIndex = first,
     completed = 0,
     hand:Context|null = null,
@@ -162,6 +182,20 @@ function renderer(log:Log, base:HTMLCanvasElement|null = null, originalHand?:HTM
     // redrawn on a separate sheet so it cannot round off the next corner.
     // Collection marks remain one round-joined path, even on a long hold.
     hand ??= surface(w, height);
+    if (incremental && !testedCopy) {
+      testedCopy = true;
+      checkpoint = surface(w, height);
+      incremental = canCopy(checkpoint, hand);
+      if (!incremental) checkpoint = null;
+    }
+    if (!incremental) {
+      hand.clearRect(0, 0, w, height);
+      for (let i = first; i < index; i++)
+        drawHand(hand, strokes[i], strokes[i].samples.length, true);
+      drawHand(hand, strokes[index], visible, true, moment.blend ? AtelierMotion.tip(moment) : null);
+      ctx.drawImage(hand.canvas, 0, 0);
+      return;
+    }
     if (lastIndex > index || (lastIndex === index && completed > visible)) reset();
     while (lastIndex < index) {
       checkpoint ??= surface(w, height);

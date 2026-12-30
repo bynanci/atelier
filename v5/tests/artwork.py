@@ -91,6 +91,29 @@ def check_original_surface(page):
     }""")
 
 
+def check_dense_replay(page):
+    """Cross the incremental threshold and seek backwards across a long hand log."""
+    assert page.evaluate("""() => {
+        const canvas = () => Object.assign(document.createElement('canvas'), {width:320,height:180}).getContext('2d')
+        const rows = Array.from({length:5000},(_,i)=>[10+(i%240)*1.1,80+54*Math.sin(i*.023),i*6,512,0,0])
+        const log = AtelierChronicle.appendMarks(AtelierChronicle.studio(320,180),
+            [{colour:'#382035',startMs:0,samples:rows}])
+        const clock = AtelierChronicle.timeline(log)
+        const player = AtelierReplay.renderer(log)
+        const out = canvas(), direct = canvas(), pen = canvas()
+        return [200,2401,15260,30000,8271,60,29994].every(t=>{
+            const m = clock.at(t)
+            player(out,m)
+            pen.clearRect(0,0,320,180)
+            AtelierReplay.drawHand(pen,m.stroke,m.visible,true,m.blend ? AtelierMotion.tip(m) : null)
+            direct.fillStyle = log.header.paper
+            direct.fillRect(0,0,320,180)
+            direct.drawImage(pen.canvas,0,0)
+            return direct.canvas.toDataURL() === out.canvas.toDataURL()
+        })
+    }""")
+
+
 def compare(baseline, candidate):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(
@@ -104,6 +127,7 @@ def compare(baseline, candidate):
             page.goto(source.resolve(strict=True).as_uri())
             pages.append(page)
         check_original_surface(pages[1])
+        check_dense_replay(pages[1])
         presets = [p.evaluate("Object.keys(AtelierMaterialData.physical)") for p in pages]
         if len(presets[0]) != 9 or presets[0] != presets[1]:
             raise ValueError(f"Material list changed: {presets}")
