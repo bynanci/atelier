@@ -146,6 +146,17 @@ def collect(version: str) -> dict[str, bytes]:
         "scripts/check_lessons.py",
         "scripts/eval_brush_review.py",
         "evals/brush-trial/README.md",
+        "evals/meaning/README.md",
+        "evals/meaning/pairs.json",
+        "evals/meaning/baseline.json",
+        "evals/meaning/current.json",
+        "evals/meaning/measure.cjs",
+        "evals/meaning/report.cjs",
+        "evals/meaning/compare.py",
+        "evals/meaning/trial.js",
+        "tests/meaning_trial.test.cjs",
+        "tests/browser_meaning_trial.py",
+        "docs/quiet-studio/meaning.png",
         "evals/brush-trial/design.json",
         "evals/brush-trial/review.html.in",
         *(f"gallery/{name}.js" for name in eval_brush_review.SCRIPTS),
@@ -178,6 +189,7 @@ def collect(version: str) -> dict[str, bytes]:
         "docs/chronicle.md",
     ):
         files[name] = (ROOT / name).read_bytes()
+    files["evals/meaning/trial.html"] = build_studio_demo.meaning_trial()
     files["docs/quiet-studio/pressure.html"] = build_studio_demo.pressure()
     files["spacetime-check.html"] = build_studio.build_benchmark().encode()
     files["examples/two-days.atelier"] = build_studio_demo.notebook()

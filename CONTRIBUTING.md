@@ -102,7 +102,9 @@ python3 scripts/check_links.py --check-iiif-cors --strict --report dist/iiif.jso
 
 A warning identifies a gated page or restricted browser access. Inspect the accompanying API fields. A wrong accession, invalid IIIF payload or dead link fails the strict run. Only a timed-out endpoint gets one more attempt. The report preserves the first timeout and a repeated failure still fails the job. GitHub Actions keeps the JSON evidence for 30 days.
 
-The [v4 demo](docs/quiet-studio/README.md) is a snapshot. For v4.0.0, compare the checked-in ZIP to the current build with `python3 -IS scripts/build_studio_demo.py --check`. Use `--output dist/demo.zip` for a new local copy. The earlier v3 brush demo stays fixed as the motion control.
+The [v4 demo](docs/quiet-studio/README.md) is a snapshot. After changing the studio, rebuild the [offline kit](docs/quiet-studio/README.md) with `python3 -IS scripts/build_studio_demo.py`. Compare the checked-in ZIP to the current build with `python3 -IS scripts/build_studio_demo.py --check`. Use `--output dist/demo.zip` for a new local copy. The earlier v3 brush demo stays fixed as the motion control.
+
+For a change to the passage reader, run `node evals/meaning/measure.cjs` and inspect the per-class counts. After checking the public examples, regenerate only `evals/meaning/current.json` with the same command redirected to that file. Keep the original pair list and baseline available for comparison. See the [offline study](evals/meaning/README.md) before testing with creators. Keep participant data out of Git.
 
 ## Prepare a version
 

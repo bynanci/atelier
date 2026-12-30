@@ -108,6 +108,14 @@ jobs:
           cache-dependency-path: tests/requirements-browser.txt
       - run: python3 -m pip install --disable-pip-version-check -r tests/requirements-browser.txt
       - run: python3 scripts/build_studio.py
+      - name: Check offline passage replay, pigment regions and the optional anonymous study
+        run: |
+          python3 scripts/build_studio_demo.py --check
+          python3 tests/browser_meaning.py
+          python3 tests/browser_meaning_paint.py
+          python3 tests/browser_meaning_trial.py
+          python3 -m zipfile -e docs/quiet-studio/atelier-v4-demo.zip dist/offline-demo
+          python3 tests/browser_meaning_trial.py dist/offline-demo/meaning-trial.html
       - name: Compare endpoints with the frozen brush demo and exercise blind forms
         run: |
           python3 tests/browser_gesture.py
