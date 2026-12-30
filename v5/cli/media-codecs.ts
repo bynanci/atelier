@@ -1,5 +1,5 @@
-// The core decoders stay local. Only otherwise unsupported image formats use
-// the same optional Pillow adapter as the v4 CLI.
+// JPEG and WebP go to the optional Rust worker over pipes. No path is sent.
+import { executable } from "./native.js"
 import { spawnSync } from "node:child_process"
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, readdirSync, realpathSync } from "node:fs"
 import { dirname, isAbsolute, join } from "node:path"
@@ -177,19 +177,14 @@ export function decodeImage(path: string, budget?: Budget): Frame {
 }
 
 function decodeOptional(raw: Buffer, pixels: number): Frame {
-  const adapter = [
-    "import io,struct,sys",
-    "from PIL import Image",
-    "with Image.open(io.BytesIO(sys.stdin.buffer.read()), formats=['JPEG', 'WEBP']) as source:",
-    "    if source.width * source.height > int(sys.argv[1]): sys.exit(3)",
-    "    image=source.convert('RGB')",
-    "    sys.stdout.buffer.write(struct.pack('>II', *image.size)+image.tobytes())",
-  ].join("\n")
-  const proc = spawnSync("python3", ["-I", "-c", adapter, String(pixels)],
-    { input: raw, maxBuffer: pixels * 3 + 8, timeout: 30_000 })
+  const jpeg = raw[0] === 0xff && raw[1] === 0xd8
+  const webp = raw.toString("latin1", 0, 4) === "RIFF" && raw.toString("latin1", 8, 12) === "WEBP"
+  if (!jpeg && !webp) throw Error("Unsupported image format (use PNG, PPM/PGM, JPEG or WebP)")
+  const proc = spawnSync(executable("decode"), ["--max-pixels", String(pixels)],
+    { input: raw, maxBuffer: Math.max(128, pixels * 3 + 8), timeout: 30_000 })
   if (proc.status === 3) throw Error("Image pixel budget exceeded")
   if (proc.error || proc.status !== 0 || proc.stdout.length < 8)
-    throw Error("Unsupported image format without optional Pillow (use PNG or PPM/PGM)")
+    throw Error("Failed to decode JPEG/WebP with atelier-decode")
   const width = proc.stdout.readUInt32BE(0), height = proc.stdout.readUInt32BE(4)
   checkPixels(width, height, pixels)
   if (proc.stdout.length !== width * height * 3 + 8) throw Error("Invalid image payload")

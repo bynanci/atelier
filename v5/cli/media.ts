@@ -203,7 +203,7 @@ function selfTest(works: Work[]) {
 }
 
 const help = `Usage: media_transfer [--image FILE | --audio FILE | --video-frames PATH] [options]
-  --image FILE          Local PNG/PPM/PGM or JPEG/WebP with optional Pillow
+  --image FILE          Local PNG/PPM/PGM or JPEG/WebP with optional atelier-decode
   --audio FILE          Local PCM WAV
   --video-frames PATH   Ordered directory of frames or JSON descriptor
   --artist ID           Canon artwork ID or auto (default)

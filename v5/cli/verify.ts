@@ -1,6 +1,5 @@
 import { parseArgs } from 'node:util'
-import { spawnSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
+import { companion } from './native.js'
 import { readLog, finalPNG } from './frames.js'
 import chronicle from '../core/chronicle.js'
 
@@ -65,11 +64,8 @@ export async function main(args: string[]) {
       return 0
     }
     if (v.signed) {
-      const verifier = fileURLToPath(new URL('../../../optional/c2pa-provenance/verify.py', import.meta.url))
-      const result = spawnSync('python3', [verifier, positionals[0], v.signed, log.root], {
-        stdio: 'inherit',
-      })
-      if (result.status !== 0) throw Error('Check the embedded credential and the optional SDK.')
+      if (companion('c2pa', ['verify', positionals[0], v.signed, log.root]) !== 0)
+        throw Error('Check the embedded credential and the replay.')
     } else if (v['expected-root'] === undefined)
       console.log('Internal consistency only. An unsigned seal can be recomputed.')
     console.log(`OK ${log.strokes.length} strokes, SHA-256 ${log.root}`)

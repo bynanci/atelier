@@ -34,14 +34,31 @@ node mcp/atelier_mcp.mjs --self-test --stdio-smoke-test
 
 The remaining commands are `media_transfer.mjs`, `lint_output.mjs`, `verify_chronicle_chain.mjs` and `export_iiif.mjs`. To migrate an old command, remove Python-only flags such as `-IS`, then replace its interpreter and script path. Keep original files and choose an unused destination. A verified hash alone cannot prove authorship.
 
-Local speech recognition, C2PA signing or credential verification, and optional Pillow image decoding retain their Python environments. These integrations are outside the regular Node runtime. Media codecs, microphones and GPU acceleration depend on the device. Use PNG frames when movie encoders are unavailable.
+## 選用 Rust 工具
+
+從完整工具包解壓後的根目錄挑選需要的項目。只有安裝才呼叫 Cargo。語音和圖片用 Rust 1.91.1 以上，簽章需要 Rust 1.96.0 以上。初次建置可能下載鎖定的套件，已備妥工具鏈和套件快取可加 `--offline`。工具包不附平台執行檔、語音模型或憑證。畫室、Skill 一般查詢和 MCP 不必安裝這些工具。
+
+```sh
+node optional/build.mjs decode voice
+node optional/build.mjs c2pa
+```
+
+* **聽寫** 在本機執行 `node optional/voice/voice.mjs transcribe`。請自備可信任的 whisper.cpp 和多語 GGML 模型。先編輯逐字稿，再執行 `describe`。原本的 Breeze safetensors 需要另存轉換，轉換器可能使用 Python。詳見 [語音說明](optional/voice/README.md)。
+* **JPEG 和 WebP** 安裝 [圖片解碼器](optional/decode/README.md) 後，沿用 `media_transfer.mjs --image` 和 `--video-frames`。建置 libwebp 需要 C 編譯器。
+* **本機簽章** 以 `node optional/c2pa/sign_draft.mjs` 簽署新的草稿副本或從歷程重繪的 PNG。以 `verify_chronicle_chain.mjs FILE --signed PNG` 驗證後者。憑證身分會隨圖揭露。自簽憑證的信任須另行確認。詳見 [簽署與驗證](optional/c2pa/README.md)。
+
+執行檔安裝在 `optional/bin/`。若單獨安裝 Skill，可將 `ATELIER_NATIVE_DIR` 設為這個可信任目錄的絕對路徑。請勿指向下載區或其他人可寫入的位置。選配工具缺失時該操作會停止，不會自行安裝或改用雲端。
 
 ## Building from the source checkout
 
 Use Node 22+, npm and Python 3.10+ for packaging and independent v4 comparisons. Run `npm ci`, `npm run check`, `npm run build`, `npm test` and `python3 v5/tests/install.py` from the repository root. The release candidate is staged in `dist/v5/`. Sources for the shared WebAssembly module live in `engine/`. Run `cargo build --locked --release --target wasm32-unknown-unknown` with Rust 1.91.1 and compare `target/wasm32-unknown-unknown/release/atelier_engine.wasm` with `v5/vendor/engine.wasm`. The release PNG encoder uses zlib 1.3.2, built separately with Zig 0.14.1 via `sh engine/build-deflate.sh`. Both modules are already embedded in distributed programs.
 
+Use `python3 -B v5/tests/descriptions.py` to compare fresh CLI and consecutive MCP responses to the v4 reader. To time complete startups, run `python3 -B v5/tests/benchmark.py --only description --query-rounds 48 --v4-root ../atelier`. Add `--previous-v5 /path/to/extracted/previous-kit` for a three-way comparison. Each run must return the same bytes. The MCP process reuses the public catalogue and cue tables only. Restart it when replacing the kit.
+
+To exercise local workers from the checkout, run `node dist/v5/optional/build.mjs voice decode c2pa` with Rust 1.96.0 selected and then `node v5/tests/native.mjs`. The signature test uses OpenSSL and temporary credentials. The voice test uses an edited transcript. To check inference, supply your own local model separately. A fresh `npm run build` replaces the staging tree, so keep your private data and installed toolkit elsewhere.
+
 ## 匯入限制
 
-`media_transfer.mjs` 接受一般檔案，單檔最多 24 MiB，每張影像最多 1,600 萬像素。影片描述檔最多 1 MiB，影格路徑限在描述檔目錄內，不跟隨符號連結。最多讀取 12 張影格，合計上限為 64 MiB 和 3,200 萬像素。內建解碼路徑支援 8 位元非交錯 PNG 與 PPM、PGM。JPEG、WebP 可選用 Pillow。
+`media_transfer.mjs` 接受一般檔案，單檔最多 24 MiB，每張影像最多 1,600 萬像素。影片描述檔最多 1 MiB，影格路徑限在描述檔目錄內，不跟隨符號連結。最多讀取 12 張影格，合計上限為 64 MiB 和 3,200 萬像素。內建解碼路徑支援 8 位元非交錯 PNG 與 PPM、PGM。JPEG、WebP 使用選配的 atelier-decode，動畫只取第一幀。
 
 SVG 手繪層可以是單純的向量片段或一個 `<g id="your-marks">` 群組。保留原始座標、換行與屬性順序。遇到主動內容、外部連結、樣式表或不支援的 XML 標記會停止輸出，保留來源。

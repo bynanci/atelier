@@ -47,8 +47,14 @@ def update(text):
             text = text.replace(prefix+"scripts/"+name+".mjs","node skills/atelier/scripts/"+name+".mjs")
             for path in ("skills/atelier/scripts/", "mcp/"):
                 text = text.replace(prefix+path+name+".mjs", "node "+path+name+".mjs")
-    return text.replace("~/.venvs/atelier-sign/bin/python scripts/verify_chronicle_chain.mjs",
-                        'PATH="$HOME/.venvs/atelier-sign/bin:$PATH" node skills/atelier/scripts/verify_chronicle_chain.mjs')
+    return (text.replace("~/.venvs/atelier-sign/bin/python scripts/verify_chronicle_chain.mjs",
+                         "node skills/atelier/scripts/verify_chronicle_chain.mjs")
+                .replace("docs/chronicle.md` 的 Python 指令", "docs/chronicle.md` 的 Node.js 指令")
+                .replace("scripts/chronicle.py", "scripts/verify_chronicle_chain.mjs")
+                .replace("between Python and browser rasterizers", "between the CLI and browser rasterizers")
+                .replace("separately from the Python runtime", "in the source checkout")
+                .replace("optional/voice-companion/", "optional/voice/")
+                .replace("optional/c2pa-provenance/", "optional/c2pa/"))
 
 
 def package_skill():
@@ -86,7 +92,12 @@ def package_mcp():
     files[entry] = (OUT / entry).read_bytes()
     files["manifest.json"] = dumps(manifest)
     files["zlib.LICENSE"] = (ROOT / "v5/vendor/zlib.LICENSE").read_bytes()
-    files["README.md"] = (ROOT / "v5/README.md").read_bytes()
+    # Keep the installation note, excluding links to optional workers that
+    # only exist in the full toolkit.
+    intro, marker, _ = (ROOT / "v5/README.md").read_text().partition("## Commands from the extracted toolkit")
+    if not marker:
+        raise ValueError("Missing boundary for MCPB installation notes")
+    files["README.md"] = intro.rstrip().encode() + b"\n"
     for name, data in files.items():
         if name.startswith("mcp/"):
             write(name, data)
@@ -108,24 +119,23 @@ def package_mcp():
 
 
 def package_optional():
-    for folder in ("voice-companion", "c2pa-provenance"):
-        for name in ("requirements.txt", "README.md"):
-            rel = "optional/"+folder+"/"+name
-            write(rel, update((ROOT/rel).read_text()).encode() if name.endswith(".md") else (ROOT/rel).read_bytes())
-    rel = "optional/voice-companion/voice.py"
-    voice = (ROOT/rel).read_text().replace("query_canon.py","query_canon.mjs")
-    voice = voice.replace('sys.executable, "-I", "-X", "utf8", str(QUERY)', '"node", str(QUERY)')
-    if '"node", str(QUERY)' not in voice:
-        raise ValueError("Stale voice companion bridge")
-    write(rel,voice.encode())
-    rel = "optional/c2pa-provenance/sign_draft.py"
-    signer = (ROOT/rel).read_text()
-    old = json.loads((ROOT / "plugin.json").read_bytes())["version"]
-    signer = signer.replace('VERSION = "'+old+'"','VERSION = "'+VERSION+'"')
-    start, end = signer.index("def read_chronicle("),signer.index("def chronicle_manifest(")
-    signer = signer[:start] + (ROOT/"v5/optional/replay.py").read_text() + "\n\n" + signer[end:]
-    write(rel,signer.encode())
-    write("optional/c2pa-provenance/verify.py",(ROOT/"v5/optional/verify.py").read_bytes())
+    # Strict allowlist. Cargo targets, user models, keys and executables are
+    # machine-local. Neither packaging nor normal use compiles the workers.
+    tree = ROOT / "v5/optional"
+    files = ["build.mjs"]
+    for worker, extra in {
+        "voice": ["src/wav.rs", "tests/workflow.rs", "tests/fixtures/whisper.rs"],
+        "decode": ["tests/worker.rs", *("tests/fixtures/" + name for name in (
+            "baseline.jpg", "progressive.jpg", "baseline.rgb", "cmyk.jpg", "cmyk.rgb",
+            "alpha.webp", "alpha.rgb", "animated.webp", "animated.rgb"))],
+        "c2pa": ["src/pixels.rs", "src/profile.rs", "src/sdk.rs", "src/tests.rs"],
+    }.items():
+        files.extend(f"{worker}/{name}" for name in ("Cargo.toml", "Cargo.lock", "src/main.rs", "README.md", *extra))
+    for name in files:
+        path = tree / name
+        if not path.is_file() or path.resolve() != path:
+            raise ValueError(f"Missing or indirect native source: {name}")
+        write("optional/" + name, path.read_bytes())
 
 
 def package_kit():

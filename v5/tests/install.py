@@ -16,7 +16,7 @@ assert NODE is not None
 
 def run(root, entry, *args, data=None, code=0):
     env = dict(os.environ, PATH="", PYTHONHOME="unavailable")
-    for key in ("NODE_PATH","NODE_OPTIONS","ATELIER_ROOT"):
+    for key in ("NODE_PATH","NODE_OPTIONS","ATELIER_ROOT","ATELIER_NATIVE_DIR"):
         env.pop(key,None)
     result = subprocess.run([NODE,root/entry,*args],input=data,capture_output=True,
                             cwd=root.parent,env=env,timeout=60)
@@ -31,7 +31,15 @@ def verify(tmp):
     kit=tmp/"Atelier 先試"
     with zipfile.ZipFile(DIST/"atelier-5.0.0.zip") as z:
         assert z.testzip() is None
+        assert all(not n.endswith((".py",".exe",".pem",".key",".bin")) and
+                   "/target/" not in n and "/bin/" not in n for n in z.namelist())
         z.extractall(kit)
+    for worker in ("voice", "c2pa", "decode"):
+        assert (kit/"optional"/worker/"Cargo.lock").is_file()
+    run(kit,"optional/voice/voice.mjs","--help",code=2)
+    run(kit,"optional/c2pa/sign_draft.mjs","--help",code=2)
+    run(kit,"skills/atelier/scripts/media_transfer.mjs","--image",
+        kit/"optional/decode/tests/fixtures/baseline.jpg",code=2)
     for rel in ["plugin.json",".claude-plugin/plugin.json","gemini-extension.json","server.json"]:
         assert json.loads((kit/rel).read_bytes())["version"]=="5.0.0"
     assert b'version: "5.0.0"' in (kit/"skills/atelier/SKILL.md").read_bytes()

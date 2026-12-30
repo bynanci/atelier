@@ -59,6 +59,21 @@ async function compile() {
     stdin: { contents: launch('v5/cli/query'), resolveDir: process.cwd() },
     outfile: cli + '/query_canon.mjs',
   })
+  for (const [name, entry] of [
+    ['voice', 'voice'],
+    ['c2pa', 'sign_draft'],
+  ]) {
+    await build({
+      ...node,
+      stdin: {
+        contents: `import {companion} from './v5/cli/native.ts'
+        try { process.exitCode = companion('${name}',process.argv.slice(2)) }
+        catch (error) { console.error(error.message); process.exitCode = 2 }`,
+        resolveDir: process.cwd(),
+      },
+      outfile: out + '/optional/' + name + '/' + entry + '.mjs',
+    })
+  }
   const entries = {}
   for (const [name, entry] of Object.entries(inputs)) {
     entries[name] = 'entry:' + entry

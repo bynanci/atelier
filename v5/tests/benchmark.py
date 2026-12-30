@@ -68,7 +68,8 @@ def benchmark(name, commands, args, rounds):
     print(f"Matched {sum(map(len, reference.values())):,} bytes per invocation including stdout and stderr")
     for label, samples in durations.items():
         change = median(durations["v5"]) / median(samples) - 1
-        comparison = "" if label == "v5" else f"  v5 change {change:+.2%}"
+        faster = sum(new < old for new, old in zip(durations["v5"], samples))
+        comparison = "" if label == "v5" else f"  v5 change {change:+.2%} (faster in {faster}/{rounds} rounds)"
         print(f"  {label} median {median(samples):.2f} ms  range {min(samples):.2f}–{max(samples):.2f} ms{comparison}")
 
 
