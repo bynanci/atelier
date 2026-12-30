@@ -60,7 +60,7 @@ export function parseFrame(line: string): unknown {
       } else if (token.length - Number(c === "-") > maxIntegerDigits) {
         throw new Error("JSON integer exceeds the digit limit");
       }
-      numbers.push({ start: i, end: i + token.length, token });
+      if (!hasSourceContext) numbers.push({ start: i, end: i + token.length, token });
       i += token.length - 1;
     }
   }
@@ -73,6 +73,10 @@ export function parseFrame(line: string): unknown {
     return Number.isSafeInteger(value) ? value : BigInt(token);
   }) as any);
 
+  // Validate before rewriting so a leading zero or an unquoted numeric key
+  // cannot become valid JSON when its number is replaced by a string.
+  if (!numbers.length) return JSON.parse(line);
+  JSON.parse(line);
   // JSON.parse's reviver source context is unavailable in Node 18. Replace
   // numeric tokens with private sentinels, then restore their exact syntax.
   // The random marker cannot collide with attacker-controlled request text.

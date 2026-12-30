@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-curl -fsSL https://zlib.net/fossils/zlib-1.3.2.tar.gz -o "$work/src.tgz"
+curl -fsSL --retry 3 https://github.com/madler/zlib/releases/download/v1.3.2/zlib-1.3.2.tar.gz -o "$work/src.tgz"
 echo "bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16  $work/src.tgz" | sha256sum -c -
 tar xzf "$work/src.tgz" -C "$work"
 z="$work/zlib-1.3.2"

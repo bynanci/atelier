@@ -1,4 +1,4 @@
-name: Release Atelier v5.0.0
+name: Release Atelier v5.0.1
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-v5.0.0
+  group: release-v5.0.1
   cancel-in-progress: false
 
 jobs:
@@ -18,7 +18,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -42,20 +41,20 @@ jobs:
           trap 'rm -f "$manifest"' EXIT
           unzip -p dist/v5/atelier.mcpb manifest.json > "$manifest"
           npx --yes @anthropic-ai/mcpb validate "$manifest"
-          python3 -c 'import json; m=json.load(open("dist/v5/server.json")); assert m["version"] == "5.0.0" and m["packages"][0]["fileSha256"]'
+          python3 -c 'import json; m=json.load(open("dist/v5/server.json")); assert m["version"] == "5.0.1" and m["packages"][0]["fileSha256"]'
       - name: Create the versioned release and upload the complete packages
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh release view v5.0.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo 'v5.0.0 already exists. Refusing to replace an immutable release.' >&2
+          if gh release view v5.0.1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'v5.0.1 already exists. Refusing to replace an immutable release.' >&2
             exit 1
           fi
-          gh release create v5.0.0 -R "$GITHUB_REPOSITORY" --target main \
-            --title 'Atelier v5.0.0 · Rust engine and offline TypeScript studio' \
-            --notes-file docs/releases/v5.0.0.md --latest \
-            dist/v5/atelier-5.0.0.zip \
+          gh release create v5.0.1 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title 'Atelier v5.0.1 · Node 18 compatibility and Skill packaging' \
+            --notes-file docs/releases/v5.0.1.md --latest \
+            dist/v5/atelier-5.0.1.zip \
             dist/v5/atelier-skill.zip \
             dist/v5/atelier.mcpb \
             dist/v5/atelier.html \
