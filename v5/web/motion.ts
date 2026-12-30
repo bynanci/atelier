@@ -2,19 +2,18 @@
 export type Sample = [x:number,y:number,ms:number,pressure:number,tiltX:number,tiltY:number]
 export type Movement = [ms:number,pressure:number,lift:number,hold:number]
 type Band = 'ghost'|'broad'|'fine'
-type Packet = Record<Band,number[][]> & { seed:number, motion:Record<Band,Movement[]> }
+export type Packet = Record<Band,number[][]> & { seed:number, motion:Record<Band,Movement[]> }
 type Hold = { centre:number, reach:number, dwell:number, half:number }
-type Stroke = {
+export type Stroke = import("../core/chronicle.js").Stroke & {
   samples:Sample[], origin:'human_marks'|'simulated_study', pause_before_ms:number,
   t_ms:number, strands?:number[][][], motion?:Movement[], holds?:Hold[],
   travelAt?:(elapsed:number)=>number, first?:number, last?:number
 }
-type Header = { track:'studio', edition:number, surface:null } |
-              { track:'east_asian'|'western', edition:number, surface:{seed:number,dry:number} }
+type Header = import("../core/chronicle.js").Header
 interface Log { header: Header, strokes: Stroke[] }
 interface Item { stroke: Stroke, start:number, end:number, index:number, wait:number }
 type Clock = {items: Item[]}
-type Moment = Item & { time:number,elapsed:number,visible:number,blend:number,pause?:Item }
+type Moment = Item & { time:number,elapsed:number,visible:number,blend:number,pause?:Item|null }
 const GROUPS: [Band,number,number][] = [
   ["ghost", 1, 4],
   ["broad", 4, 13],

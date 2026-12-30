@@ -1,9 +1,10 @@
+import type {SealedLog} from './chronicle.js'
 /** A single STORE-only RO-Crate/BagIt writer for Node and the two studio pages. */
 type Bytes=Uint8Array<ArrayBuffer>
 type Members=Record<string,Bytes>
 export type Session = {start:string,end:string,files:Members}
 type Dependencies = {
- chronicle:{MAX_BYTES:number,deserialize:(text:string)=>Promise<{root:string,header:{track:string}}>,digest256:(b:Bytes)=>Promise<Bytes>},
+ chronicle:{MAX_BYTES:number,deserialize:(text:string)=>Promise<SealedLog>,digest256:(b:Bytes)=>Promise<Bytes>},
  surface:{deserialize:(raw:string,root:string,ms:number)=>Promise<unknown>},
  recorder:{crc32:(data:Bytes)=>number,fields:(...items:(number|number[])[])=>Bytes}
 }

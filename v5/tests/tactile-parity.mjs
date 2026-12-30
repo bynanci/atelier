@@ -10,7 +10,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
-import chronicle from '../../gallery/chronicle.js'
 
 const expected = {
   packets: '8f611a7522e32b1f8e65f2828f0b07746883e2e547e2458aa5f749b70d3abce7',
@@ -38,12 +37,14 @@ try {
     stdin: {
       resolveDir: root,
       contents: `export {canon} from './v5/core/files.ts'
+ export {default as chronicle} from "./v5/core/chronicle.ts"
  export {studyPacket,profileJSON,formatTactileCSS} from './v5/cli/study.ts'
  export {formatMarkdown} from './v5/cli/tactile-format.ts'
  export {frames} from './v5/cli/frames.ts'`,
     },
   })
   const t = await import(pathToFileURL(outfile))
+  const { chronicle } = t
   const works = t.canon()
   assert.equal(works.length, 48)
   let n = 0

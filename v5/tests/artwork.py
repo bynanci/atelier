@@ -89,13 +89,26 @@ def compare(baseline, candidate):
                 raise ValueError(f"RGBA changed for {case}: {old} != {new}")
             results.append({"case": case, "sha256": new})
 
+        archive = """async () => {
+          const canvas = document.createElement('canvas')
+          const model = AtelierReading.compose("月亮是紅的……也許是藍的。", ATELIER_CANON, ATELIER_NOTES)
+          const {blob} = await AtelierRecorder.pngZip({
+            plan:{count:3}, signal:new AbortController().signal, progress:()=>{},
+            render:i=>{AtelierPrint.draw(canvas,model,i,237);return canvas;}
+          })
+          const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
+          return [...new Uint8Array(digest)].map(n => n.toString(16).padStart(2,'0')).join('')
+        }"""
+        zip_old, zip_new = (page.evaluate(archive) for page in pages)
+        if zip_old != zip_new:
+            raise ValueError(f"Browser PNG sequence ZIP changed: {zip_old} != {zip_new}")
         old, new = (download_examples(page) for page in pages)
         if old != new:
             raise ValueError(f"Downloaded artwork changed: {old} != {new}")
         if errors:
             raise ValueError(errors)
         return {"chromium": browser.version, "materials": presets[0], "cases": results[:len(cases)],
-                "gesture_and_media": results[len(cases):], "downloads": new}
+                "gesture_and_media": results[len(cases):], "downloads": new, "png_zip": zip_new}
 
 
 if __name__ == "__main__":
