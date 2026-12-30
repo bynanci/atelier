@@ -44,6 +44,18 @@ Chromium 151.0.7922.34，停用 GPU，時間包含構圖和 Canvas2D 紙紋。�
 
 另測九種媒材各兩種版次與寬度，合計 21 組 RGBA 雜湊逐案一致。月亮兩組的時間有重疊，無法據此保證每次都更快。紙紋處理原需一份 9,720,000 bytes 畫布副本。九個預設媒材依最大位移各延遲 4–12 列回寫，只需 24,000–72,000 bytes 的輸出緩衝區。此數字不含原畫布、噪聲格點與瀏覽器其他配置。
 
+### Wasm 在畫室能省多少時間
+
+用 Chromium 151 在本機合成 48 件 640 × 288 研習靜態圖，只在隔離頁面中替換紙紋函式。每輪從已解開的資料開始，建立四個圖層、合成與讀回 RGBA。未計入啟動、Wasm 首次編譯或雜湊。三次測量各暖機一輪、交錯六輪，四層合成輸出完全相同。
+
+| 48 件合成的中位數 | JavaScript | Rust → Wasm | 縮短 |
+| --- | ---: | ---: | ---: |
+| 單獨執行 | 1,845 ms | 1,677 ms | 9.1% |
+| 單獨執行複測 | 1,780 ms | 1,702 ms | 4.4% |
+| 同時執行其他本機測試 | 3,874 ms | 3,784 ms | 2.3% |
+
+Wasm 在兩次單獨執行的六輪中分別快四輪、兩輪，在同時跑其他測試時快三輪。用時範圍重疊，這一台機器的結果不足以支持在所有裝置預設啟用。逐筆局部更新與手機仍待實測。
+
 ## 下載大小
 
 | 檔案 | v4.1.0 bytes | v4.1.1 bytes | 減少 |
@@ -56,6 +68,8 @@ Chromium 151.0.7922.34，停用 GPU，時間包含構圖和 Canvas2D 紙紋。�
 | 畫室內的 study-data.js | 726,122 | 337,235 | 53.6% |
 
 各列有包含關係，不可相加。以 [v4.1.0 工具包](https://github.com/bynanci/atelier/releases/download/v4.1.0/atelier-4.1.0.zip) 的三組公開 PNG/TXT 作固定輸入，兩包都含 159 個項目。八張公開 PNG 的濾波掃描列和解碼後 RGBA 均相同。壓縮僅限打包清單中的公開圖版與範例，兩款印章也只調整壓縮。創作者另存的檔案、原跡、畫冊與附件不經此步驟。
+
+另在同一個 Chromium 151 開啟兩版單檔畫室，重新下載的三張 PNG 和三份手記逐位元組相同。用新下載的範例打包為 16,594,028 bytes。比較 v4.1.0 發布檔的預存圖與當次重畫的 v4.1.0 圖，拖鞋有 15 個像素不同、星期三 4 個、鯨魚 18 個。這 37 個差異的確切環境成因尚未確認。固定輸入打包與重新繪圖分開計算。
 
 公開研習的首點仍用絕對座標，後續整數差每軸加 128 存一個位元組。時間保留小端序毫秒，力道、收尖與停頓各保留原值。展開後包含手記的完整 JSON 與 v4.1.0 相同。首次打開一件研習才解碼。未改動 `chronicle/v1` 或歷史 Git 物件。
 
@@ -78,6 +92,7 @@ The opt-in trial needs Rust with the `wasm32-unknown-unknown` target and Node. I
 ```sh
 python3 -IS evals/performance/replay.py --baseline ../atelier-4.1.0 --rust --rounds 6
 python3 evals/performance/browser.py ../atelier-4.1.0 --rounds 6
+python3 evals/performance/layers.py
 ```
 
-The 96-plane microbenchmark discards the first batch and alternates order. Replay rotates the order of the three variants. See [the native and Wasm kernel](texture.rs), [the Node comparison](texture.cjs), [the isolated Python runner](replay.py) and [the Canvas2D comparison](browser.py). Timings describe this machine and workload. Pixel and byte parity are the acceptance criteria.
+The 96-plane microbenchmark discards the first batch and alternates order. Replay rotates the order of the three variants. See [the native and Wasm kernel](texture.rs), [the Node comparison](texture.cjs), [the isolated Python runner](replay.py), [the Canvas2D comparison](browser.py) and [the 48-study browser experiment](layers.py). Timings describe this machine and workload. Pixel and byte parity are the acceptance criteria.
