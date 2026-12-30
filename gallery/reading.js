@@ -242,6 +242,12 @@ const AtelierReading = (() => {
             /留白|空白|白雲|白眼|紅磚牆|雪/.test(text.slice(hit.i, hit.end)),
         ),
     );
+    // A coloured 月 can stand alone as a moon. Avoid matching dates
+    // (十二月) or extending it into unrelated compounds such as 月桂.
+    for (const col of coloursHere)
+      if (/^月(?:$|在|是|往|又)/.test(text.slice(col.end)) && !hits.some(h => h.i === col.end))
+        hits.push({ kind: "moon", i: col.end, end: col.end + 1 });
+    hits.sort((a, b) => a.i - b.i);
     const wet = has(
       text,
       "濕|潮濕|濕潤|濕的|濕了|滲|融化|化開|糊|暈開|流淚|流動|滲透|濕透|wet|bleed|damp|melt|melting|soft|soaked|dissolve|dissolves",
@@ -471,13 +477,12 @@ const AtelierReading = (() => {
         previous && !p.quoted && !previous.ambiguous &&
         single.kind === "trace" &&
         previous.kind !== "pause" &&
-        ((single.colour && /^(是|變成|改成|換成|改為|要|make it|turn it)/.test(normalise(p.raw))) ||
-          (/^(?:再|往|向|移到|把它|讓它|move |further |more )/.test(normalise(p.raw)) &&
-            (single.up || single.down || single.left || single.right || single.low || single.high)))
+        /^(?:再|往|向|移到|把它|讓它|move |further |more )/.test(normalise(p.raw)) &&
+        (single.up || single.down || single.left || single.right || single.low || single.high)
       ) {
-        for (const [key, val] of Object.entries(single)) {
-          if (val === true || (key === "colour" && val)) previous[key] = val;
-        }
+        // Pigment has already been resolved and filtered by explicit exclusions.
+        for (const key of ["up", "down", "left", "right", "low", "high"])
+          if (single[key]) previous[key] = true;
         single.modifier = true;
       } else {
         const visible = p.parts.filter(m => !m.withdrawn && !m.modifier);
@@ -558,6 +563,7 @@ const AtelierReading = (() => {
     const active = new Set(model.marks);
     const result = [];
     for (const piece of model.pieces) {
+      if (piece.suppressed) continue;
       const marks = piece.parts.filter((p) => active.has(p));
       if (marks.length) result.push({ raw: piece.raw, marks, pieces: [piece] });
       else if (piece.parts.some((m) => m.modifier) && result.length &&
@@ -614,6 +620,7 @@ const AtelierReading = (() => {
     return Object.freeze(timeline);
   }
 
-  return { compose, reference, pigments, stages, frames };
+  const pigmentMentions = raw => locate(normalise(raw), colours).map(hit => hit.kind);
+  return { compose, reference, pigments, pigmentMentions, stages, frames };
 })();
 if (typeof module !== "undefined") module.exports = AtelierReading;

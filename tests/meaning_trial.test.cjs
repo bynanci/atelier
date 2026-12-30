@@ -33,7 +33,8 @@ test("one pigment relationship varies while layout, paper and original words sta
     assert.equal(control({ relations: [{ ...relation, ...change }] }), null);
   for (const change of [{ kind: "circle" }, { count: 2 }, { colour: "red" }, { inside: {} }, { second: "red" }])
     assert.equal(control({ marks: [{ ...subject, ...change }] }), null);
-  for (const raw of ["不是紅色的月亮，是藍色", "不要畫紅月亮，改成藍色", "Not red. Blue.", "No red."])
+  for (const raw of ["不是紅色的月亮，是藍色", "不要畫紅月亮，改成藍色", "Not red. Blue.", "No red.",
+    "Red and yellow moon. No, blue.", "紅黃兩色的月亮。改成藍色。"])
     assert.equal(control({ raw }), null);
   assert.equal(control({ marks: [subject, subject] }), null);
   assert.equal(control({ relations: [relation, relation] }), null);

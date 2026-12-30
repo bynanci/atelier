@@ -1,6 +1,8 @@
 // Meaning study v1. No data from the studio or its hand layer enters this page.
 "use strict";
 const AtelierMeaningTrial = (() => {
+  const reading = typeof module !== "undefined" && module.exports
+    ? require("../../gallery/reading.js") : AtelierReading;
   const classes = ["correction", "tentative", "coexistence"];
   const subjects = ["moon", "circle", "block"];
   const slots = classes.flatMap(type => subjects.map(kind => ({ type, kind })));
@@ -23,6 +25,9 @@ const AtelierMeaningTrial = (() => {
         m.kind !== slot.kind || m.count !== 1 || m.inside || m.veil || m.strokes ||
         !Object.hasOwn(palette, r.before) || !Object.hasOwn(palette, r.after) || r.before === r.after)
       return null;
+    // The final mark alone can conceal an earlier, third pigment.
+    const mentions = reading.pigmentMentions(words);
+    if (mentions.length !== 2 || mentions[0] !== r.before || mentions[1] !== r.after) return null;
     const mark = type => ({
       colour: type === "correction" ? r.after : r.before,
       second: type === "coexistence" ? r.after : undefined,

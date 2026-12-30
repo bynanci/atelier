@@ -17,7 +17,7 @@ const AtelierMeaning = (() => {
 
   // Split only an actual contrast, not each occurrence of 想 or "want".
   function clauses(raw) {
-    const split = raw.search(/(?:可是|但是|卻|但|同時)?又(?:不?想|不?願)|\s+(?:but|and|yet) (?:i )?(?:don't |do not )?want to\b/i);
+    const split = raw.search(/(?:可是|但是|卻|但|同時)?又(?:不?想|不?願)|\s+(?:but|and|yet) (?:i )?(?:(?:don['’]t |do not )?want to\b|don['’]t$|do not$)/i);
     if (split > 0 && /想|願|\bwant to\b/i.test(raw.slice(0, split)))
       return [raw.slice(0, split).trim(), raw.slice(split).trim()];
     const boundary = raw.search(/(?:也許|可能|或許)(?:是|改成)|(?:不對|說錯了)(?:改成|是)|(?:\s+|[—–])(?:maybe|perhaps|i mean)\b/i);
@@ -60,9 +60,10 @@ const AtelierMeaning = (() => {
     else if (/^(?:同時也?|又|卻又|也|還)(?:是|有)?$|^(?:and also|yet also|also|at the same time|both|and it's also)$/.test(lead) ||
              (lead === "and" && /\bboth\b/.test(previous)) || tail === "at the same time")
       type = "coexistence";
-    else if (/^(?:不對|說錯了)?(?:改成|換成|改為|其實是|應該是|make it|change it to|i mean|actually|rather)$/.test(lead) || tail === "instead")
+    else if (/^(?:不對|說錯了)?(?:改成|換成|改為|變成|其實是|應該是|make it|turn it|change it to|i mean|actually|rather)$/.test(lead) || tail === "instead")
       type = "correction";
     else if (!/^(?:而?是|要|(?:(?:but|just|only|it's|it is)\s*)?(?:a|an|the)?)$/.test(lead)) return;
+    if (!type && /^(?:是|要)$/.test(lead) && previous) type = "correction";
     if (type) return [type, colour.kind];
   }
 
@@ -99,7 +100,8 @@ const AtelierMeaning = (() => {
       const single = p.parts.length === 1 && p.parts[0];
       const mark = single && !single.strokes && !single.inside && !single.veil ? single : null;
       const prior = i > 0 && wish(words[i - 1]);
-      const now = prior && wish(text);
+      const implicit = /^(?:(?:但|卻|可是)?(?:我)?又不想|(?:but|and|yet) i (?:don't|do not))$/.test(text);
+      const now = prior && (implicit ? { negative: true, action: prior.action } : wish(text));
       if (now && prior.action === now.action && prior.negative !== now.negative &&
           !pieces[i - 1].bound && !pieces[i - 1].quoted && !p.quoted) {
         const first = pieces[i - 1];
@@ -138,7 +140,7 @@ const AtelierMeaning = (() => {
         // An explicit correction can repeat its noun. Strip only that
         // noun so additional qualifiers or "another" still block rebinding.
         const repeated = mark && mark.count === 1 && mark.kind === first.parts[0]?.kind &&
-          (intent || /^(?:不對|改成|換成|改為|i mean |make it )/.test(text));
+          (intent || /^(?:不對|改成|換成|改為|變成|i mean |make it |turn it )/.test(text));
         const modifier = single.kind === "trace" ? text : repeated ?
           (text.slice(0, mark.i) + text.slice(mark.end)).trim() : "";
         const paint = pigment(modifier, intent, previous + " " + lead, locateColours);
@@ -200,6 +202,46 @@ const AtelierMeaning = (() => {
     // An explicit refusal applies to this whole passage, including earlier
     // review steps. A quoted refusal is never an instruction to the painter.
     const removed = new Set();
+    const suppressed = new Set();
+
+    // Filter states, not just the final pigment. If blue is forbidden in
+    // red → blue → yellow, yellow now rewinds directly to red. A removed
+    // dab has neither a visible step nor a caption instructing it to return.
+    function filterHistory(m, matches) {
+      const events = relations.filter(r => r.target === m.id &&
+        r.type !== "withdrawal" && !suppressed.has(r));
+      const strip = state => {
+        for (const key of ["second", "tentative", "veil"])
+          if (state[key] && matches({ ...state, colour: state[key] })) delete state[key];
+      };
+      const states = [];
+      let state = { ...m };
+      for (const event of events.slice().reverse()) {
+        states.unshift(state);
+        if (event.old) state = { ...state, ...event.old };
+      }
+      const keys = new Set(events.flatMap(r => Object.keys(r.old ?? {})));
+      const snapshot = current => {
+        strip(current);
+        return Object.fromEntries([...keys].map(k => [k, current[k]]));
+      };
+      let prior = matches(state) ? null : snapshot(state);
+      events.forEach((event, i) => {
+        const next = states[i];
+        if (matches(next) || (event.attribute === "colour" && matches({ ...next, colour: event.after }))) {
+          suppressed.add(event);
+          if (event.from !== event.to)
+            for (let j = event.start; j <= event.to; j++) pieces[j].suppressed = true;
+          return;
+        }
+        if (event.old) {
+          event.old = prior;
+          if (prior && event.attribute === "colour") event.before = prior.colour ?? null;
+        }
+        prior = snapshot(next);
+      });
+      strip(m);
+    }
     for (let i = 0; i < pieces.length; i++) {
       const body = pieces[i].exclusion;
       if (!body) continue;
@@ -220,7 +262,8 @@ const AtelierMeaning = (() => {
       pieces.forEach((piece, from) => {
         if (from === i || (pronoun && from !== end)) return;
         for (const m of piece.parts) {
-          if (m.modifier || m.kind === "pause" || m.strokes) continue;
+          // Counted strokes here are simulated. The author layer is never an input.
+          if (m.modifier || m.withdrawn || m.kind === "pause") continue;
           if (pronoun || matches(m)) {
             targets.push({ m, from });
             continue;
@@ -231,17 +274,7 @@ const AtelierMeaning = (() => {
               break;
             }
           }
-          // Keep an allowed final replacement, but never reconstruct a
-          // forbidden earlier state or a forbidden second pigment.
-          for (const key of ["second", "tentative", "veil"])
-            if (m[key] && matches({ ...m, colour: m[key] })) delete m[key];
-          let state = m;
-          for (const event of relations.slice().reverse()) {
-            if (event.target !== m.id || !event.old) continue;
-            state = { ...state, ...event.old };
-            if (matches(state) || [state.second, state.tentative].some(colour =>
-                colour && matches({ ...state, colour }))) event.old = null;
-          }
+          filterHistory(m, matches);
         }
       });
       for (const { m, from } of targets) {
@@ -253,7 +286,8 @@ const AtelierMeaning = (() => {
       if (!targets.length)
         relations.push({ type: "withdrawal", target: null, from: i, to: i, start: i, attribute: "subject", before: null, after: null, old: null });
     }
-    return relations.filter(r => r.type === "withdrawal" || !removed.has(r.target)).sort((a,b) => a.to - b.to);
+    return relations.filter(r => r.type === "withdrawal" || (!removed.has(r.target) && !suppressed.has(r)))
+      .sort((a, b) => a.to - b.to);
   }
 
   return { resolve, placement, clauses };

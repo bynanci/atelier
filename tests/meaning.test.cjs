@@ -108,3 +108,29 @@ test("raw offsets survive repetition, astral characters, normalisation and the 1
     }
   }
 });
+
+test("a colour ban also covers aliases, simulated strokes, and withdrawn edge captions", () => {
+  for (const [prefix, refusal] of [
+    ["A red moon. Turn it blue.", " Don’t draw a blue moon."],
+    ["紅月亮。變成藍色。", "不要畫藍色月亮。"],
+  ]) {
+    assert.deepEqual(states(prefix), ["moon:red", "moon:blue"]);
+    assert.deepEqual(states(prefix + refusal), []);
+  }
+  assert.deepEqual(states("Two red strokes. Do not paint red."), []);
+  for (const raw of ["Red moon. Also blue. Do not paint blue.", "紅月……也許藍色。不要畫藍色。"]) {
+    const model = read(raw);
+    assert.ok(model.relations.every(r => r.type === "withdrawal"));
+    assert.ok(frames(model).every(f => f.marks.map(describe).join(" ").trim().startsWith("moon:red")));
+    assert.ok(frames(model).every(f => !f.relation && !f.marks[0].second && !f.marks[0].tentative));
+  }
+  const chain = read("Red moon. No, blue. No, yellow. Do not paint blue.");
+  const replay = frames(chain);
+  assert.equal(replay[0].marks[0].colour, "red");
+  assert.equal(replay[1].relation.after, "yellow");
+  assert.ok(replay.every(f => f.marks[0].colour !== "blue"));
+  assert.deepEqual(states("我想回家，又不想。"), ["trace/out", "trace/back"]);
+  assert.deepEqual(states("I want to go home and I don’t."), ["trace/out", "trace/back"]);
+  assert.deepEqual(states("紅月……也許藍色。"), ["moon:red", "moon:red~blue"]);
+  assert.ok(!read("十二月。").counts.moon);
+});
