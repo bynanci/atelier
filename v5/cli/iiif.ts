@@ -3,6 +3,7 @@ import {
   closeSync, constants, fstatSync, lstatSync, mkdtempSync, openSync, readFileSync, renameSync,
   rmSync, writeFileSync,
 } from "node:fs";
+import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import chronicle from "../core/chronicle.js";
 
@@ -114,6 +115,11 @@ function imageInfo(data: Buffer) {
 }
 
 const decimal = (value: number) => Number.isInteger(value) ? value.toFixed(1) : String(value);
+const decimalMarker = `__ATELIER_IIIF_DECIMAL_${randomBytes(16).toString("hex")}_`;
+class DecimalFallback {
+  constructor(private readonly value: number) {}
+  toJSON() { return `${decimalMarker}${decimal(this.value)}__`; }
+}
 
 async function marksSVG(path: string, w: number, h: number) {
   const data = read(path, chronicle.MAX_BYTES);
@@ -218,10 +224,15 @@ async function build({ paths, segments, video, base }: ReturnType<typeof parseOp
     items.push({ ...film, duration, annotations: [{ id: film.id + "/notes", type: "AnnotationPage", items: notes }] });
   }
   check(items.length, "no supplied image or film");
-  const json = JSON.stringify(manifest, (key, value) =>
-    key === "duration" && Number.isInteger(value)
-      ? (JSON as JSON & { rawJSON(token: string): unknown }).rawJSON(decimal(value)) : value, 2);
-  files.set("manifest.json", Buffer.from(json + "\n"));
+  const rawJSON = (JSON as JSON & { rawJSON?: (token: string) => unknown }).rawJSON;
+  const json = JSON.stringify(manifest, (key, value) => {
+    if (key !== "duration" || !Number.isInteger(value)) return value;
+    return rawJSON ? rawJSON(decimal(value)) : new DecimalFallback(value);
+  }, 2);
+  const output = rawJSON
+    ? json
+    : json.replace(new RegExp('"' + decimalMarker + '(-?\\d+\\.\\d)__"', "g"), "$1");
+  files.set("manifest.json", Buffer.from(output + "\n"));
   return files;
 }
 

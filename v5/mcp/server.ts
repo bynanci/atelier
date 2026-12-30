@@ -1,4 +1,4 @@
-/** Atelier read-only JSON-RPC 2.0 stdio server for Node.js 22+. */
+/** Atelier read-only JSON-RPC 2.0 stdio server for Node.js 18+. */
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 import { loadCanon } from "../cli/query.js";

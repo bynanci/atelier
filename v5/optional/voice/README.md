@@ -4,7 +4,7 @@
 
 ## 準備
 
-在解壓後的 v5 工具包根目錄，使用 Node.js 22+ 和 Rust 1.91.1 建置一次。Rust 程式使用標準函式庫，無需下載 Cargo 套件。
+在解壓後的 v5 工具包根目錄，使用 Node.js 18+ 和 Rust 1.91.1 建置一次。Rust 程式使用標準函式庫，無需下載 Cargo 套件。
 
 ```sh
 node optional/build.mjs --offline voice

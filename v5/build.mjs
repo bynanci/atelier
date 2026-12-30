@@ -30,7 +30,7 @@ const node = {
   ...options,
   platform: 'node',
   format: 'esm',
-  target: 'node22',
+  target: 'node18',
   outExtension: { '.js': '.mjs' },
 }
 const inputs = {

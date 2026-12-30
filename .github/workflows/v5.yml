@@ -41,6 +41,8 @@ jobs:
         node: ['22']
         include:
           - os: ubuntu-latest
+            node: '18'
+          - os: ubuntu-latest
             node: '24'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
@@ -78,7 +80,7 @@ jobs:
           name: atelier-v5-review
           if-no-files-found: error
           path: |
-            dist/v5/atelier-5.0.0.zip
+            dist/v5/atelier-5.0.1.zip
             dist/v5/atelier.html
             dist/v5/atelier-skill.zip
             dist/v5/atelier.mcpb

@@ -1,6 +1,7 @@
 """Exercise self-contained copies without Python, npm or access to a checkout."""
 import hashlib
 import json
+import mimetypes
 import os
 import shutil
 import subprocess
@@ -29,20 +30,23 @@ def verify(tmp):
         expected, name = line.split("  ")
         assert hashlib.sha256((DIST/name).read_bytes()).hexdigest()==expected
     kit=tmp/"Atelier 先試"
-    with zipfile.ZipFile(DIST/"atelier-5.0.0.zip") as z:
+    with zipfile.ZipFile(DIST/"atelier-5.0.1.zip") as z:
         assert z.testzip() is None
         assert all(not n.endswith((".py",".exe",".pem",".key",".bin")) and
                    "/target/" not in n and "/bin/" not in n for n in z.namelist())
+        assert "LICENSE.txt" in z.namelist()
+        assert "gallery/vendor/mediabunny-LICENSE.txt" in z.namelist()
         z.extractall(kit)
     for worker in ("voice", "c2pa", "decode"):
         assert (kit/"optional"/worker/"Cargo.lock").is_file()
     run(kit,"optional/voice/voice.mjs","--help",code=2)
     run(kit,"optional/c2pa/sign_draft.mjs","--help",code=2)
+    run(kit,"optional/build.mjs","--help",code=2)
     run(kit,"skills/atelier/scripts/media_transfer.mjs","--image",
         kit/"optional/decode/tests/fixtures/baseline.jpg",code=2)
     for rel in ["plugin.json",".claude-plugin/plugin.json","gemini-extension.json","server.json"]:
-        assert json.loads((kit/rel).read_bytes())["version"]=="5.0.0"
-    assert b'version: "5.0.0"' in (kit/"skills/atelier/SKILL.md").read_bytes()
+        assert json.loads((kit/rel).read_bytes())["version"]=="5.0.1"
+    assert b'version: "5.0.1"' in (kit/"skills/atelier/SKILL.md").read_bytes()
     run(kit,"skills/atelier/scripts/pack_atelier_archive.mjs","verify",kit/"examples/two-days.atelier")
     run(kit,"mcp/atelier_mcp.mjs","--self-test","--stdio-smoke-test")
     for name in ("atelier.mcpb","atelier-skill.zip"):
@@ -51,33 +55,48 @@ def verify(tmp):
             assert z.testzip() is None
             assert all(not p.endswith(".py") and "node_modules/" not in p for p in z.namelist())
             z.extractall(folder)
+            if name == "atelier-skill.zip":
+                skill_files = [p for p in z.namelist() if not p.endswith("/")]
+                assert all(not p.endswith((".mjs", ".LICENSE")) for p in skill_files)
+                assert "atelier/LICENSE.txt" in skill_files
+                assert "atelier/zlib-LICENSE.txt" in skill_files
+                assert "atelier/scripts/package.json" in skill_files
+                assert json.loads(z.read("atelier/scripts/package.json")) == {"type": "module"}
+                for path in skill_files:
+                    mime, _ = mimetypes.guess_type(path, strict=False)
+                    assert mime and mime != "application/octet-stream", (path, mime)
+                    if path.startswith("atelier/scripts/") and path.endswith(".js"):
+                        assert b".mjs" not in z.read(path), path
+            assert all(not p.endswith(".LICENSE") and p not in ("LICENSE", "LICENSE-CONTENT")
+                       for p in z.namelist())
     root = tmp/"atelier.mcpb"
     manifest = json.loads((root/"manifest.json").read_text())
     assert manifest["server"]["type"]=="node"
     server = manifest["server"]["entry_point"]
     bundle=(DIST/"atelier.mcpb").read_bytes()
     registry=json.loads((DIST/"server.json").read_text())
-    assert registry["version"]==manifest["version"]=="5.0.0"
+    assert manifest["compatibility"]["runtimes"]["node"]==">=18.0.0"
+    assert registry["version"]==manifest["version"]=="5.0.1"
     assert registry["packages"][0]["fileSha256"]==hashlib.sha256(bundle).hexdigest()
     assert len(bundle)<=512000
     run(root,server,"--self-test","--stdio-smoke-test")
     root = tmp/"atelier-skill.zip/atelier/scripts"
     for command in ["lint_output","verify_chronicle_chain","media_transfer","tactile_paint"]:
-        run(root,command+".mjs","--self-test")
-    raw=run(root,"query_canon.mjs","--lang","zh","--describe","-",data="水邊的月亮".encode())
+        run(root,command+".js","--self-test")
+    raw=run(root,"query_canon.js","--lang","zh","--describe","-",data="水邊的月亮".encode())
     assert raw
-    assert json.loads(run(root,"lint_output.mjs","--response","-","--json",
+    assert json.loads(run(root,"lint_output.js","--response","-","--json",
                           data=b"8k masterpiece",code=1))["ok"] is False
     # Use Unicode paths, real exported bytes, a paper event, text with CRLF and opaque attachments.
     log=tmp/"舊作 1.jsonl"
-    log.write_bytes(run(root,"tactile_paint.mjs","--id","fan-kuan-travelers-1000","--format","chronicle"))
+    log.write_bytes(run(root,"tactile_paint.js","--id","fan-kuan-travelers-1000","--format","chronicle"))
     for flags in (["--signed",""],["--signed","test.png","--replay-data"],["--expected-root",""]):
-        run(root,"verify_chronicle_chain.mjs",log,*flags,code=2)
+        run(root,"verify_chronicle_chain.js",log,*flags,code=2)
     note=tmp/"附 註.txt"
     note.write_bytes("還沒畫完。\r\n".encode())
     png=root.parent/"assets/seal.png"
     book=tmp/"private.atelier"
-    cli="pack_atelier_archive.mjs"
+    cli="pack_atelier_archive.js"
     args=["--session","2026-01-01T12:00:00Z","2026-01-01T12:01:00Z",log,
           "--attach","1",note,"--attach","1",png]
     run(root,cli,"pack",book,*args)
@@ -98,7 +117,7 @@ def verify(tmp):
     again.write_bytes(trial)
     run(root,cli,"verify",again,"--extract",tmp/"bad",code=2)
     assert not (tmp/"bad").exists()
-    print("PASS isolated Skill, MCPB, CLI and sealed notebook with empty PATH",len(bundle),"MCPB bytes")
+    print("PASS Node-compatible Skill, MCPB, CLI and sealed notebook with empty PATH",len(bundle),"MCPB bytes")
     return book.read_bytes(), args
 
 

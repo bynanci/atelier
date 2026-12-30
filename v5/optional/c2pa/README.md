@@ -4,7 +4,7 @@
 
 ## 安裝
 
-在解開的 v5 完整工具包根目錄執行。需要 Node.js 22+、Rust **1.96.0** 或以上、C 編譯工具與 Perl。使用已安裝的系統 OpenSSL 時可設定 `OPENSSL_NO_VENDOR=1`，並備妥開發標頭與 pkg-config。預設由 SDK 的 OpenSSL 功能編譯隨附版本。僅初次安裝工具鏈及下載 Cargo 相依項目需要網路，已有完整套件快取時可使用 `node optional/build.mjs --offline c2pa`。
+在解開的 v5 完整工具包根目錄執行。需要 Node.js 18+、Rust **1.96.0** 或以上、C 編譯工具與 Perl。使用已安裝的系統 OpenSSL 時可設定 `OPENSSL_NO_VENDOR=1`，並備妥開發標頭與 pkg-config。預設由 SDK 的 OpenSSL 功能編譯隨附版本。僅初次安裝工具鏈及下載 Cargo 相依項目需要網路，已有完整套件快取時可使用 `node optional/build.mjs --offline c2pa`。
 
 ```sh
 rustup toolchain install 1.96.0 --profile minimal

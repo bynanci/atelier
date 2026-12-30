@@ -5,8 +5,9 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const kit = resolve(import.meta.dirname, '../../dist/v5')
+const kit = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../dist/v5')
 const cwd = mkdtempSync(join(tmpdir(), 'Atelier 測試 '))
 const scripts = 'skills/atelier/scripts/'
 const voice = 'optional/voice/voice.mjs'

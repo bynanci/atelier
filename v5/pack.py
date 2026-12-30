@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import build_mcpb as mcp
 import build_studio as studio
 
-VERSION = "5.0.0"
+VERSION = "5.0.1"
 OUT = Path(sys.argv[1]).resolve()
 SKILL = OUT / "skills/atelier"
 
@@ -36,9 +36,20 @@ def dumps(data):
     return (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode()
 
 
+def text_safe_license_path(path):
+    path = path.as_posix()
+    if path == "LICENSE":
+        return "LICENSE.txt"
+    if path.endswith(".LICENSE"):
+        return path[:-8] + "-LICENSE.txt"
+    if path == "LICENSE-CONTENT" or path.endswith("/LICENSE-CONTENT"):
+        return path + ".txt"
+    return path
+
+
 def update(text):
-    text = text.replace("Python 3.10+ stdlib tools", "Node.js 22+ tools")
-    text = text.replace("Python 3.10+", "Node.js 22+").replace("需要 Python 3.10 以上", "需要 Node.js 22 以上")
+    text = text.replace("Python 3.10+ stdlib tools", "Node.js 18+ tools")
+    text = text.replace("Python 3.10+", "Node.js 18+").replace("需要 Python 3.10 以上", "需要 Node.js 18 以上")
     text = text.replace('scripts/chronicle.py`, `scripts/chronicle_frames.py', 'scripts/verify_chronicle_chain.mjs')
     for name in ("query_canon", "tactile_paint", "media_transfer", "lint_output", "atelier_mcp",
                  "pack_atelier_archive", "verify_chronicle_chain", "export_iiif"):
@@ -60,18 +71,28 @@ def update(text):
 def package_skill():
     source = (ROOT / "skills/atelier/SKILL.md").read_text()
     old = json.loads((ROOT / "plugin.json").read_bytes())["version"]
-    (SKILL / "SKILL.md").write_text(update(source).replace('version: "'+old+'"', 'version: "'+VERSION+'"'))
+    skill_text = update(source).replace('version: "'+old+'"', 'version: "'+VERSION+'"').replace(".mjs", ".js")
+    (SKILL / "SKILL.md").write_text(skill_text)
     for path in (SKILL / "references").rglob("*.md"):
-        path.write_text(update(path.read_text()))
+        path.write_text(update(path.read_text()).replace(".mjs", ".js"))
     for rel in ("plugin.json", ".claude-plugin/plugin.json", "gemini-extension.json"):
         plugin = json.loads((ROOT / rel).read_bytes())
         plugin["version"] = VERSION
         write(rel, dumps(plugin))
-    shutil.copyfile(ROOT / "LICENSE", SKILL / "LICENSE")
-    shutil.copyfile(ROOT / "v5/vendor/zlib.LICENSE", SKILL / "zlib.LICENSE")
-    allowed = {".md", ".yaml", ".png", ".json", ".mjs"}
-    files = {"atelier/"+p.relative_to(SKILL).as_posix(): p.read_bytes() for p in SKILL.rglob("*")
-             if p.is_file() and (p.suffix in allowed or p.name in ("LICENSE", "zlib.LICENSE"))}
+    shutil.copyfile(ROOT / "LICENSE", SKILL / "LICENSE.txt")
+    shutil.copyfile(ROOT / "v5/vendor/zlib.LICENSE", SKILL / "zlib-LICENSE.txt")
+    allowed = {".md", ".yaml", ".png", ".json", ".mjs", ".txt"}
+    files = {}
+    for path in SKILL.rglob("*"):
+        if not path.is_file() or path.suffix not in allowed:
+            continue
+        rel = "atelier/" + path.relative_to(SKILL).as_posix()
+        data = path.read_bytes()
+        if rel.startswith("atelier/scripts/") and rel.endswith(".mjs"):
+            rel = rel[:-4] + ".js"
+            data = data.replace(b".mjs", b".js")
+        files[rel] = data
+    files["atelier/scripts/package.json"] = b'{"type":"module"}\n'
     write("atelier-skill.zip", archive(files))
 
 
@@ -84,14 +105,17 @@ def package_mcp():
     entry = "mcp/atelier_mcp.mjs"
     manifest["server"] = {"type":"node", "entry_point":entry, "mcp_config":{
         "command":"node", "args":["${__dirname}/"+entry]}}
-    manifest["compatibility"]["runtimes"] = {"node":">=22.0.0"}
-    files = {rel:p.read_bytes() for p,rel in mcp._collect_files(ROOT) if not rel.endswith(".py")}
+    manifest["compatibility"]["runtimes"] = {"node":">=18.0.0"}
+    files = {text_safe_license_path(Path(rel)):p.read_bytes()
+             for p,rel in mcp._collect_files(ROOT) if not rel.endswith(".py")}
+    for path in files:
+        files[path] = files[path].replace(b"mediabunny.LICENSE", b"mediabunny-LICENSE.txt")
     for path in files:
         if path.startswith("skills/atelier/references/"):
             files[path] = (OUT/path).read_bytes()
     files[entry] = (OUT / entry).read_bytes()
     files["manifest.json"] = dumps(manifest)
-    files["zlib.LICENSE"] = (ROOT / "v5/vendor/zlib.LICENSE").read_bytes()
+    files["zlib-LICENSE.txt"] = (ROOT / "v5/vendor/zlib.LICENSE").read_bytes()
     # Keep the installation note, excluding links to optional workers that
     # only exist in the full toolkit.
     intro, marker, _ = (ROOT / "v5/README.md").read_text().partition("## Commands from the extracted toolkit")
@@ -144,7 +168,7 @@ def package_kit():
     import build_studio_demo as demos
     from build_release import check_guide_links
 
-    write("LICENSE", (ROOT / "LICENSE").read_bytes())
+    write("LICENSE.txt", (ROOT / "LICENSE").read_bytes())
     write("README.md", (ROOT / "v5/README.md").read_bytes())
     write("examples/two-days.atelier", demos.notebook())
     write("docs/quiet-studio/pressure.html", demos.pressure())
@@ -156,15 +180,31 @@ def package_kit():
         "docs/quiet-studio/lens.html", "docs/quiet-studio/video-v3.1.csv",
         "docs/quiet-studio/paper.mp4", "docs/quiet-studio/paper-2.png",
         "docs/quiet-studio/three-choices.png", "docs/quiet-studio/meaning.png",
-        "docs/releases/v5.0.0.md", "lessons/README.md", "lessons/works.json",
+        "docs/releases/v5.0.1.md", "docs/releases/v5.0.0.md", "lessons/README.md", "lessons/works.json",
         "lessons/pairs/light.json", "lessons/pairs/weight.json", "schemas/chronicle.schema.json",
     ):
         data = (ROOT / name).read_bytes()
         if name.endswith(".md"):
             data = update(data.decode()).encode()
+        output_name = text_safe_license_path(Path(name))
+        if output_name.endswith("/README.md") or output_name == "README.md":
+            data = data.replace(b"mediabunny.LICENSE", b"mediabunny-LICENSE.txt")
         if name == "docs/quiet-studio/README.md":
             data = (ROOT / "v5/studies.md").read_bytes()
-        write(name, data)
+        write(output_name, data)
+        if output_name != name:
+            (OUT / name).unlink(missing_ok=True)
+    vendored_license = OUT / "gallery/vendor/mediabunny.LICENSE"
+    if vendored_license.is_file():
+        vendored_license.rename(OUT / "gallery/vendor/mediabunny-LICENSE.txt")
+    vendored_readme = OUT / "gallery/vendor/README.md"
+    if vendored_readme.is_file():
+        vendored_readme.write_bytes(vendored_readme.read_bytes().replace(
+            b"mediabunny.LICENSE", b"mediabunny-LICENSE.txt"))
+    vendored_js = OUT / "gallery/vendor/mediabunny.min.js"
+    if vendored_js.is_file():
+        vendored_js.write_bytes(vendored_js.read_bytes().replace(
+            b"mediabunny.LICENSE", b"mediabunny-LICENSE.txt"))
     files = {p.relative_to(OUT).as_posix(): p.read_bytes() for p in OUT.rglob("*") if p.is_file()}
     check_guide_links(files)
     kit = f"atelier-{VERSION}.zip"
