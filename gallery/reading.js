@@ -4,6 +4,7 @@ const AtelierReading = (() => {
   const materials =
     typeof module !== "undefined" && module.exports ? require("./materials.js") : AtelierMaterials;
   const gesture = typeof module !== "undefined" && module.exports ? require("./gesture.js") : AtelierGesture;
+  const meaning = typeof module !== "undefined" && module.exports ? require("./meaning.js") : AtelierMeaning;
   const normalise = (s) => s.normalize("NFKC").toLowerCase().replace(/’/g, "'").replace(/\s+/g, " ").trim();
   const negated =
     /(?:不是|不要|不像|沒有|并非|並非|不再|不想|不太|不|没|沒有了|别|別)(?:要|有|很|那麼|感到|覺得|是|再)?\s*$|\b(?:no|not|without|never|don't|do not|isn't|aren't|wasn't|is not|don't want)(?: (?:a|an|any|really|so|that|very|feel|feeling|like|to be))?\s+$/;
@@ -406,60 +407,6 @@ const AtelierReading = (() => {
     return { raw, parts: parts.filter((m) => !m.hidden), text };
   }
 
-  // Only bind a colour to a preceding noun when the speaker corrects
-  // that noun. A new subject or a repeated colour gets its own mark.
-  function reviseColour(pieces, i) {
-    const earlier = pieces[i];
-    const middle = pieces[i + 1];
-    if (!middle || earlier.parts.some((mark) => mark.modifier)) return;
-    const bridge = /^(?:不對|不是|說錯了|等等|更正|no|wait|sorry|i mean|actually)$/i.test(middle.raw);
-    const next = pieces[i + (bridge ? 2 : 1)];
-    if (!next || next.parts.length !== 1 || next.parts[0].kind !== "trace") return;
-    const nextText = normalise(next.raw);
-    const [paint, other] = locate(nextText, colours);
-    if (!paint || other) return;
-    const lead = nextText.slice(0, paint.i).trim();
-    const tail = nextText.slice(paint.end).trim();
-    if (
-      !/^(?:而?是|改成|換成|改為|應該是|要|其實是|(?:(?:but|just|only|make it|it's|it is)\s*)?(?:a|an|the)?)$/.test(
-        lead,
-      ) ||
-      !/^(?:的|one|instead)?$/.test(tail)
-    )
-      return;
-    const prior = normalise(earlier.raw);
-    if (
-      /(?:不要|別|不想|不用|不必|不可以)(?:再)?畫|\b(?:do not|don't|never|not) (?:want|draw|paint|show|include|add|put|use|to)\b/.test(
-        prior,
-      )
-    )
-      return;
-    const denied = /不是|並非|\b(?:not|isn't|wasn't)\b/.test(prior);
-    if (!bridge && !denied && !/^(?:改成|換成|改為|應該是|其實是|make it)$/.test(lead) && tail !== "instead")
-      return;
-    // Restore a negated noun only with a replacement pigment. In
-    // “don't draw a moon, just blue”, the moon stays absent.
-    const subject = denied
-      ? readPiece(earlier.raw, prior.replace(/不是|並非|\b(?:not|isn't|wasn't)\b/, " ")).parts
-      : earlier.parts;
-    if (subject.length !== 1) return;
-    const mark = subject[0];
-    if (
-      !mark.colour ||
-      mark.colour === paint.kind ||
-      mark.second ||
-      mark.inside ||
-      mark.veil ||
-      ["pause", "trace", "dry"].includes(mark.kind)
-    )
-      return;
-    mark.colour = paint.kind;
-    mark.revision = { original: earlier.raw, replacement: next.raw };
-    earlier.parts = subject;
-    if (bridge) middle.parts[0].modifier = true;
-    next.parts[0].modifier = true;
-  }
-
   function compose(raw, canon, notes) {
     const divisions = raw
       .split(/[，,、。！？!?…；;\n｜|／/]+|\.+(?=\s|$)/u)
@@ -470,20 +417,37 @@ const AtelierReading = (() => {
     const contextRequest =
       /^(?:(?:請|也請|幫我|請幫我)?(?:帶入|加入|附上|談談|說說|介紹|結合|帶進).*(?:畫家|藝術家).*(?:經歷|故事|經驗|生平|背景)|(?:please )?(?:include|add|bring|share|explain|draw on)\b.*\b(?:painter|artist)(?:['’]s|s)?\b.*\b(?:experience|life|practice|background|story)\b)/i;
     const scene = divisions.filter((s) => !contextRequest.test(s));
-    const scenes = scene.length ? scene : divisions.length ? divisions : [raw];
-    const pieces = scenes.flatMap(gesture.clauses).flatMap((s) => {
+    // Keep indices in the original UTF-16 string. Matching uses a separate
+    // normalised view; repeated words must still identify distinct passages.
+    let cursor = 0;
+    const pieces = divisions.flatMap(gesture.clauses).flatMap(meaning.clauses).flatMap(s => {
+      const start = raw.indexOf(s, cursor);
+      if (start < 0) throw Error("Lost source phrase");
+      const end = start + s.length;
+      cursor = end;
+      if (scene.length && contextRequest.test(s)) return [];
       const subject = materials.subject(normalise(s));
-      return subject ? [readPiece(s, subject)] : [];
+      if (!subject) return [];
+      const quote = raw.slice(0, start).match(/[「」『』“”"]/g) || [];
+      const quoted = quote.length % 2 === 1 || /^[「『“"]/.test(s);
+      return [{ ...readPiece(s, subject), start, end, quoted }];
     });
-    if (!pieces.length) pieces.push(readPiece(raw, ""));
-    pieces.forEach((_, i) => reviseColour(pieces, i));
-    const subject = scene.length < divisions.length && scene.length ? scene.join("。") : raw;
+    if (!pieces.length) pieces.push({ ...readPiece(raw, ""), start: 0, end: raw.length });
+    const relations = meaning.resolve(pieces, {
+      normalise, readPiece, locateColours: text => locate(text, colours),
+    });
+    // A changed adjective cannot reroll the paper, artist or other subjects.
+    // Omit completely withdrawn subjects from the supporting reading too.
+    const sceneText = scene.length < divisions.length && scene.length ? scene.join("。") : raw;
+    const subject = relations.length ? pieces.filter(p =>
+      !p.bound && p.parts.some(m => !m.withdrawn && !m.modifier && m.kind !== "pause")
+    ).map(p => p.raw).join("。") : sceneText;
     const text = normalise(subject);
     const link = reference(subject, canon, notes);
     const layers = [];
     for (const p of pieces) {
       const single = p.parts.length === 1 && p.parts[0];
-      if (single?.modifier) continue;
+      if (p.bound || single?.modifier || single?.withdrawn) continue;
       const previous = layers.at(-1);
       if (gesture.bind(previous, p)) {
         single.modifier = true;
@@ -492,7 +456,7 @@ const AtelierReading = (() => {
       if (single?.strokes) gesture.start(single, normalise(p.raw));
       if (
         single &&
-        previous &&
+        previous && !p.quoted && !previous.ambiguous &&
         single.kind === "trace" &&
         /^(?:牠|它|他|她|it |they )/i.test(p.raw) &&
         (single.low || single.high)
@@ -504,7 +468,7 @@ const AtelierReading = (() => {
       }
       if (
         single &&
-        previous &&
+        previous && !p.quoted && !previous.ambiguous &&
         single.kind === "trace" &&
         previous.kind !== "pause" &&
         ((single.colour && /^(是|變成|改成|換成|改為|要|make it|turn it)/.test(normalise(p.raw))) ||
@@ -516,7 +480,10 @@ const AtelierReading = (() => {
         }
         single.modifier = true;
       } else {
-        layers.push(...p.parts);
+        const visible = p.parts.filter(m => !m.withdrawn && !m.modifier);
+        if (p.quoted || visible.length > 1 || single?.count > 1)
+          for (const m of visible) m.ambiguous = true;
+        layers.push(...visible);
       }
     }
     const quiet = has(
@@ -533,10 +500,9 @@ const AtelierReading = (() => {
     );
     // Bound paint work on long passages. Preserve every character in the written note.
     // Sample across the whole passage, including the final image.
-    const active =
-      layers.length > 18
-        ? Array.from({ length: 18 }, (_, i) => layers[Math.round((i * (layers.length - 1)) / 17)])
-        : layers;
+    if (relations.some(r => r.type === "withdrawal") && layers.every(m => m.kind === "pause"))
+      layers.length = 0;
+    const active = layers.length <= 18 ? layers : sample(layers, relations);
     const focus = active.filter((m) => !washes.has(m.kind) && m.kind !== "pause");
     // A repeated sound keeps its shape. The space between two utterances
     // controls where the next mark falls. No private text is retained on disk.
@@ -563,16 +529,29 @@ const AtelierReading = (() => {
       counts[mark.kind] = mark.ordinal + 1;
       mark.order = index;
       mark.groupSize = focus.length;
-      mark.x = mark.left ? 225 : mark.right ? 775 : mark.middle ? 500 : null;
-      mark.y = mark.high ? 230 : mark.low ? 765 : mark.middle ? 500 : null;
+      meaning.placement(mark);
     }
-    const material = materials.read(text, link?.work);
-    // Lock the paper across edits to a named gesture, including a removed
-    // follow-up. A change to a different subject may still change the wash.
-    const groundKey = active.some(m => m.strokes)
-      ? active.map(m => m.strokes ? "gesture" : m.raw).join("|") : raw;
-    return { raw, link, material, pieces, marks: active, quiet, dense, dark, counts, groundKey };
+    const material = materials.read(normalise(sceneText), link?.work);
+    const groundKey = active.map(m => m.strokes ? "gesture" :
+      m.kind === "trace" || m.kind === "pause" ? m.raw : m.kind).join("|");
+    const ids = new Set(active.map(m => m.id));
+    return { raw, link, material, pieces, marks: active, quiet, dense, dark, counts, groundKey,
+      relations: relations.filter(r => r.type === "withdrawal" || ids.has(r.target)) };
   }
+
+  function sample(layers, relations) {
+    const keep = new Set([layers.at(-1)]);
+    // Give the most recent resolved edits priority over evenly spaced fill.
+    const byId = new Map(layers.map(m => [m.id, m]));
+    for (const r of relations.slice().reverse()) {
+      if (keep.size < 18 && byId.has(r.target)) keep.add(byId.get(r.target));
+    }
+    const other = layers.filter(m => !keep.has(m));
+    const slots = 18 - keep.size;
+    for (let i = 0; i < slots; i++) keep.add(other[Math.round(i * other.length / slots)]);
+    return layers.filter(m => keep.has(m));
+  }
+
   // Follow the order of the description without recomposing the other shapes.
   // A modifying phrase belongs to the same stage as its subject.
   function stages(model) {
@@ -581,12 +560,60 @@ const AtelierReading = (() => {
     for (const piece of model.pieces) {
       const marks = piece.parts.filter((p) => active.has(p));
       if (marks.length) result.push({ raw: piece.raw, marks, pieces: [piece] });
-      else if (piece.parts.some((m) => m.modifier) && result.length) {
+      else if (piece.parts.some((m) => m.modifier) && result.length &&
+               (!piece.bound || result.at(-1).marks.some(m => m.id === piece.bound))) {
         result.at(-1).pieces.push(piece);
       }
     }
     return result;
   }
-  return { compose, reference, pigments, stages };
+  // Unlike stages (final composition groups), each frame is a complete
+  // prefix. The final state may have exactly as many objects as the first.
+  function frames(model) {
+    const edits = new Map();
+    for (const r of model.relations) {
+      if (!r.old) continue;
+      if (!edits.has(r.target)) edits.set(r.target, []);
+      edits.get(r.target).push(r);
+    }
+    // Freeze plain score data only. In particular, never freeze an
+    // attachment, the live model, or a hand sample as a side effect.
+    const copy = item => {
+      if (!item || typeof item !== "object" || Object.isFrozen(item)) return item;
+      if (Array.isArray(item)) return Object.freeze(item.map(copy));
+      return Object.freeze(Object.fromEntries(Object.entries(item).map(([k,v]) => [k, copy(v)])));
+    };
+    const current = new Map();
+    const timeline = [];
+    for (const stage of stages(model)) {
+      const events = stage.marks.flatMap(m => edits.get(m.id) || []).sort((a,b) => a.to - b.to);
+      const versions = [];
+      for (const m of stage.marks) current.set(m.id, copy(m));
+      for (const event of events.slice().reverse()) {
+        const final = current.get(event.target);
+        versions.unshift(final);
+        current.set(event.target, copy(meaning.placement({ ...final, ...event.old })));
+      }
+      const push = (items, focus, relation) => {
+        const first = items[0], last = items.at(-1);
+        const raw = model.raw.slice(first.start, last.end);
+        const marks = Object.freeze([...current.values()]);
+        const pieces = items.map(({ raw, start, end }) => ({ raw, start, end }));
+        timeline.push(copy({ raw, pieces, marks, focus, relation }));
+      };
+      const segment = (start, end) => stage.pieces.filter(p => {
+        const i = model.pieces.indexOf(p);
+        return i >= start && i < end;
+      });
+      push(segment(0, events[0]?.start ?? Infinity), stage.marks.map(m => current.get(m.id)));
+      events.forEach((event, i) => {
+        current.set(event.target, versions[i]);
+        push(segment(event.start, events[i + 1]?.start ?? Infinity), [versions[i]], event);
+      });
+    }
+    return Object.freeze(timeline);
+  }
+
+  return { compose, reference, pigments, stages, frames };
 })();
 if (typeof module !== "undefined") module.exports = AtelierReading;

@@ -66,7 +66,39 @@ const AtelierJournal = (() => {
         "我讀到的是一段停頓。讓眼睛在紙上多等一會兒，這段時間也算在畫裡。",
         "I read a pause. The time my eyes spend waiting on the sheet belongs in the piece.",
       );
-    const revision = marks.find((m) => m.revision)?.revision;
+    const r = model.relations?.at(-1);
+    if (r) {
+      const from = quote(bits[r.from]);
+      const to = quote(bits[r.to]);
+      if (r.type === "withdrawal")
+        return say("讀到" + to + "，我把這一處留給紙本身。逐句回看時也留著這片空白。",
+          "At " + to + " I left that space to the paper. It stays open even when I retrace the passage.");
+      if (r.type === "ambivalence")
+        return say("讀到" + from + "，我讓筆往前走。到了" + to +
+          "，筆尖離開紙面，隔了一小段才向回走。兩段之間的白，我留著沒有接上。",
+          "At " + from + " I let the brush travel out. At " + to +
+          " I lifted it before turning back. A sliver of paper separates the two movements.");
+      if (r.type === "tentative")
+        return say("我把" + from + "的輪廓留在原處。讀到" + to +
+          "，只在邊緣試了一點顏色，沒把那道弧接完。",
+          "I held the outline of " + from + " still. At " + to +
+          " I tried a little colour at the edge and lifted the brush short of closing the arc.");
+      if (r.type === "coexistence") {
+        const pair = r.from === r.to ? from : from + say("和", " and ") + to;
+        return say("我把" + pair + "讀作同一個輪廓。兩種顏色在裡面相接，各自還看得清。",
+          "I read " + pair + " as one outline. Both colours meet inside it and remain distinct.");
+      }
+      if (r.attribute !== "colour")
+        return say("我從" + from + "讀到" + to + "。同一個形狀，跟著後一句換了" +
+          (r.attribute === "direction" ? "方向。" : "位置。"),
+          "Reading from " + from + " to " + to + ", I kept the shape and changed its " +
+          (r.attribute === "direction" ? "direction." : "position."));
+      // A denied colour has no earlier, positive layer to show.
+      return say("我把" + from + "和" + to + "接起來讀。我沿用前一句的位置，" +
+          (r.old ? "讓後來的顏色覆上同一個輪廓。" : "等讀到後一句才沾顏色。"),
+        "I read " + from + " together with " + to + ". I kept the placement from the first phrase and " +
+          (r.old ? "laid the later colour over the same outline." : "waited for the second to pick up the colour."));
+    }
     const stopped = marks.find((m) => m.stop);
     if (stopped) {
       const at = quote(stopped.stop.raw);
@@ -97,19 +129,6 @@ const AtelierJournal = (() => {
           : say("我先看見紙色從墨裡透出來。後來那筆壓深了，視線在那裡停了一下。",
                 "I see paper through the first touch. My eye rests a little longer on the later, darker mark.");
     }
-    if (revision)
-      return say(
-        "我把" +
-          quote(revision.original) +
-          "和" +
-          quote(revision.replacement) +
-          "接起來讀。我沿用前一句的位置，等讀到後一句才沾顏色。",
-        "I read " +
-          quote(revision.original) +
-          " together with " +
-          quote(revision.replacement) +
-          ". I kept the placement from the first phrase and waited for the second to pick up the colour.",
-      );
     // A literal detail such as lights being off can precede the actual correction.
     const dispute = bits.findIndex((s) =>
       /不是|不像|並非|不等於|\b(?:not|isn't|wasn't|rather than)\b/i.test(s),
