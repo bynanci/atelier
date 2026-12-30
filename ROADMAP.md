@@ -253,3 +253,12 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 - **A living-artist style cloner** or copyright-ambiguous dataset.
 - **A gamified engagement product** (no streaks, badges, collection-completion counters, or pushy daily prompts).
 - **A substitute for human therapy or personal voice**—AI holds the quiet lantern backstage; the final 10% always belongs to the person speaking.
+
+## v5.0.0 — Shared Rust engine and TypeScript clients (in review)
+
+- [x] Stage the standalone Studio, Node Skill, CLI, MCPB and toolkit separately in `dist/v5`. See the [migration guide](v5/README.md) and [preview notes](docs/releases/v5.0.0.md).
+- [x] Compare chronicle seals, hand marks, study packets, PNG frames and ZIP containers with v4. Keep v4 as the independent oracle.
+- [x] Add independent Rust workers for [local voice](v5/optional/voice/README.md), [JPEG/WebP](v5/optional/decode/README.md) and [C2PA signing and verification](v5/optional/c2pa/README.md). Keep the Studio, MCPB and Skill free of native binaries and model weights.
+- [x] Reduce cold query startup, isolate reusable public data in MCP and compare fresh processes against v4 with [the query benchmark](v5/tests/benchmark.py).
+- [ ] Confirm platform and hardware coverage, investigate performance regressions and complete the [release gates](docs/releases/v5.0.0.md#review-gates).
+- [ ] Switch the default installer and registry only after acceptance. Keep the published 4.x artifacts available.

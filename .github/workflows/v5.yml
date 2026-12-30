@@ -1,0 +1,154 @@
+name: Atelier v5 compatibility
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v5-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Rebuild and compare the vendored Wasm modules
+        run: |
+          rustup toolchain install 1.91.1 --profile minimal --target wasm32-unknown-unknown
+          cargo +1.91.1 test --locked
+          cargo +1.91.1 build --locked --release --target wasm32-unknown-unknown
+          cmp target/wasm32-unknown-unknown/release/atelier_engine.wasm v5/vendor/engine.wasm
+          python3 -m pip install ziglang==0.14.1
+          export PATH="$(python3 -c 'import ziglang, pathlib; print(pathlib.Path(ziglang.__file__).parent)'):$PATH"
+          sh engine/build-deflate.sh
+          git diff --exit-code -- v5/vendor
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ['22']
+        include:
+          - os: ubuntu-latest
+            node: '24'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      PYTHON: python
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: npm test
+      - run: python -B v5/tests/install.py
+      - name: Compare motion, logs and 912 PNGs and repeat the build
+        if: matrix.os == 'ubuntu-latest' && matrix.node == '24'
+        run: |
+          python -B v5/tests/descriptions.py
+          node v5/tests/tactile-parity.mjs
+          cp dist/v5/SHA256SUMS.txt "$RUNNER_TEMP/original.sha256"
+          npm run build
+          cd dist/v5
+          sha256sum -c "$RUNNER_TEMP/original.sha256"
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest' && matrix.node == '24'
+        with:
+          name: atelier-v5-review
+          if-no-files-found: error
+          path: |
+            dist/v5/atelier-5.0.0.zip
+            dist/v5/atelier.html
+            dist/v5/atelier-skill.zip
+            dist/v5/atelier.mcpb
+            dist/v5/server.json
+            dist/v5/SHA256SUMS.txt
+  native:
+    name: Optional Rust tools (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    env:
+      PYTHONUTF8: '1'
+      PYTHON: python
+      OPENSSL_NO_VENDOR: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: npm ci && npm run build
+        shell: bash
+      - name: Test the shipped sources and launchers independently of the Wasm build
+        shell: bash
+        run: |
+          rustup toolchain install 1.96.0 --profile minimal
+          export RUSTUP_TOOLCHAIN=1.96.0
+          workers=(voice decode)
+          if [[ "$RUNNER_OS" == "Linux" ]]; then workers+=(c2pa); fi
+          for worker in "${workers[@]}"; do
+            cargo test --locked --release --manifest-path "dist/v5/optional/$worker/Cargo.toml"
+          done
+          node dist/v5/optional/build.mjs --offline "${workers[@]}"
+          node v5/tests/native.mjs "${workers[@]}"
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      ATELIER_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: npm ci && npm run build
+      - run: python3 -m pip install -r tests/requirements-browser.txt
+      - name: Replay local pen data, gestures and all studies
+        run: |
+          python3 -m playwright install --with-deps "$ATELIER_BROWSER"
+          python3 v5/tests/browser.py chronicle gesture
+      - name: Compare v4/v5 pixels, downloads, playback and offline tools
+        if: matrix.browser == 'chromium'
+        run: |
+          python3 v5/tests/artwork.py
+          python3 v5/tests/browser.py studio paper voice recorder materials brush spacetime surface archive lessons meaning meaning_paint paper_reserve scale styles_multimodal mcp

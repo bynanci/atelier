@@ -1,0 +1,9 @@
+[package]
+name = "atelier-engine"
+version = "5.0.0"
+edition = "2021"
+publish = false
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
