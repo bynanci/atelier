@@ -1,1 +1,8 @@
-{"name":"@atelier/app","type":"module","private":true,"engines":{"node":">=22"}}
+{
+  "name": "@atelier/app",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  }
+}

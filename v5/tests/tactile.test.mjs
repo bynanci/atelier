@@ -30,10 +30,18 @@ test('the installed CLI retains the public study and edition outputs', () => {
     '8e7144df681c807bf001acd30a2baedc731bf9a94e39e0129b1682706fd2c7fa',
   )
   assert.deepEqual(JSON.parse(run('--mix', '#1B3A8A', '#E8C547')), {
-    hex_a:'#1B3A8A', hex_b:'#E8C547', weight_b:0.5, kubelka_munk_hex:'#226764', srgb_naive_hex:'#828068',
+    hex_a: '#1B3A8A',
+    hex_b: '#E8C547',
+    weight_b: 0.5,
+    kubelka_munk_hex: '#226764',
+    srgb_naive_hex: '#828068',
   })
   assert.deepEqual(JSON.parse(run('--mix', '000000', 'ff9933')), {
-    hex_a:'000000', hex_b:'FF9933', weight_b:0.5, kubelka_munk_hex:'#161615', srgb_naive_hex:'#804C1A',
+    hex_a: '000000',
+    hex_b: 'FF9933',
+    weight_b: 0.5,
+    kubelka_munk_hex: '#161615',
+    srgb_naive_hex: '#804C1A',
   })
   assert.equal(JSON.parse(run('--mix', '000000', 'ff9933', '--ratio', '1')).kubelka_munk_hex, 'FF9933')
   const frames = JSON.parse(run(...id, '--format', 'stages', '--edition', '4', '--lang', 'en')).frames
