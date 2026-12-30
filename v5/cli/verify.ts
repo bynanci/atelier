@@ -1,0 +1,44 @@
+import {parseArgs} from 'node:util'
+import {spawnSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
+import {readLog,finalPNG} from './frames.js'
+import chronicle from '../core/chronicle.js'
+
+async function test(){
+  const log=chronicle.studio(100,80,'#ABCDEF')
+  const stroke={samples:[[3.25,19,0,112,3,0]],colour:'#924721',startMs:0}
+  chronicle.appendMarks(log,[stroke,{...stroke,startMs:90}])
+  const raw=await chronicle.serialize(log)
+  const {root}=await chronicle.deserialize(raw)
+  for(const data of [raw.slice(0,-1),raw.replace('924721','824721'),raw.replace('"count":2','"count":9')]){
+    try { await chronicle.deserialize(data,root) } catch {continue}
+    throw Error('An altered chronicle was accepted')
+  }
+  console.log('PASS SHA-256 chain, edited records, missing seal and pinned-root controls')
+}
+export async function main(args:string[]){
+  const {positionals,values:v}=parseArgs({args,allowPositionals:true,options:{
+    'expected-root':{type:'string'},signed:{type:'string'},'self-test':{type:'boolean'},
+    'replay-data':{type:'boolean'},help:{type:'boolean',short:'h'}
+  }})
+  if(v.help){console.log('verify_chronicle_chain FILE [--expected-root SHA256] [--signed PNG] | --self-test');return 0}
+  if(v['self-test']&&args.length===1){await test();return 0}
+  if(positionals.length!==1||v['self-test'])throw Error('Choose a JSONL file')
+  try{
+    const log=await readLog(positionals[0],v['expected-root'])
+    if(v['replay-data']){
+      // Local C2PA bridge receives only validated dimensions, attribution and replay.
+      const {width,height,schema}=log.header
+      console.log(JSON.stringify([{width,height,schema},log.strokes.map(({origin})=>({origin})),log.root,
+        finalPNG(log).toString('base64')]))
+      return 0
+    }
+    if(v.signed){
+      const verifier=fileURLToPath(new URL('../../../optional/c2pa-provenance/verify.py',import.meta.url))
+      const result=spawnSync('python3',[verifier,positionals[0],v.signed,log.root],{stdio:'inherit'})
+      if(result.status!==0)throw Error('Check the embedded credential and the optional SDK.')
+    }else if(v['expected-root']===undefined)console.log('Internal consistency only. An unsigned seal can be recomputed.')
+    console.log(`OK ${log.strokes.length} strokes, SHA-256 ${log.root}`)
+    return 0
+  }catch(error){console.error('Verification failed:',(error as Error).message);return 1}
+}
