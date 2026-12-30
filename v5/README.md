@@ -1,10 +1,10 @@
-# Atelier 5.0.0 · 離線預覽版
+# Atelier 5.0.0 · 離線畫室
 
 下載單檔的使用者可以直接雙擊 `atelier.html`。用一段話試畫，例如「月亮是紅的……也許是藍的」，再按「逐句看畫」。切換到英語、打開典藏、試筆、回看和儲存都可以離線進行。開啟外部館藏細節需要連線。關閉分頁前請先儲存，私人畫冊沒有加密。
 
 ## 從 4.x 升級
 
-保留原安裝與作品，另解壓到一個新目錄。這是給試用者的候選建置，通過正式版驗收前請繼續保留 [v4.1.0](https://github.com/bynanci/atelier/releases/tag/v4.1.0)。首次測試可用工具包的 `examples/two-days.atelier`，裡面是兩次模擬試筆，日期為虛構。
+保留原安裝與作品，另解壓到一個新目錄。v4.1.0 仍可從 [GitHub Releases](https://github.com/bynanci/atelier/releases/tag/v4.1.0) 下載。首次測試可用工具包的 `examples/two-days.atelier`，裡面是兩次模擬試筆，日期為虛構。
 
 * **畫室**只需要支援 WebAssembly 的現代桌面瀏覽器。HTML 已內嵌引擎、字詞、紙張、典藏及回看，不需要伺服器或安裝套件。
 * **Skill** 請把 `atelier-skill.zip` 解壓到用戶端的技能目錄。解壓後應有 `atelier/SKILL.md`。另外使用命令列時，需要 Node.js 22 或更新版。
