@@ -1,0 +1,40 @@
+{
+  "pairs": 60,
+  "sha256": "9d1b179d5d401ef9929dceec5cdb7c292cd6f067cb7aace9750c1ed563072814",
+  "code": {
+    "reading.js": "8dc8ff068ba9c2fa95c901bfc41ba86ed97243e8f20a6b9c46547e5d1c10e031"
+  },
+  "observations": {
+    "correction": {
+      "total": 36,
+      "matchingFinal": 20,
+      "matchingBoth": 9
+    },
+    "tentative": {
+      "total": 20,
+      "matchingFinal": 0,
+      "matchingBoth": 0
+    },
+    "coexistence": {
+      "total": 20,
+      "matchingFinal": 4,
+      "matchingBoth": 2
+    },
+    "ambivalence": {
+      "total": 16,
+      "matchingFinal": 0,
+      "matchingBoth": 0
+    },
+    "withdrawal": {
+      "total": 16,
+      "matchingFinal": 2,
+      "matchingBoth": 1
+    },
+    "independent": {
+      "total": 12,
+      "matchingFinal": 12,
+      "matchingBoth": 6
+    }
+  },
+  "creatorRecognition": "pending"
+}
