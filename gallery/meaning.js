@@ -15,6 +15,98 @@ const AtelierMeaning = (() => {
     direction: ["up", "down"],
   };
 
+  // Only complete, unquoted instructions can close the painting pass.
+  // A wait can be followed by a subject. A stop can only be followed by
+  // exclusions in this passage. Preserve offsets into the untouched original.
+  const waiting = [
+    /^我?(?:還沒想好(?:要畫什麼)?|還沒決定|還在想|還不知道怎麼畫|不知道該怎麼說|還沒準備好)$/,
+    /^(?:先等一下|等我一下|等我想想)$/,
+    /^(?:i(?:'m| am) (?:still thinking|not ready(?: yet)?)|i (?:haven't|have not) decided(?: yet)?|not yet|i don't know how to say it yet)$/,
+  ];
+  const stop = [
+    /^請?(?:先|暫時|什麼都)?(?:不要|別|不用|不)(?:再)?(?:畫了?|下筆|落筆|動筆|添了?|補了?)$/,
+    /^請?(?:先停筆?|停筆|收筆|停|停在這(?:裡|兒)?|這裡先停|到此為止|先留白|只留白紙|整張留白)$/,
+    /^(?:先|就|畫|就畫|先畫)?到這(?:裡|兒)(?:就好|為止)?$/,
+    /^(?:please )?(?:stop(?: here| drawing| painting)?|that's enough|leave (?:the (?:page|paper)|it) blank)$/,
+    /^(?:please )?(?:don't|do not) (?:start|draw|paint|add anything)(?: yet| any more)?$/,
+  ];
+  const hand = [
+    /^(?:接下來|剩下的?|其餘的?|後面的?|這裡|這邊|這一筆|下一筆|這張紙|這部分|這一段|後半段|後半筆|另一半|第[一二三123]筆|最後一筆)(?:就|讓)?(?:留給我(?:自己)?(?:畫|來)?|交給我|我來畫?|我(?:想|要)?自己(?:來畫|來|畫|補|接手))$/,
+    /^(?:讓?我(?:想|要)?自己(?:來畫|來|畫|接手)|留給我(?:自己)?(?:畫|來)?)$/,
+    /^i(?:'ll| will) (?:take it from here|do the rest|(?:draw|paint|finish|do) (?:this|it|the rest|the (?:first|second|third|last|next) stroke)(?: myself)?)$/,
+    /^leave (?:this|it|the rest|the other half|the (?:first|second|third|last|next)(?: stroke| one)?) (?:for|to) me$/,
+    // An explicit act only. 我自己畫的月亮 is a description of an existing moon.
+    /^(?:這次|這一回)?我(?:要|會|想)?自己(?:來)?畫(?:一[輪個顆盞片])?(?:月亮|月球|紅月|太陽|燈|圓|方塊|海|山|樹|房子)$/,
+    /^i(?:'ll| will| want to) (?:draw|paint) (?:a |the )?[a-z ]{1,32} myself$/,
+  ];
+
+  // Retain nested dialogue across punctuation and gesture splits.
+  function quoteMap(raw) {
+    const pairs = { "「": "」", "『": "』", "“": "”", '"': '"' };
+    const stack = [], quoted = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) {
+      const c = raw[i];
+      quoted[i] = stack.length > 0 || !!pairs[c];
+      if (c === stack.at(-1)) stack.pop();
+      else if (pairs[c]) stack.push(pairs[c]);
+    }
+    return quoted;
+  }
+
+  function scope(raw, divisions, normalise) {
+    const quoted = quoteMap(raw);
+    const kept = [];
+    let cursor = 0, boundary = null, pause = null;
+    for (const phrase of divisions) {
+      const start = raw.indexOf(phrase, cursor);
+      if (start < 0) throw Error("Lost source phrase");
+      cursor = start + phrase.length;
+      const span = { raw: phrase, start, end: cursor };
+      const text = quoted[start] ? "" : normalise(phrase);
+      if (boundary) {
+        if (omission.test(text)) kept.push({ ...span, refusalOnly: true });
+        continue;
+      }
+      if (hand.some(rule => rule.test(text))) {
+        const ordinal = /第([一二三123])筆|\b(first|second|third)\b/.exec(text);
+        const numbers = { 一: 1, 二: 2, 三: 3, first: 1, second: 2, third: 3 };
+        const stroke = ordinal ? numbers[ordinal[1] || ordinal[2]] ?? Number(ordinal[1]) :
+          /最後一筆|\blast\b/.test(text) ? "last" : null;
+        boundary = { ...span, type: "hand", stroke, half: /後半段|後半筆|另一半|the other half/.test(text) };
+      } else if (stop.some(rule => rule.test(text)) || (divisions.length === 1 && text === "留白")) {
+        boundary = { ...span, type: "stop" };
+      } else if (waiting.some(rule => rule.test(text))) {
+        pause = span;
+      } else kept.push(span);
+    }
+    const silent = !/[\p{L}\p{N}\p{S}]/u.test(raw);
+    if (!boundary && (pause || silent))
+      boundary = { ...(pause ?? { raw, start: 0, end: raw.length }), type: "wait" };
+    return { kept, boundary, quoted };
+  }
+
+  // Only the final named group of simulated strokes is eligible. Do not
+  // shorten a subject's silhouette, a word, a hand path or a museum study.
+  function reserve(layers, boundary) {
+    const mark = layers.at(-1);
+    if (!mark?.gestures || boundary?.type !== "hand") return;
+    if (boundary.half) {
+      const last = mark.gestures.at(-1);
+      if (!last.end || last.end === "lift") {
+        last.end = "half";
+        mark.stop = { index: mark.strokes, raw: boundary.raw };
+      }
+      return;
+    }
+    const index = boundary.stroke === "last" ? mark.strokes : boundary.stroke;
+    if (!index || index > mark.strokes) return;
+    mark.layoutSlots = mark.strokes;
+    mark.strokes = index - 1;
+    mark.gestures.length = mark.strokes;
+    if (mark.stop?.index > mark.strokes) delete mark.stop;
+    if (!mark.strokes) layers.pop();
+  }
+
   // Split only an actual contrast, not each occurrence of 想 or "want".
   function clauses(raw) {
     const split = raw.search(/(?:可是|但是|卻|但|同時)?又(?:不?想|不?願)|\s+(?:but|and|yet) (?:i )?(?:(?:don['’]t |do not )?want to\b|don['’]t$|do not$)/i);
@@ -120,7 +212,7 @@ const AtelierMeaning = (() => {
         const rest = text.replace(omission, "");
         const cut = rest.search(resumption);
         p.exclusion = (cut < 0 ? rest : rest.slice(0, cut)).trim();
-        p.parts = readPiece(p.raw, cut < 0 ? "" : rest.slice(cut)).parts.map((m,n) => identify(m, i, n));
+        p.parts = readPiece(p.raw, p.refusalOnly || cut < 0 ? "" : rest.slice(cut)).parts.map((m,n) => identify(m, i, n));
       }
       if (p.quoted || p.exclusion !== undefined) {
         anchor = -1;
@@ -290,6 +382,6 @@ const AtelierMeaning = (() => {
       .sort((a, b) => a.to - b.to);
   }
 
-  return { resolve, placement, clauses };
+  return { resolve, placement, clauses, scope, reserve };
 })();
 if (typeof module !== "undefined") module.exports = AtelierMeaning;

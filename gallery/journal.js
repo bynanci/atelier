@@ -14,7 +14,23 @@ const AtelierJournal = (() => {
       }
       return say("「" + excerpt + "」", "“" + excerpt + "”");
     };
-    const { pieces, marks, raw } = model;
+    const { pieces, marks, raw, boundary: limit } = model;
+    if (limit) {
+      const at = quote(limit.raw);
+      if (model.bare) {
+        if (!raw.trim()) return say("紙上只有紙紋。", "Only the grain of the paper is here.");
+        if (limit.type === "hand")
+          return say("讀到" + at + "，我把第一筆留給你。", "At " + at + " I left the first mark to you.");
+        return say("我在" + at + "停下來，紙上還沒有落墨。",
+          "I paused at " + at + " and left the paper unmarked.");
+      }
+      if (limit.type === "hand")
+        return say("讀到" + at + "，我把筆提起來。下一筆的位置和力道都留給你。",
+          "At " + at + " I lifted the brush. Where the next stroke begins and how hard it presses are yours.");
+      if (limit.type === "stop")
+        return say("我畫到" + at + "就收筆，後面的話留在原文裡。",
+          "I stopped at " + at + ". The words that follow stay in the passage.");
+    }
     const bits = pieces.map((piece) => piece.raw);
     const first = quote(bits[0]),
       last = quote(bits.at(-1));

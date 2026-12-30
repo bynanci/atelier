@@ -415,36 +415,42 @@ const AtelierReading = (() => {
 
   function compose(raw, canon, notes) {
     const divisions = raw
-      .split(/[，,、。！？!?…；;\n｜|／/]+|\.+(?=\s|$)/u)
+      .split(/[，,、。！？!?…；;\n｜|／/]+|\.+(?=\s|[A-Z]|$)/u)
       .map((x) => x.trim())
       .filter(Boolean);
     // Separate a stand-alone request for curatorial context from the scene.
     // A painter in the story remains paintable. Never trim the original words.
     const contextRequest =
       /^(?:(?:請|也請|幫我|請幫我)?(?:帶入|加入|附上|談談|說說|介紹|結合|帶進).*(?:畫家|藝術家).*(?:經歷|故事|經驗|生平|背景)|(?:please )?(?:include|add|bring|share|explain|draw on)\b.*\b(?:painter|artist)(?:['’]s|s)?\b.*\b(?:experience|life|practice|background|story)\b)/i;
-    const scene = divisions.filter((s) => !contextRequest.test(s));
-    // Keep indices in the original UTF-16 string. Matching uses a separate
-    // normalised view; repeated words must still identify distinct passages.
-    let cursor = 0;
-    const pieces = divisions.flatMap(gesture.clauses).flatMap(meaning.clauses).flatMap(s => {
-      const start = raw.indexOf(s, cursor);
-      if (start < 0) throw Error("Lost source phrase");
-      const end = start + s.length;
-      cursor = end;
-      if (scene.length && contextRequest.test(s)) return [];
-      const subject = materials.subject(normalise(s));
-      if (!subject) return [];
-      const quote = raw.slice(0, start).match(/[「」『』“”"]/g) || [];
-      const quoted = quote.length % 2 === 1 || /^[「『“"]/.test(s);
-      return [{ ...readPiece(s, subject), start, end, quoted }];
+    const { kept, boundary, quoted } = meaning.scope(raw, divisions, normalise);
+    const scene = kept.filter(p => !p.refusalOnly && !contextRequest.test(p.raw));
+    const pieces = kept.flatMap(span => {
+      if (scene.length && contextRequest.test(span.raw)) return [];
+      let cursor = span.start;
+      const phrases = span.refusalOnly ? [span.raw] : gesture.clauses(span.raw).flatMap(meaning.clauses);
+      return phrases.flatMap(s => {
+        const start = raw.indexOf(s, cursor);
+        const end = start + s.length;
+        if (start < 0 || end > span.end) throw Error("Lost source phrase");
+        cursor = end;
+        const subject = materials.subject(normalise(s));
+        if (!subject) return [];
+        return [{ ...readPiece(s, subject), start, end, quoted: !!quoted[start], refusalOnly: !!span.refusalOnly }];
+      });
     });
-    if (!pieces.length) pieces.push({ ...readPiece(raw, ""), start: 0, end: raw.length });
+    // Punctuation alone is still a pause in the reading, even though
+    // bare paper has no simulated contact or replay frame.
+    if (!pieces.length && (!boundary || boundary.type === "wait"))
+      pieces.push({ ...readPiece(raw, ""), start: 0, end: raw.length });
     const relations = meaning.resolve(pieces, {
       normalise, readPiece, locateColours: text => locate(text, colours),
     });
     // A changed adjective cannot reroll the paper, artist or other subjects.
     // Omit completely withdrawn subjects from the supporting reading too.
-    const sceneText = scene.length < divisions.length && scene.length ? scene.join("。") : raw;
+    // Words on the creator's side of the boundary cannot pick an artist,
+    // paper, darkness, layout or edition, even on a later replay.
+    const sceneText = boundary || (scene.length < divisions.length && scene.length)
+      ? scene.map(p => p.raw).join("。") : raw;
     const subject = relations.length ? pieces.filter(p =>
       !p.bound && p.parts.some(m => !m.withdrawn && !m.modifier && m.kind !== "pause")
     ).map(p => p.raw).join("。") : sceneText;
@@ -453,7 +459,7 @@ const AtelierReading = (() => {
     const layers = [];
     for (const p of pieces) {
       const single = p.parts.length === 1 && p.parts[0];
-      if (p.bound || single?.modifier || single?.withdrawn) continue;
+      if (p.refusalOnly || p.bound || single?.modifier || single?.withdrawn) continue;
       const previous = layers.at(-1);
       if (gesture.bind(previous, p)) {
         single.modifier = true;
@@ -491,6 +497,7 @@ const AtelierReading = (() => {
         layers.push(...visible);
       }
     }
+    meaning.reserve(layers, boundary);
     const quiet = has(
       text,
       "留白|安靜|空白|空蕩|寂靜|孤單|沒有人|只有|空的|別填滿|blank|quiet|silence|space|silent|empty|alone|sparse|stillness",
@@ -536,11 +543,13 @@ const AtelierReading = (() => {
       mark.groupSize = focus.length;
       meaning.placement(mark);
     }
-    const material = materials.read(normalise(sceneText), link?.work);
+    const bare = !active.length || (!!boundary && active.every(m => m.kind === "pause"));
+    const material = materials.read(normalise(sceneText), bare ? null : link?.work);
     const groundKey = active.map(m => m.strokes ? "gesture" :
       m.kind === "trace" || m.kind === "pause" ? m.raw : m.kind).join("|");
     const ids = new Set(active.map(m => m.id));
-    return { raw, link, material, pieces, marks: active, quiet, dense, dark, counts, groundKey,
+    return { raw, link: bare ? null : link, material,
+      boundary, bare, sceneText, pieces, marks: active, quiet, dense, dark, counts, groundKey,
       relations: relations.filter(r => r.type === "withdrawal" || ids.has(r.target)) };
   }
 
@@ -560,6 +569,7 @@ const AtelierReading = (() => {
   // Follow the order of the description without recomposing the other shapes.
   // A modifying phrase belongs to the same stage as its subject.
   function stages(model) {
+    if (model.bare) return [];
     const active = new Set(model.marks);
     const result = [];
     for (const piece of model.pieces) {

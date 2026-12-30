@@ -140,8 +140,19 @@ const AtelierPrint = (() => {
     canvas.height = Math.round((width * H) / W);
     const ctx = canvas.getContext("2d", { willReadFrequently: true, alpha: false });
     ctx.scale(width / W, width / W);
-    const { dark, quiet, dense, marks, counts } = model;
+    // Before any washes, style transfer or voice strip, honour a sheet
+    // reserved for the artist. The normal paper finish still supplies grain.
     const material = model.material;
+    if (model.bare) {
+      const paper = material?.ground ?? "#f1e9d7";
+      ctx.fillStyle = paper;
+      ctx.fillRect(0, 0, W, H);
+      canvas.dataset.medium = material?.preset ?? "";
+      delete canvas.dataset.artist;
+      delete canvas.dataset.grammar;
+      return { ctx, paper, material, seed: "atelier|" + edition + "|paper" };
+    }
+    const { dark, quiet, dense, marks, counts } = model;
     const mediaApi = getMediaEngine();
     const style =
       (model.media || model.explicitArtist) && mediaApi && model.link?.work
@@ -398,13 +409,9 @@ const AtelierPrint = (() => {
     }
 
     box(0, 0, W, H, paper);
-    // A fully withdrawn subject leaves bare paper. There is no fallback
-    // gesture, colour wash or drawing on the separate hand layer.
-    if (!marks.length && !model.media && !model.voice && model.relations?.some(r => r.type === "withdrawal"))
-      return { ctx, paper, material, seed: printSeed + "|paper" };
     // Reserve the last finger-width before laying down the wash. No part of
     // the original composition or the separate hand layer is painted over.
-    if (model.voice) {
+    if (model.voice && !model.boundary) {
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, W, H - 83);
@@ -1887,7 +1894,7 @@ const AtelierPrint = (() => {
         });
       }
     }
-    if (model.voice) {
+    if (model.voice && !model.boundary) {
       ctx.restore();
       // Native 50 ms time bins. A butt cap keeps silent intervals open even
       // beside a loud syllable. The irregular baseline belongs to this draft.

@@ -80,7 +80,9 @@
     ],
     prior: ["上一稿 · 保留手繪筆跡", "Previous draft · Hand marks kept"],
     start: ["另起一幅", "New work"],
-    tryIt: ["試畫這一段", "Try this example"],
+    blank: ["從白紙開始", "Start with blank paper"],
+    takeOver: ["接著畫", "Take the brush"],
+    paperReady: ["紙留好了。", "The paper is yours."],
     resume: ["回畫稿", "Back to draft"],
     perspective: ["創作手記 · 一種讀法", "Studio notes · One reading"],
     personal: ["創作手記 · 我的改寫", "Studio notes · My revision"],
@@ -156,6 +158,10 @@
         "會議結束了，腦袋還是很吵。\n我坐在地板上，不想開燈。",
         "The meeting ended. My head is still too loud.\nI sit on the floor. Lights off.",
       ],
+    },
+    {
+      title: ["筆停在半路", "Halfway"],
+      lines: ["一筆，往右，畫到一半就停。剩下我自己來。", "One stroke to the right. Stop halfway. I'll take it from here."],
     },
     {
       title: ["也許是藍的", "Maybe blue"],
@@ -633,7 +639,7 @@
     $("clear").hidden = !words.value;
     $("resume").hidden = !current;
     words.placeholder = sample();
-    $("make").querySelector("span").textContent = tr(empty ? "tryIt" : "make");
+    $("make").querySelector("span").textContent = tr(empty ? "blank" : "make");
     updateMediaChip();
   }
   function label(el, label) {
@@ -653,7 +659,7 @@
     $("collection").href = collectionUrl();
     updateEntry();
     if (current) writeNote();
-    if (isResult() || isRevising()) sheet.setAttribute("aria-label", current.raw);
+    if (isResult() || isRevising()) sheet.setAttribute("aria-label", current.raw.trim() || tr("paperReady"));
     else exampleCaption();
   }
   function collectionUrl(id = "") {
@@ -669,6 +675,7 @@
   function compose(raw, opts = {}) {
     const base = AtelierReading.compose(raw, window.ATELIER_CANON, window.ATELIER_NOTES);
     const media = "media" in opts ? opts.media : attachedMedia;
+    if (base.bare) return media ? { ...base, media } : base;
     const artistId = "artistId" in opts ? opts.artistId : selectedArtistId;
     if (!media && !artistId) return base;
     let link = base.link;
@@ -679,7 +686,7 @@
       if (work) {
         link = { work, note: window.ATELIER_NOTES.works[work.id] };
         explicitArtist = true;
-        if (!AtelierMaterials.read(raw, null)) {
+        if (!AtelierMaterials.read(base.sceneText, null)) {
           material = AtelierMaterials.profile(work.physical_medium.medium_preset, work.id);
         }
       }
@@ -687,7 +694,7 @@
       const matched = AtelierMedia.matchMaster(media, window.ATELIER_CANON, window.ATELIER_NOTES);
       if (matched?.work) {
         link = matched;
-        if (!AtelierMaterials.read(raw, null)) {
+        if (!AtelierMaterials.read(base.sceneText, null)) {
           material = AtelierMaterials.profile(matched.work.physical_medium.medium_preset, matched.work.id);
         }
       }
@@ -713,7 +720,15 @@
     $("perspective").textContent = revised ?? interpretation;
     $("alternative").hidden = revised === null || !$("revision").hidden;
     $("autoNote").textContent = interpretation;
-    $("decisions").textContent = describe(current) + (current.voice ? both("", " ") + tr("cadence") : "");
+    const handoff = current.boundary?.type === "hand";
+    $("pen").querySelector("span").textContent = tr(handoff ? "takeOver" : "pen");
+    $("edition").hidden = $("compare-styles").hidden = current.bare;
+    const ending = handoff && !current.bare
+      ? both("  後面留給你。", " The rest is yours.")
+      : current.voice && !current.boundary && !current.bare ? both("", " ") + tr("cadence") : "";
+    $("decisions").textContent = current.bare && current.boundary
+      ? both("這一處不落筆，只留紙紋。", "Keep the paper grain, without a wash or a stroke.")
+      : describe(current) + ending;
     $("material").hidden = !current.material;
     $("surface").textContent = current.material ? AtelierMaterials.note(current.material, lang) : "";
     $("artist").hidden = !link;
@@ -769,15 +784,16 @@
     $("examples").hidden = result || prior;
     $("prior").hidden = !prior;
     $("tools").hidden = !result;
+    $("artist-select").hidden = result && current.bare;
     overlay.hidden = !result && !prior;
     if (result) {
       writeNote();
-      sheet.setAttribute("aria-label", current.raw);
+      sheet.setAttribute("aria-label", current.raw.trim() || tr("paperReady"));
     } else {
       updateEntry();
       if (prior) {
         $("prior").querySelector(".index").textContent = tr("draft") + " " + (edition + 1);
-        sheet.setAttribute("aria-label", current.raw);
+        sheet.setAttribute("aria-label", current.raw.trim() || tr("paperReady"));
       } else exampleCaption();
     }
   }
@@ -854,7 +870,7 @@
     words.readOnly = true;
     try {
       await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
-      const result = !!raw;
+      const result = raw !== null;
       if (!result && isRevising()) {
         show(await AtelierPrint.drawTactile(document.createElement("canvas"), current, edition, overlay.width));
       }
@@ -888,7 +904,7 @@
         $("reading").focus({ preventScroll: true });
         window.scrollTo(0, 0);
       }
-      $("live").textContent = result ? tr("painted") : isRevising() ? tr("prior") : sample();
+      $("live").textContent = result ? tr(current.bare ? "paperReady" : "painted") : isRevising() ? tr("prior") : sample();
     } catch (error) {
       feedback(tr("generationFailed"));
       console.error(error);
@@ -955,11 +971,7 @@
     return !!current && !fresh;
   }
   function changeText() {
-    if (!words.value.trim() && !attachedMedia && isRevising()) {
-      fresh = true;
-      showSample();
-      setPage(false);
-    }
+    // Erasing the words while editing must not erase the author's pen layer.
     updateEntry();
   }
   $("clear").onclick = () => {
@@ -985,13 +997,9 @@
     }
     let autoCaption = false;
     let raw = words.value;
-    if (!raw.trim()) {
-      if (attachedMedia) {
-        raw = mediaAutoLabel(attachedMedia);
-        autoCaption = true;
-      } else {
-        raw = words.value = sample();
-      }
+    if (!raw.trim() && attachedMedia) {
+      raw = mediaAutoLabel(attachedMedia);
+      autoCaption = true;
     }
     const same = !fresh && raw === current?.raw;
     render(raw, same ? edition : 0, !fresh, autoCaption);
@@ -1319,7 +1327,7 @@
           let source = sheet;
           if (next !== stages.length - 1) {
             const prefix = { ...model, marks: stage.marks };
-            const match = model.relations.length > 0;
+            const match = !!model.boundary || model.relations.length > 0;
             source = match && sheet.dataset.renderer !== "canvas2d"
               ? await AtelierPrint.drawTactile(document.createElement("canvas"), prefix, version, sheet.width)
               : newSurface(prefix, version, match ? sheet.width : 760);

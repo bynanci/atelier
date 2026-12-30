@@ -34,6 +34,9 @@ README = """Atelier · 兩天之間 / Between two days
 4. 回到自己的稿子，展開「紙上尺度」。借一把尺量螢幕上的參考線。
    列印時請選實際大小，量紙上的 50 mm 線段再判斷比例。
 
+從白紙開始，或寫「一筆，往右，畫到一半就停。剩下我自己來。」
+按「接著畫」可親手續筆。試試「兩筆，第二筆我來畫。」看看留下的位置。
+
 也可在畫室分別寫「紅月亮，不對，藍色」「紅月亮，也許藍色」
 和「月亮又紅又藍」。看看同一顆月亮上的藍色各落在哪裡。
 另開 meaning-trial.html 可自願參加獨立的離線辨識試驗。自己寫九句，
@@ -53,6 +56,9 @@ Extract the files and open atelier.html offline. Switch to English if needed.
    Replay either sitting. Try blotting a study with the wet field enabled.
 4. Back on your draft, use the paper scale with a ruler. Print at actual size
    and check the 50 mm bar before trusting the scale.
+
+Start with blank paper or try “One stroke to the right. Stop halfway.
+I’ll take it from here.” Choose “Take the brush” to continue by hand.
 
 Compare “A red moon. No, blue.”, “A red moon… maybe blue.” and “A moon
 that is both red and blue.” in the studio. Notice where the blue lands.

@@ -113,6 +113,7 @@ jobs:
           python3 scripts/build_studio_demo.py --check
           python3 tests/browser_meaning.py
           python3 tests/browser_meaning_paint.py
+          python3 tests/browser_paper_reserve.py
           python3 tests/browser_meaning_trial.py
           python3 -m zipfile -e docs/quiet-studio/atelier-v4-demo.zip dist/offline-demo
           python3 tests/browser_meaning_trial.py dist/offline-demo/meaning-trial.html
