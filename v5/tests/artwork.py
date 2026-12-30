@@ -55,6 +55,42 @@ def download_examples(page):
     return hashes
 
 
+def check_original_surface(page):
+    """A local last frame uses the captured surface. Earlier frames use recorded points."""
+    assert page.evaluate("""() => {
+        const sheet = document.createElement('canvas')
+        sheet.width = 144
+        sheet.height = 80
+        const hand = sheet.cloneNode()
+        const pixels = hand.getContext('2d')
+        pixels.fillStyle = 'rgba(0,45,121,.37)'
+        pixels.fillRect(85.2, 9.5, 11.7, 2.5)
+        const src = hand.toDataURL()
+        const base = sheet.getContext('2d')
+        base.fillStyle = '#C8A486'
+        base.fillRect(0,0,144,80)
+        const marks = [{colour:'#222222',startMs:0,samples:[[1,1,0,180,0,0],[19,36,40,280,0,0]]}]
+        const log = AtelierChronicle.appendMarks(AtelierChronicle.studio(144,80), marks)
+        const clock = AtelierChronicle.timeline(log)
+        const local = AtelierReplay.renderer(log, sheet, hand)
+        const imported = AtelierReplay.renderer(log, sheet)
+        const out = sheet.cloneNode().getContext('2d')
+        const expected = sheet.cloneNode().getContext('2d')
+        expected.drawImage(sheet,0,0)
+        expected.drawImage(hand,0,0)
+        const final = expected.canvas.toDataURL()
+        const at = (paint,ms) => {
+            paint(out,clock.at(ms))
+            return out.canvas.toDataURL()
+        }
+        return at(local,clock.duration)===final &&
+               at(local,5)===at(imported,5) &&
+               at(local,clock.duration)===final &&
+               at(imported,clock.duration)!==final &&
+               hand.toDataURL()===src
+    }""")
+
+
 def compare(baseline, candidate):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(
@@ -67,6 +103,7 @@ def compare(baseline, candidate):
             page.on("pageerror", lambda error, path=source: errors.append(f"{path}: {error}"))
             page.goto(source.resolve(strict=True).as_uri())
             pages.append(page)
+        check_original_surface(pages[1])
         presets = [p.evaluate("Object.keys(AtelierMaterialData.physical)") for p in pages]
         if len(presets[0]) != 9 or presets[0] != presets[1]:
             raise ValueError(f"Material list changed: {presets}")

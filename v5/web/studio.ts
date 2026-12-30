@@ -45,7 +45,7 @@ declare const AtelierGestureView: {
 };
 declare const AtelierLessons: { open(config: { zh: boolean; useWords: ((text: string) => void) | null }): void };
 declare const AtelierReplay: {
-  open(config: { zh: boolean; work: Work; marks: InkStroke[]; base: HTMLCanvasElement; draw: (() => void) | null }): void;
+  open(config: { zh: boolean; work: Work; marks: InkStroke[]; base: HTMLCanvasElement; originalHand: HTMLCanvasElement; draw: (() => void) | null }): void;
 };
 
 type StudioPage =
@@ -1252,7 +1252,7 @@ type StudioPage =
     const active = isResult() && current ? current : compose(sample());
     const work = active.link?.work || works.find(w => w.physical_medium.medium_preset === sheet.dataset.medium) || works[0];
     AtelierReplay.open({
-      zh: lang === "zh", work, marks: isResult() ? strokes : [], base: sheet,
+      zh: lang === "zh", work, marks: isResult() ? strokes : [], base: sheet, originalHand: overlay,
       draw: isResult() ? () => $("pen").click() : null,
     });
   };

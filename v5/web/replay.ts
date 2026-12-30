@@ -11,10 +11,10 @@ type Artwork={id:string,artist:string,region:string,title:string,en?:{title:stri
 type Clock=ReturnType<typeof C.timeline<Stroke>>
 type Moment=ReturnType<Clock["at"]>
 type Log=RawLog & {root?:string,source?:RawLog}
-type Choice={label:string,log:Log,base?:HTMLCanvasElement,imported?:boolean,surface?:unknown,button?:HTMLButtonElement}
+type Choice={label:string,log:Log,base?:HTMLCanvasElement,originalHand?:HTMLCanvasElement,imported?:boolean,surface?:unknown,button?:HTMLButtonElement}
 type Release=(()=>void) & {surface?:()=>unknown}
 interface Controls {zh:boolean,work:Artwork,marks?:Parameters<typeof C.appendMarks>[1],base?:HTMLCanvasElement|null,
- attached?:boolean,draw?:(()=>void)|null}
+ originalHand?:HTMLCanvasElement,attached?:boolean,draw?:(()=>void)|null}
 type SurfaceControls={quiet():void,close():void,update(m:Moment,l:Log):void,snapshot():unknown}
 type Preset=Parameters<typeof C.study>[1] & AtelierMotion.Packet & {notes:Record<string,string[]>}
 declare const AtelierStudies:Record<string,Preset>
@@ -99,7 +99,7 @@ function drawHand(ctx:Context, stroke:Stroke, visible:number, studio:boolean, ti
     ctx.stroke();
   }
 }
-function renderer(log:Log, base:HTMLCanvasElement|null = null) {
+function renderer(log:Log, base:HTMLCanvasElement|null = null, originalHand?:HTMLCanvasElement) {
   const { header: h, strokes } = log,
     { width: w, height: height } = h;
   const studio = h.track === "studio";
@@ -118,6 +118,18 @@ function renderer(log:Log, base:HTMLCanvasElement|null = null) {
   }
   function paint(ctx:Context, moment:Moment) {
     const { stage, index, visible, fraction } = moment;
+    // The final local frame has the actual pen surface available. Compositing
+    // it once avoids a second rasterization and alpha rounding on WebKit.
+    // Never add this private layer to imported logs or simulated studies.
+    if (studio && base && originalHand && index === strokes.length - 1 &&
+        visible === strokes[index].samples.length && fraction === 1) {
+      if (originalHand.width !== w || originalHand.height !== height)
+        throw Error("Hand layer size changed during replay");
+      ctx.clearRect(0, 0, w, height);
+      ctx.drawImage(base, 0, 0);
+      ctx.drawImage(originalHand, 0, 0);
+      return;
+    }
     if (studio) {
       ctx.fillStyle = h.paper;
       ctx.fillRect(0, 0, w, height);
@@ -309,7 +321,7 @@ function download(blob:Blob, name:string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
-function open({ zh, work, marks = [], base = null, attached = false, draw = null }:Controls) {
+function open({ zh, work, marks = [], base = null, originalHand, attached = false, draw = null }:Controls) {
   const t = tr(zh);
   const dialog = element(document.body, "dialog", "ar-replay");
   dialog.setAttribute("aria-labelledby", "ar-title");
@@ -336,7 +348,7 @@ function open({ zh, work, marks = [], base = null, attached = false, draw = null
     choices.push({
       label: t("我的手繪", "My marks"),
       log: C.appendMarks(C.studio(base.width, base.height), marks),
-      base,
+      base, originalHand,
     });
   const packet = AtelierStudies[work.id];
   const study = C.study(work, packet);
@@ -504,7 +516,7 @@ function player(page:HTMLElement, choice:Choice, zh:boolean, attached:boolean, d
   canvas.setAttribute("role", "img");
   const ctx = canvas.getContext("2d")!;
   let paperControls:SurfaceControls|null = null;
-  let paint = renderer(log, base);
+  let paint = renderer(log, base, choice.originalHand);
   const layers = element(space, "div", "ar-layers");
   layers.setAttribute("role", "group");
   layers.setAttribute("aria-label", t("畫層", "Layers"));
@@ -572,7 +584,7 @@ function player(page:HTMLElement, choice:Choice, zh:boolean, attached:boolean, d
       const previous = clock;
       log = next;
       strokes = log.strokes;
-      paint = renderer(log, base);
+      paint = renderer(log, base, choice.originalHand);
       clock = C.timeline(log, Number(ma.value));
       const target = AtelierMotion.remap(moment, previous, clock);
       refresh(target.time, blank, target.index);

@@ -79,8 +79,8 @@ test('wash boundary, original hand overlay and no partial exports', async (t) =>
     assert.equal(hash(readFileSync(join(out, record.file))), record.sha256)
   assert.equal(readFileSync(file, 'utf8'), raw)
   const failed = (...args) => {
-    const { status, stdout } = spawnSync(process.execPath, [cli, ...args])
-    assert.equal(status, 2)
+    const { status, stdout, stderr } = spawnSync(process.execPath, [cli, ...args])
+    assert.equal(status, 2, stderr.toString())
     assert.equal(stdout.length, 0)
   }
   failed('--chronicle', file, '--export-frames', out)

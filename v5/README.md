@@ -39,3 +39,9 @@ Local speech recognition, C2PA signing or credential verification, and optional 
 ## Building from the source checkout
 
 Use Node 22+, npm and Python 3.10+ for packaging and independent v4 comparisons. Run `npm ci`, `npm run check`, `npm run build`, `npm test` and `python3 v5/tests/install.py` from the repository root. The release candidate is staged in `dist/v5/`. Sources for the shared WebAssembly module live in `engine/`. Run `cargo build --locked --release --target wasm32-unknown-unknown` with Rust 1.91.1 and compare `target/wasm32-unknown-unknown/release/atelier_engine.wasm` with `v5/vendor/engine.wasm`. The release PNG encoder uses zlib 1.3.2, built separately with Zig 0.14.1 via `sh engine/build-deflate.sh`. Both modules are already embedded in distributed programs.
+
+## 匯入限制
+
+`media_transfer.mjs` 接受一般檔案，單檔最多 24 MiB，每張影像最多 1,600 萬像素。影片描述檔最多 1 MiB，影格路徑限在描述檔目錄內，不跟隨符號連結。最多讀取 12 張影格，合計上限為 64 MiB 和 3,200 萬像素。內建解碼路徑支援 8 位元非交錯 PNG 與 PPM、PGM。JPEG、WebP 可選用 Pillow。
+
+SVG 手繪層可以是單純的向量片段或一個 `<g id="your-marks">` 群組。保留原始座標、換行與屬性順序。遇到主動內容、外部連結、樣式表或不支援的 XML 標記會停止輸出，保留來源。
