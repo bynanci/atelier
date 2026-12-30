@@ -16,7 +16,7 @@ compatibility: >-
   scripts/tactile_paint.py, scripts/media_transfer.py, scripts/lint_output.py)
   and optional read-only stdio MCP server (mcp/atelier_mcp.py).
 metadata:
-  version: "4.0.0"
+  version: "4.1.0"
   author: "bynanci"
   repository: "https://github.com/bynanci/atelier"
 ---
@@ -32,6 +32,7 @@ metadata:
 3. **Zero 1st-/2nd-Order AI Slop**: Avoid keyword soup (`8k`, `masterpiece`, `photorealistic`, `in the style of`), stock tropes (misty piers, chipped bowls, tiny hikers, red-lantern alleys), sterile cream-plus-teal sameness, toxic positivity, and clinical diagnoses.
 4. **Hard No-Beautification & Open Final 10% (*Ma*)**: Lock user-shared sketches, photos, and handwriting completely unaltered—never smooth, straighten, or symmetrize them. Treat generated drafts as provisional sketches and leave the final diary line or verdict open.
 5. **Tentative Voice & Separate Reading**: Phrase interpretations tentatively (*"也許"*, *"一種讀法"* / *"perhaps"*, *"one way to read this"*) and keep the speaker's words clearly distinct from your studio reading.
+6. **Let a change of mind show**. In one description, a correction replaces only the detail withdrawn. Hesitation leaves a possibility unfinished. Simultaneous claims stay distinct on the same subject. Keep exclusions out of every draft and replay. Let the picture carry the difference before explaining it.
 
 ## Modes (Outcomes, Not Micromanagement)
 

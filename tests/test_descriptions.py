@@ -90,6 +90,43 @@ class DescriptionTests(unittest.TestCase):
             self.assertTrue(reply["isError"])
             self.assertLess(len(reply["content"][0]["text"]), 150)
 
+    def test_spoken_mirror_preserves_turns_in_one_description(self):
+        name = "atelier_spoken_mirror"
+        instructions, _, template = mcp.bundle_prompt_text(name).partition("Language preference: ")
+        self.assertIn('${arguments.feeling}', template)
+        for phrase in (
+            "last clear replacement",
+            "show affirmed earlier states in order",
+            "excluded subjects out even during replay",
+            "a repeated colour its own mark",
+            "keep its current colour and leave the new edge unfinished",
+            "both distinct on the same form",
+            "turns back across a gap",
+        ):
+            self.assertIn(phrase, instructions)
+        for lang, raw in (
+            ("zh", "紅色的月亮。不對，藍色。"),
+            ("en", "A red moon…  maybe blue."),
+            ("en", "Red moon. Make it blue. Maybe purple."),
+            ("zh", "月亮是紅色，同時也是藍色。"),
+            ("en", "Don't draw the moon. Just blue."),
+            ("zh", "我想回家，\n又不想回家。"),
+        ):
+            with self.subTest(raw=raw):
+                reply = mcp.handle_request(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "method": "prompts/get",
+                        "params": {"name": name, "arguments": {"feeling": raw, "lang": lang}},
+                    }
+                )
+                messages = reply["result"]["messages"]
+                self.assertEqual(len(messages), 1)
+                text = messages[0]["content"]["text"]
+                self.assertTrue(text.startswith(instructions + "Language preference: " + lang + "\n"))
+                self.assertEqual(json.loads(text.split("\nSpeaker: ", 1)[1].split("\n", 1)[0]), raw)
+
     def test_eval_does_not_turn_a_quote_or_link_into_an_interview(self):
         check = evaluations.check_deterministic
         self.assertTrue(
