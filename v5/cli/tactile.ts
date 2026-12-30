@@ -197,8 +197,10 @@ export async function main(args: string[]): Promise<number> {
           hex_a: a,
           hex_b: b,
           weight_b: ratio,
-          kubelka_munk_mix: mix(a, b, ratio),
-          srgb_naive_mix: srgbLinearMix(a, b, ratio),
+          kubelka_munk_hex: ratio <= 0 ? a : ratio >= 1 ? b : mix(
+            a.startsWith('#') ? a : '#'+a, b.startsWith('#') ? b : '#'+b, ratio,
+          ),
+          srgb_naive_hex: srgbLinearMix(a, b, ratio),
         },
         null,
         2,

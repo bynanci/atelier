@@ -24,6 +24,10 @@ export async function main(args:string[]){
   if(v.help){console.log('verify_chronicle_chain FILE [--expected-root SHA256] [--signed PNG] | --self-test');return 0}
   if(v['self-test']&&args.length===1){await test();return 0}
   if(positionals.length!==1||v['self-test'])throw Error('Choose a JSONL file')
+  if(v.signed!==undefined && (!v.signed.trim() || v['replay-data']))
+    throw Error('Signature verification requires a file and cannot be combined with replay export')
+  if(v['expected-root']!==undefined && !/^[0-9a-f]{64}$/.test(v['expected-root']))
+    throw Error('Expected a lowercase SHA-256 digest')
   try{
     const log=await readLog(positionals[0],v['expected-root'])
     if(v['replay-data']){

@@ -25,6 +25,18 @@ def run(root, entry, *args, data=None, code=0):
 
 
 def verify(tmp):
+    for line in (DIST/"SHA256SUMS.txt").read_text().splitlines():
+        expected, name = line.split("  ")
+        assert hashlib.sha256((DIST/name).read_bytes()).hexdigest()==expected
+    kit=tmp/"Atelier 先試"
+    with zipfile.ZipFile(DIST/"atelier-5.0.0.zip") as z:
+        assert z.testzip() is None
+        z.extractall(kit)
+    for rel in ["plugin.json",".claude-plugin/plugin.json","gemini-extension.json","server.json"]:
+        assert json.loads((kit/rel).read_bytes())["version"]=="5.0.0"
+    assert b'version: "5.0.0"' in (kit/"skills/atelier/SKILL.md").read_bytes()
+    run(kit,"skills/atelier/scripts/pack_atelier_archive.mjs","verify",kit/"examples/two-days.atelier")
+    run(kit,"mcp/atelier_mcp.mjs","--self-test","--stdio-smoke-test")
     for name in ("atelier.mcpb","atelier-skill.zip"):
         folder = tmp/name
         with zipfile.ZipFile(DIST/name) as z:
@@ -51,6 +63,8 @@ def verify(tmp):
     # Use Unicode paths, real exported bytes, a paper event, text with CRLF and opaque attachments.
     log=tmp/"舊作 1.jsonl"
     log.write_bytes(run(root,"tactile_paint.mjs","--id","fan-kuan-travelers-1000","--format","chronicle"))
+    for flags in (["--signed",""],["--signed","test.png","--replay-data"],["--expected-root",""]):
+        run(root,"verify_chronicle_chain.mjs",log,*flags,code=2)
     note=tmp/"附 註.txt"
     note.write_bytes("還沒畫完。\r\n".encode())
     png=root.parent/"assets/seal.png"

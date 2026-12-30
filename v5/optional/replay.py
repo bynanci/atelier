@@ -13,5 +13,3 @@ def read_chronicle(path: Path):
 
 def replay_image(log) -> bytes:
     return log[0]["_verified_replay"]
-
-

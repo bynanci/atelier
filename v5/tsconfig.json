@@ -1,6 +1,6 @@
 {
  "compilerOptions": {
-  "strict": true, "noEmit":true, "allowJs":true, "checkJs":false,
+  "strict": true, "noEmit":true, "allowJs":false,
   "skipLibCheck":true, "module": "ESNext","moduleResolution":"Bundler","target":"ES2022",
   "lib":["ES2023","DOM","DOM.Iterable"],"types":["node"]
  },

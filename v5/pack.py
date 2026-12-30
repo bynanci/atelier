@@ -47,7 +47,8 @@ def update(text):
             text = text.replace(prefix+"scripts/"+name+".mjs","node skills/atelier/scripts/"+name+".mjs")
             for path in ("skills/atelier/scripts/", "mcp/"):
                 text = text.replace(prefix+path+name+".mjs", "node "+path+name+".mjs")
-    return text
+    return text.replace("~/.venvs/atelier-sign/bin/python scripts/verify_chronicle_chain.mjs",
+                        'PATH="$HOME/.venvs/atelier-sign/bin:$PATH" node skills/atelier/scripts/verify_chronicle_chain.mjs')
 
 
 def package_skill():
@@ -122,7 +123,7 @@ def package_optional():
     old = json.loads((ROOT / "plugin.json").read_bytes())["version"]
     signer = signer.replace('VERSION = "'+old+'"','VERSION = "'+VERSION+'"')
     start, end = signer.index("def read_chronicle("),signer.index("def chronicle_manifest(")
-    signer = signer[:start] + (ROOT/"v5/optional/replay.py").read_text() + signer[end:]
+    signer = signer[:start] + (ROOT/"v5/optional/replay.py").read_text() + "\n\n" + signer[end:]
     write(rel,signer.encode())
     write("optional/c2pa-provenance/verify.py",(ROOT/"v5/optional/verify.py").read_bytes())
 
@@ -131,6 +132,7 @@ def package_kit():
     # OUT starts empty and contains only named assets from assets.json and the
     # compilers. Never walk an existing install, dist/, optional/ or a user's home.
     import build_studio_demo as demos
+    from build_release import check_guide_links
 
     write("LICENSE", (ROOT / "LICENSE").read_bytes())
     write("README.md", (ROOT / "v5/README.md").read_bytes())
@@ -150,8 +152,11 @@ def package_kit():
         data = (ROOT / name).read_bytes()
         if name.endswith(".md"):
             data = update(data.decode()).encode()
+        if name == "docs/quiet-studio/README.md":
+            data = (ROOT / "v5/studies.md").read_bytes()
         write(name, data)
     files = {p.relative_to(OUT).as_posix(): p.read_bytes() for p in OUT.rglob("*") if p.is_file()}
+    check_guide_links(files)
     kit = f"atelier-{VERSION}.zip"
     write(kit, archive(files))
     names = (kit, "atelier-skill.zip", "atelier.mcpb", "atelier.html", "server.json")

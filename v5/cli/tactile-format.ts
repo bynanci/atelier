@@ -1,4 +1,4 @@
-import { crc32 } from 'node:zlib'
+import { crc32 } from '../core/zip.js'
 import { compress } from '../core/zlib.js'
 import { studyMask } from './frames.js'
 import { MEDIUM_PRESETS } from './physics.js'

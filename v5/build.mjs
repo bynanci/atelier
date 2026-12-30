@@ -1,6 +1,6 @@
 // Compile from a clean staging area. A failed build can never replace an existing kit.
 import { build } from 'esbuild'
-import { readFileSync as read, writeFileSync as write, mkdtempSync, renameSync, mkdirSync, cpSync, rmSync, lstatSync } from 'node:fs'
+import { readFileSync as read, writeFileSync as write, mkdtempSync, renameSync, mkdirSync, cpSync, rmSync, lstatSync, realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { resolve, dirname, sep } from 'node:path'
@@ -12,7 +12,7 @@ const cli=out+'/skills/atelier/scripts'
 const options={bundle:true,minify:true,legalComments:'none',loader:{'.wasm':'binary'},charset:'utf8'}
 const node={...options,platform:'node',format:'esm',target:'node22',outExtension:{'.js':'.mjs'}}
 const inputs={
-  lint_output:'lint', query_canon:'query', tactile_paint:'tactile', media_transfer:'media',
+  lint_output:'lint', tactile_paint:'tactile', media_transfer:'media',
   pack_atelier_archive:'archive', verify_chronicle_chain:'verify', export_iiif:'iiif'
 }
 
@@ -21,11 +21,14 @@ function launch(entry){
 }
 async function compile(){
   for(const path of JSON.parse(read('v5/assets.json','utf8'))){
-    if (!lstatSync(path).isFile() || !resolve(path).startsWith(resolve('.')+sep)) throw Error('Invalid build input: '+path)
+    if (!lstatSync(path).isFile() || !realpathSync(path).startsWith(resolve('.')+sep)) throw Error('Invalid build input: '+path)
     const dest=out+'/'+path
     mkdirSync(dirname(dest),{recursive:true})
     cpSync(path,dest)
   }
+  // Keep a fresh canon lookup independent of the raster and physics chunks.
+  await build({...node,stdin:{contents:launch('v5/cli/query'),resolveDir:process.cwd()},
+    outfile:cli+'/query_canon.mjs'})
   const entries={}
   for(const [name,entry] of Object.entries(inputs)){
     entries[name]='entry:'+entry
