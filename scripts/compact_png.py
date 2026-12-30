@@ -10,6 +10,7 @@ import zlib
 
 _SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _MAX_PIXELS = 1500 * 1620
+_ANCILLARY_BYTES = {b"sRGB": 1, b"gAMA": 4, b"cHRM": 32, b"pHYs": 9}
 
 
 def checked_stream(data: bytes, expected: tuple[int, int]) -> tuple[int, int, bytes]:
@@ -24,6 +25,7 @@ def checked_stream(data: bytes, expected: tuple[int, int]) -> tuple[int, int, by
     offset = len(_SIGNATURE)
     first = end = 0
     chunks = []
+    seen = set()
     while offset + 12 <= len(data):
         size, kind = struct.unpack_from(">I4s", data, offset)
         crc = offset + 8 + size
@@ -42,7 +44,16 @@ def checked_stream(data: bytes, expected: tuple[int, int]) -> tuple[int, int, by
             if not first or size or crc + 4 != len(data):
                 raise ValueError("Invalid PNG ending")
             break
-        elif kind not in (b"sRGB", b"gAMA", b"cHRM", b"pHYs"):
+        elif kind in _ANCILLARY_BYTES:
+            if first or kind in seen or size != _ANCILLARY_BYTES[kind]:
+                raise ValueError("Invalid PNG ancillary chunk order, duplicate or length")
+            payload = data[offset + 8:crc]
+            if ((kind == b"sRGB" and payload[0] > 3)
+                    or (kind == b"gAMA" and not any(payload))
+                    or (kind == b"pHYs" and payload[-1] > 1)):
+                raise ValueError("Invalid PNG ancillary chunk value")
+            seen.add(kind)
+        else:
             raise ValueError("Unexpected chunk or metadata in example")
         offset = crc + 4
     else:

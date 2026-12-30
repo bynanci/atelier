@@ -177,6 +177,20 @@ class Publication(unittest.TestCase):
         with self.assertRaises(ValueError):
             compact(head + left + chunk(b"gAMA", b"\0" * 4) + right + tail, size)
 
+        for kind, payload in ((b"sRGB", bytes(1)), (b"gAMA", struct.pack(">I", 45455)),
+                              (b"cHRM", struct.pack(">8I", 31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000)),
+                              (b"pHYs", struct.pack(">IIB", 3780, 3780, 1))):
+            part = chunk(kind, payload)
+            start = head[:33]
+            self.assertEqual(checked_stream(start + part + left + right + tail, size)[2], rows)
+            for invalid in (part + part + left + right, left + right + part,
+                            chunk(kind, payload[:-1]) + left + right, chunk(kind, payload + b"x") + left + right):
+                with self.subTest(kind=kind), self.assertRaises(ValueError):
+                    compact(start + invalid + tail, size)
+        for kind, payload in ((b"sRGB", bytes([4])), (b"gAMA", bytes(4)), (b"pHYs", bytes(8) + b"\2")):
+            with self.assertRaises(ValueError):
+                compact(head[:33] + chunk(kind, payload) + left + right + tail, size)
+
     def test_damaged_or_tagged_png_rejected(self):
         image = (ROOT / "skills/atelier/assets/seal.png").read_bytes()
         # Only test dimensions and the chunk-level integrity gate here.

@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 import statistics
 import struct
@@ -32,11 +33,17 @@ def measure(fn):
 
 def worker(native, all_works):
     # A fresh interpreter per variant prevents cache and module contamination.
-    sys.path[:0] = [str(Path.cwd() / p) for p in ("skills/atelier/scripts", "mcp")]
+    root = Path.cwd()
+    os.environ["ATELIER_ROOT"] = str(root)
+    sys.path[:0] = [str(root / p) for p in ("skills/atelier/scripts", "mcp")]
     import atelier_mcp as mcp
     import chronicle
     import chronicle_frames as cf
     import tactile_paint as tp
+
+    for module in (mcp, chronicle, cf, tp):
+        if not Path(module.__file__).resolve().is_relative_to(root):
+            raise RuntimeError(f"{module.__name__} came from outside the selected checkout")
 
     def replay(header, strokes):
         return [digest(data) for _, data in cf.frames(header, strokes, 1)]
