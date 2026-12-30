@@ -68,7 +68,7 @@ def verify(tmp):
                     mime, _ = mimetypes.guess_type(path, strict=False)
                     assert mime and mime != "application/octet-stream", (path, mime)
                     if path.startswith("atelier/scripts/") and path.endswith(".js"):
-                        assert b".mjs" not in z.read(path), path
+                        assert b".mjs" not in z.read(path).replace(b"optional/build.mjs", b""), path
             assert all(not p.endswith(".LICENSE") and p not in ("LICENSE", "LICENSE-CONTENT")
                        for p in z.namelist())
     root = tmp/"atelier.mcpb"

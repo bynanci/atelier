@@ -71,10 +71,10 @@ def update(text):
 def package_skill():
     source = (ROOT / "skills/atelier/SKILL.md").read_text()
     old = json.loads((ROOT / "plugin.json").read_bytes())["version"]
-    skill_text = update(source).replace('version: "'+old+'"', 'version: "'+VERSION+'"').replace(".mjs", ".js")
+    skill_text = update(source).replace('version: "'+old+'"', 'version: "'+VERSION+'"')
     (SKILL / "SKILL.md").write_text(skill_text)
     for path in (SKILL / "references").rglob("*.md"):
-        path.write_text(update(path.read_text()).replace(".mjs", ".js"))
+        path.write_text(update(path.read_text()))
     for rel in ("plugin.json", ".claude-plugin/plugin.json", "gemini-extension.json"):
         plugin = json.loads((ROOT / rel).read_bytes())
         plugin["version"] = VERSION
@@ -90,7 +90,11 @@ def package_skill():
         data = path.read_bytes()
         if rel.startswith("atelier/scripts/") and rel.endswith(".mjs"):
             rel = rel[:-4] + ".js"
-            data = data.replace(b".mjs", b".js")
+            data = data.replace(b".mjs", b".js").replace(b"optional/build.js", b"optional/build.mjs")
+        elif path.suffix == ".md":
+            # The standalone Skill runs from atelier/. The toolkit and MCP keep .mjs.
+            data = (data.replace(b"skills/atelier/scripts/", b"scripts/")
+                    .replace(b".mjs", b".js").replace(b"mcp/atelier_mcp.js", b"mcp/atelier_mcp.mjs"))
         files[rel] = data
     files["atelier/scripts/package.json"] = b'{"type":"module"}\n'
     write("atelier-skill.zip", archive(files))

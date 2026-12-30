@@ -198,7 +198,7 @@ function selfTest(works: Work[]) {
     if (Math.abs(m.cols / m.rows - w / h) >= 0.03 || Math.abs(result.width / result.height - w / h) >= 0.03)
       throw Error("Invalid output aspect ratio")
   }
-  console.log(`OK: media_transfer.py self-test passed (5 distinct masters, 3 modalities, adaptive 3:2 & 2:3 aspect & SVG your-marks round-trip OK, Ma=${audio.ma_ratio.toFixed(2)}, motion=${video.stats.motion_energy.toFixed(2)}).`)
+  console.log(`OK: media_transfer self-test passed (5 distinct masters, 3 modalities, adaptive 3:2 & 2:3 aspect & SVG your-marks round-trip OK, Ma=${audio.ma_ratio.toFixed(2)}, motion=${video.stats.motion_energy.toFixed(2)}).`)
   return 0
 }
 
