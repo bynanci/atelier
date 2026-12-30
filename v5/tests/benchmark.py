@@ -1,6 +1,7 @@
 """Compare complete CLI invocations after `npm run build`.
 
     python3 v5/tests/benchmark.py --v4-root ../atelier --v4-root ../atelier-perf
+    python3 v5/tests/benchmark.py --only description --query-rounds 48 --previous-v5 /tmp/older-kit
 
 Each process starts fresh. One untimed pass warms filesystem caches and checks
 all output bytes. Frame writes count towards elapsed time. Reading back outputs,
@@ -49,10 +50,13 @@ def benchmark(name, commands, args, rounds):
     print(f"\n{name} {' '.join(args)} ({rounds} rounds)", flush=True)
     durations = {label: [] for label in commands}
     labels = list(commands)
-    # Start the preflight with v5, then alternate the full order for each pair.
+    # Preflight v5 first. Rotate every other round to balance first, middle
+    # and last positions when comparing three or more versions.
     reference = None
     for index in range(-1, rounds):
-        for label in labels if index % 2 == 0 else reversed(labels):
+        shift = max(index, 0) // 2 % len(labels) if len(labels) > 2 else 0
+        order = labels[shift:] + labels[:shift]
+        for label in order if index % 2 == 0 else reversed(order):
             elapsed, output = invoke(commands[label], args)
             if reference is None:
                 reference = output
@@ -63,15 +67,16 @@ def benchmark(name, commands, args, rounds):
                 durations[label].append(elapsed)
     print(f"Matched {sum(map(len, reference.values())):,} bytes per invocation including stdout and stderr")
     for label, samples in durations.items():
-        ratio = median(samples) / median(durations["v5"])
-        comparison = "" if label == "v5" else f"  time relative to v5 {ratio:.3f}x"
+        change = median(durations["v5"]) / median(samples) - 1
+        comparison = "" if label == "v5" else f"  v5 change {change:+.2%}"
         print(f"  {label} median {median(samples):.2f} ms  range {min(samples):.2f}–{max(samples):.2f} ms{comparison}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--v4-root", type=Path, action="append", help="v4 checkout, repeatable (default: this repo)")
-    parser.add_argument("--only", choices=["queries", "frames"], help="run only one group (default: both)")
+    parser.add_argument("--previous-v5", type=Path, help="optional extracted older v5 toolkit for direct comparison")
+    parser.add_argument("--only", choices=["queries", "frames", "description"], help="run only one group (default: both)")
     parser.add_argument("--rounds", type=int, default=4, help="timed frame exports per CLI (default: 4)")
     parser.add_argument("--query-rounds", type=int, default=12, help="timed runs per query and CLI (default: 12)")
     options = parser.parse_args()
@@ -81,11 +86,15 @@ def main():
     node = subprocess.check_output(["node", "--version"], text=True).strip()
     print(f"{platform.system()} {platform.machine()}  Python {platform.python_version()} -B  Node {node}")
     workloads = {} if options.only == "frames" else QUERIES.copy()
-    if options.only != "queries":
+    if options.only == "description":
+        workloads = {"description": QUERIES["description"]}
+    if options.only in (None, "frames"):
         workloads["frames"] = FRAMES
     for label, args in workloads.items():
         script = "tactile_paint" if label == "frames" else "query_canon"
         commands = {str(root): [sys.executable, "-B", root / SCRIPTS / f"{script}.py"] for root in roots}
+        if options.previous_v5:
+            commands["previous-v5"] = ["node", options.previous_v5.resolve() / SCRIPTS / f"{script}.mjs"]
         commands["v5"] = ["node", ROOT / "dist/v5" / SCRIPTS / f"{script}.mjs"]
         for command in commands.values():
             if not command[-1].is_file():

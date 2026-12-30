@@ -1,10 +1,11 @@
 // Each distributed entry can run from an isolated extraction in an arbitrary cwd.
-import { readFileSync } from 'node:fs'
-import { dirname, resolve, join, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
+// Short-lived queries avoid linking the ESM facades of large built-ins.
+// getBuiltinModule was added in Node 22.3. Retain the Node 22.0 path.
+const { readFileSync } = process.getBuiltinModule?.('fs') ?? (await import('node:fs'))
+const { resolve, join, sep } = process.getBuiltinModule?.('path') ?? (await import('node:path'))
 
 export const version = '5.0.0'
-const here = dirname(fileURLToPath(import.meta.url))
+const here = import.meta.dirname
 const skill = here.endsWith(sep + 'scripts') && !here.endsWith(sep + 'v5' + sep + 'scripts')
 const root = process.env.ATELIER_ROOT?.trim() || resolve(here, skill ? '../../..' : '..')
 export const asset = (name: string): string => readFileSync(join(root, name), 'utf8')

@@ -1,10 +1,11 @@
 /** Bilingual canon queries and deterministic Mode B token exports. */
-import { parseArgs } from "node:util";
+
 import { canon, reference } from "../core/files.js";
 import { channels, round, srgbLinearMix } from "./physics.js";
 import { reader } from "../core/resonance.js";
 import gesture from "../web/gesture.js";
 
+const { parseArgs } = process.getBuiltinModule?.("util") ?? await import("node:util");
 const reading = reader(gesture);
 
 export const emotions = [
@@ -60,7 +61,15 @@ export interface Artwork extends StudyReference, RecordText {
   en: RecordText;
 }
 
-export const loadCanon = (): Artwork[] => canon();
+// MCP runs many queries per process. Cache only the shipped public data.
+// Never retain user descriptions, hit sets or output.
+let works: Artwork[] | undefined;
+type Note = { zh: string; en: string; cues: string[] };
+let resonanceNotes: {
+  works: Record<string, Note>;
+  groups: Record<string, { anchor: string; cues: string[] }>;
+} | undefined;
+export const loadCanon = (): Artwork[] => works ??= canon();
 export const findArtwork = (id: string) => loadCanon().find(item => item.id === id);
 
 function fields(data: RecordText) {
@@ -100,8 +109,8 @@ export const descriptionError = `description must contain 1–${maxDescription} 
 
 export function findResonance(matches: Artwork[], description: string): StudyReference | null {
   if (!validDescription(description)) throw new Error(descriptionError);
-  const notes = JSON.parse(reference("emotions/resonances.json"));
-  const hit = reading.reference<Artwork, { zh: string; en: string; cues: string[] }>(description, matches, notes);
+  const notes = resonanceNotes ??= JSON.parse(reference("emotions/resonances.json"));
+  const hit = reading.reference<Artwork, Note>(description, matches, notes);
   if (!hit) return null;
   // Project only public catalogue data. A description is never included in the result.
   const { id, title, artist, artist_years, year, collection, rights, palette, region, emotion_group } = hit.work;
