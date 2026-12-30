@@ -1,0 +1,15 @@
+{
+  "name": "atelier-workspace",
+  "private": true,
+  "workspaces": ["v5"],
+  "scripts": {
+    "build": "node v5/build.mjs",
+    "check": "tsc --noEmit -p v5",
+    "test": "node --test v5/tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "esbuild": "0.27.2",
+    "typescript": "5.9.3"
+  }
+}
