@@ -157,6 +157,14 @@
         "The meeting ended. My head is still too loud.\nI sit on the floor. Lights off.",
       ],
     },
+    {
+      title: ["也許是藍的", "Maybe blue"],
+      lines: ["月亮是紅的……也許是藍的。", "The moon is red… maybe blue."],
+    },
+    {
+      title: ["去與回", "Out and back"],
+      lines: ["我想回家，又不想回家。", "I want to go home, and I don’t want to go home."],
+    },
   ];
 
   // Caption the decisions, never guess what a person's private symbols stand for.
@@ -209,7 +217,35 @@
     const inside = a.find((f) => f.inside);
     const resonant = a.find((f) => f.resonant);
     const veiled = a.find((f) => f.veil);
-    const recoloured = a.find((mark) => mark.revision);
+    const relation = m.relations?.at(-1);
+    if (relation?.type === "withdrawal" || !a.length)
+      return both("這一處不落筆，回看也留白。", "Leave this part unpainted, including on replay.");
+    const target = relation && a.find(mark => mark.id === relation.target);
+    if (target && relation.type === "ambivalence")
+      return both("去勢和回勢之間提起筆，留一道細白。", "Lift the brush between the outward and returning movements.");
+    if (target?.ambivalence === "out" || a.some(mark => mark.ambivalence === "out"))
+      return both("筆先往前，半途離紙。", "The brush moves out and lifts.");
+    if (target && relation.attribute === "colour") {
+      const c = AtelierReading.pigments[relation.after];
+      if (relation.type === "tentative")
+        return both("只在" + name(target) + "邊緣試一點" + c[1] + "，弧線留一段空隙。",
+          "Try a touch of " + c[2] + " at the edge of the " + name(target) + ". Leave the arc open.");
+      if (relation.type === "coexistence" && relation.before) {
+        const base = AtelierReading.pigments[relation.before];
+        return both(name(target) + "裡的" + base[1] + "和" + c[1] + "都留著。",
+          "Keep both " + base[2] + " and " + c[2] + " in the " + name(target) + ".");
+      }
+      return both("把" + name(target) + "留在原處，照後來的說法改用" + c[1] + "。",
+        "Keep the " + name(target) + " in place. Use " + c[2] + " for the revised colour.");
+    }
+    if (target && ["x", "y"].includes(relation.attribute)) {
+      const pos = { left: ["左邊","the left"], middle: ["中央","the centre"], right: ["右邊","the right"],
+        high: ["上方","the top"], low: ["下方","the bottom"] }[relation.after];
+      return both("把同一個" + name(target) + "移到" + pos[0] + "。", "Move the same " + name(target) + " to " + pos[1] + ".");
+    }
+    if (target && relation.attribute === "direction")
+      return target.up ? both("筆勢改往上走。", "Turn the stroke upward.") :
+        both("筆勢改往下走。", "Turn the stroke downward.");
     const counted = a.find((mark) => mark.strokes);
     if (counted) {
       const phrases = counted.gestures.map((g, i) => {
@@ -230,13 +266,6 @@
         return both("第" + (i + 1) + "筆", "Stroke " + (i + 1) + ", ") + words.join(both("，", ", "));
       });
       lines.push(phrases.join(both("。", ". ")) + both("。", "."));
-    }
-    if (recoloured) {
-      const c = AtelierReading.pigments[recoloured.colour];
-      say(
-        "把" + name(recoloured) + "留在原處，照後來的說法改用" + c[1] + "。",
-        "Keep the " + name(recoloured) + " in place. Use " + c[2] + " for the revised colour.",
-      );
     }
     if (a.some((mark) => mark.hesitant))
       say(
@@ -677,7 +706,7 @@
     const { raw, link } = current;
     $("original").textContent = raw;
     $("gesture").hidden = !AtelierGestureView.available(current);
-    $("process").hidden = AtelierReading.stages(current).length < 2 && !strokes.length;
+    $("process").hidden = AtelierReading.frames(current).length < 2 && !strokes.length;
     $("original").classList.toggle("long", raw.length > 96 || raw.split("\n").length > 4);
     $("noteTitle").textContent = tr(revised === null ? "perspective" : "personal");
     const interpretation = AtelierJournal.read(current, lang);
@@ -1055,7 +1084,7 @@
   function historyButtons() {
     $("undo").disabled = !strokes.length;
     $("redo").disabled = !undone.length;
-    if (current) $("process").hidden = AtelierReading.stages(current).length < 2 && !strokes.length;
+    if (current) $("process").hidden = AtelierReading.frames(current).length < 2 && !strokes.length;
   }
   function replay() {
     hand.clearRect(0, 0, overlay.width, overlay.height);
@@ -1194,7 +1223,7 @@
       paragraphs.push(both("指定筆觸的歷程由原話推演。逐句畫面依描述次序疊放。典藏研習另有自己的筆序。",
         "Named strokes are inferred from the text. Passage views accumulate phrases. Collection studies use a separate score."));
     if (current.material) paragraphs.push(tr("materials") + "\n" + $("surface").textContent);
-    const steps = AtelierReading.stages(current);
+    const steps = passageSteps();
     if (steps.length > 1) {
       const lines = steps.map((s, i) => i + 1 + ". " + stageTitle(s) + "\n" + stageCaption(s));
       paragraphs.push(tr("process") + "\n" + lines.join("\n\n"));
@@ -1244,41 +1273,85 @@
   };
   // An explanatory view of the words, in their original order. The saved
   // full-resolution work and the hand-drawn layer are never changed here.
-  const stageTitle = (stage) => stage.pieces.map((p) => p.raw).join(both("，", ", "));
-  const stageCaption = (stage) => describe({ ...stage, quiet: false, dark: false });
+  // A spoken pause holds the same paper until the reader advances. Preserve
+  // the actual gap rather than manufacturing a duration or another object.
+  function passageSteps() {
+    const result = [];
+    for (const frame of AtelierReading.frames(current)) {
+      const previous = result.at(-1);
+      if (previous && frame.relation?.type === "tentative") {
+        const gap = current.raw.slice(previous.pieces.at(-1).end, frame.pieces[0].start);
+        if (/…|\.{2,}|\n/.test(gap))
+          result.push({ ...previous, pause: true, raw: gap.trim() || both("換行", "Line break") });
+      }
+      result.push(frame);
+    }
+    return result;
+  }
+  const stageTitle = stage => stage.raw;
+  const stageCaption = stage => stage.pause
+    ? both("筆先停在這裡，紙面不動。", "The brush pauses here. The paper stays still.")
+    : describe({ pieces: stage.pieces, marks: stage.focus, relations: stage.relation ? [stage.relation] : [] });
   let step = 0;
-  function showStep(index) {
-    const stages = AtelierReading.stages(current);
+  let proofBusy = false;
+  async function showStep(index) {
+    if (proofBusy) return;
+    const stages = passageSteps();
     const count = stages.length + (strokes.length ? 1 : 0);
-    step = Math.max(0, Math.min(count - 1, index));
-    const stage = stages[step];
+    const next = Math.max(0, Math.min(count - 1, index));
+    const stage = stages[next];
     const canvas = $("proof");
+    const hold = $("story").open && ((stage?.pause && step === next - 1) ||
+      (stages[step]?.pause && step === next + 1) || next === step);
     if (!stage) {
       merged(canvas);
       $("excerpt").textContent = tr("added");
       $("passage").textContent = tr("handNote");
     } else {
-      const marks = stages.slice(0, step + 1).flatMap((s) => s.marks);
-      if (marks.length === current.marks.length) {
-        canvas.width = sheet.width;
-        canvas.height = sheet.height;
-        canvas.getContext("2d").drawImage(sheet, 0, 0);
-      } else {
-        AtelierPrint.draw(canvas, { ...current, marks }, edition, 760);
+      // Leave the canvas untouched during a hold. For a changed detail,
+      // match the final paper's renderer and size so the grain stays put.
+      if (!hold) {
+        proofBusy = true;
+        const model = current;
+        const open = $("story").open;
+        const version = edition;
+        try {
+          let source = sheet;
+          if (next !== stages.length - 1) {
+            const prefix = { ...model, marks: stage.marks };
+            const match = model.relations.length > 0;
+            source = match && sheet.dataset.renderer !== "canvas2d"
+              ? await AtelierPrint.drawTactile(document.createElement("canvas"), prefix, version, sheet.width)
+              : newSurface(prefix, version, match ? sheet.width : 760);
+            if (match && source.dataset.renderer !== sheet.dataset.renderer) throw Error("Paper changed");
+          }
+          if (model !== current || version !== edition || open !== $("story").open || !isResult()) return;
+          canvas.width = source.width;
+          canvas.height = source.height;
+          canvas.getContext("2d").drawImage(source, 0, 0);
+        } catch {
+          $("story").close();
+          feedback(tr("generationFailed"));
+          return;
+        } finally {
+          proofBusy = false;
+        }
       }
       $("excerpt").textContent = stageTitle(stage);
       $("passage").textContent = stageCaption(stage);
     }
+    step = next;
     $("excerpt").classList.toggle("long", $("excerpt").textContent.length > 65);
     canvas.setAttribute("aria-label", $("excerpt").textContent);
     $("stage-count").textContent = String(step + 1).padStart(2, "0") + "  /  " + String(count).padStart(2, "0");
+    const focused = document.activeElement;
     $("earlier").disabled = step === 0;
     $("later").disabled = step === count - 1;
+    if (focused === $("later") && focused.disabled) $("earlier").focus();
+    if (focused === $("earlier") && focused.disabled) $("later").focus();
+    if (!$("story").open) $("story").showModal();
   }
-  $("process").onclick = () => {
-    showStep(0);
-    $("story").showModal();
-  };
+  $("process").onclick = () => showStep(0);
   $("earlier").onclick = () => showStep(step - 1);
   $("later").onclick = () => showStep(step + 1);
   $("story").onkeydown = (e) => {
