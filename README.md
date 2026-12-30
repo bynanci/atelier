@@ -26,7 +26,7 @@
 
 Open `gallery/index.html` offline. Paint in Traditional Chinese, English or both. Save a 1500 × 1620 PNG and a separate TXT note. The local reader uses words, positions, spacing and recurrence. It keeps the full passage within 600 UTF-16 units, draws up to 18 motifs and can miss a nuance or negation. Optional dictation needs an installed on-device language pack. Check the transcript before painting.
 
-[Paper lessons](lessons/README.md) pair four additional museum records outside the 48-work canon. See [the release notes](docs/releases/v4.1.0.md) for the experiments, device limits and offline examples.
+[Paper lessons](lessons/README.md) pair four additional museum records outside the 48-work canon. [v4.1.1 performance](docs/releases/v4.1.1.md) · [v4.1.0 experiments](docs/releases/v4.1.0.md)
 
 ## 紙面和館藏 · Paper and brushstrokes
 
