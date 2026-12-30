@@ -37,8 +37,13 @@ jobs:
           tar xzf "$archive" mcp-publisher
           rm -f "$archive" "$archive.sigstore.json"
       - name: Validate the release manifest
-        run: ./mcp-publisher validate --offline server.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p release
+          gh release download v5.0.0 -R "$GITHUB_REPOSITORY" --pattern server.json --dir release
+          ./mcp-publisher validate --offline release/server.json
       - name: Authenticate with GitHub Actions OIDC
         run: ./mcp-publisher login github-oidc
       - name: Publish Atelier v5.0.0
-        run: ./mcp-publisher publish server.json
+        run: ./mcp-publisher publish release/server.json
