@@ -8,7 +8,9 @@ from canon.json and emotions/resonances.json.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
+import struct
 import sys
 from pathlib import Path
 
@@ -79,6 +81,25 @@ def build_materials() -> str:
     )
 
 
+def pack_study(packet: dict) -> dict:
+    """Reversible byte packing of public integer samples. Never quantise or clip."""
+    def b64(raw: bytes) -> str:
+        return base64.b64encode(raw).decode("ascii")
+
+    def strand(line: list[int]) -> list:
+        values = bytearray([line[2]])
+        for i in range(3, len(line), 3):
+            values.extend((128 + line[i] - line[i-3], 128 + line[i+1] - line[i-2], line[i+2]))
+        return [line[0], line[1], b64(values)]
+
+    result = {**packet, "wash": b64(bytes(packet["wash"])), "motion": {}}
+    for name in ("ghost", "broad", "fine"):
+        result[name] = [strand(row) for row in packet[name]]
+        # Absolute milliseconds (little endian), pressure, taper and dwell.
+        result["motion"][name] = b64(b"".join(struct.pack("<HBBB", *m) for m in packet["motion"][name]))
+    return result
+
+
 def build_studies() -> str:
     """Keep the offline catalogue independent of Python without hand-copied presets."""
     sys.path.insert(0, str(CANON_PATH.parent.parent / "scripts"))
@@ -86,13 +107,14 @@ def build_studies() -> str:
 
     entries = []
     for item in tp.load_canon():
-        packet = json.dumps(tp.study_packet(item, include_motion=True), ensure_ascii=False, separators=(",", ":"))
-        entries.append(f'  "{item["id"]}": {packet}')
-    return (
-        "// Generated from tactile_paint.py by scripts/sync_gallery_data.py\n"
-        "const AtelierStudies = {\n" + ",\n".join(entries) + "\n};\n"
-        'if (typeof module !== "undefined" && module.exports) module.exports = AtelierStudies;\n'
-    )
+        compact = pack_study(tp.study_packet(item, include_motion=True))
+        packet = json.dumps(compact, ensure_ascii=False, separators=(",", ":"))
+        entries.append(f'    "{item["id"]}": {packet}')
+    template = Path(__file__).with_name("study-data.template.js").read_text(encoding="utf-8")
+    marker = "    /*STUDIES*/"
+    if template.count(marker) != 1:
+        raise ValueError("Missing study data slot")
+    return template.replace(marker, ",\n".join(entries))
 
 
 def build_payload() -> str:

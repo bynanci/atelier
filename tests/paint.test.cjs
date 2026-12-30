@@ -208,3 +208,34 @@ test("a named stopping point shortens a stroke without adding a second gesture",
   }
   assert.equal(reading.compose("一條紅線", canon, notes).marks[0].kind, "thread");
 });
+
+test("delayed paper rows preserve the v4.1.0 RGBA result on nine supports", () => {
+  const hash = require("node:crypto").createHash("sha256");
+  const { draw } = require("../gallery/paint.js");
+  // Supply the pre-finish raster directly via the bare branch. Include long
+  // stretches of clean ground, off-centre pigment edges and non-opaque bytes.
+  for (const preset of Object.keys(data.physical)) {
+    const material = materials.profile(preset);
+    const rgb = [1, 3, 5].map(i => parseInt(material.ground.slice(i, i + 2), 16));
+    const ctx = {
+      scale() {},
+      fillRect() {},
+      getImageData(x, y, w, h) {
+        const data = new Uint8ClampedArray(w * h * 4);
+        for (let i = 0; i < w * h; i++) {
+          const u = i % w, v = Math.floor(i / w);
+          const ink = (u + v) % 37 < 5 || u === w - 1 || v === 0;
+          data[i * 4] = ink ? v & 255 : rgb[0];
+          data[i * 4 + 1] = ink ? u & 255 : rgb[1];
+          data[i * 4 + 2] = ink ? (u ^ v) & 255 : rgb[2];
+          data[i * 4 + 3] = ink ? (u + v) & 255 : 255;
+        }
+        return { data };
+      },
+      putImageData(image) { hash.update(image.data); },
+    };
+    const canvas = { dataset: {}, getContext: () => ctx };
+    for (const width of [1, 79, 537]) draw(canvas, { bare: true, material }, 3, width);
+  }
+  assert.equal(hash.digest("hex"), "90cd5ce182dfd3b5b8fbdb3fc431625a1ba50063e6a2f51ae01daae5f25ac892");
+});

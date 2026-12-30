@@ -18,8 +18,23 @@ GALLERY = ROOT / "gallery"
 SKILL = ROOT / "skills" / "atelier"
 
 
+# Compact only these generated JSON literals, leaving source and JS intact.
+PUBLIC_DATA = {
+    "canon-data.js": "window.ATELIER_CANON = ",
+    "resonances.js": "window.ATELIER_NOTES = ",
+    "material-data.js": "const AtelierMaterialData = ",
+}
+
+
 def read(name: str) -> str:
-    return (GALLERY / name).read_text(encoding="utf-8")
+    source = (GALLERY / name).read_text(encoding="utf-8")
+    if name not in PUBLIC_DATA:
+        return source
+    prefix, assignment, tail = source.partition(PUBLIC_DATA[name])
+    data, end = json.JSONDecoder().raw_decode(tail)
+    if not assignment or tail[end:end+1] != ";":
+        raise ValueError(f"Expected a generated JSON assignment in {name}")
+    return prefix + assignment + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + tail[end:]
 
 
 def script(js: str) -> str:

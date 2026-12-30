@@ -18,6 +18,19 @@ import validate_canon  # noqa: E402
 
 
 class Distribution(unittest.TestCase):
+    def test_compact_studio_preserves_public_data_and_surrounding_code(self):
+        for name, marker in build_studio.PUBLIC_DATA.items():
+            with self.subTest(name=name):
+                original = (ROOT / "gallery" / name).read_text(encoding="utf-8")
+                embedded = build_studio.read(name)
+                self.assertLess(len(embedded), len(original))
+                before, after = [], []
+                for text, result in ((original, before), (embedded, after)):
+                    prefix, body = text.split(marker, 1)
+                    data, end = json.JSONDecoder().raw_decode(body)
+                    result.extend([prefix, data, body[end:]])
+                self.assertEqual(before, after)
+
     def test_install_manifests(self):
         errors = []
         versions = validate_canon.validate_plugins(errors)

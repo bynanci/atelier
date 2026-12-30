@@ -19,12 +19,19 @@ const AtelierPrint = (() => {
     }
     return typeof AtelierMedia !== "undefined" ? AtelierMedia : null;
   }
-  function stream(label) {
+  function seedOf(label) {
     let state = 382565;
     for (const ch of label) state = Math.imul(state ^ ch.codePointAt(0), 16777619);
+    return state;
+  }
+  function advance(state) {
+    return (Math.imul(state, 1664525) + 1013904223) | 0;
+  }
+  function stream(label) {
+    let state = seedOf(label);
     return function rand(lo = 0, hi = 1) {
-      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-      return lo + ((hi - lo) * state) / 4294967296;
+      state = advance(state);
+      return lo + ((hi - lo) * (state >>> 0)) / 4294967296;
     };
   }
   // A multi-scale profile shared by the hill ridges and the edge of a brush.
@@ -45,7 +52,13 @@ const AtelierPrint = (() => {
 
   // Sparse pinholes, changes in pressure and a very small registration drift.
   // Value noise is sampled on the paper, not on the current silhouette.
-  function finish(ctx, w, h, rand, paper, material) {
+  function finish(ctx, w, h, seed, paper, material) {
+    // Same sequence as stream(seed)(-1, 1), keeping the state in signed i32.
+    let state = seedOf(seed);
+    function noise() {
+      state = advance(state);
+      return -1 + (state >>> 0) / 2147483648;
+    }
     const [bleed, pigment, skip, softness] = material?.flow ?? [0.62, 1, 0.5, 0.54];
     const [pitch, bias, relief, kind] = material?.support ?? [2.4, 0.6, 0, 0];
     const drying = material?.drying ?? 0.5;
@@ -57,15 +70,28 @@ const AtelierPrint = (() => {
     const weave = kind === 2 || kind === 6 || kind === 7;
     const thread = weave ? Float32Array.from({ length: Math.max(w, h) }, (_, i) => Math.sin(i * 2.4)) : null;
     const image = ctx.getImageData(0, 0, w, h);
-    const data = image.data,
-      src = new Uint8ClampedArray(data),
-      base = rgb(paper);
+    const src = image.data, base = rgb(paper);
+    // Compare whole RGBA pixels in host order. Skip pigment math only when
+    // diffusion of this exact ground colour would leave every channel intact.
+    const pixels = new Uint32Array(src.buffer, src.byteOffset, w * h);
+    const ground = base.every(v => v * 2 * lateral + v * 2 * (0.5 - lateral) === v)
+      ? new Uint32Array(Uint8Array.of(...base, 255).buffer)[0] : -1;
     const scale = w / W;
+    const fibreX = 1.85 + 0.55 * roughness, fibreY = 1.5 + 0.45 * roughness;
+    // The four noise fields and grit are in [-1, 1]. Delay writing a row until
+    // even the furthest displaced sample and its north neighbour can't read it.
+    const rows = Math.min(h, 2 + Math.ceil((2.1 + fibreY + 0.74) * scale * drift));
+    const stride = 4 * w, out = new Uint8ClampedArray(rows * stride);
+    function flush(y) {
+      const start = (y % rows) * stride;
+      src.set(out.subarray(start, start + stride), y * stride);
+    }
     function grain(cell) {
       const pitch = Math.max(2, Math.round(cell * scale)),
         cols = Math.ceil(w / pitch) + 1;
       const row = new Float32Array(w);
-      const grid = Float32Array.from({ length: cols * (Math.ceil(h / pitch) + 1) }, () => rand(-1, 1));
+      const grid = new Float32Array(cols * (Math.ceil(h / pitch) + 1));
+      for (let i = 0; i < grid.length; i++) grid[i] = noise();
       return function sample(y) {
         const i = Math.floor(y / pitch) * cols,
           fy = (y % pitch) / pitch;
@@ -83,18 +109,20 @@ const AtelierPrint = (() => {
       wash = grain(22),
       salt = grain(5),
       fibre = grain(pitch);
-    for (let y = 0, i = 0; y < h; y++) {
+    for (let y = 0; y < h; y++) {
+      if (y >= rows) flush(y - rows);
       const a = stain(y),
         b = wash(y),
         c = salt(y),
         d = fibre(y);
       let tuft = 0;
-      for (let x = 0; x < w; x++, i += 4) {
-        const grit = rand(-1, 1),
-          fleck = rand(-1, 1);
+      const marginY = (y / h - 0.5) ** 2;
+      for (let x = 0, i = (y % rows) * stride; x < w; x++, i += 4) {
+        const grit = noise(),
+          fleck = noise();
         tuft = tuft * bias + grit * (1 - bias);
-        const dx = (b[x] * 2.3 + c[x] * (1.85 + 0.55 * roughness) + fleck * 0.72) * scale;
-        const dy = (a[x] * 2.1 + d[x] * (1.5 + 0.45 * roughness) + grit * 0.74) * scale;
+        const dx = (b[x] * 2.3 + c[x] * fibreX + fleck * 0.72) * scale;
+        const dy = (a[x] * 2.1 + d[x] * fibreY + grit * 0.74) * scale;
         const sx = clamp(Math.round(x + dx * drift), 0, w - 1),
           sy = clamp(Math.round(y + dy * drift), 0, h - 1);
         const j = (sy * w + sx) * 4;
@@ -102,21 +130,31 @@ const AtelierPrint = (() => {
           east = sx + 1 < w ? j + 4 : j;
         const north = sy ? j - 4 * w : j,
           south = sy + 1 < h ? j + 4 * w : j;
-        const load =
-          (Math.abs(src[j] - base[0]) + Math.abs(src[j + 1] - base[1]) + Math.abs(src[j + 2] - base[2])) /
-          765;
         let tooth = grit * (11 + 3.5 * roughness) + fleck * 4 + tuft * 6 + d[x] * 8 + c[x] * 5;
         if (weave) tooth += 3.6 * thread[x] * thread[y];
         else if (kind === 3) tooth = tooth * 0.32 + (x % 136 === 135 || y % 136 === 135 ? 7 : 0);
         else if (kind === 4 || kind === 8) tooth += 5.6 * Math.sin(y * 0.89 + b[x] * 1.1);
         else if (kind === 5 || kind === 9) tooth = tooth * 0.64 + 4.6 * b[x];
+        out[i + 3] = src[y * stride + x * 4 + 3];
+        if (pixels[j >>> 2] === ground && pixels[west >>> 2] === ground && pixels[east >>> 2] === ground &&
+            pixels[north >>> 2] === ground && pixels[south >>> 2] === ground) {
+          const shade = (a[x] * 4.6 + b[x] * 5 + tooth) * 0.46 * pigment;
+          out[i] = base[0] + shade;
+          out[i + 1] = base[1] + shade;
+          out[i + 2] = base[2] + shade;
+          continue;
+        }
+        const load =
+          (Math.abs(src[j] - base[0]) + Math.abs(src[j + 1] - base[1]) + Math.abs(src[j + 2] - base[2])) /
+          765;
         const lift = grit + d[x] * 0.47 + c[x] * 0.22 + b[x] * 0.14 + fleck * 0.23;
         const voids = clamp((lift - 1.68 + skip + 0.14 * roughness) * 1.42, 0, 0.9);
-        const margin = Math.sqrt((x / w - 0.5) ** 2 + (y / h - 0.5) ** 2);
+        const margin = Math.sqrt((x / w - 0.5) ** 2 + marginY);
         const diffuse =
           (bleed * (0.18 + 0.14 * seepage + 0.12 * d[x]) + smudge * 0.22 * Math.max(0, c[x] + 0.45)) *
             (1.12 - 0.28 * drying) +
           softness * margin * 0.36;
+        const spread = clamp(diffuse, 0, 0.88);
         let slope = 0;
         if (relief)
           for (let k = 0; k < 3; k++)
@@ -127,11 +165,12 @@ const AtelierPrint = (() => {
         for (let k = 0; k < 3; k++) {
           const seep =
             (src[east + k] + src[west + k]) * lateral + (src[north + k] + src[south + k]) * (0.5 - lateral);
-          const wet = src[j + k] + (seep - src[j + k]) * clamp(diffuse, 0, 0.88);
-          data[i + k] = wet + (base[k] - wet) * voids + shade;
+          const wet = src[j + k] + (seep - src[j + k]) * spread;
+          out[i + k] = wet + (base[k] - wet) * voids + shade;
         }
       }
     }
+    for (let y = h - rows; y < h; y++) flush(y);
     ctx.putImageData(image, 0, 0);
   }
 
@@ -1913,7 +1952,7 @@ const AtelierPrint = (() => {
   }
 
   function onPaper(canvas, { ctx, paper, material, seed }) {
-    finish(ctx, canvas.width, canvas.height, stream(seed), paper, material);
+    finish(ctx, canvas.width, canvas.height, seed, paper, material);
     canvas.dataset.renderer = "canvas2d";
     return canvas;
   }
