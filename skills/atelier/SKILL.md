@@ -16,7 +16,7 @@ compatibility: >-
   scripts/tactile_paint.py, scripts/media_transfer.py, scripts/lint_output.py)
   and optional read-only stdio MCP server (mcp/atelier_mcp.py).
 metadata:
-  version: "4.1.0"
+  version: "4.1.1"
   author: "bynanci"
   repository: "https://github.com/bynanci/atelier"
 ---

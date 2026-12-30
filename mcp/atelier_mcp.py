@@ -35,6 +35,7 @@ import subprocess
 import sys
 import traceback
 import warnings
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -62,7 +63,7 @@ tp.CANON_PATH = REFS_DIR / "canon.json"
 
 SUPPORTED_MODERN_VERSIONS = ["2026-07-28"]
 SUPPORTED_LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-SERVER_INFO = {"name": "atelier-canon", "version": "4.1.0"}
+SERVER_INFO = {"name": "atelier-canon", "version": "4.1.1"}
 SERVER_CAPABILITIES: dict[str, Any] = {"tools": {}, "resources": {}, "prompts": {}}
 SERVER_INSTRUCTIONS = (
     "Atelier read-only public-domain art history canon (48 East Asian & Western masters, "
@@ -482,12 +483,18 @@ def _app_tools() -> list[dict[str, Any]]:
     ] + [UI_PAGE]
 
 
+@lru_cache(maxsize=48)
+def _public_study(catalogue_json: str) -> str:
+    """Cache only a local canon entry. Immutable JSON keeps response mutations private."""
+    return json.dumps(tp.study_packet(json.loads(catalogue_json)), ensure_ascii=False, separators=(",", ":"))
+
+
 def _app_work(item: dict[str, Any]) -> dict[str, Any]:
     colors = qc.resolve_palette_tokens(item)
     # Description matches can be lean records. Only a public ID can select a study.
     record = _find_artwork(item["id"])
     return {
-        **({"study": tp.study_packet(record)} if record else {}),
+        **({"study": json.loads(_public_study(json.dumps(record, ensure_ascii=False)))} if record else {}),
         "title": item["title"], "artist": item["artist"], "year": item["year"],
         "collection": item["collection"], "id": item["id"], "palette": item["palette"],
         "accession": item["rights"]["object_id"], "rights": item["rights"]["status"],

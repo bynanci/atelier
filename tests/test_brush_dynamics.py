@@ -91,6 +91,19 @@ class GestureTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 tp.simulate_bristle_stroke(RAW, **bad)
 
+    def test_progressive_coverage_does_not_accumulate_texture(self):
+        lines = [[1, 1, 111, 7, 7, 111], [7, 1, 88, 1, 7, 171], [0, 0, 0, 5, 7, 150]]
+        surface = dict(size=(9, 9), seed=19, dry=150, smudge=255, rough=10)
+        plane = bytearray(81)
+        for n, line in enumerate(lines, 1):
+            self.assertIs(tp.max_ink_mask([line], 9, 9, 1.73, into=plane), plane)
+            expected = tp.max_ink_mask(lines[:n], 9, 9, 1.73)
+            self.assertIsNot(tp.texture_mask(surface, plane), plane)
+            self.assertEqual(plane, expected)
+        for bad in (bytearray(80), bytearray(82), bytes(81)):
+            with self.assertRaises(ValueError):
+                tp.max_ink_mask(lines, 9, 9, 1, into=bad)
+
     def test_self_intersection_and_dry_gap(self):
         # Two strands and a self-crossing in one stroke are one deposit.
         cross = [[1, 1, 111, 7, 7, 111, 7, 1, 111, 1, 7, 111]]

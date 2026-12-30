@@ -150,6 +150,47 @@ class Publication(unittest.TestCase):
                 if fmt == "mp4":
                     self.assertEqual(a, b)
 
+    def test_verified_compression_preserves_scanlines_and_ancillary_chunks(self):
+        from compact_png import checked_stream, compact
+
+        def chunk(tag, payload):
+            body = tag + payload
+            return struct.pack(">I", len(payload)) + body + struct.pack(">I", zlib.crc32(body))
+
+        size = (96, 64)
+        head = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">2I5B", *size, 8, 6, 0, 0, 0))
+                + chunk(b"sRGB", b"\0"))
+        tail = chunk(b"IEND", b"")
+        rows = b"".join(bytes([y % 5]) + bytes(range(128)) * 3 for y in range(size[1]))
+        compressed = zlib.compress(rows, 0)
+        left, right = chunk(b"IDAT", compressed[:100]), chunk(b"IDAT", compressed[100:])
+        raw = head + left + right + tail
+        out = compact(raw, size)
+        self.assertLess(len(out), len(raw))
+        self.assertTrue(out.startswith(head) and out.endswith(tail))
+        self.assertEqual(checked_stream(out, size)[2], rows)
+        self.assertEqual(compact(out, size), out)
+        for stream in (compressed[:-1], compressed + b"extra", zlib.compress(rows[:-1]),
+                       zlib.compress(b"\5" + rows[1:]), zlib.compress(rows * 10), b"invalid"):
+            with self.assertRaises(ValueError):
+                compact(head + chunk(b"IDAT", stream) + tail, size)
+        with self.assertRaises(ValueError):
+            compact(head + left + chunk(b"gAMA", b"\0" * 4) + right + tail, size)
+
+        for kind, payload in ((b"sRGB", bytes(1)), (b"gAMA", struct.pack(">I", 45455)),
+                              (b"cHRM", struct.pack(">8I", 31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000)),
+                              (b"pHYs", struct.pack(">IIB", 3780, 3780, 1))):
+            part = chunk(kind, payload)
+            start = head[:33]
+            self.assertEqual(checked_stream(start + part + left + right + tail, size)[2], rows)
+            for invalid in (part + part + left + right, left + right + part,
+                            chunk(kind, payload[:-1]) + left + right, chunk(kind, payload + b"x") + left + right):
+                with self.subTest(kind=kind), self.assertRaises(ValueError):
+                    compact(start + invalid + tail, size)
+        for kind, payload in ((b"sRGB", bytes([4])), (b"gAMA", bytes(4)), (b"pHYs", bytes(8) + b"\2")):
+            with self.assertRaises(ValueError):
+                compact(head[:33] + chunk(kind, payload) + left + right + tail, size)
+
     def test_damaged_or_tagged_png_rejected(self):
         image = (ROOT / "skills/atelier/assets/seal.png").read_bytes()
         # Only test dimensions and the chunk-level integrity gate here.

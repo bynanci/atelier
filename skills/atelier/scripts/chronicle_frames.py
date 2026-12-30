@@ -34,10 +34,17 @@ def _paper(h):
     if h["surface"]:
         s = h["surface"]
         gain = s["grain_milli"] / 1000 * 145
+        # Valid grain_milli is 0..1000, hence the offset is within ±72.5.
+        # Round each channel before clamping, including half-to-even ties.
+        ramp = bytes(73) + bytes(range(256)) + bytes([255]) * 73
+        red, green, blue = color
+        seed = s["seed"]
         for i in range(w * height):
-            grain = (tp._hash01(i % w, i // w, s["seed"]) - 0.5) * gain
-            for j in range(3 * i, 3 * i + 3):
-                pixels[j] = min(255, max(0, round(pixels[j] + grain)))
+            grain = (tp._hash01(i % w, i // w, seed) - 0.5) * gain
+            j = 3 * i
+            pixels[j] = ramp[73 + round(red + grain)]
+            pixels[j+1] = ramp[73 + round(green + grain)]
+            pixels[j+2] = ramp[73 + round(blue + grain)]
     return pixels
 
 
@@ -68,28 +75,45 @@ def _wash(pixels, surface, recipe):
                 _deposit(pixels, 3 * (640 * y + x), color, weight)
 
 
-def _study(paper, h, strokes, count):
-    """Place the wash underneath the max-coverage masks, matching brush.js."""
-    pixels, s = paper.copy(), h["surface"]
-    if count > 13:
-        _wash(pixels, s, strokes[13]["pigment"])
-    if count == 1:
-        return pixels
+def _study_frames(paper, header, strokes, every):
+    """Accumulate validated study planes once. Each yielded prefix starts from clean paper."""
+    w, h = header["width"], header["height"]
+    surface = dict(header["surface"], size=(w, h))
+    body, tip = (strokes[i]["radius_100"] / 100 for i in (4, 14))
+    broad_rgb, fine_rgb = (_rgb(strokes[i]["pigment"]["a"]) for i in (1, 14))
+    raw = bytearray(w * h)
 
-    def strands(start, stop):
-        return [[v for x, y, _, coverage, *_ in row["samples"] for v in (x, y, coverage)]
-                for row in strokes[start:min(stop, count)]]
+    def add(first, last, radius):
+        if first < last:
+            lines = [[v for x, y, _, a, *_ in row["samples"] for v in (x, y, a)]
+                     for row in strokes[first:last]]
+            tp.max_ink_mask(lines, w, h, radius, into=raw)
 
-    packet = dict(s, size=(640, 288), ghost=strands(1, 4), broad=strands(4, 13),
-                  fine=strands(14, 19), radii=[strokes[i]["radius_100"]/100 for i in (4, 14)])
-    for name, idx in (("broad", 1), ("fine", 14)):
-        if name == "fine" and count <= idx:
-            continue
-        pigment = _rgb(strokes[idx]["pigment"]["a"])
-        for i, alpha in enumerate(tp.study_mask(packet, name)):
-            if alpha and i % 640 < 576:
-                _deposit(pixels, 3 * i, pigment, alpha, name == "fine" and s["glaze"] >= 100)
-    return pixels
+    def composite(pixels, mask, pigment, multiply=False):
+        for i, alpha in enumerate(mask):
+            if alpha and i % w < 576:
+                _deposit(pixels, 3 * i, pigment, alpha, multiply)
+
+    # chronicle.STUDY fixes the event order: ground, 3 ghost, 9 body, wash, 5 tip.
+    n = len(chronicle.STUDY)
+    for start in range(0, n, every):
+        stop = min(start + every, n)
+        if start < 13 and stop > 1:
+            add(max(start, 1), min(stop, 4), max(0.85, body * 0.5))
+            add(max(start, 4), min(stop, 13), body)
+            broad = tp.texture_mask(surface, raw)
+        if start < 14 <= stop:
+            # Wash belongs below the body. Freeze both before the first tip.
+            _wash(paper, surface, strokes[13]["pigment"])
+            composite(paper, broad, broad_rgb)
+            raw = bytearray(w * h)
+        pixels = paper.copy()
+        if 1 < stop < 14:
+            composite(pixels, broad, broad_rgb)
+        if stop > 14:
+            add(max(start, 14), stop, tip)
+            composite(pixels, tp.texture_mask(surface, raw), fine_rgb, surface["glaze"] >= 100)
+        yield pixels
 
 
 def _hand(pixels, w, h, stroke):
@@ -123,7 +147,7 @@ def _hand(pixels, w, h, stroke):
 
 
 def frames(header: dict, strokes: list, every: int):
-    """Yield (stroke count, PNG). Keep only the paper and current frame."""
+    """Yield (stroke count, PNG) with bounded scratch space independent of frame count."""
     if type(every) is not int or not 1 <= every <= chronicle.MAX_STROKES:
         raise ValueError("Use --every 1..10000")
     w, h = header["width"], header["height"]
@@ -134,12 +158,12 @@ def frames(header: dict, strokes: list, every: int):
                for a, b in zip(s["samples"], s["samples"][1:]))
     if span > 2_000_000:
         raise ValueError("Pen travel exceeds the local raster budget.")
-    paper = _paper(header)
-    current = None
+    current = _paper(header)
+    study = _study_frames(current, header, strokes, every)
     for start in range(0, len(strokes), every):
         stop = min(start+every, len(strokes))
-        if current is None or start < n:
-            current = _study(paper, header, strokes, min(stop, n)) if n else paper.copy()
+        if start < n:
+            current = next(study)
         for stroke in strokes[max(n, start):stop]:
             _hand(current, w, h, stroke)
         yield stop, _png(w, h, current)

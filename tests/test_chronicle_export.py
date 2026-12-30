@@ -5,6 +5,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
+from unittest.mock import patch
 from pathlib import Path
 
 from test_chronicle import ROOT, SCRIPTS, c, hand_log
@@ -24,6 +26,32 @@ def run_cli(script, *args):
 
 
 class ReplayExport(unittest.TestCase):
+    def test_all_prefixes_and_strides_across_wash_and_hand(self):
+        h, strokes = study()
+        _, pen = hand_log()
+        t = strokes[-1]["t_ms"] + strokes[-1]["samples"][-1][2]
+        strokes.extend(dict(mark, radius_100=150, t_ms=t + mark["t_ms"]) for mark in pen)
+        original = c.serialize(h, strokes)
+        with patch.object(frames, "_wash", wraps=frames._wash) as wash:
+            full = dict(frames.frames(h, strokes, 1))
+            self.assertEqual(wash.call_count, 1)
+        # The v4.1.0 exporter on the first public study. Hash decoded scanlines
+        # to avoid coupling to a particular zlib implementation.
+        digest = hashlib.sha256()
+        for i in range(1, len(c.STUDY) + 1):
+            self.assertEqual(full[i][37:41], b"IDAT")
+            digest.update(zlib.decompress(full[i][41:-16]))
+        self.assertEqual(digest.hexdigest(), "46edf81c80e3e15efb5374e331583b5bd053efe0c9866f85a31dd46611166465")
+        self.assertNotEqual(full[19], full[20])
+        for stride in (4, 13, 14, 19, 50):
+            with self.subTest(stride=stride):
+                sparse = list(frames.frames(h, strokes, stride))
+                stops = [*range(stride, len(strokes), stride), len(strokes)]
+                self.assertEqual(sparse, [(i, full[i]) for i in stops])
+        self.assertEqual(original, c.serialize(h, strokes))
+        plain, marks = hand_log()
+        self.assertEqual(frames.final_png(plain, marks), dict(frames.frames(plain, marks, 1))[2])
+
     def test_frame_outputs(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d)
