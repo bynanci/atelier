@@ -57,6 +57,26 @@ class AppsTests(unittest.TestCase):
             self.assertEqual(rpc("resources/list", _meta=meta), rpc("resources/list"))
             self.assertIn("error", rpc("resources/read", _meta=meta, uri=mcp.UI_STUDIO))
 
+    def test_only_public_studies_are_reused_and_each_result_is_independent(self):
+        mcp._public_study.cache_clear()
+        self.addCleanup(mcp._public_study.cache_clear)
+        item = mcp.qc.load_canon()[0]
+        with patch.object(mcp.tp, "study_packet", wraps=mcp.tp.study_packet) as render:
+            rpc("tools/call", name="atelier_get_artwork", arguments={"id": item["id"]})
+            self.assertEqual(render.call_count, 0)
+            first = mcp._app_work(dict(item, note="private words"))
+            self.assertEqual(render.call_args.args, (item,))
+            first["study"]["broad"][0][0] = 123456
+            second = mcp._app_work(item)
+            self.assertNotEqual(second["study"], first["study"])
+            self.assertEqual(render.call_count, 1)
+            self.assertEqual(mcp._public_study.cache_info().currsize, 1)
+            with patch.object(mcp, "_find_artwork", return_value=dict(item, year="updated")):
+                mcp._app_work(item)
+            self.assertEqual(render.call_count, 2)
+            with patch.object(mcp, "_find_artwork", return_value=None):
+                self.assertNotIn("study", mcp._app_work(item))
+
     def test_all_canon_palettes_and_no_path_resolution(self):
         meta = {"io.modelcontextprotocol/clientCapabilities": CAPS}
         for work in mcp.qc.load_canon():
