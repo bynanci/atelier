@@ -236,6 +236,13 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 - [x] Add [local ruler calibration, true-size print crops, GLB and USDZ](docs/scale.md). Read back a PDF crop and both file formats, preserving the visible sheet and its proportions. Include a reproducible USDC packaging example.
 - [ ] Check physical print scaling, iPad Quick Look and Android viewers with a measured support. Keep Apple Pencil twist, mobile GPU timings and the independent blind review open until measured.
 
+## v4.1.0 · Recognising a change of mind
+
+- [x] Interpret a single description locally. Keep the original spans for corrections, tentative colour, coexistence, opposing wishes and explicit exclusions. Keep author marks, attachments and the 48-work canon separate.
+- [x] Give an uncertain colour a short, interrupted edge. Carry a return across a lift. Revisit affirmative states in order and apply exclusions before the first frame. Include [the same words and viewing steps](docs/guide.zh-Hant.md) in the saved note.
+- [x] Check [60 bilingual pairs](evals/meaning/README.md), isolated pigment regions on nine materials, anonymous count exports and the [offline comparison](docs/quiet-studio/README.md). Align the Skill and MCP prompt with the same decisions.
+- [ ] Run the opt-in study with six consenting creators, nine original passages each, twice with positions reversed. Report all three classes separately. The 70% criterion is pending for each. Do not infer recognition from structural or browser checks.
+
 ---
 
 ## Non-Goals (Permanent Guardrails)

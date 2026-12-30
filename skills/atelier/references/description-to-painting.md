@@ -18,6 +18,20 @@ When the user asks to draw, paint or make an image, generate the actual original
 
 When the speaker revises one fragment, change what follows from that fragment. Carry the rest forward. Honour exclusions and corrections even if a past turn, reference or tool suggests the opposite.
 
+### 改口、遲疑與並存 · When a thought turns
+
+Read each description on its own. Follow the words that connect two details. A pause alone leaves the earlier detail in place. If several objects could be meant, leave the attachment open. Keep the speaker's original words intact, including the ones they took back. Apply changes only to the generated draft. An explicit exclusion holds even during a replay.
+
+| One description | A visible choice |
+| --- | --- |
+| 「紅色的月亮。不對，藍色。」 / “A red moon. No, blue.” | 完成圖只留藍月。逐句看畫時，先紅再原位轉藍。 Finish with a blue moon alone. On phrase replay, show red first, then blue in place. |
+| 「紅色的月亮……也許是藍色。」 / “A red moon… maybe blue.” | 月亮仍紅。藍色在邊緣試了一小段就停住。 Keep the red moon. Let a short blue edge trail off before it closes. |
+| 「月亮是紅色，同時也是藍色。」 / “The moon is red and blue at the same time.” | 同一個輪廓內，兩色各自清楚。 Give each colour a distinct area within a single outline. |
+| 「不要畫月亮。只留藍色。」 / “Don't draw the moon. Just blue.” | 讓藍色落在紙上，連月亮的輪廓也不描。 Leave blue on the sheet without suggesting a lunar outline. |
+| 「我想回家，又不想回家。」 / “I want to go home and I don't.” | 一道筆勢向外走，空一小段，再折回來。 A single gesture travels out and turns back across a gap. Leave out the house and any explanation for the turn. |
+
+These are independent examples. Borrow the relationship only when the speaker supplies it. A second object, a repeated colour or a quoted remark may have its own place. Follow the last clear correction for each detail. In “Red moon. Make it blue. Maybe purple.” the blue stays, edged with a little purple. A direct request to omit the subject takes precedence over a later colour alone. If everything has been withdrawn, leave the paper empty.
+
 ### Let the words direct the medium · 讓原話決定用料
 
 For an original painting, use `material-directions.json` or `scripts/tactile_paint.py --id <id> --format brief --lang en`. Read the four layers in order. Use the work's particular handling when available. A preset is a family of techniques. Verify a historical claim about a support in `canon.json`. Use the speaker's own objects and colours. If the speaker asks for another medium, adapt to it. An association is optional. Leave an uploaded mark untouched even if it conflicts with the texture around it.

@@ -16,7 +16,7 @@ STUDY = ROOT / "evals/brush-trial"
 DESIGN = json.loads((STUDY / "design.json").read_text(encoding="utf-8"))
 GROUPS = ("educator", "general")
 ARMS = ("press", "phrase", "cue")
-SCRIPTS = ("canon-data", "resonances", "material-data", "materials", "gesture", "reading", "study-data",
+SCRIPTS = ("canon-data", "resonances", "material-data", "materials", "gesture", "meaning", "reading", "study-data",
            "pigment", "brush", "chronicle", "motion", "ink", "replay", "touch", "paint")
 BOOTSTRAPS = 5000
 

@@ -2,6 +2,32 @@
 
 [從畫室開始](../guide.zh-Hant.md) · [v3.0.0 對照組](../brush-audit/README.md) · [人類觀察計畫](../../evals/brush-trial/README.md)
 
+## 這一輪月亮 · One moon, three readings
+
+[離線畫室與試驗包](atelier-v4-demo.zip?raw=1) · [雙語對照與主持人說明](../../evals/meaning/README.md)
+
+![同一輪月亮的三幅等大局部。左邊全藍，中間的紅月左下緣有兩截藍，右邊的紅藍各占一片。](meaning.png)
+
+| 從左往右 | 原話 | 在「逐句看畫」裡 |
+| --- | --- | --- |
+| 改口 | 月亮是紅的。不對，改成藍色。 | 原位從紅轉藍，保存時只看見藍月。 |
+| 猶豫 | 月亮是紅的……也許是藍的。 | 在省略號停住。再前進一步，才碰一下邊緣。 |
+| 並存 | 月亮是紅的，同時也是藍色。 | 顏色分開留在同一個輪廓裡。 |
+
+解開 demo，打開 `atelier.html`。在第一幅按兩次「上一幅範例」就到「也許是藍的」。按「帶入範例」後改幾個字，看看哪一段話改變了哪一筆。「去與回」裡可以看一筆怎麼保留兩個方向。若說「不要畫燈」，回看也不會補出那盞燈。原話、觀看者的試讀和自己留下的文字可分開查看。圖片不帶原文，手記會包含原文。
+
+上圖用 `python3 evals/meaning/compare.py` 擷取 Canvas2D 第 0 版、寬 1000 像素的畫紙，每張取左上角 (436,143) 起的 400 × 400 像素。來自畫室自己的筆模，沒有使用館藏掃描圖。像素比對限定同一個引擎和後端。
+
+The three crops read “The moon is red. No, make it blue.”, “The moon is red… maybe blue.” and “The moon is red, and also blue.” In the studio choose **By passage**. Step back to see what was affirmed before a correction. An explicit exclusion applies to every step. **Out and back** uses one lifted brush for two wishes.
+
+The separate, voluntary `meaning-trial.html` in the demo kit (or `evals/meaning/trial.html` in the full toolkit) compares an author's own descriptions with matched visual controls. Only anonymous counts can be downloaded. The human study is pending. The 120 bilingual development cases check structural expectations only.
+
+## 把紙留給創作者 · Leave the next stroke to the artist
+
+從鯨魚往前翻三次，帶入「筆停在半路」。在同一張紙上試著寫「兩筆，第二筆我來畫」。第一筆留在原位，空出的位置由你決定怎麼用。
+
+[三幅試筆與驗收紀錄](leave-the-paper.md) · [Compare the same area of the three drawings](three-choices.png)
+
 ## 先看兩張紙
 
 [v4 離線畫室](atelier-v4-demo.zip?raw=1) · [無聲短片](paper.mp4?raw=1) · [兩組紙上課](../../lessons/README.md)

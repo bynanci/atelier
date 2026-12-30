@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import io
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -32,6 +34,14 @@ README = """Atelier · 兩天之間 / Between two days
 4. 回到自己的稿子，展開「紙上尺度」。借一把尺量螢幕上的參考線。
    列印時請選實際大小，量紙上的 50 mm 線段再判斷比例。
 
+從白紙開始，或寫「一筆，往右，畫到一半就停。剩下我自己來。」
+按「接著畫」可親手續筆。試試「兩筆，第二筆我來畫。」看看留下的位置。
+
+也可在畫室分別寫「紅月亮，不對，藍色」「紅月亮，也許藍色」
+和「月亮又紅又藍」。看看同一顆月亮上的藍色各落在哪裡。
+另開 meaning-trial.html 可自願參加獨立的離線辨識試驗。自己寫九句，
+分兩輪看畫，左右互換。可隨時退出，只有自己選擇下載才會存下匿名計數。
+
 另開 pressure.html，拖曳同一條時間軸，比對起收、頓挫和力道。
 用 lens.html 逐格檢查淡墨在 MP4 與 WebM 裡留下的變化。
 two-days.atelier 是取材於范寬與徐渭的模擬練習。時間為虛構範例。
@@ -46,6 +56,15 @@ Extract the files and open atelier.html offline. Switch to English if needed.
    Replay either sitting. Try blotting a study with the wet field enabled.
 4. Back on your draft, use the paper scale with a ruler. Print at actual size
    and check the 50 mm bar before trusting the scale.
+
+Start with blank paper or try “One stroke to the right. Stop halfway.
+I’ll take it from here.” Choose “Take the brush” to continue by hand.
+
+Compare “A red moon. No, blue.”, “A red moon… maybe blue.” and “A moon
+that is both red and blue.” in the studio. Notice where the blue lands.
+Open meaning-trial.html separately for the optional offline recognition study.
+Write nine descriptions of your own and compare pairs twice with sides swapped.
+Exit at any time. Only anonymous counts can be saved, by your choice.
 
 Open pressure.html to compare two brush movements on a shared clock.
 Open lens.html to see what MP4 and WebM preserve in a faint mark.
@@ -83,9 +102,42 @@ def pressure() -> bytes:
     return page.encode()
 
 
+def meaning_trial() -> bytes:
+    """Embed only the public renderer and empty study form, with exact CSP hashes."""
+    folder = ROOT / "evals/meaning"
+    page = (folder / "trial.html").read_text(encoding="utf-8")
+    gallery = ("canon-data", "resonances", "material-data", "materials", "gesture",
+               "meaning", "reading", "pigment", "brush", "touch", "paint")
+    sources = [f"../../gallery/{name}.js" for name in gallery] + ["trial.js"]
+    tags = [f'<script defer src="{src}"></script>' for src in sources]
+    style = '<link rel="stylesheet" href="trial.css">'
+    policy = "script-src 'self'; style-src 'self'"
+    if (re.findall(r"<script\b[^>]*></script>", page) != tags or
+            any(page.count(marker) != 1 for marker in (style, policy, "</body>"))):
+        raise ValueError("Unexpected meaning study dependencies or policy")
+    for tag in tags:
+        page = page.replace(tag, "")
+    if re.search(r"<(?:script|style|link)\b", page.replace(style, ""), re.I):
+        raise ValueError("Unlisted dependency in the meaning study")
+
+    def digest(text: str) -> str:
+        return "'sha256-" + base64.b64encode(hashlib.sha256(text.encode()).digest()).decode() + "'"
+
+    css = (folder / "trial.css").read_text(encoding="utf-8")
+    if "</style" in css.lower():
+        raise ValueError("Invalid inline study CSS")
+    scripts = [build_studio.script((folder / src).read_text(encoding="utf-8")) for src in sources]
+    hashes = " ".join(digest(tag.removeprefix("<script>").removesuffix("</script>")) for tag in scripts)
+    page = page.replace(policy, f"script-src {hashes}; style-src {digest(css)}")
+    page = page.replace(style, f"<style>{css}</style>")
+    # Inline scripts lack defer semantics. Start after all controls are present.
+    return page.replace("</body>", "\n".join(scripts) + "\n</body>").encode()
+
+
 def package() -> bytes:
     files = {
         "atelier.html": build_studio.build_html().encode(),
+        "meaning-trial.html": meaning_trial(),
         "pressure.html": pressure(),
         "lens.html": (ROOT / "docs/quiet-studio/lens.html").read_bytes(),
         "spacetime-check.html": build_studio.build_benchmark().encode(),

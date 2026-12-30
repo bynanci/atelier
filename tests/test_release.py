@@ -7,12 +7,13 @@ import csv
 import hashlib
 import io
 import json
+import re
 import struct
 import sys
 import unittest
 import zipfile
 import zlib
-from base64 import b64decode
+from base64 import b64decode, b64encode
 from pathlib import Path
 from unittest.mock import patch
 
@@ -90,12 +91,14 @@ class Publication(unittest.TestCase):
 
     def test_offline_demo_has_only_public_studies_and_all_checksums(self):
         with zipfile.ZipFile(ROOT / "docs/quiet-studio/atelier-v4-demo.zip") as kit:
-            names = sorted(["atelier.html", "pressure.html", "lens.html", "spacetime-check.html", "two-days.atelier",
-                            "README.txt", "LICENSE", "mediabunny.LICENSE"])
+            names = sorted(["atelier.html", "meaning-trial.html", "pressure.html", "lens.html",
+                            "spacetime-check.html", "two-days.atelier", "README.txt", "LICENSE", "mediabunny.LICENSE"])
             self.assertEqual(kit.namelist(), sorted([*names, "SHA256SUMS.txt"]))
             checks = "".join(f"{hashlib.sha256(kit.read(n)).hexdigest()}  {n}\n" for n in names)
             self.assertEqual(kit.read("SHA256SUMS.txt").decode(), checks)
             self.assertEqual(kit.read("pressure.html"), demo.pressure())
+            self.assertEqual(kit.read("meaning-trial.html"), demo.meaning_trial())
+            self.assertEqual(kit.read("README.txt").count(b"meaning-trial.html"), 2)
             self.assertNotIn(b"<script src=", kit.read("pressure.html"))
             self.assertEqual(kit.read("lens.html"), (ROOT / "docs/quiet-studio/lens.html").read_bytes())
             book = kit.read("two-days.atelier")
@@ -109,6 +112,20 @@ class Publication(unittest.TestCase):
                 header, strokes, _ = demo.chronicle.deserialize(files["chronicle.jsonl"])
                 self.assertEqual(header["work"], work)
                 self.assertEqual({s["origin"] for s in strokes}, {"simulated_study"})
+
+    def test_meaning_trial_inlines_only_pinned_assets(self):
+        page = demo.meaning_trial().decode()
+        self.assertNotRegex(page, r'<(?:link|script\b[^>]*\bsrc=)')
+        policy = page.split('http-equiv="Content-Security-Policy" content="', 1)[1].split('"', 1)[0]
+        self.assertIn("default-src 'none'", policy)
+        self.assertIn("connect-src 'none'", policy)
+        self.assertIn("form-action 'none'", policy)
+        for tag, count in (("script", 12), ("style", 1)):
+            blocks = re.findall(f"<{tag}>(.*?)</{tag}>", page, re.S)
+            self.assertEqual(len(blocks), count)
+            hashes = ["'sha256-" + b64encode(hashlib.sha256(b.encode()).digest()).decode() + "'" for b in blocks]
+            self.assertEqual(policy.split(f"{tag}-src ", 1)[1].split(";")[0].split(), hashes)
+        self.assertLess(page.index('id="prepare"'), page.index("<script>"))
 
     def test_lens_matches_the_captured_movie_results(self):
         folder = ROOT / "docs/quiet-studio"

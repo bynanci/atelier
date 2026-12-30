@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "atelier_version": "4.0.0",
+  "atelier_version": "4.1.0",
   "context_budgets": {
     "skill_md_max_body_words": 800,
     "skill_md_max_lines": 120,
@@ -100,8 +100,8 @@
       "id": "BROWSER_E2E_STUDIO",
       "quadrant": "feedback_deterministic",
       "tier": "browser",
-      "description": "Real headless Chrome Playwright suite passes Studio, brush, chronicle, recorder, spacetime, MCP Apps, voice, 9 media, WebGPU/WebGL2, 18 Mode A downloads, blind review, and multimodal transfers.",
-      "command": "python3 scripts/build_studio.py --include-benchmark && python3 tests/browser_studio.py && python3 tests/browser_brush.py && python3 tests/browser_chronicle.py && python3 tests/browser_recorder.py && python3 tests/browser_spacetime.py --benchmark --frames 45 && python3 tests/browser_mcp.py && python3 tests/browser_voice.py && python3 tests/browser_materials.py && python3 tests/browser_paper.py && python3 tests/browser_benchmark.py && python3 tests/browser_blind.py && python3 tests/browser_styles_multimodal.py",
+      "description": "Real headless Chrome Playwright suite passes Studio, brush, chronicle, recorder, spacetime, MCP Apps, voice, 9 media, WebGPU/WebGL2, 18 Mode A downloads, blind review, multimodal transfers, single-passage replay and the optional creator study.",
+      "command": "python3 scripts/build_studio.py --include-benchmark && python3 tests/browser_studio.py && python3 tests/browser_brush.py && python3 tests/browser_chronicle.py && python3 tests/browser_recorder.py && python3 tests/browser_spacetime.py --benchmark --frames 45 && python3 tests/browser_mcp.py && python3 tests/browser_voice.py && python3 tests/browser_materials.py && python3 tests/browser_paper.py && python3 tests/browser_benchmark.py && python3 tests/browser_blind.py && python3 tests/browser_styles_multimodal.py && python3 scripts/build_studio_demo.py --check && python3 tests/browser_meaning.py && python3 tests/browser_meaning_paint.py && python3 tests/browser_meaning_trial.py",
       "remediation": "Fix the failing UI or offline rendering issue and re-run the affected Playwright script; never weaken assertions."
     },
     {

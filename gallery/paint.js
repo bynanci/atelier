@@ -10,6 +10,7 @@ const AtelierPrint = (() => {
   const { kubelkaMunkMix: mix } = typeof module !== "undefined" && module.exports
     ? require("./pigment.js") : AtelierPigment;
   const touch = typeof module !== "undefined" ? require("./touch.js") : AtelierTouch;
+  const { touches } = typeof module !== "undefined" ? require("./material-data.js") : AtelierMaterialData;
   let _cachedMediaEngine = null;
   function getMediaEngine() {
     if (typeof module !== "undefined" && module.exports) {
@@ -139,8 +140,19 @@ const AtelierPrint = (() => {
     canvas.height = Math.round((width * H) / W);
     const ctx = canvas.getContext("2d", { willReadFrequently: true, alpha: false });
     ctx.scale(width / W, width / W);
-    const { dark, quiet, dense, marks, counts } = model;
+    // Before any washes, style transfer or voice strip, honour a sheet
+    // reserved for the artist. The normal paper finish still supplies grain.
     const material = model.material;
+    if (model.bare) {
+      const paper = material?.ground ?? "#f1e9d7";
+      ctx.fillStyle = paper;
+      ctx.fillRect(0, 0, W, H);
+      canvas.dataset.medium = material?.preset ?? "";
+      delete canvas.dataset.artist;
+      delete canvas.dataset.grammar;
+      return { ctx, paper, material, seed: "atelier|" + edition + "|paper" };
+    }
+    const { dark, quiet, dense, marks, counts } = model;
     const mediaApi = getMediaEngine();
     const style =
       (model.media || model.explicitArtist) && mediaApi && model.link?.work
@@ -399,7 +411,7 @@ const AtelierPrint = (() => {
     box(0, 0, W, H, paper);
     // Reserve the last finger-width before laying down the wash. No part of
     // the original composition or the separate hand layer is painted over.
-    if (model.voice) {
+    if (model.voice && !model.boundary) {
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, W, H - 83);
@@ -886,8 +898,56 @@ const AtelierPrint = (() => {
         stroke(c, rand(1.1, 4) * a, rand(0.4, 0.88));
       }
     }
+    // Bend a material's seven loaded hairs onto a short, local path. Keep
+    // their dry gaps. Never consume the layout stream of another shape.
+    function bentTouch(colour, span, path, { returning = false, lift = false } = {}) {
+      const variants = touches[material?.preset ?? "raw_xuan_ink"];
+      const hairs = variants[(edition + Number(returning)) % variants.length];
+      ctx.save();
+      ctx.lineCap = "round";
+      for (const hair of hairs) {
+        let prev;
+        for (let i = 0; i < hair.length; i += 3) {
+          const u = clamp(hair[i] / touch.width, 0, 1);
+          const load = hair[i + 2] / 255;
+          const taper = lift ? clamp((Math.abs(u - 0.52) - 0.06) * 6, 0, 1) : 1;
+          const width = span * touch.contact({}, u) * (1 - 0.42 * u) * taper;
+          const point = load && width && path(u, width * (hair[i + 1] / touch.height - 0.5));
+          if (point && prev)
+            line(prev[0], prev[1], point[0], point[1], colour, 0.17 * width, load * (0.6 + 0.4 * taper));
+          prev = point;
+        }
+      }
+      ctx.restore();
+    }
+    function tryColour(m) {
+      // The existing silhouette clips the trial. Lift before the last
+      // light contact. The parent pigment remains visible through the gap.
+      bentTouch(palette[m.tentative][0], 0.21, (u, offset) => {
+        if (m.kind === "block" || m.kind === "triangle") {
+          const x = 1.88 * u - 0.94;
+          const edge = m.kind === "block" ? 0.95 : 0.74 + 0.04 * x;
+          return [x, edge - 0.085 + offset - 0.055 * x * x];
+        }
+        const angle = 3.56 - 2.16 * u;
+        return [(0.91 + offset) * Math.cos(angle), (0.91 + offset) * Math.sin(angle)];
+      }, { lift: true });
+    }
+    function wish(m, x, y, r, colour) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(m.reverseWish ? -r : r, r);
+      // Keep the entire first movement identical in the final state.
+      bentTouch(colour, 0.38, (u, offset) =>
+        [-1.72 + 3.38 * u, -0.09 - 0.32 * Math.sin(pi * u) + offset]);
+      if (m.ambivalence === "back")
+        bentTouch(colour, 0.22, (u, offset) =>
+          [1.56 - 2.68 * u, 0.09 + 0.39 * u - 0.09 * Math.sin(pi * u) + offset], { returning: true });
+      ctx.restore();
+    }
     // A fragment with no noun keeps its own meter. Repetition repeats the shape.
     function gesture(m, x, y, r, col) {
+      if (m.ambivalence) return wish(m, x, y, r, col);
       const letters = Array.from(m.raw.trim());
       const n = Math.min(letters.length, 36),
         g = stream(m.raw + edition);
@@ -1347,6 +1407,7 @@ const AtelierPrint = (() => {
           rand(0.11, 0.42),
         );
       }
+      if (m.tentative) tryColour(m);
       if (m.inside) {
         const sub = m.inside;
         if (sub.kind === "sea") {
@@ -1677,8 +1738,9 @@ const AtelierPrint = (() => {
 
     if (model.media && style) {
       renderMultimodal(model.media, style);
-      // Overlay only explicit user-named text marks when the text is not a bare auto-label.
-      if (!model.autoCaption && marks.some((m) => m.kind !== "trace" && m.kind !== "pause")) {
+      // A two-way wish is an explicit gesture. Suppress incidental text traces
+      // and auto-labels when the attachment is the only subject.
+      if (!model.autoCaption && marks.some(m => m.ambivalence || (m.kind !== "trace" && m.kind !== "pause"))) {
         for (const m of marks.slice().sort((a, b) => order(a) - order(b))) {
           rand = stream(printSeed + "|" + m.kind + "|" + m.ordinal);
           layer(0.72, () => {
@@ -1832,7 +1894,7 @@ const AtelierPrint = (() => {
         });
       }
     }
-    if (model.voice) {
+    if (model.voice && !model.boundary) {
       ctx.restore();
       // Native 50 ms time bins. A butt cap keeps silent intervals open even
       // beside a loud syllable. The irregular baseline belongs to this draft.

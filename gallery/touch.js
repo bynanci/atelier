@@ -109,7 +109,7 @@ const AtelierTouch = (() => {
       const g = mark.gestures[j];
       const direction = g.direction ?? (g.end === "flick" ? "right" : "down");
       const horizontal = ["left", "right"].includes(direction);
-      const d = (j - (mark.strokes - 1) / 2) * length * 0.34 + rand(-12, 12);
+      const d = (j - ((mark.layoutSlots ?? mark.strokes) - 1) / 2) * length * 0.34 + rand(-12, 12);
       const x = (mark.x ?? 500) + (horizontal ? 0 : d), y = (mark.y ?? 526) + (horizontal ? d : 0);
       const angle = ({ left: Math.PI, right: 0, up: -Math.PI / 2 }[direction] ?? Math.PI / 2)
         + rand(-0.063, 0.063);

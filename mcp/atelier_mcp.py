@@ -62,7 +62,7 @@ tp.CANON_PATH = REFS_DIR / "canon.json"
 
 SUPPORTED_MODERN_VERSIONS = ["2026-07-28"]
 SUPPORTED_LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-SERVER_INFO = {"name": "atelier-canon", "version": "4.0.0"}
+SERVER_INFO = {"name": "atelier-canon", "version": "4.1.0"}
 SERVER_CAPABILITIES: dict[str, Any] = {"tools": {}, "resources": {}, "prompts": {}}
 SERVER_INSTRUCTIONS = (
     "Atelier read-only public-domain art history canon (48 East Asian & Western masters, "
@@ -789,7 +789,14 @@ def _spoken_prompt(speaker: str, lang: str, context: str) -> str:
     return (
         "Make one provisional visual or verbal sketch directly from the speaker’s words. "
         "No interview and no closing questions. Preserve negations, conflicting sensations, "
-        "repetition and impossible relationships. Use the material, edges and blank space "
+        "repetition and impossible relationships. Read this description on its own. "
+        "Change only the corrected detail, using its last clear replacement in the final image. "
+        "On phrase replay, show affirmed earlier states in order. Keep excluded subjects out even during replay. A pause can leave space without undoing a detail. "
+        "Give a new subject or a repeated colour its own mark. "
+        "For a tentative colour on the same subject, keep its current colour and leave the new edge unfinished. "
+        "For simultaneous colours, keep both distinct on the same form. "
+        "Opposing wishes can share one gesture that reaches out and turns back across a gap. "
+        "Add no scenery or story to settle them. Use the material, edges and blank space "
         "of the picture to express these details. Keep the speaker's words distinct from "
         "your own interpretation. Never invent biography, a diagnosis or a moral. "
         f"{_MATERIAL_GUIDANCE} "

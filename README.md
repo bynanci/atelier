@@ -20,13 +20,13 @@
 
 > 兩筆，第一筆重，第二筆很輕。第二筆停在一半，別補完。
 
-- **看這一筆** 讓你回到這張草稿，慢看筆尖怎麼落下、怎麼收。可明說一到三筆。**逐句看畫** 按原話的順序累積畫面。
+- **看這一筆** 讓你回到這張草稿，慢看筆尖怎麼落下、怎麼收。可明說一到三筆。**逐句看畫** 可回到改口前的紅月。說「也許是藍的」，月緣會試一小段藍。
 - **創作手記** 分開原話、觀者的讀法與紙上的選擇。可改寫自己的讀法。修改原話或另畫一版時，手繪層獨立保留。
 - **研習與手繪** 可選看材料試筆、自己的落筆時間或 [3D 時間軸與離線縮時](docs/chronicle.md)。**紙上課** 並排兩種運筆，**紙上尺度** 可校尺、[按實際尺寸印局部](docs/scale.md)。
 
 Open `gallery/index.html` offline. Paint in Traditional Chinese, English or both. Save a 1500 × 1620 PNG and a separate TXT note. The local reader uses words, positions, spacing and recurrence. It keeps the full passage within 600 UTF-16 units, draws up to 18 motifs and can miss a nuance or negation. Optional dictation needs an installed on-device language pack. Check the transcript before painting.
 
-[Paper lessons](lessons/README.md) pair four additional museum records outside the 48-work canon. See [the release notes](docs/releases/v4.0.0.md) for the experiments, device limits and offline examples.
+[Paper lessons](lessons/README.md) pair four additional museum records outside the 48-work canon. See [the release notes](docs/releases/v4.1.0.md) for the experiments, device limits and offline examples.
 
 ## 紙面和館藏 · Paper and brushstrokes
 

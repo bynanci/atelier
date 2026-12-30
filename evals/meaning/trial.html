@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-Hant" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>認出自己的畫意 · Atelier</title>
+  <link rel="stylesheet" href="trial.css">
+  <script defer src="../../gallery/canon-data.js"></script>
+  <script defer src="../../gallery/resonances.js"></script>
+  <script defer src="../../gallery/material-data.js"></script>
+  <script defer src="../../gallery/materials.js"></script>
+  <script defer src="../../gallery/gesture.js"></script>
+  <script defer src="../../gallery/meaning.js"></script>
+  <script defer src="../../gallery/reading.js"></script>
+  <script defer src="../../gallery/pigment.js"></script>
+  <script defer src="../../gallery/brush.js"></script>
+  <script defer src="../../gallery/touch.js"></script>
+  <script defer src="../../gallery/paint.js"></script>
+  <script defer src="trial.js"></script>
+</head>
+<body>
+  <header>
+    <div><b>atelier</b> <span data-en="Private study">個人觀看試驗</span></div>
+    <button id="locale" lang="en">English</button>
+    <button id="exit" data-en="Exit and clear">退出並清除</button>
+  </header>
+  <main>
+    <section id="write">
+      <h1 data-en="Your words, seen again">再看一次自己的意思</h1>
+      <p data-en="Write nine short descriptions in your own words. Use one subject and two distinct colours in each. Keep the names and stories behind them private.">用自己的話寫九段短句，每段只說一個主體和兩種不同的顏色。名字和背後的故事可以留給自己。</p>
+      <p data-en="You’ll see each pair twice. Look for what you meant. There are no scores. A blank or ambiguous case will stay pending.">每組畫會出現兩次。只看自己的意思有沒有留下來。這裡沒有分數。空白或無法單獨比較的題目會保留為待測。</p>
+      <p class="quiet" data-en="Participation is voluntary. This page stays offline. Your words and pictures stay in memory until you finish or exit. Only anonymous counts can be downloaded, by you.">參加完全自願。全程離線，文字和畫面只留在記憶體，完成或退出時清除。只有你能決定是否下載匿名計數。</p>
+      <div id="slots"></div>
+      <button id="prepare" class="primary" disabled data-en="Prepare the pairs">準備看畫</button>
+      <noscript>請開啟本機 JavaScript。 · Local JavaScript is required.</noscript>
+    </section>
+    <section id="working" hidden>
+      <h1 tabindex="-1" data-en="Preparing both sheets">備好兩張紙</h1>
+      <p id="built" role="status"></p>
+    </section>
+    <section id="ready" hidden>
+      <h1 tabindex="-1" data-en="Before you begin">在看畫以前</h1>
+      <p id="coverage"></p>
+      <p data-en="Keep both sheets visible at once. Read your original words, then look at the pair without captions. Changes to your descriptions will be locked across both rounds.">請讓兩張紙同時完整入眼。每題先重讀原話，再看沒有文字的兩幅畫。開始後，兩輪都會沿用這次的原話。</p>
+      <button id="edit" data-en="Return to writing">回去寫</button>
+      <button id="start" class="primary" data-en="Begin the first round">開始第一輪</button>
+    </section>
+    <section id="look" hidden>
+      <p id="progress" class="folio"></p>
+      <div id="remember">
+        <h1 tabindex="-1" data-en="Your words">你的原話</h1>
+        <blockquote id="words" dir="auto"></blockquote>
+        <button id="show" class="primary" data-en="Hide my words and look">收起原話，看畫</button>
+      </div>
+      <div id="compare" hidden>
+        <h1 tabindex="-1" data-en="Which feels closer to what you meant?">哪一張比較像你想說的？</h1>
+        <div id="pair">
+          <figure><canvas id="left" aria-label="A"></canvas><figcaption>A</figcaption></figure>
+          <figure><canvas id="right" aria-label="B"></canvas><figcaption>B</figcaption></figure>
+        </div>
+        <div id="choices">
+          <button data-pick="A">A</button>
+          <button data-pick="B">B</button>
+          <button data-pick="both" data-en="Both">兩張都像</button>
+          <button data-pick="neither" data-en="Neither">都不像</button>
+          <button data-pick="uncertain" data-en="Unsure">不確定</button>
+          <button id="next" class="primary" disabled data-en="Continue">繼續</button>
+        </div>
+      </div>
+    </section>
+    <section id="rest" hidden>
+      <h1 tabindex="-1" data-en="Take a breath">讓眼睛歇一會</h1>
+      <p data-en="The first round is complete. Take as long as you need. Keep this page open.">第一輪看完了。休息多久都可以，請讓這一頁保持開啟。</p>
+      <button id="resume" class="primary" data-en="Begin the second round">開始第二輪</button>
+    </section>
+    <section id="done" hidden>
+      <h1 tabindex="-1" data-en="Thank you for looking">謝謝你再看了一次</h1>
+      <p data-en="Your words and pictures have been cleared. Download only if you want to keep the counts. Nothing is sent to the organiser. You can exit without saving.">文字和畫面都已清除。想保留這次的匿名計數再下載。頁面不會傳送資料給主持人，也可以直接退出。</p>
+      <button class="primary" id="save" data-en="Download anonymous counts">下載匿名計數</button>
+    </section>
+    <section id="closed" hidden>
+      <h1 tabindex="-1" data-en="This session has ended">已退出</h1>
+      <p data-en="This page has cleared its entries, pictures and counts.">這一頁的原話、畫面與計數都已清除。</p>
+    </section>
+    <p id="status" role="status" data-en="Loading local tools. If this message remains, check that the gallery files are available.">正在載入本機工具。若持續顯示此訊息，請確認畫室檔案齊全。</p>
+  </main>
+</body>
+</html>
