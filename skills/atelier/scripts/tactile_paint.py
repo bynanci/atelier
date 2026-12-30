@@ -30,6 +30,7 @@ import struct
 import sys
 import unicodedata
 import zlib
+from array import array
 from functools import lru_cache
 from html import escape
 from pathlib import Path
@@ -1056,8 +1057,12 @@ def kuwahara_filter_grid(
     if not w or not radius:
         return [row[:] for row in grid]
 
+    # Clamp the two axes once. Keep the exact row-major addition order below.
+    cols = [0] * radius + list(range(w)) + [w - 1] * radius
+    rows = [grid[0]] * radius + list(grid) + [grid[-1]] * radius
+
     def at(x, y):
-        return grid[min(h - 1, max(y, 0))][min(w - 1, max(x, 0))]
+        return rows[y + radius][cols[x + radius]]
 
     gradients = [
         [(at(x + 1, y) - at(x - 1, y), at(x, y + 1) - at(x, y - 1)) for x in range(w)] for y in range(h)
@@ -1102,7 +1107,8 @@ def kuwahara_filter_grid(
             best = min(means, default=(0, grid[y][x]))[1]
             # Dissolve selected distant boundaries, even for a noiseless step.
             if falloff:
-                total = sum(at(x + dx, y + dy) for dy in range(-r, r + 1) for dx in range(-r, r + 1))
+                window = cols[x + radius - r : x + radius + r + 1]
+                total = sum(row[i] for row in rows[y + radius - r : y + radius + r + 1] for i in window)
                 best += falloff * (total / (2 * r + 1) ** 2 - best)
             line.append(best)
         output.append(line)
@@ -1440,14 +1446,19 @@ def study_packet(item: dict, edition: int = 0, *, include_motion: bool = False) 
     return packet
 
 
-def max_ink_mask(lines: list[list[int]], width: int, height: int, radius: float) -> bytearray:
+def max_ink_mask(
+    lines: list[list[int]], width: int, height: int, radius: float, *, into: bytearray | None = None
+) -> bytearray:
     """Deposit each bristle into the same alpha plane using max, including at self-crossings.
     Every three entries are x, y, and 8-bit coverage. An empty sample breaks the strand.
     """
     if not (0 < width <= 4096 and 0 < height <= 4096 and 0 < radius <= 128):
         raise ValueError("Invalid mask dimensions or radius")
-    data = bytearray(width * height)
-    r = math.ceil(radius + 0.5)
+    # Max is associative and idempotent only on raw ink, before paper texture.
+    if into is not None and (not isinstance(into, bytearray) or len(into) != width * height):
+        raise ValueError("Invalid coverage plane")
+    data = bytearray(width * height) if into is None else into
+    r = math.floor(radius + 0.5)  # samples and pixel centers have integer coordinates
     for line in lines:
         for j in range(3, len(line), 3):
             x0, y0, a, x1, y1, b = line[j - 3 : j + 3]
@@ -1456,10 +1467,17 @@ def max_ink_mask(lines: list[list[int]], width: int, height: int, radius: float)
             dx, dy = x1 - x0, y1 - y0
             den = dx * dx + dy * dy or 1
             left, right = max(0, min(x0, x1) - r), min(width, max(x0, x1) + r + 1)
+            peak = max(a, b)
             for y in range(max(0, min(y0, y1) - r), min(height, max(y0, y1) + r + 1)):
+                row, vy = y * width, y - y0
                 for x in range(left, right):
-                    t = _clamp(((x - x0) * dx + (y - y0) * dy) / den)
-                    d = math.sqrt((x - x0 - dx * t) ** 2 + (y - y0 - dy * t) ** 2)
+                    k = row + x
+                    if data[k] >= peak:
+                        continue
+                    vx = x - x0
+                    dot = vx * dx + vy * dy
+                    t = 0.0 if dot <= 0 else 1.0 if dot >= den else dot / den
+                    d = math.sqrt((vx - dx * t) ** 2 + (vy - dy * t) ** 2)
                     if d > radius + 0.5:
                         continue
                     ink = a + t * (b - a)
@@ -1467,7 +1485,6 @@ def max_ink_mask(lines: list[list[int]], width: int, height: int, radius: float)
                     if fringe <= 0:
                         continue
                     v = int(ink * min(1.0, fringe) + 0.5)
-                    k = y * width + x
                     if v > data[k]:
                         data[k] = v
     return data
@@ -1486,21 +1503,27 @@ def study_mask(packet: dict, name: str) -> bytearray:
     radius = packet["radii"][0 if name == "broad" else 1]
     mask = max_ink_mask(packet[name], w, h, radius)
     if name == "broad" and packet.get("ghost"):
-        ghost_mask = max_ink_mask(packet["ghost"], w, h, max(0.85, radius * 0.5))
-        for i, gv in enumerate(ghost_mask):
-            if gv > mask[i]:
-                mask[i] = gv
+        max_ink_mask(packet["ghost"], w, h, max(0.85, radius * 0.5), into=mask)
+    return texture_mask(packet, mask)
+
+
+def texture_mask(packet: dict, base: bytearray) -> bytearray:
+    """Apply charcoal dust and tooth once, never feeding either into the next stroke."""
+    w, h = packet["size"]
+    mask = base.copy()
     seed = packet["seed"]
     dry = packet["dry"]
     smudge = packet.get("smudge", 0)
     rough = packet.get("rough", 0)
     hash01 = _hash01
     if smudge > 0:
-        base = bytes(mask)
         rings = 1 + (1 if smudge > 80 else 0) + (1 if smudge > 165 else 0)
         ring_spec = tuple((510 * 255 * (d + 2), _SMUDGE_RINGS[d]) for d in range(rings))
         dust_cut = 135 - (smudge // 3)
         seed_dust, seed_clump = seed + 19, seed + 43
+        # All neighbouring taps see the same dust field at a destination.
+        # -1 is unsampled, 0 is below the cut and 1..510 are retained grains.
+        dust_field = array("h", [-1]) * (w * h)
         wm1, hm1 = w - 1, h - 1
         for i, v in enumerate(base):
             if v <= 20:
@@ -1524,10 +1547,14 @@ def study_mask(packet: dict, name: str) -> bytearray:
                     if 0 <= nx < w and 0 <= ny < h:
                         nk = ny * w + nx
                         if base[nk] < v:
-                            dust = int(255 * hash01(nx, ny, seed_dust))
-                            if dust > dust_cut:
-                                clump = int(255 * hash01(nx >> 1, ny >> 1, seed_clump))
-                                powder = (vs * (dust + clump)) // denom
+                            strength = dust_field[nk]
+                            if strength < 0:
+                                dust = int(255 * hash01(nx, ny, seed_dust))
+                                strength = (dust + int(255 * hash01(nx >> 1, ny >> 1, seed_clump))
+                                            if dust > dust_cut else 0)
+                                dust_field[nk] = strength
+                            if strength:
+                                powder = vs * strength // denom
                                 if powder > mask[nk]:
                                     mask[nk] = powder
     seed_fiber = seed + 7
