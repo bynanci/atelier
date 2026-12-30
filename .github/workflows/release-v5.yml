@@ -29,8 +29,8 @@ jobs:
           python-version: '3.12'
       - run: npm ci
       - run: npm run check
-      - run: npm test
       - run: npm run build
+      - run: npm test
       - name: Verify release assets and package metadata
         run: |
           python3 -B scripts/validate_canon.py
