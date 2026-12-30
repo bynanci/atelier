@@ -100,3 +100,25 @@ export function bristleBundle(
   })
   return {strands, skipped}
 }
+
+interface Engine {
+  tensor_buffer(width: number, height: number): number
+  tensor_blur(width: number, height: number): number
+}
+
+/** Operate on one derived tensor component. Do not retain a user's analysis grid. */
+export function blurTensor(data: Float64Array, width: number, height: number) {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
+      width > 128 || height > 128 || data.length !== width * height)
+    throw RangeError('Invalid analysis grid')
+  const e = engine(), offset = e.tensor_buffer(width, height)
+  if (!offset) throw RangeError('Unable to allocate analysis grid')
+  const scratch = new Float64Array(e.memory.buffer, offset, 2 * data.length)
+  try {
+    scratch.set(data)
+    if (!e.tensor_blur(width, height)) throw RangeError('Invalid tensor field')
+    return scratch.slice(0, data.length)
+  } finally {
+    scratch.fill(0)
+  }
+}

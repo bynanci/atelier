@@ -1,3 +1,4 @@
+import { blurTensor as blur } from "../core/engine.js"
 import type { Frame } from "./media-codecs.js"
 import { clamp, round } from "./physics.js"
 
@@ -39,24 +40,6 @@ const channels = (n: number): Channels => ({ r: grid(n), g: grid(n), b: grid(n),
 function gridSize(w: number, h: number, max = 96): [number, number] {
   const cap = clamp(Math.trunc(max), 24, 128)
   return w >= h ? [cap, clamp(round(cap * h / w), 16, cap)] : [clamp(round(cap * w / h), 16, cap), cap]
-}
-
-// Separable Gaussian at sigma=2, truncated at 2.5 standard deviations.
-const weights = Array.from({ length: 11 }, (_, i) => Math.exp(-((i - 5) ** 2) / 8))
-const kernel = weights.map(v => v / sum(weights))
-function blur(data: Float64Array, cols: number, rows: number) {
-  const temp = grid(data.length), out = grid(data.length)
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    let acc = 0
-    for (let i = 0; i < kernel.length; i++) acc += data[y * cols + clamp(x + i - 5, 0, cols - 1)] * kernel[i]
-    temp[y * cols + x] = acc
-  }
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    let acc = 0
-    for (let i = 0; i < kernel.length; i++) acc += temp[clamp(y + i - 5, 0, rows - 1) * cols + x] * kernel[i]
-    out[y * cols + x] = acc
-  }
-  return out
 }
 
 // Sobel gradients give edge strength. The smoothed structure tensor gives

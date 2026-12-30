@@ -1,6 +1,7 @@
 //! Deterministic pigment and paper operations for simulated marks.
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 mod bristles;
+mod media;
 mod paper;
 const W: usize = 640;
 const H: usize = 288;
