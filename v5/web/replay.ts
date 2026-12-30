@@ -26,11 +26,11 @@ declare const AtelierTimeView:{mount(options:{drawFloor:(c:Context)=>void,[k:str
 
 const tr = (zh:boolean) => (tw:string, en:string) => (zh ? tw : en);
 const sec = (ms:number) => (ms / 1000).toFixed(2);
-function surface(w:number, h:number) {
+function surface(w:number, h:number, readback = false) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  return c.getContext("2d")!;
+  return c.getContext("2d", {willReadFrequently: readback})!;
 }
 function palette(s:Stroke) {
   const { a, b, ratio } = s.pigment;
@@ -107,26 +107,11 @@ function renderer(log:Log, base:HTMLCanvasElement|null = null, originalHand?:HTM
     stack = p && AtelierBrush.layers(p);
   const ink = p && log.source && AtelierInk.painter(p, stack!, log as unknown as Parameters<typeof AtelierInk.painter>[2]);
   const first = studio ? 0 : ink ? 5 : 19;
-  // A second transparent surface can round antialiased pixels on transfer.
-  // Draw ordinary hand logs directly. For dense recordings, check the
-  // browser's alpha-copy path before keeping an incremental checkpoint.
-  let incremental = !studio || strokes.reduce((n, s) => n + s.samples.length, 0) > 4096;
-  let testedCopy = !studio;
-  function canCopy(source:Context, destination:Context) {
-    const side = Math.min(64, w, height);
-    source.fillStyle = "#382035";
-    for (let i = 0; i < 256; i++) {
-      source.globalAlpha = (i + 1) / 256;
-      source.fillRect(i % side, Math.floor(i / side) % side, 1, 1);
-    }
-    source.globalAlpha = 1;
-    destination.drawImage(source.canvas, 0, 0);
-    const bytes = source.getImageData(0, 0, side, side).data;
-    const copied = destination.getImageData(0, 0, side, side).data;
-    source.clearRect(0,0,w,height);
-    destination.clearRect(0,0,w,height);
-    return bytes.every((v,i) => v === copied[i]);
-  }
+  // Keep the intermediate alpha surfaces of dense strokes on the same
+  // readback path. On WebKit even two fresh accelerated canvases can
+  // disagree at a subpixel edge. Never change the original pen surface.
+  const dense = studio && strokes.reduce((n, s) => n + s.samples.length, 0) > 4096;
+  const incremental = !studio || dense;
   let lastIndex = first,
     completed = 0,
     hand:Context|null = null,
@@ -181,13 +166,7 @@ function renderer(log:Log, base:HTMLCanvasElement|null = null, originalHand?:HTM
     // Only full studio segments enter the checkpoint. A partial tip is
     // redrawn on a separate sheet so it cannot round off the next corner.
     // Collection marks remain one round-joined path, even on a long hold.
-    hand ??= surface(w, height);
-    if (incremental && !testedCopy) {
-      testedCopy = true;
-      checkpoint = surface(w, height);
-      incremental = canCopy(checkpoint, hand);
-      if (!incremental) checkpoint = null;
-    }
+    hand ??= surface(w, height, dense);
     if (!incremental) {
       hand.clearRect(0, 0, w, height);
       for (let i = first; i < index; i++)
@@ -198,13 +177,13 @@ function renderer(log:Log, base:HTMLCanvasElement|null = null, originalHand?:HTM
     }
     if (lastIndex > index || (lastIndex === index && completed > visible)) reset();
     while (lastIndex < index) {
-      checkpoint ??= surface(w, height);
+      checkpoint ??= surface(w, height, dense);
       const s = strokes[lastIndex++];
       drawHand(checkpoint, s, s.samples.length, studio, null, completed);
       completed = 0;
     }
     if (studio && strokes[index].samples.length > 256 && visible > completed) {
-      checkpoint ??= surface(w, height);
+      checkpoint ??= surface(w, height, dense);
       drawHand(checkpoint, strokes[index], visible, true, null, completed);
       completed = visible;
     }

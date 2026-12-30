@@ -94,7 +94,7 @@ def check_original_surface(page):
 def check_dense_replay(page):
     """Cross the incremental threshold and seek backwards across a long hand log."""
     assert page.evaluate("""() => {
-        const canvas = () => Object.assign(document.createElement('canvas'), {width:320,height:180}).getContext('2d')
+        const canvas = () => Object.assign(document.createElement('canvas'), {width:320,height:180}).getContext('2d', {willReadFrequently:true})
         const rows = Array.from({length:5000},(_,i)=>[10+(i%240)*1.1,80+54*Math.sin(i*.023),i*6,512,0,0])
         const log = AtelierChronicle.appendMarks(AtelierChronicle.studio(320,180),
             [{colour:'#382035',startMs:0,samples:rows}])

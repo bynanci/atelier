@@ -1,5 +1,6 @@
 """Run the unchanged Studio acceptance programs against v5's distribution."""
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -9,6 +10,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 KIT = ROOT / "dist/v5"
 SUITES = ["studio","chronicle","gesture","paper","recorder","voice","materials","brush","spacetime","surface","lessons","archive","meaning","meaning_paint","paper_reserve","styles_multimodal","scale","mcp"]
+
+
+def replay_surfaces(engine):
+    from artwork import check_original_surface, check_dense_replay, sync_playwright
+
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        page = browser.new_page()
+        requests = []
+        page.route(re.compile("^https?://"), lambda route: (requests.append(route.request.url), route.abort()))
+        page.goto((KIT / "atelier.html").as_uri())
+        check_original_surface(page)
+        check_dense_replay(page)
+        assert not requests, requests
+        print("PASS", engine, "original pen, dense seeks and imported layer isolation")
+        browser.close()
 
 
 def main():
@@ -30,6 +47,8 @@ def main():
             flags = []
             if name in ("chronicle","gesture"):
                 flags = ["--engine", os.environ.get("ATELIER_BROWSER", "chromium")]
+            if name == "chronicle" and flags[1] != "chromium":
+                replay_surfaces(flags[1])
             subprocess.run([sys.executable,"-B",directory/"tests"/f"browser_{name}.py", *flags],check=True,cwd=directory)
 
 
