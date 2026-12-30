@@ -1,36 +1,124 @@
 /** Local multimodal transfer through the 48-work canon. */
-import { readFileSync, writeFileSync } from "node:fs"
+import { writeFileSync } from "node:fs"
 import { parseArgs } from "node:util"
 import { canon } from "../core/files.js"
 import { MEDIUM_PRESETS } from "./physics.js"
-import { decodeImage, decodeWav, decodeVideoFrames, type Frame } from "./media-codecs.js"
+import { decodeImage, decodeWav, decodeVideoFrames, readMediaFile, type Frame } from "./media-codecs.js"
 import { analyzeImage, analyzeAudio, analyzeVideo, matchMaster, type Media } from "./media-analysis.js"
 import { transfer, type Transfer } from "./media-render.js"
 import type { Work } from "./media-style.js"
 
 export { transfer }
 
+const shapes = new Set("g path polyline polygon line circle ellipse rect text tspan title desc".split(" "))
+const geometry = new Set(("d points x y dx dy x1 x2 y1 y2 r rx ry cx cy width height transform " +
+  "opacity stroke-linecap stroke-linejoin stroke-width stroke-miterlimit stroke-dasharray stroke-dashoffset " +
+  "stroke-opacity fill-opacity fill-rule vector-effect font-size font-weight text-anchor").split(" "))
+// Only the discarded background may contain the embedded PNG and paper filter
+// produced by prior Atelier exports. They never enter a hand layer.
+const background = new Set("svg image defs filter feTurbulence feColorMatrix clipPath".split(" "))
+const settings = new Set("viewBox role preserveAspectRatio type baseFrequency numOctaves seed values".split(" "))
+function unsafe(): never {
+  throw Error("Invalid or unsupported SVG marks. Use passive vector shapes and inline presentation attributes.")
+}
+function safeAttribute(tag: string, key: string, value: string, outside: boolean) {
+  if (key === "id") return /^[^&\s]+$/.test(value)
+  if (/^(?:data|aria)-[\w-]+$/.test(key)) return !/&(?!(?:amp|lt|gt|apos|quot|#x27);)/.test(value)
+  if (key === "fill" || key === "stroke" || key === "color")
+    return /^(?:#[a-f0-9]{3,8}|[a-z]+|(?:rgba?|hsla?)\([0-9.,% +\/-]+\))$/i.test(value.trim())
+  if (geometry.has(key) || (outside && settings.has(key)))
+    return /^[a-zA-Z0-9.,+%() \t\r\n-]*$/.test(value) && !/url\s*\(/i.test(value)
+  if (!outside) return false
+  if (tag === "svg" && key === "xmlns") return value === "http://www.w3.org/2000/svg"
+  if (tag === "image" && key === "href") return /^data:image\/png;base64,[a-zA-Z0-9+/]+={0,2}$/.test(value)
+  return (key === "style" && value === "mix-blend-mode:multiply") ||
+    (key === "filter" && value === "url(#paper-tooth)") || (key === "clip-path" && value === "url(#reserve)")
+}
+
+// Recognize a small, passive XML subset. Every token must start at the cursor,
+// including in discarded layers. No DTDs, processing instructions or namespaces
+// in the preserved bytes. Never normalize or serialize the user's coordinates.
 export function extractMarks(svg: string): string | null {
-  const open = /<g\b[^>]*\bid=(["'])your-marks\1[^>]*?(\/)?>/i.exec(svg)
-  if (!open) return null
-  if (open[2]) return open[0]
-  // A literal slice preserves whitespace, attribute order and nested groups.
-  const groups = /<(\/?)g\b[^>]*?(\/)?>/gi
-  groups.lastIndex = open.index + open[0].length
-  let depth = 1
-  for (let tag; (tag = groups.exec(svg));) {
-    if (tag[1]) {
-      if (--depth === 0) return svg.slice(open.index, groups.lastIndex)
-    } else if (!tag[2]) depth++
+  if (/[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/.test(svg)) unsafe()
+  const open = /<([A-Za-z][a-zA-Z0-9]*)/y
+  const attribute = /[ \t\n\r]+([A-Za-z][\w.-]*)[ \t\n\r]*=[ \t\n\r]*(?:"([^"<]*)"|'([^'<]*)')/y
+  const end = /[ \t\r\n]*(\/?)>/y
+  const close = /<\/([A-Za-z][a-zA-Z0-9]*)[ \r\n\t]*>/y
+  const stack: string[] = []
+  let pos = 0, count = 0, document = false, start = -1, depth = -1, marks: string | null = null
+  while (pos < svg.length) {
+    if (svg[pos] !== "<") {
+      const next = svg.indexOf("<", pos)
+      const text = svg.slice(pos, next === -1 ? svg.length : next)
+      if (!/^[ \r\t\n]*$/.test(text) && (!["text", "tspan", "title", "desc"].includes(stack.at(-1) ?? "") ||
+          text.includes("]]>") || /&(?!(?:amp|lt|gt|apos|quot|#x27);)/.test(text))) unsafe()
+      pos += text.length
+      continue
+    }
+    if (svg.startsWith("</", pos)) {
+      close.lastIndex = pos
+      const match = close.exec(svg)
+      if (!match || stack.pop() !== match[1]) unsafe()
+      pos = close.lastIndex
+      if (stack.length === depth) {
+        marks = svg.slice(start, pos)
+        depth = -1
+      }
+      continue
+    }
+    open.lastIndex = pos
+    const match = open.exec(svg)
+    if (!match || stack.length >= 128 || ++count > 100_000 || (document && !stack.length)) unsafe()
+    const tag = match[1], offset = pos
+    if (tag === "svg") {
+      if (count !== 1) unsafe()
+      document = true
+    }
+    pos = open.lastIndex
+    const attrs = new Map<string, string>()
+    for (;;) {
+      attribute.lastIndex = pos
+      const pair = attribute.exec(svg)
+      if (!pair) break
+      if (attrs.has(pair[1]) || attrs.size >= 64) unsafe()
+      attrs.set(pair[1], pair[2] ?? pair[3])
+      pos = attribute.lastIndex
+    }
+    end.lastIndex = pos
+    const finish = end.exec(svg)
+    if (!finish) unsafe()
+    pos = end.lastIndex
+    if (attrs.get("id") === "your-marks") {
+      if (tag !== "g" || start !== -1) unsafe()
+      start = offset
+      depth = stack.length
+    }
+    const outside = document && depth === -1
+    if (!shapes.has(tag) && !(outside && background.has(tag))) unsafe()
+    for (const [key, value] of attrs) if (!safeAttribute(tag, key, value, outside)) unsafe()
+    if (!finish[1]) stack.push(tag)
+    else if (depth === stack.length && start === offset) {
+      marks = svg.slice(start, pos)
+      depth = -1
+    }
   }
-  throw Error('Unclosed <g id="your-marks"> group in existing_marks_svg')
+  if (stack.length || !count || (document && !marks)) unsafe()
+  return marks
+}
+
+function prepareMarks(existing?: string) {
+  if (existing === undefined) return '<g id="your-marks"/>'
+  return extractMarks(existing) ?? `<g id="your-marks">${existing}</g>`
 }
 
 export function formatSvg(result: Transfer, work: Work, existing?: string) {
+  return composeSvg(result, work, prepareMarks(existing))
+}
+
+function composeSvg(result: Transfer, work: Work, marks: string) {
   const { width: w, height: h } = result
   const title = `${work.artist} — ${work.title} (${work.year}) · ${result.media_kind} transfer`
     .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;")
-  const marks = existing ? extractMarks(existing) ?? `<g id="your-marks">${existing}</g>` : '<g id="your-marks"/>'
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img">`,
     `<title>${title}</title>`,
@@ -121,7 +209,8 @@ const help = `Usage: media_transfer [--image FILE | --audio FILE | --video-frame
   --artist ID           Canon artwork ID or auto (default)
   --format FORMAT       png, svg, json (default), markdown
   --output FILE         Output path (required for png)
-  --preserve-marks SVG  Preserve the original your-marks group verbatim
+  --preserve-marks SVG  Preserve a passive your-marks group or raw vector shapes verbatim
+  Limits                24 MiB per file, 16 MP per image, 64 MiB / 32 MP across up to 12 frames
   --width N --height N  Output dimensions (omit either to preserve aspect)
   --edition N           Variation number (default 0)
   --lang LANG           zh, en, both (default)
@@ -168,6 +257,9 @@ export async function main(args: string[]): Promise<number> {
   if (opts.help) { console.log(help); return 0 }
   const works: Work[] = canon()
   if (opts["self-test"]) return selfTest(works)
+  const source = opts["preserve-marks"]
+  const marks = prepareMarks(source === undefined ? undefined :
+    new TextDecoder("utf-8", { fatal: true }).decode(readMediaFile(source)))
   const media: Media = opts.image ? analyzeImage(...decodeImage(opts.image)) : opts.audio
     ? analyzeAudio(...decodeWav(opts.audio)) : analyzeVideo(decodeVideoFrames(opts["video-frames"]!))
   const artist = opts.artist ?? "auto"
@@ -182,8 +274,7 @@ export async function main(args: string[]): Promise<number> {
     console.log(`Wrote ${opts.output} (${result.png.length} bytes, sha256=${result.sha256.slice(0, 16)}...)`)
     return 0
   }
-  const marks = opts["preserve-marks"]
-  const output = opts.format === "svg" ? formatSvg(result, work, marks ? readFileSync(marks, "utf8") : undefined)
+  const output = opts.format === "svg" ? composeSvg(result, work, marks)
     : opts.format === "markdown" ? formatMarkdown(result, work, opts.lang) : formatJson(result, work)
   if (opts.output) writeFileSync(opts.output, output, "utf8")
   else console.log(output)
