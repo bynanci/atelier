@@ -5,8 +5,8 @@ declare const AtelierMaterialData:{touches:Record<string,number[][][]>}
 const {touches}=AtelierMaterialData
 type Point = {x:number,y:number,back:number,curl:number,distance:number,pressure:number,time:number}
 type Options = {material?:{preset:string}|null,edition:number,colour:string,rand:(a:number,b:number)=>number,
-  pressure:number,record?:{capture?:unknown[],index:number,limit:number}|null}
-type Touch = {groupSize?:number,strokes:number,gestures:Gesture[],dry?:boolean,layoutSlots?:number,x?:number,y?:number}
+  pressure:number,record?:{capture?:unknown[]|null,index:number,limit:number}|null}
+type Touch = {groupSize?:number,strokes:number,gestures:Gesture[],dry?:boolean,layoutSlots?:number,x?:number|null,y?:number|null}
 type Contact = {template:number[][],g?:Gesture,length:number,thickness:number,dry?:boolean,timing?:boolean}
 const width = 640, height = 128, insetX = 16, insetY = 112;
 const W = width + 2 * insetX, H = height + insetY + 40;
