@@ -22,6 +22,12 @@ The three crops read “The moon is red. No, make it blue.”, “The moon is re
 
 The separate, voluntary `meaning-trial.html` in the demo kit (or `evals/meaning/trial.html` in the full toolkit) compares an author's own descriptions with matched visual controls. Only anonymous counts can be downloaded. The human study is pending. The 120 bilingual development cases check structural expectations only.
 
+## 把紙留給創作者 · Leave the next stroke to the artist
+
+從鯨魚往前翻三次，帶入「筆停在半路」。在同一張紙上試著寫「兩筆，第二筆我來畫」。第一筆留在原位，空出的位置由你決定怎麼用。
+
+[三幅試筆與驗收紀錄](leave-the-paper.md) · [Compare the same area of the three drawings](three-choices.png)
+
 ## 先看兩張紙
 
 [v4 離線畫室](atelier-v4-demo.zip?raw=1) · [無聲短片](paper.mp4?raw=1) · [兩組紙上課](../../lessons/README.md)

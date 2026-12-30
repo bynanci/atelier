@@ -156,6 +156,8 @@ def collect(version: str) -> dict[str, bytes]:
         "evals/meaning/trial.js",
         "tests/meaning_trial.test.cjs",
         "tests/browser_meaning_trial.py",
+        "docs/quiet-studio/leave-the-paper.md",
+        "docs/quiet-studio/three-choices.png",
         "docs/quiet-studio/meaning.png",
         "evals/brush-trial/design.json",
         "evals/brush-trial/review.html.in",
