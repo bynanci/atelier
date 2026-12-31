@@ -155,6 +155,7 @@ jobs:
         run: |
           python3 -m playwright install --with-deps "$ATELIER_BROWSER"
           python3 v5/tests/browser.py chronicle gesture
+          python3 v5/tests/studio_v6.py --engine "$ATELIER_BROWSER"
       - name: Compare v4/v5 pixels, downloads, playback and offline tools
         if: matrix.browser == 'chromium'
         run: |

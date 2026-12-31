@@ -588,10 +588,11 @@ function player(page:HTMLElement, choice:Choice, zh:boolean, attached:boolean, d
     element(mode, "option", null, t("自然運筆", "Brush motion")).value = "natural";
     element(mode, "option", null, t("轉折按住 · 試看", "Hold at turns · trial")).value = "press";
     element(mode, "option", null, t("分句停頓 · 試看", "Varied waits · trial")).value = "phrase";
+    element(mode, "option", null, t("筆毫與飛白 · 試看", "Bristle drag & dry gaps · trial")).value = "hairs";
     element(mode, "option", null, t("逐筆紀錄", "Individual records")).value = "records";
     mode.onchange = () => {
       const next = mode.value === "natural" ? natural : mode.value === "records" ? raw :
-        AtelierMotion.view(raw, AtelierStudies[h.work??""], mode.value as "press"|"phrase");
+        AtelierMotion.view(raw, AtelierStudies[h.work??""], mode.value as "press"|"phrase"|"hairs");
       if (next === log) return;
       pause();
       const previous = clock;

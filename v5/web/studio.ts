@@ -1,4 +1,5 @@
 "use strict";
+import { trialColour } from "./trial-colour.js"
 // Last classic script in Studio. Types refer to the earlier inline scripts,
 // so the standalone page keeps one instance of the reader and the engine.
 type Reader = typeof import("./reading.js").default;
@@ -20,8 +21,10 @@ interface Work {
   rights: { object_id: string; status: string; source_url: string };
   physical_medium: { medium_preset: string };
 }
+declare global {
 interface Window {
   ATELIER_CANON: Work[]; ATELIER_NOTES: Notes; ATELIER_COLLECTION?: string;
+}
 }
 type Draft = Reading & {
   link: { work: Work; note: Notes["works"][string] } | null;
@@ -568,6 +571,7 @@ type StudioPage =
   const tr = (key: Label) => copy[key][lang === "zh" ? 0 : 1];
   const sample = () => examples[example].lines[lang === "zh" ? 0 : 1];
   let lang: Locale = location.hash === "#en" ? "en" : "zh";
+  const trial = trialColour($("brush"), $("undo"), () => lang === "zh");
   let example = 0,
     edition = 0,
     busy = false,
@@ -725,6 +729,7 @@ type StudioPage =
   function translate() {
     document.documentElement.lang = both("zh-Hant", "en");
     document.title = tr("pageTitle");
+    trial.refresh();
     voice.refresh();
     for (const el of document.querySelectorAll<HTMLElement>("[data-i]")) el.textContent = tr(el.dataset.i as Label);
     for (const id of ["zh", "en"] as const) $(id).setAttribute("aria-pressed", String(id === lang));
@@ -1186,7 +1191,7 @@ type StudioPage =
     if (!pen || drag || e.button !== 0) return;
     e.preventDefault();
     overlay.setPointerCapture(e.pointerId);
-    drag = { id: e.pointerId, colour: brushes[ink], points: [point(e)] };
+    drag = { id: e.pointerId, colour: trial.active() || brushes[ink], points: [point(e)] };
     AtelierChronicle.capture(drag, e, drag.points[0]);
     segment(drag.colour, drag.points[0]);
   };
@@ -1214,6 +1219,7 @@ type StudioPage =
   swatches.forEach(
     (el, i) =>
       (el.onclick = () => {
+        trial.clear();
         ink = i;
         swatches.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
       }),
@@ -1229,7 +1235,7 @@ type StudioPage =
   $("pen").onclick = () => {
     setPen(true);
     feedback(tr("penTip"));
-    swatches[ink].focus({ preventScroll: true });
+    (trial.active() ? trial.open : swatches[ink]).focus({ preventScroll: true });
   };
   $("gesture").onclick = () => {
     if (!drag && current && AtelierGestureView.available(current))

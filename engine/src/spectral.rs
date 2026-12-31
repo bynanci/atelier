@@ -51,7 +51,7 @@ fn decode(v: f64) -> f64 { 1. + v - (v * v + 2. * v).sqrt() }
 
 /// Mix two sRGB colors with the spectral.js 3.0.0 two-flux approximation.
 pub fn mix(left: u32, right: u32, ratio: f64) -> u32 {
-    if ratio <= 0. { return left; }
+    if left == right || ratio <= 0. { return left; }
     if ratio >= 1. { return right; }
     if !ratio.is_finite() { return left; }
     let a = reflectance(left);
@@ -79,24 +79,56 @@ pub fn glaze(base: u32, pigment: u32, thickness: f64) -> u32 {
     let substrate = reflectance(base);
     let glaze = reflectance(pigment);
     let fresnel = ((1.48f64 - 1.) / (1.48f64 + 1.)).powi(2);
+    // A dry patch has no extra oil interface. Model fractional surface
+    // coverage separately from the two-way optical path. Only the returning
+    // diffuse light participates in the geometric series of internal bounces.
+    let surface = fresnel * -(-thickness).exp_m1();
     let spectrum = std::array::from_fn(|i| {
-        let k = -glaze[i].clamp(0.004, 0.996).ln();
-        let travel = (-2. * k * thickness).exp();
-        let under = substrate[i].clamp(0.004, 0.996) * travel;
-        ((fresnel + under * (1. - fresnel).powi(2)) / (1. - fresnel * under))
+        let under = substrate[i] * transmittance(glaze[i], thickness);
+        (surface + under * (1. - surface).powi(2) / (1. - surface * under))
             .clamp(0.004, 0.996)
     });
-    from_spectrum(&spectrum)
+    // Apply the change in linear light to the supplied RGB. The bounded
+    // reflectance basis alone cannot round-trip pure black or saturated RGB.
+    let before = xyz(&substrate);
+    let after = xyz(&spectrum);
+    let mut out = 0;
+    for (i, row) in XYZ_RGB.iter().enumerate() {
+        let delta: f64 = (0..3).map(|k| row[k] * (after[k] - before[k])).sum();
+        let channel = ((base >> (16 - 8 * i)) & 255) as f64 / 255.;
+        let value = compand((linear(channel) + delta).clamp(0., 1.));
+        out = (out << 8) | (value * 255.).round() as u32;
+    }
+    out
+}
+
+fn transmittance(reflectance: f64, thickness: f64) -> f64 {
+    (2. * thickness * reflectance.clamp(0.004, 0.996).ln()).exp()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
+    fn zero_film_is_continuous_and_absorption_monotone() {
+        for color in [0, 0xffffff, 0xff0000, 0x161210, 0x1b3a8a] {
+            assert_eq!(mix(color, color, 0.5), color);
+            assert_eq!(glaze(color, 0x6c3455, 1e-8), color);
+            for band in reflectance(color) {
+                let mut last = 1.;
+                for thickness in [0., 1e-8, 0.1, 0.6, 2., 16.] {
+                    let light = transmittance(band, thickness);
+                    assert!(light >= 0. && light <= last);
+                    last = light;
+                }
+            }
+        }
+    }
+    #[test]
     fn bands_are_bounded_and_symmetric() {
         let a = reflectance(0x1b3a8a);
         assert_eq!(a.len(), 38);
-        assert!(a.iter().all(|v| v.is_finite() && *v > 0. && *v <= 1.0006));
+        assert!(a.iter().all(|v| v.is_finite() && (0.004..=0.996).contains(v)));
         assert_eq!(mix(0x1b3a8a, 0xe8c547, 0.5), mix(0xe8c547, 0x1b3a8a, 0.5));
         assert_eq!(mix(0x1b3a8a, 0xe8c547, 0.), 0x1b3a8a);
         assert_eq!(mix(0x1b3a8a, 0xe8c547, 1.), 0xe8c547);

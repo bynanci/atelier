@@ -74,7 +74,7 @@ function timeOf(clock: { items: Item[] }, m: Moment) {
   return clock.items[m.index].start + (m.travel ?? m.elapsed);
 }
 
-function source(view: View, material?: Material | null, full = false) {
+function source(view: View, material?: Material | null, resolution: boolean | 1 | 2 | 3 = false) {
   const { header, strokes } = view;
   if (header.track === "studio" || header.width !== 640 || header.height !== 288 ||
       ![1, 2, 4].every(i => strokes[i]?.strands && strokes[i].origin === "simulated_study"))
@@ -83,7 +83,9 @@ function source(view: View, material?: Material | null, full = false) {
   if (duration > 60000) throw Error("Study clock exceeds field budget");
   // WebGPU can opt into a 3× field (1920 × 864). The byte-oriented fallback
   // keeps its established half-resolution 320 × 144 workload.
-  const scale = full ? 3 : 1, stride = full ? 1 : 2;
+  if (![false,true,1,2,3].includes(resolution)) throw Error("Invalid field scale");
+  const full = resolution !== false;
+  const scale = typeof resolution === 'number' ? resolution : full ? 3 : 1, stride = full ? 1 : 2;
   const w = full ? 640 * scale : 640 / stride, h = full ? 288 * scale : 288 / stride;
   const n = w * h, { seed, dry, wash_box: box, wash } = header.surface;
   const loads: number[][] = Array.from({ length: steps(duration) + 2 }, () => []);
@@ -119,8 +121,8 @@ function source(view: View, material?: Material | null, full = false) {
       const x = k % (full ? w : 640), y = Math.floor(k / (full ? w : 640));
       const j = full ? k : Math.floor(x / stride) + w * Math.floor(y / stride);
       const tick = Math.ceil((start + (1 - u) * s.samples[i - 1][2] + u * s.samples[i][2]) / DT);
-      const pressure = (s.samples[i - 1][3] * (1 - u) + s.samples[i][3] * u) / 1024;
-      const raised = byte(coverage * pressure * relief * hairSplit);
+      const pressure = (s.samples[i - 1][3] * (1 - u) + s.samples[i][3] * u) / 255;
+      const raised = byte(coverage * clamp(pressure) * relief * hairSplit);
       if (!contacts.has(tick)) contacts.set(tick, new Map());
       const row = contacts.get(tick)!;
       const prior = row.get(j) ?? 0;
@@ -133,11 +135,12 @@ function source(view: View, material?: Material | null, full = false) {
       for (const [k, contact] of contacts.get(tick)!) {
         const peak = contact & 255, raised = contact >>> 8;
         const prev = mask[k];
+        // A heavier return may deposit oil without widening the wet footprint.
+        if (raised) heightLoads[tick].push(k, raised);
         if (peak <= prev) continue;
         // Difference after rounding keeps the total equal to the dry
         // footprint even if the hairs cross the same cell many times.
         loads[tick].push(k, byte(peak * water) - byte(prev * water), byte(peak * ink) - byte(prev * ink));
-        if (raised) heightLoads[tick].push(k, raised);
         mask[k] = peak;
       }
     }
@@ -217,7 +220,13 @@ function shade(src: Source, state: Uint8Array, data: Uint8ClampedArray, time: nu
     const here = src.height[pixel];
     const dx = src.height[y*w + (x ? x-1 : x)] - src.height[y*w + (x+1 < w ? x+1 : x)];
     const dy = src.height[(y ? y-1 : y)*w + x] - src.height[(y+1 < h ? y+1 : y)*w + x];
-    const light = (0.76 * dx + 0.64 * dy) / Math.hypot(82, dx, dy);
+    // Central-difference normal; directional diffuse plus a restrained oil
+    // highlight. Flat paper never enters the specular calculation.
+    const nz = 82 * 640 / w;
+    const length = Math.hypot(nz,dx,dy);
+    const slope = (0.76 * dx + 0.64 * dy) / length;
+    const gloss = Math.max(0, (0.38*dx + 0.32*dy + 0.866*nz) / length) ** 22;
+    const light = slope + (here && slope > 0 ? 0.24 * gloss * (1-src.rate) : 0);
     const highlight = relief > 0 && here > 0 && light > 0;
     data[k] = highlight ? 255 : 22;
     data[k+1] = highlight ? 243 : 45;

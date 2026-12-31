@@ -1,5 +1,3 @@
-// Optional backends for wetfield.js. Fixed RGBA8 steps prevent feedback
-// precision from depending on the number of frames the display happened to show.
 import { host } from './paper.js'
 import type F from './wetfield.js'
 
@@ -118,14 +116,30 @@ function glField({ w, h, rate, seep }: Settings) {
 // populations per cell through the BGK collision, even between visible
 // frames. Direction-major planes let adjacent shader lanes read a row.
 // Pigment follows the fraction of surface water that came from each site.
-const wgsl = `
+// Both variants use the same transport equation. Only resource access and
+// storage quantisation differ. Never round simulation feedback in the float path.
+function kernel(use16: boolean) {
+  const storage = use16 ? `
+    @group(0) @binding(0) var previous: texture_2d<f32>;
+    @group(0) @binding(2) var outputField: texture_storage_2d<rgba16float,write>;
+    fn position(i:u32) -> vec2i {return vec2i(i32(i%width),i32(i/width));}
+    fn loadField(i:u32) -> vec4f {return textureLoad(previous,position(i),0);}
+    fn canFlow(i:u32) -> bool {return any(loadField(i).xyz > vec3f(0.));}
+    fn storeField(i:u32, v:vec4f) {textureStore(outputField,position(i),v);}
+    fn boundField(v:vec4f) -> vec4f {return clamp(v,vec4f(0.),vec4f(255.));}` : `
+    @group(0) @binding(0) var<storage,read> previous: array<u32>;
+    @group(0) @binding(2) var<storage,read_write> outputField: array<u32>;
+    fn loadField(i:u32) -> vec4f {return unpack4x8unorm(previous[i]);}
+    fn canFlow(i:u32) -> bool {return (previous[i]&0xffffffu)!=0u;}
+    fn storeField(i:u32, v:vec4f) {outputField[i]=pack4x8unorm(v);}
+    fn boundField(v:vec4f) -> vec4f {return clamp(floor(v+.5),vec4f(0.),vec4f(255.));}`
+  return `
     override width: u32;
     override height: u32;
     override rate: f32;
     override seep: f32;
-    @group(0) @binding(0) var<storage,read> previous: array<u32>;
     @group(0) @binding(1) var<storage,read> incoming: array<u32>;
-    @group(0) @binding(2) var<storage,read_write> outputField: array<u32>;
+    ${storage}
     @group(0) @binding(3) var<storage,read> before: array<f32>;
     @group(0) @binding(4) var<storage,read_write> after: array<f32>;
     const axis = array<vec2i,9>(vec2i(0),vec2i(1,0),vec2i(-1,0),vec2i(0,1),vec2i(0,-1),
@@ -144,14 +158,14 @@ const wgsl = `
       let r0=(max(id.y,1u)-1u)*width;
       let r1=id.y*width;
       let r2=min(id.y+1u,height-1u)*width;
-      let near=(previous[r0+x0]|previous[r0+id.x]|previous[r0+x1]|
-                previous[r1+x0]|previous[i]|previous[r1+x1]|
-                previous[r2+x0]|previous[r2+id.x]|previous[r2+x1]);
-      if (((near & 0xffffffu) | (incoming[i] & 0xffffu))==0u) {
-        outputField[i]=previous[i];
+      let near=canFlow(r0+x0)||canFlow(r0+id.x)||canFlow(r0+x1)||
+               canFlow(r1+x0)||canFlow(i)||canFlow(r1+x1)||
+               canFlow(r2+x0)||canFlow(r2+id.x)||canFlow(r2+x1);
+      if (!near && (incoming[i] & 0xffffu)==0u) {
+        storeField(i,loadField(i));
         return;
       }
-      let a=unpack4x8unorm(previous[i])*255.;
+      let a=loadField(i)*255.;
       let supply=unpack4x8unorm(incoming[i])*255.;
       let paper=supply.z/255.;
       let flow=(.26+.3*seep)/255.;
@@ -166,7 +180,7 @@ const wgsl = `
         let q=vec2i(id.xy)-axis[k];
         let edge=any(q<vec2i(0)) || any(q>=vec2i(i32(width),i32(height)));
         let j=select(u32(q.y)*width+u32(q.x),i,edge);
-        let local=unpack4x8unorm(previous[j])*255.;
+        let local=loadField(j)*255.;
         // The surface byte is also the validity bit for the lazy dry path.
         // A reused plane can never reintroduce a packet from a past tick.
         let arriving=select(0.,before[select(k,opposite[k],edge)*n+j],local.x>0.);
@@ -182,8 +196,8 @@ const wgsl = `
       let bound=min(ink,1.+ink*(.063+.23*rate+.1*paper));
       var next=vec4f(water-uptake-2.-4.*rate,cap-1.-2.*rate,ink-bound,a.w+bound);
       if (supply.w>.5) { next=vec4f(0.,0.,0.,a.w+ink*select(.12,1.,supply.w<1.5)); }
-      next=clamp(floor(next+.5),vec4f(0.),vec4f(255.));
-      outputField[i]=pack4x8unorm(next/255.);
+      next=boundField(next);
+      storeField(i,next/255.);
 
       // Fibre drag, bounded speed and under-relaxation keep every
       // population nonnegative. Renormalize after uptake and evaporation.
@@ -199,48 +213,52 @@ const wgsl = `
         after[k*n+i]=next.x*mix(f[k]*inv,equilibrium,omega);
       }
     }`;
-const wgsl16 = wgsl
-  .replace("var<storage,read> previous: array<u32>;", "var previous: texture_2d<f32>;")
-  .replace("var<storage,read_write> outputField: array<u32>;", "var outputField: texture_storage_2d<rgba16float,write>;")
-  .replace("const axis =", `fn packed(i:u32)->u32 {
-      let p=vec2i(i32(i%width),i32(i/width));
-      let value=textureLoad(previous,p,0);
-      let quantized=pack4x8unorm(value);
-      // Keep the sparse-field activity test true for sub-byte float state.
-      return quantized | select(0u,0x00010101u,any(value>vec4f(0.0)));
-    }
-    const axis =`)
-  .replace("outputField[i]=previous[i];", "textureStore(outputField,vec2i(id.xy),textureLoad(previous,vec2i(id.xy),0));")
-  .replaceAll(/previous\[([^\]]+)\]/g, "packed($1)")
-  // Unlike the RGBA8 path, all simulation arithmetic must read the half-float
-  // texture directly. Packing remains only in the sparse-neighbour bit test.
-  .replace("let a=unpack4x8unorm(packed(i))*255.;", "let a=textureLoad(previous,vec2i(id.xy),0)*255.;")
-  .replace("let local=unpack4x8unorm(packed(j))*255.;", "let local=textureLoad(previous,vec2i(i32(j%width),i32(j/width)),0)*255.;")
-  .replace("next=clamp(floor(next+.5),0.,255.);", "next=clamp(next,vec4f(0.),vec4f(255.));")
-  .replace("outputField[i]=pack4x8unorm(next/255.);", "textureStore(outputField,vec2i(id.xy),next/255.);");
+}
 
-async function gpuField({ w, h, rate, seep }: Settings) {
-  const adapter: any = await host.navigator.gpu?.requestAdapter();
-  if (!adapter) throw Error("No compute adapter");
-  const use16 = adapter.features?.has?.("float32-filterable") === true;
-  const device: any = await adapter.requestDevice({
-    requiredFeatures: use16 ? ["float32-filterable"] : [],
-  });
-  const cells = w * h;
-  const bytes = cells * 4;
-  const stateBudget = use16 ? cells * 104 : bytes * 23;
-  if (w > 1920 || h > 1080 || cells > 2_073_600 || stateBudget > 192 * 1024 * 1024 ||
-      (!use16 && bytes * 9 > device.limits.maxStorageBufferBindingSize) ||
-      (use16 && cells * 36 > device.limits.maxStorageBufferBindingSize)) {
-    device.destroy();
-    throw Error("Wet field exceeds the local GPU memory budget");
+type Format = 'auto' | 'rgba16float' | 'rgba8unorm'
+const BUDGET = 192 * 1024 * 1024
+function layout(w:number, h:number, use16:boolean) {
+  if (![w,h].every(Number.isSafeInteger) || w < 1 || h < 1 || w > 1920 || h > 1080)
+    throw RangeError('Wet field dimensions')
+  const cells = w*h
+  const rowBytes = use16 ? Math.ceil(w * 8 / 256) * 256 : w * 4
+  const rows = use16 ? Math.min(h,128) : h
+  // Two D2Q9 planes, two field planes, incoming RGBA8, one padded readback.
+  const bytes = cells * (72 + (use16 ? 16 : 8) + 4) + rowBytes * rows
+  if (bytes > BUDGET) throw RangeError('Wet field exceeds local GPU budget')
+  return { rowBytes, rows, bytes }
+}
+async function gpuField(settings:Settings, format:Format='auto') {
+  const {w,h,rate,seep} = settings
+  layout(w,h,false)
+  if (![rate,seep].every(n=>Number.isFinite(n)&&n>=0&&n<=1) ||
+      !['auto','rgba16float','rgba8unorm'].includes(format)) throw RangeError('Invalid field settings')
+  // rgba16float textureLoad/storage needs no float32-filterable feature.
+  // Validate actual device allocation and pipeline creation before accepting it.
+  if (format !== 'rgba8unorm') {
+    try { return await createField(settings,true) }
+    catch (err) { if (format !== 'auto') throw err }
+  }
+  return createField(settings,false)
+}
+async function createField({w,h,rate,seep}:Settings, use16:boolean) {
+  const {rowBytes,rows,bytes:allocation} = layout(w,h,use16)
+  const adapter: any = await host.navigator.gpu?.requestAdapter()
+  if (!adapter) throw Error('No compute adapter')
+  const device: any = await adapter.requestDevice()
+  const cells = w*h, bytes = cells*4
+  if (cells*36 > Math.min(device.limits.maxStorageBufferBindingSize, device.limits.maxBufferSize) ||
+      (use16 && Math.max(w,h) > device.limits.maxTextureDimension2D)) {
+    device.destroy()
+    throw Error('Insufficient wet field storage')
   }
   let lost = false;
   device.lost.then(() => { lost = true; });
   const close = () => device.destroy();
+  device.pushErrorScope("out-of-memory");
   device.pushErrorScope("validation");
   try {
-    const code = use16 ? wgsl16 : wgsl;
+    const code = kernel(use16);
     const module = device.createShaderModule({ code });
     const compute = await device.createComputePipelineAsync({
       layout: "auto", compute: { module, entryPoint: "main", constants: { width: w, height: h, rate, seep } },
@@ -256,9 +274,8 @@ async function gpuField({ w, h, rate, seep }: Settings) {
       : [0, 1].map(() => buffer(U.STORAGE | U.COPY_SRC | U.COPY_DST));
     const water = [0, 1].map(() => buffer(U.STORAGE | U.COPY_DST, 9));
     const input = buffer(U.STORAGE | U.COPY_DST);
-    const rowBytes = Math.ceil(w * 8 / 256) * 256;
     const staging = device.createBuffer({
-      size: use16 ? rowBytes * h : size,
+      size: rowBytes * rows,
       usage: U.MAP_READ | U.COPY_DST,
     });
     const stateResource = (i: number) => use16
@@ -274,7 +291,8 @@ async function gpuField({ w, h, rate, seep }: Settings) {
         { binding: 4, resource: { buffer: water[1 - i] } },
       ],
     }));
-    if (await device.popErrorScope()) throw Error("Compute storage");
+    const validation = await device.popErrorScope(), oom = await device.popErrorScope();
+    if (validation || oom) throw Error("Compute storage: " + (validation || oom).message);
     let current = 0;
     function reset() {
       const encoder = device.createCommandEncoder();
@@ -288,7 +306,7 @@ async function gpuField({ w, h, rate, seep }: Settings) {
       device.queue.submit([encoder.finish()]);
     }
     function step(bytes: Uint8Array) {
-      if (lost) throw Error("Lost device");
+      if (lost || bytes.byteLength !== size) throw Error("Invalid wet field input or lost device");
       device.queue.writeBuffer(input, 0, bytes);
       const encoder = device.createCommandEncoder(), pass = encoder.beginComputePass();
       pass.setPipeline(compute);
@@ -298,36 +316,46 @@ async function gpuField({ w, h, rate, seep }: Settings) {
       device.queue.submit([encoder.finish()]);
       current = 1-current;
     }
-    async function read() {
-      const encoder = device.createCommandEncoder();
-      if (use16) {
-        encoder.copyTextureToBuffer(
-          { texture: state[current] },
-          { buffer: staging, bytesPerRow: rowBytes, rowsPerImage: h },
-          { width: w, height: h },
-        );
-      } else encoder.copyBufferToBuffer(state[current], 0, staging, 0, size);
-      device.queue.submit([encoder.finish()]);
-      await staging.mapAsync(host.GPUMapMode.READ);
-      try {
-        const mapped = new Uint8Array(staging.getMappedRange());
-        if (!use16) return mapped.slice();
-        const out = new Uint8Array(size), view = new DataView(mapped.buffer, mapped.byteOffset, mapped.byteLength);
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 4; c++) {
-          const half = view.getUint16(y * rowBytes + (x * 4 + c) * 2, true);
-          const sign = half & 0x8000 ? -1 : 1, exponent = (half >>> 10) & 31, fraction = half & 1023;
-          const value = exponent === 0 ? sign * 2 ** -14 * fraction / 1024
-            : exponent === 31 ? 0 : sign * 2 ** (exponent - 15) * (1 + fraction / 1024);
-          out[(y * w + x) * 4 + c] = Math.round(Math.max(0, Math.min(255, value * 255)));
-        }
-        return out;
+    async function download(raw: boolean) {
+      if (lost) throw Error('Lost device')
+      const display = new Uint8Array(raw ? 0 : size)
+      const exact = raw ? new Float32Array(size) : null
+      const page = current
+      for (let y=0; y<h; y+=rows) {
+        const height = Math.min(rows,h-y)
+        const encoder = device.createCommandEncoder()
+        if (use16) encoder.copyTextureToBuffer(
+          {texture:state[page],origin:[0,y,0]}, {buffer:staging,bytesPerRow:rowBytes},
+          {width:w,height})
+        else encoder.copyBufferToBuffer(state[page],0,staging,0,size)
+        device.queue.submit([encoder.finish()])
+        await staging.mapAsync(host.GPUMapMode.READ)
+        try {
+          const bytes = staging.getMappedRange()
+          if (!use16) (exact ?? display).set(new Uint8Array(bytes))
+          else {
+            const halves = new Uint16Array(bytes)
+            for(let row=0; row<height; row++) for(let j=0; j<w*4; j++) {
+              const half = halves[row*rowBytes/2 + j]
+              const exp = half >>> 10, frac = half & 1023
+              if (exp >= 31) throw Error('Non-finite or negative wet state')
+              const value = 255 * (exp === 0 ? frac / 16777216 : 2 ** (exp-15) * (1+frac/1024))
+              const index = (y+row)*w*4 + j
+              if (exact) exact[index] = value
+              else display[index] = Math.round(Math.min(255,value))
+            }
+          }
+        } finally { staging.unmap() }
       }
-      finally { staging.unmap(); }
+      return exact ?? display
     }
-    return { name: use16 ? "webgpu · rgba16float" : "webgpu · rgba8unorm", reset, step, read, close };
+    return {name: use16 ? 'webgpu · rgba16float' : 'webgpu · rgba8unorm',
+      allocation, reset, step, read: () => download(false) as Promise<Uint8Array>,
+      readState: () => download(true) as Promise<Float32Array>,
+      settle: () => device.queue.onSubmittedWorkDone() as Promise<void>, close}
   } catch (e) {
-    close();
-    throw e;
+    close()
+    throw e
   }
 }
-export default { glField, gpuField };
+export default {glField,gpuField,layout}
