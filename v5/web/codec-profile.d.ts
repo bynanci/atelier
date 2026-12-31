@@ -9,6 +9,11 @@ export function firstSupported(
   fps: number,
   isConfigSupported: (config: LocalConfig) => Promise<{ supported?: boolean }>,
 ): Promise<CodecCandidate | null>
+export function planDurationUs(plan: {
+  count: number
+  timestampUs(i: number): number
+  durationUs(i: number): number
+}): number
 export function coalesceVfrFrames<T>(
   frames: { time: number; moment: T & { index: number; stage: number; elapsed: number; visible: number } }[],
   fps: number,

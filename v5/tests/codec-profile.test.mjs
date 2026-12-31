@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { codecCandidates, firstSupported, coalesceVfrFrames } from '../web/codec-profile.js'
+import { codecCandidates, firstSupported, coalesceVfrFrames, planDurationUs } from '../web/codec-profile.js'
 
 test('video probes MP4 AV1→H.264→VP9 and WebM VP9→AV1 with quantizer first', async () => {
   const mp4 = codecCandidates('mp4', 640, 288, 30)
@@ -37,6 +37,7 @@ test('unchanged pause poses collapse into one VFR frame duration', () => {
   assert.equal(plan.timestampUs(1), 2_000_000)
   assert.equal(plan.durationUs(0), 2_000_000)
   assert.equal(plan.durationUs(1), 33_333)
+  assert.equal(planDurationUs({ ...plan, count: plan.items.length }), 2_033_333)
   const moving = coalesceVfrFrames([
     { time: 0, moment: pose(0, 0, 1) },
     { time: 10, moment: pose(0, 10, 1) },

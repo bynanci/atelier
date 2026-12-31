@@ -33,6 +33,14 @@ export async function firstSupported(format, width, height, fps, isConfigSupport
   return null
 }
 
+export function planDurationUs(plan) {
+  if (!plan || !Number.isInteger(plan.count) || plan.count < 1 ||
+      typeof plan.timestampUs !== 'function' || typeof plan.durationUs !== 'function')
+    throw new TypeError('Invalid encoded frame plan')
+  const last = plan.count - 1
+  return plan.timestampUs(last) + plan.durationUs(last)
+}
+
 export function coalesceVfrFrames(frames, fps, speed) {
   if (!Array.isArray(frames) || !Number.isFinite(fps) || fps < 1 || !Number.isFinite(speed) || speed <= 0)
     throw new TypeError('Invalid VFR frame plan')

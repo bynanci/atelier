@@ -211,6 +211,9 @@ def run(browser, tmp):
         frame_count = re.search(r"\b(\d+) frames\b", estimate.inner_text())
         assert frame_count, estimate.inner_text()
         count = int(frame_count.group(1))
+        duration_label = re.search(r"\b(\d+(?:\.\d+)?) s\b", estimate.inner_text())
+        assert duration_label, estimate.inner_text()
+        expected_seconds = float(duration_label.group(1))
         data = save(page, tmp/f"replay.{ext}")
         exported = page.locator(".ar-export [role='status']").inner_text()
         assert f"{count} frames" in exported, (ext, estimate.inner_text(), exported)
@@ -221,9 +224,9 @@ def run(browser, tmp):
             "times": [t / speed for t in times],
         })
         assert (w, h) == (640, 404 if annotated else 288)
-        duration_error = abs(seconds - count/fps)
+        duration_error = abs(seconds - expected_seconds)
         assert duration_error < 1/fps + 0.005, (
-            ext, seconds, count, fps, duration_error,
+            ext, seconds, count, fps, expected_seconds, duration_error,
             mp4_timing(data) if ext == "mp4" else None,
         )
         assert changed > 1000, changed

@@ -1,6 +1,6 @@
 import {crc32, fields} from '../core/zip.js'
 import type {Header,Stroke,Log} from '../core/chronicle.js'
-import {coalesceVfrFrames,firstSupported} from './codec-profile.js'
+import {coalesceVfrFrames,firstSupported,planDurationUs} from './codec-profile.js'
 
 interface Moment {index:number;stage:number;elapsed:number;visible:number;stroke:Stroke}
 interface Clock {
@@ -499,10 +499,11 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
             : log.source
               ? t("自然運筆", "Brush motion")
               : t("逐筆紀錄", "Individual records");
+        const seconds = planDurationUs(plan) / 1_000_000;
         estimate.textContent = [
           mode,
           plan.count + " " + t("幀", "frames"),
-          (plan.count / plan.fps).toFixed(2) + " s",
+          seconds.toFixed(2) + " s",
         ].join(" · ");
       } catch {
         estimate.textContent = t(
