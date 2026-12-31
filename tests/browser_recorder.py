@@ -137,6 +137,9 @@ def run(browser, tmp):
     print("PASS 1000 native frames", stats)
     ok, size, writes, magic = page.evaluate(STREAM)
     assert ok and size > 1000 and writes and magic == [26, 69, 223, 163]
+    # Quiet mode deliberately selects a balanced subset. This timing check
+    # uses ATELIER_CANON[0], so pin the gallery to the full stable ordering.
+    page.locator("#quiet-toggle").click()
     page.locator(".tactile-study-btn").first.click()
     page.locator(".watch-study").click()
     page.locator(".ar-export summary").click()
