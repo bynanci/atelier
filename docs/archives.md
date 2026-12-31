@@ -63,10 +63,10 @@ node skills/atelier/scripts/pack_atelier_archive.js pack saved.atelier \
   --session 2026-12-28T15:03:00+08:00 2026-12-28T15:20:00+08:00 first.jsonl --attach 1 session.ots
 ```
 
-- 新收據附帶 `session.ots.sha256`。驗證時會自動核對。另存摘要到獨立可信位置，再以 `--expected-ots-sha256 DIGEST` 核對，才能偵測兩檔一同被替換。外部收據沒有固定摘要時，程式會警告。僅憑未簽章的暫存承諾無法辨別每一種位元組改動。
+- 新收據附帶 `session.ots.sha256`。驗證時會自動核對。另存摘要到獨立可信位置，再以 `--expected-ots-sha256 DIGEST` 核對，才能偵測兩檔一同被替換。驗證尚未上鏈的外部收據時，若沒有隨附或另存的摘要，驗證會停止。僅憑未簽章的暫存承諾無法辨別每一種位元組改動。
 - `OTS_PENDING_RECEIPT` 表示 [v1 detached](https://github.com/opentimestamps/python-opentimestamps/blob/master/opentimestamps/core/timestamp.py) 結構與根摘要相符。此步驟離線，不確認日曆已接收，也不提供區塊時間。支援上限 1 MiB、SHA-256、附加、前置、反轉與十六進位操作，僅接受 pending 或 Bitcoin attestation。未知類型、過長分支、額外尾端資料與摘要錯誤均中止。
 - 要升級，先將 `session.ots` 複製成新檔 `later.ots`，執行 `ots upgrade later.ots`（會連線），保留原收據及其摘要。用 `--ots later.ots` 重驗。區塊證據會呼叫本機 `ots verify`，可能查詢日曆和本機 Bitcoin 節點。只有成功退出且區塊高度與收據一致才是 `OTS_CONFIRMED_AT_BLOCK`。重新保存升級後的摘要。這只證明對應資料至遲在該區塊已存在，無法證明作者或精確落筆時間。
-- 封存時會離線核對各回根摘要與收據結構，完整保留 `data/001/chronicle.ots`、BagIt 摘要與該次 `CreateAction.result`。封存驗證不會觸發外部時間查詢。
+- 封存時會離線核對各回根摘要與收據結構，並比對隨附的 `.sha256`。缺少附件摘要時只封存目前的位元組，會提示未驗明收據原貌。畫冊完整保留 `data/001/chronicle.ots`、BagIt 摘要與該次 `CreateAction.result`。封存驗證不會觸發外部時間查詢。
 
 ## CAWG 與本機指紋
 

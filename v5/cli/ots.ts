@@ -46,19 +46,28 @@ function verify(root: string, proof: Buffer, binary: string): State {
     return confirm(invoke(binary, ['verify', source + '.ots'], dir), heights)
   })
 }
-export function verifyReceipt(root: string, path: string, binary = 'ots', expected?: string): State {
-  const proof = bounded(path)
+// A valid pending proof is just a calendar commitment. A one-byte change to
+// an otherwise legal calendar URI can only be detected with a retained digest.
+export function checkReceiptDigest(path: string, proof: Uint8Array, expected?: string): boolean {
   const actual = digest(proof).toString('hex')
   const pin = path + '.sha256'
   if (expected !== undefined && expected !== actual)
     throw Error('Receipt SHA-256 differs from the independent digest.')
-  if (existsSync(pin)) {
+  if (lstatSync(pin, {throwIfNoEntry:false})) {
     if (bounded(pin, 66).toString('utf8').replace(/\r?\n$/, '') !== actual)
       throw Error('Receipt SHA-256 differs from its companion digest.')
-  } else if (expected === undefined) {
-    console.error('Unpinned receipt. For byte integrity supply --expected-ots-sha256 from a trusted copy.')
+    return true
   }
-  return verify(root, proof, binary)
+  return expected !== undefined
+}
+export function verifyReceipt(root: string, path: string, binary = 'ots', expected?: string): State {
+  const proof = bounded(path)
+  const pinned = checkReceiptDigest(path, proof, expected)
+  const state = verify(root, proof, binary)
+  if (!pinned && state === 'OTS_PENDING_RECEIPT')
+    throw Error('Pending receipt needs its .sha256 file or --expected-ots-sha256 from a trusted copy.')
+  if (!pinned) console.error('Block verified. Supply a trusted digest for byte-for-byte receipt integrity.')
+  return state
 }
 
 export async function main(args: string[]) {

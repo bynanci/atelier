@@ -115,6 +115,11 @@ def verify(tmp):
     pin=hashlib.sha256(valid).hexdigest()
     command=[log,"--ots",receipt,"--ots-bin","/missing/ots"]
     assert b"OTS_PENDING_RECEIPT" in run(root,"verify_chronicle_chain.js",*command,"--expected-ots-sha256",pin)
+    # A borrowed pending proof has no independently verifiable signature.
+    run(root,"verify_chronicle_chain.js",*command,code=1)
+    receipt.write_bytes(valid[:-1]+b"s")
+    run(root,"verify_chronicle_chain.js",*command,"--expected-ots-sha256",pin,code=1)
+    receipt.write_bytes(valid)
     run(root,"verify_chronicle_chain.js",*command,"--expected-ots-sha256","0"*64,code=1)
     run(root,"verify_chronicle_chain.js",log,"--expected-ots-sha256",pin,code=2)
     for bad in (b"synthetic receipt", b"x"+valid[1:], valid[:-1], valid+b"\x00",
@@ -144,6 +149,7 @@ def verify(tmp):
         assert pin.encode() in run(root,"anchor_chronicle.js",*anchor)
         assert stamp.read_bytes()==valid and Path(str(stamp)+".sha256").read_text().strip()==pin
         run(root,"anchor_chronicle.js",*anchor,code=2)
+        assert b"OTS_PENDING_RECEIPT" in run(root,"verify_chronicle_chain.js",log,"--ots",stamp)
         stamp.write_bytes(valid[:-1]+b"s")  # still legal URI, broken companion pin
         run(root,"verify_chronicle_chain.js",log,"--ots",stamp,code=1)
         success="Success! Bitcoin block 900000 attests existence as of 2025-06-05 UTC"
@@ -174,6 +180,9 @@ def verify(tmp):
     subprocess.run([sys.executable, "-B", DIST.parents[1]/"scripts/pack_atelier_archive.py",
                     "pack", oracle, *args], check=True, stdout=subprocess.DEVNULL)
     assert oracle.read_bytes()==book.read_bytes(), "v4 and v5 ZIP bytes differ"
+    if os.name != "nt":
+        run(root,cli,"pack",tmp/"replaced.atelier",*args,"--attach","1",stamp,code=2)
+        assert not (tmp/"replaced.atelier").exists()
     stamped=tmp/"session.atelier"
     run(root,cli,"pack",stamped,*args,"--attach","1",receipt)
     run(root,cli,"verify",stamped)
