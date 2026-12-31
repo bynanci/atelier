@@ -19,14 +19,14 @@ export function executable(name: Worker) {
   const path = join(dir ?? join(optional, 'bin'), file)
   if (!lstatSync(path, { throwIfNoEntry: false })?.isFile())
     throw Error(
-      `Missing optional ${file}. Run node optional/build.mjs ${name} in the toolkit or set ATELIER_NATIVE_DIR.`,
+      `Missing optional ${file}. Run node optional/build.js ${name} in the toolkit or set ATELIER_NATIVE_DIR.`,
     )
   return path
 }
 
 export function companion(name: 'voice' | 'c2pa', args: string[]) {
   const voice = name === 'voice'
-  const entry = voice ? 'query_canon.mjs' : 'verify_chronicle_chain.mjs'
+  const entry = voice ? 'query_canon.js' : 'verify_chronicle_chain.js'
   const flag = voice ? '--query' : '--verifier'
   if (args.some((arg) => /^(?:--query|--node|--verifier)(?:=|$)/.test(arg)))
     throw Error('The launcher supplies its own Node and script paths')

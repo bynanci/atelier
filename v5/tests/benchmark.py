@@ -96,7 +96,7 @@ def main():
         commands = {str(root): [sys.executable, "-B", root / SCRIPTS / f"{script}.py"] for root in roots}
         if options.previous_v5:
             commands["previous-v5"] = ["node", options.previous_v5.resolve() / SCRIPTS / f"{script}.mjs"]
-        commands["v5"] = ["node", ROOT / "dist/v5" / SCRIPTS / f"{script}.mjs"]
+        commands["v5"] = ["node", ROOT / "dist/v5" / SCRIPTS / f"{script}.js"]
         for command in commands.values():
             if not command[-1].is_file():
                 parser.error(f"Missing {command[-1]}. Check --v4-root and build v5 first.")

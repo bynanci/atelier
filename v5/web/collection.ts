@@ -406,7 +406,7 @@ export default function collection(updateLink: (isZh: boolean) => void) {
     const uri = "data:image/svg+xml;utf8," + encodeURIComponent(grainSvg);
     return [
       `/* atelier Tactile Surface — ${item.artist} (${item.artist_years}), ${item.title} (${item.year}) */`,
-      `/* Physical Medium Preset: ${presetId} | 10-band Spectral Kubelka-Munk K/S */`,
+      `/* Physical Medium Preset: ${presetId} | 38-band Spectral Kubelka-Munk K/S */`,
       `:root {`,
       `  --atelier-km-ground: ${ground};`,
       `  --atelier-km-wash-25: ${km25};`,
@@ -460,8 +460,8 @@ export default function collection(updateLink: (isZh: boolean) => void) {
     summary.textContent = isZh ? `${p.label_zh} · 混色和紙面參數` : `${p.label_en} · Pigment and surface`;
     const text = document.createElement("div");
     text.textContent = isZh
-      ? `10 波段 Kubelka–Munk 混色 · 滲墨 ${p.capillary_bleed} · 飛白閾值 ${p.feibai_threshold} · 厚塗 ${p.impasto_height}`
-      : `Ten-band Kubelka–Munk · Bleed ${p.capillary_bleed} · Dry threshold ${p.feibai_threshold} · Relief ${p.impasto_height}`;
+      ? `38 波段 Kubelka–Munk 混色 · 滲墨 ${p.capillary_bleed} · 飛白閾值 ${p.feibai_threshold} · 厚塗 ${p.impasto_height}`
+      : `38-band Kubelka–Munk · Bleed ${p.capillary_bleed} · Dry threshold ${p.feibai_threshold} · Relief ${p.impasto_height}`;
     meta.append(summary, text);
     slot.appendChild(meta);
   }

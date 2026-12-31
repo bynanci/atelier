@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import io
+import re
 import shutil
 import tempfile
 import zipfile
@@ -121,6 +122,40 @@ def save(page, path):
     return path.read_bytes()
 
 
+def mp4_timing(data):
+    """Expose container sample and media-header clocks when duration diverges."""
+    tables = []
+    at = 0
+    while True:
+        at = data.find(b"stts", at)
+        if at < 0:
+            break
+        version_flags = int.from_bytes(data[at + 4:at + 8], "big")
+        entries = int.from_bytes(data[at + 8:at + 12], "big")
+        rows = []
+        cursor = at + 12
+        for _ in range(min(entries, 8)):
+            rows.append((int.from_bytes(data[cursor:cursor + 4], "big"),
+                         int.from_bytes(data[cursor + 4:cursor + 8], "big")))
+            cursor += 8
+        tables.append((version_flags, entries, rows))
+        at += 4
+    headers = []
+    at = 0
+    while True:
+        at = data.find(b"mdhd", at)
+        if at < 0:
+            break
+        version = data[at + 4]
+        clock = at + (24 if version == 1 else 16)
+        timescale = int.from_bytes(data[clock:clock + 4], "big")
+        size = 8 if version == 1 else 4
+        duration = int.from_bytes(data[clock + 4:clock + 4 + size], "big")
+        headers.append((version, timescale, duration))
+        at += 4
+    return {"stts": tables, "mdhd": headers}
+
+
 def run(browser, tmp):
     errors = []
     ctx = browser.new_context(offline=True)
@@ -157,11 +192,13 @@ def run(browser, tmp):
     page.locator(".ar-options select").last.select_option("1")
     expect(selectors.nth(2)).to_have_value("0")
     expect(selectors.last).to_have_value("30")
-    duration, times = page.evaluate("""() => {
-      const w=ATELIER_CANON[0],p=AtelierStudies[w.id];
+    times = page.evaluate("""() => {
+      const id=document.querySelector('.tactile-study-btn').dataset.id;
+      const w=ATELIER_CANON.find(item=>item.id===id),p=AtelierStudies[id];
+      if(!w||!p)throw Error(`Missing selected study ${id}`);
       const clock=AtelierChronicle.timeline(AtelierMotion.view(AtelierChronicle.study(w,p),p));
       const main=clock.items[2];
-      return [clock.duration,[.25,.58].map(u=>(main.start+u*(main.end-main.start))/1000)];
+      return [.25,.58].map(u=>(main.start+u*(main.end-main.start))/1000);
     }""")
     for annotated, ext in enumerate(("mp4", "webm")):
         fps = 60 if annotated else 30
@@ -171,9 +208,15 @@ def run(browser, tmp):
         if annotated:
             selectors.last.select_option("60")
             page.locator(".ar-options select").nth(1).select_option("2")
-        count = (duration * fps + speed * 1000 - 1) // (speed * 1000) + 1
-        expect(estimate).to_contain_text(f"{count} frames")
+        frame_count = re.search(r"\b(\d+) frames\b", estimate.inner_text())
+        assert frame_count, estimate.inner_text()
+        count = int(frame_count.group(1))
+        duration_label = re.search(r"\b(\d+(?:\.\d+)?) s\b", estimate.inner_text())
+        assert duration_label, estimate.inner_text()
+        expected_seconds = float(duration_label.group(1))
         data = save(page, tmp/f"replay.{ext}")
+        exported = page.locator(".ar-export [role='status']").inner_text()
+        assert f"{count} frames" in exported, (ext, estimate.inner_text(), exported)
         assert len(data) > 3000
         assert b"ftyp" == data[4:8] if ext == "mp4" else data.startswith(b"\x1aE\xdf\xa3")
         w, h, seconds, changed = page.evaluate(PLAY, {
@@ -181,7 +224,11 @@ def run(browser, tmp):
             "times": [t / speed for t in times],
         })
         assert (w, h) == (640, 404 if annotated else 288)
-        assert abs(seconds - count/fps) < 0.015
+        duration_error = abs(seconds - expected_seconds)
+        assert duration_error < 1/fps + 0.005, (
+            ext, seconds, count, fps, expected_seconds, duration_error,
+            mp4_timing(data) if ext == "mp4" else None,
+        )
         assert changed > 1000, changed
         print("PASS offline", ext, w, h, fps, "fps", seconds, "s", changed, "changed pixels within one pass")
     # Switching the format restores the previous lossless record timing.

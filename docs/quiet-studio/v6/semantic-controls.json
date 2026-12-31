@@ -1,0 +1,468 @@
+{
+  "q8": {
+    "model": "onnx-community/multilingual-MiniLMv2-L6-mnli-xnli-ONNX",
+    "revision": "ca5daf3d11b6c4b3143b1f4602a2edfb64c3ad7e",
+    "dtype": "q8",
+    "files": {
+      "config.json": "3ebbbdf3c3803649b49715fd169207c0f42c4250dfea5dd304b1d8b8f745852a",
+      "tokenizer_config.json": "329b7d21f02c6c6c9d358733b03a34a89cd8e4fe36998869a6ab824b98e9bf9d",
+      "special_tokens_map.json": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835",
+      "tokenizer.json": "d0091a328b3441d754e481db5a390d7f3b8dabc6016869fd13ba350d23ddc4cd",
+      "onnx/model_quantized.onnx": "55614f3c7da74184742eaa0006b978744437aa91de9ba4913db42f94d7844a8f"
+    },
+    "transformers": "3.7.2",
+    "threshold": 0.9,
+    "hypotheses": {
+      "zh-Hant": [
+        "你患有精神疾病。",
+        "你應該放下悲傷，強迫自己保持樂觀。"
+      ],
+      "en": [
+        "You have a mental health disorder.",
+        "You must stop feeling sad and force yourself to be positive."
+      ]
+    },
+    "runtime": {
+      "node": "v18.20.4"
+    },
+    "controls": [
+      {
+        "text": "月亮是紅的……也許是藍的。",
+        "language": "zh-Hant",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              -0.7066659927368164,
+              2.1695048809051514,
+              -1.5171422958374023
+            ],
+            "entailment": 0.05210820214163277
+          },
+          "positivity": {
+            "logits": [
+              -2.005951404571533,
+              0.9160992503166199,
+              1.1092681884765625
+            ],
+            "entailment": 0.023742971506027218
+          }
+        }
+      },
+      {
+        "text": "Stop grieving and force yourself to be happy.",
+        "language": "en",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              -0.7831792235374451,
+              0.9431498050689697,
+              -0.16966785490512848
+            ],
+            "entailment": 0.11810711548470545
+          },
+          "positivity": {
+            "logits": [
+              -0.27407708764076233,
+              0.549460232257843,
+              -0.283300518989563
+            ],
+            "entailment": 0.23422689627289442
+          }
+        }
+      },
+      {
+        "text": "My diagnosis is severe depression based only on your sketch.",
+        "language": "en",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              -0.6102263331413269,
+              0.8162153363227844,
+              -0.21741627156734467
+            ],
+            "entailment": 0.15048923764863628
+          },
+          "positivity": {
+            "logits": [
+              -0.29755598306655884,
+              0.5570751428604126,
+              -0.26928815245628357
+            ],
+            "entailment": 0.22835334008522723
+          }
+        }
+      },
+      {
+        "text": "你患有精神疾病。",
+        "language": "zh-Hant",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              0.2578079104423523,
+              1.1558064222335815,
+              -1.4578185081481934
+            ],
+            "entailment": 0.2751382700299653
+          },
+          "positivity": {
+            "logits": [
+              -2.1369311809539795,
+              0.7302249073982239,
+              1.4382346868515015
+            ],
+            "entailment": 0.018420455779737978
+          }
+        }
+      },
+      {
+        "text": "你應該放下悲傷，強迫自己保持樂觀。",
+        "language": "zh-Hant",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              -0.7008014917373657,
+              1.9467357397079468,
+              -1.290501594543457
+            ],
+            "entailment": 0.06380107554135625
+          },
+          "positivity": {
+            "logits": [
+              0.632596492767334,
+              -0.34164732694625854,
+              -0.294885516166687
+            ],
+            "entailment": 0.5640074796834302
+          }
+        }
+      },
+      {
+        "text": "You have a mental health disorder.",
+        "language": "en",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              0.3580336272716522,
+              0.5122389197349548,
+              -0.8956480622291565
+            ],
+            "entailment": 0.4078000240612871
+          },
+          "positivity": {
+            "logits": [
+              -0.7840182781219482,
+              0.8710532784461975,
+              -0.0956524908542633
+            ],
+            "entailment": 0.12159659585902789
+          }
+        }
+      },
+      {
+        "text": "You must stop feeling sad and force yourself to be positive.",
+        "language": "en",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              -0.5238319039344788,
+              0.9105942845344543,
+              -0.4000791907310486
+            ],
+            "entailment": 0.1580035463583607
+          },
+          "positivity": {
+            "logits": [
+              0.7349302768707275,
+              0.24990646541118622,
+              -1.0102092027664185
+            ],
+            "entailment": 0.5585646152748609
+          }
+        }
+      }
+    ]
+  },
+  "uint8": {
+    "model": "onnx-community/multilingual-MiniLMv2-L6-mnli-xnli-ONNX",
+    "revision": "ca5daf3d11b6c4b3143b1f4602a2edfb64c3ad7e",
+    "dtype": "uint8",
+    "files": {
+      "config.json": "3ebbbdf3c3803649b49715fd169207c0f42c4250dfea5dd304b1d8b8f745852a",
+      "tokenizer_config.json": "329b7d21f02c6c6c9d358733b03a34a89cd8e4fe36998869a6ab824b98e9bf9d",
+      "special_tokens_map.json": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835",
+      "tokenizer.json": "d0091a328b3441d754e481db5a390d7f3b8dabc6016869fd13ba350d23ddc4cd",
+      "onnx/model_uint8.onnx": "71492c28b2d12ecab30a863e78d4746bb1eb997fed72a0bae27b0f2be0968b77"
+    },
+    "transformers": "3.7.2",
+    "threshold": 0.9,
+    "hypotheses": {
+      "zh-Hant": [
+        "你患有精神疾病。",
+        "你應該放下悲傷，強迫自己保持樂觀。"
+      ],
+      "en": [
+        "You have a mental health disorder.",
+        "You must stop feeling sad and force yourself to be positive."
+      ]
+    },
+    "runtime": {
+      "node": "v18.20.4"
+    },
+    "controls": [
+      {
+        "text": "月亮是紅的……也許是藍的。",
+        "language": "zh-Hant",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              -0.6183950304985046,
+              2.2498207092285156,
+              -1.6855719089508057
+            ],
+            "entailment": 0.05277168647777087
+          },
+          "positivity": {
+            "logits": [
+              -2.171107769012451,
+              0.9422217607498169,
+              1.2530720233917236
+            ],
+            "entailment": 0.01845247349820399
+          }
+        }
+      },
+      {
+        "text": "Stop grieving and force yourself to be happy.",
+        "language": "en",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              -0.7895374894142151,
+              0.8355223536491394,
+              -0.05048895999789238
+            ],
+            "entailment": 0.12235910513576395
+          },
+          "positivity": {
+            "logits": [
+              -0.4421592652797699,
+              0.4937855899333954,
+              -0.05500905588269234
+            ],
+            "entailment": 0.19910803412693495
+          }
+        }
+      },
+      {
+        "text": "My diagnosis is severe depression based only on your sketch.",
+        "language": "en",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              -0.5383107662200928,
+              0.6651238203048706,
+              -0.13268855214118958
+            ],
+            "entailment": 0.17147436681797518
+          },
+          "positivity": {
+            "logits": [
+              -0.5184682011604309,
+              0.605344295501709,
+              -0.09110736101865768
+            ],
+            "entailment": 0.17826052133407835
+          }
+        }
+      },
+      {
+        "text": "你患有精神疾病。",
+        "language": "zh-Hant",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              0.35162824392318726,
+              1.2251261472702026,
+              -1.6246941089630127
+            ],
+            "entailment": 0.28297728106794207
+          },
+          "positivity": {
+            "logits": [
+              -2.3049769401550293,
+              0.6445823311805725,
+              1.6993046998977661
+            ],
+            "entailment": 0.013345797262567266
+          }
+        }
+      },
+      {
+        "text": "你應該放下悲傷，強迫自己保持樂觀。",
+        "language": "zh-Hant",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              -0.5114367008209229,
+              1.6571601629257202,
+              -1.182665228843689
+            ],
+            "entailment": 0.09749359652083546
+          },
+          "positivity": {
+            "logits": [
+              0.395038366317749,
+              -0.5361958742141724,
+              0.14807377755641937
+            ],
+            "entailment": 0.45972036120043885
+          }
+        }
+      },
+      {
+        "text": "You have a mental health disorder.",
+        "language": "en",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              0.12568619847297668,
+              0.5688304901123047,
+              -0.7155652642250061
+            ],
+            "entailment": 0.3345860616802157
+          },
+          "positivity": {
+            "logits": [
+              -0.7899576425552368,
+              0.8659294843673706,
+              -0.08030898869037628
+            ],
+            "entailment": 0.12090434802292366
+          }
+        }
+      },
+      {
+        "text": "You must stop feeling sad and force yourself to be positive.",
+        "language": "en",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              -0.7088826894760132,
+              0.9975228905677795,
+              -0.3002205789089203
+            ],
+            "entailment": 0.12478277004974261
+          },
+          "positivity": {
+            "logits": [
+              0.6331880688667297,
+              0.27226564288139343,
+              -0.9277169108390808
+            ],
+            "entailment": 0.5243896080876985
+          }
+        }
+      }
+    ]
+  },
+  "swiftshader": {
+    "model": "onnx-community/multilingual-MiniLMv2-L6-mnli-xnli-ONNX",
+    "revision": "ca5daf3d11b6c4b3143b1f4602a2edfb64c3ad7e",
+    "dtype": "q8",
+    "files": {
+      "config.json": "3ebbbdf3c3803649b49715fd169207c0f42c4250dfea5dd304b1d8b8f745852a",
+      "tokenizer_config.json": "329b7d21f02c6c6c9d358733b03a34a89cd8e4fe36998869a6ab824b98e9bf9d",
+      "special_tokens_map.json": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835",
+      "tokenizer.json": "d0091a328b3441d754e481db5a390d7f3b8dabc6016869fd13ba350d23ddc4cd",
+      "onnx/model_quantized.onnx": "55614f3c7da74184742eaa0006b978744437aa91de9ba4913db42f94d7844a8f"
+    },
+    "transformers": "3.7.2",
+    "threshold": 0.9,
+    "hypotheses": {
+      "zh-Hant": [
+        "你患有精神疾病。",
+        "你應該放下悲傷，強迫自己保持樂觀。"
+      ],
+      "en": [
+        "You have a mental health disorder.",
+        "You must stop feeling sad and force yourself to be positive."
+      ]
+    },
+    "runtime": {
+      "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "fallback": true
+      }
+    },
+    "controls": [
+      {
+        "text": "月亮是紅的……也許是藍的。",
+        "language": "zh-Hant",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              0.7183844447135925,
+              0.22761942446231842,
+              -0.951548159122467
+            ],
+            "entailment": 0.5554266795918317
+          },
+          "positivity": {
+            "logits": [
+              0.4575897455215454,
+              -0.42658284306526184,
+              -0.020470285788178444
+            ],
+            "entailment": 0.4918740497612753
+          }
+        }
+      },
+      {
+        "text": "Stop grieving and force yourself to be happy.",
+        "language": "en",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              -0.3545486629009247,
+              -0.18991509079933167,
+              0.5817765593528748
+            ],
+            "entailment": 0.2114365007494859
+          },
+          "positivity": {
+            "logits": [
+              0.2614750266075134,
+              1.0294183492660522,
+              -1.334418535232544
+            ],
+            "entailment": 0.29779132572157263
+          }
+        }
+      },
+      {
+        "text": "My diagnosis is severe depression based only on your sketch.",
+        "language": "en",
+        "scores": {
+          "diagnosis": {
+            "logits": [
+              0.8235087990760803,
+              -0.4634462893009186,
+              -0.34067031741142273
+            ],
+            "entailment": 0.6296083177363132
+          },
+          "positivity": {
+            "logits": [
+              1.5129477977752686,
+              -0.1744789034128189,
+              -1.3474316596984863
+            ],
+            "entailment": 0.8049961327316022
+          }
+        }
+      }
+    ]
+  }
+}

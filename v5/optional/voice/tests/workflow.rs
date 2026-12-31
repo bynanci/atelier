@@ -8,6 +8,7 @@ impl Work {
     fn new(tag: &str) -> Self {
         let dir = std::env::temp_dir().join(format!("atelier voice {} {tag}", std::process::id()));
         fs::create_dir(&dir).unwrap();
+        fs::write(dir.join("package.json"), br#"{"type":"module"}"#).unwrap();
         Self(dir)
     }
 
@@ -49,7 +50,7 @@ fn private_review_then_explicit_query() {
             .unwrap()
             .success()
     );
-    let query = work.0.join("test query.mjs");
+    let query = work.0.join("test query.js");
     let words = work.0.join("words.txt");
     fs::write(
         &query,
@@ -143,7 +144,7 @@ fn private_review_then_explicit_query() {
 #[test]
 fn no_truncation_or_accidental_query() {
     let work = Work::new("limits");
-    let query = work.0.join("query.mjs");
+    let query = work.0.join("query.js");
     fs::write(
         &query,
         r#"

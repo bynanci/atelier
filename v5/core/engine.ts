@@ -6,6 +6,8 @@ interface Engine extends WebAssembly.Exports {
   buffer(): number
   render(): void
   mix(a: number, b: number, w: number): number
+  legacy_mix(a: number, b: number, w: number): number
+  glaze(base: number, pigment: number, thickness: number): number
 }
 let cached: WebAssembly.Module | undefined
 function compiled() {
@@ -60,6 +62,19 @@ export function mix(a: string, b: string, w = 0.5): string {
       .toUpperCase()
   )
 }
+export function legacyMix(a: string, b: string, w = 0.5): string {
+  if (![a, b].every((c) => /^#[0-9a-f]{6}$/i.test(c)) || !Number.isFinite(w))
+    throw RangeError('Invalid pigment')
+  return '#' + engine().legacy_mix(parseInt(a.slice(1), 16), parseInt(b.slice(1), 16), w)
+    .toString(16).padStart(6, '0').toUpperCase()
+}
+export function glaze(base: string, pigment: string, thickness: number): string {
+  if (!/^#[0-9a-f]{6}$/i.test(base) || !/^#[0-9a-f]{6}$/i.test(pigment) ||
+      !Number.isFinite(thickness) || thickness < 0 || thickness > 16)
+    throw RangeError('Invalid pigment glaze')
+  const color = engine().glaze(parseInt(base.slice(1), 16), parseInt(pigment.slice(1), 16), thickness)
+  return '#' + color.toString(16).padStart(6, '0')
+}
 
 interface Field extends WebAssembly.Exports {
   memory: WebAssembly.Memory
@@ -67,7 +82,7 @@ interface Field extends WebAssembly.Exports {
   tick(w: number, rate: number, seep: number, phase: number): number
 }
 export function canvasField({ w, h, rate, seep }: { w: number; h: number; rate: number; seep: number }) {
-  if (![w, h].every(Number.isSafeInteger) || w < 1 || h < 1 || w > 640 || h > 288)
+  if (![w, h].every(Number.isSafeInteger) || w < 1 || h < 1 || w > 1920 || h > 1080)
     throw RangeError('Invalid paper dimensions')
   const field = new WebAssembly.Instance(compiled()).exports as Field
   const offset = field.field(w, h),
@@ -100,6 +115,7 @@ export function canvasField({ w, h, rate, seep }: { w: number; h: number; rate: 
 // One packed strand at a time. Numeric simulation only, with no file or log access.
 interface Engine {
   strand_buffer(samples: number): number
+  strand_dynamics(wet: number, side: number): number
   strand(
     index: number,
     count: number,
@@ -182,4 +198,26 @@ export function blurTensor(data: Float64Array, width: number, height: number) {
   } finally {
     scratch.fill(0)
   }
+}
+
+/** Display-only projection. Each input row belongs to a simulated strand.
+ * The caller passes pressure separately from deposited opacity. */
+export function projectHair(line: number[][], force: number[], wet: number, side: number, seed: number) {
+  const n = line.length
+  if (n < 3 || n > 4096 || force.length !== n) throw RangeError('Invalid simulated strand')
+  const e = engine(), offset = e.strand_buffer(n)
+  if (!offset) throw RangeError('Invalid brush length')
+  const rows = new Float64Array(e.memory.buffer, offset, n * 10)
+  for (let i = 0; i < n; i++) {
+    const a = line[Math.max(0, i - 1)], b = line[Math.min(i + 1, n - 1)]
+    const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy)
+    const speed = Math.min(1, d / Math.max(1, b[2] - a[2]))
+    // Lean is a simulation cue inferred from travel. The archive contains no
+    // pressure or tilt observation from a historical painter.
+    const lean = dy / (d || 1)
+    const tooth = (Math.imul((seed ^ i) + 37, 0x45d9f3b) >>> 24) / 255
+    rows.set([...line[i], dx / (d || 1), lean, force[i], lean, speed, tooth], 10 * i)
+  }
+  if (e.strand_dynamics(wet, side) !== 0) throw RangeError('Invalid simulated contact')
+  return line.map((_, i) => Array.from(rows.subarray(10 * i, 10 * i + 4)))
 }

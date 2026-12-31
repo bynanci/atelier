@@ -1,0 +1,162 @@
+<style>
+#replay{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(18rem,1fr);gap:clamp(1em,3vw,3em);padding:1.25rem 0;border-block:1px solid var(--pale);margin:1.8rem 0}
+#film{aspect-ratio:640/288;background:var(--light);position:relative}
+#film video{width:100%;height:100%;display:block}
+#sample-area{position:absolute;pointer-events:none;outline:1px solid var(--rust);outline-offset:3px}
+#watch{background:var(--green);color:white;min-width:4.1rem}
+#replay .track{margin:.3rem .65rem 0}
+#unavailable{position:absolute;inset:0;display:grid;align-content:center;padding:5%;background:var(--light)}
+#replay .row{margin-top:.75rem}
+#timing{font-variant-numeric:tabular-nums;margin-left:auto}
+#variants{display:grid;gap:.35em}
+#variants button{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.25rem;padding:.45em .7em;border-color:var(--pale);font-variant-numeric:tabular-nums}
+#variants button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
+#variants span{font-size:.88em}
+#replay p{margin:.45em 0 .75em}
+#replay .note{margin:1em 0 0}
+@media(max-width:840px){#replay{grid-template-columns:1fr}#variants{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<p>馬遠《寒江獨釣圖》 · 模擬試筆。原畫筆序未知。先看整張紙的起收，再放大左下方那一筆。</p>
+<section id="replay" hidden aria-label="完整試筆影片">
+  <div>
+    <div id="film"><div id="sample-area" hidden></div><p id="unavailable" role="status" hidden></p></div>
+    <div class="track"><input id="progress" aria-label="整段影片位置，單位秒" type="range" min="0" max="1" step="0.001" value="0" disabled></div>
+    <div class="row">
+      <button id="watch">播放</button><button id="from-start">回起點</button><button id="from-tip">慢看這一筆</button>
+      <output id="timing" aria-live="off"></output>
+    </div>
+  </div>
+  <div>
+    <h2>同一張紙，四種回看</h2>
+    <p>按「慢看這一筆」，留意框內的淡墨。換版本時保留播放位置。數字顯示這段試筆中，停格次數占筆尖移動次數的比例。</p>
+    <div id="variants" role="group" aria-label="選擇編碼"></div>
+    <p class="note" id="observation" role="status"></p>
+  </div>
+</section>
+<h2>放大 · 同一段淡墨</h2>
+<script id="sources" type="application/json"><!--movies--></script>
+<script>
+(() => {
+  'use strict'
+  const get = id => document.getElementById(id)
+  const {clips, start, end, area} = JSON.parse(get('sources').textContent)
+  const holder = get('film'), missing = get('unavailable'), choices = get('variants')
+  const beginning = get('from-start'), focus = get('from-tip')
+  const watch = get('watch'), progress = get('progress'), box = get('sample-area')
+  for (const [side, value] of Object.entries(area)) box.style[side] = value + '%'
+  let current, position, segment = false, poster = true
+  function enable(value) {
+    watch.disabled = progress.disabled = beginning.disabled = focus.disabled = !value
+  }
+  function normalSpeed() {
+    box.hidden = true
+    segment = false
+    current.playbackRate = 1
+  }
+  function display() {
+    progress.value = current.currentTime
+    get('timing').textContent = poster ? '全幅預覽' : current.currentTime.toFixed(2) + ' 秒'
+    if (segment && current.currentTime >= end + 0.18) {
+      current.pause()
+      normalSpeed()
+    }
+  }
+  function switchTo(index) {
+    if (current) {
+      if (current.readyState >= 1 && !current.error) position = current.currentTime
+      current.pause()
+      current.playbackRate = 1
+      current.remove()
+    }
+    segment = false
+    missing.hidden = true
+    enable(false)
+    get('timing').textContent = ''
+    const clip = clips[index]
+    Array.from(choices.children).forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)))
+    get('observation').textContent = `最長停格 ${clip.longest} ms　·　${(clip.size / 1e6).toFixed(2)} MB`
+    // WebKit may fail to reopen an otherwise playable H.264 stream in
+    // a rapid loop. Reuse at most four paused, verified players.
+    const film = clip.player ??= document.createElement('video')
+    current = film
+    film.hidden = false
+    film.muted = film.playsInline = true
+    watch.textContent = '播放'
+    box.hidden = true
+    film.setAttribute('aria-label', '馬遠模擬試筆 ' + clip.label)
+    function ready() {
+      if (film !== current) return
+      progress.max = film.duration
+      film.currentTime = Math.min(film.duration, position ?? Math.max(0,film.duration - 0.6))
+      enable(true)
+    }
+    film.onloadedmetadata = ready
+    film.onplay = () => { if (film === current) watch.textContent = '暫停' }
+    film.onpause = () => { if (film === current) watch.textContent = '播放' }
+    film.ontimeupdate = () => { if (film === current) display() }
+    film.onerror = () => {
+      if (clip.player === film) delete clip.player
+      if (film !== current) return
+      enable(false)
+      missing.textContent = '無法播放 ' + clip.label + '。請再點一次、切換版本，或往下看逐格放大鏡。'
+      missing.hidden = false
+      film.hidden = true
+    }
+    holder.prepend(film)
+    if (film.readyState >= 1) {
+      ready()
+      display()
+      return
+    }
+    if (!clip.url) {
+      const bytes = Uint8Array.from(atob(clip.data), c => c.charCodeAt(0))
+      clip.url = URL.createObjectURL(new Blob([bytes], {type:clip.media}))
+      delete clip.data
+    }
+    if (!film.hasAttribute('src')) film.src = clip.url
+  }
+  function play() {
+    const film = current
+    if (poster) {
+      poster = false
+      film.currentTime = 0
+    }
+    film.play().catch(() => {
+      if (film === current) get('observation').textContent = '這個瀏覽器無法開始播放，請切換另一個版本或使用下方放大鏡。'
+    })
+  }
+  clips.forEach((clip, i) => {
+    const b = document.createElement('button'), detail = document.createElement('span')
+    b.textContent = clip.label
+    detail.textContent = `${clip.frozen} / ${clip.active}`
+    b.append(detail)
+    b.onclick = () => switchTo(i)
+    choices.append(b)
+  })
+  progress.oninput = () => {
+    poster = false
+    current.pause()
+    normalSpeed()
+    current.currentTime = progress.valueAsNumber
+  }
+  watch.onclick = () => current.paused ? play() : current.pause()
+  beginning.onclick = () => {
+    poster = false
+    current.pause()
+    normalSpeed()
+    current.currentTime = 0
+    display()
+  }
+  focus.onclick = () => {
+    poster = false
+    segment = true
+    box.hidden = false
+    current.currentTime = Math.max(0, start - 0.2)
+    current.playbackRate = 0.25
+    play()
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) current.pause() })
+  get('replay').hidden = false
+  switchTo(0)
+})()
+</script>

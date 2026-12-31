@@ -12,6 +12,10 @@ const EXIF: &[u8] = b"II*\0\x08\0\0\0\x03\0\
     \x25\x88\x04\0\x01\0\0\0\x3a\0\0\0\
     \0\0\0\0PRIVATE\0\x01\0\x01\0\x02\0\x02\0\0\0N\0\0\0\0\0\0\0";
 
+fn default_tdm() -> Value {
+    profile::tdm_assertion("notAllowed", None).unwrap()
+}
+
 fn png(pixels: &[u8], color: ExtendedColorType, exif: bool) -> Vec<u8> {
     let mut out = vec![];
     let mut enc = PngEncoder::new(&mut out);
@@ -89,7 +93,7 @@ fn require_consent_and_exclusive_modes() {
     let verify = ["verify", "log.jsonl", "signed.png", "digest"];
     let global = [
         "--verifier",
-        "/verify_chronicle_chain.mjs",
+        "/verify_chronicle_chain.js",
         "--node",
         "/node",
     ];
@@ -106,7 +110,33 @@ fn require_consent_and_exclusive_modes() {
 
 #[test]
 fn reject_profile_changes_and_undeclared_sources() {
-    let expected = profile::draft();
+    let expected = profile::draft(default_tdm());
+    let tdm = expected["assertions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["label"] == "cawg.training-mining")
+        .unwrap();
+    assert_eq!(tdm["data"]["entries"].as_object().unwrap().len(), 4);
+    for name in [
+        "cawg.ai_generative_training",
+        "cawg.ai_training",
+        "cawg.ai_inference",
+        "cawg.data_mining",
+    ] {
+        assert_eq!(tdm["data"]["entries"][name]["use"], "notAllowed");
+    }
+    assert!(profile::tdm_assertion("invalid", None).is_err());
+    let mut allowed = profile::draft(profile::tdm_assertion("allowed", None).unwrap());
+    // The C2PA SDK assigns this ingredient label when it finalizes the claim.
+    allowed["ingredients"][0]["label"] = json!(profile::INGREDIENT);
+    assert!(profile::check(&allowed, &expected).is_err());
+    profile::check(&allowed, &allowed).unwrap();
+    assert!(!allowed["assertions"].as_array().unwrap().iter().any(|a| {
+        a["label"]
+            .as_str()
+            .is_some_and(|label| label.starts_with("cawg.social_"))
+    }));
     let mut actual = expected.clone();
     actual["ingredients"][0]["label"] = json!(profile::INGREDIENT);
     profile::check(&actual, &expected).unwrap();
@@ -127,7 +157,8 @@ fn reject_profile_changes_and_undeclared_sources() {
     let header = json!({"schema":"atelier.chronicle/v1"});
     let root = "a".repeat(64);
     for origin in ["simulated_study", "human_marks"] {
-        let claim = profile::chronicle(&header, &[json!({"origin":origin})], &root).unwrap();
+        let claim =
+            profile::chronicle(&header, &[json!({"origin":origin})], &root, default_tdm()).unwrap();
         assert_eq!(
             claim["assertions"][0]["data"]["actions"][0]["action"],
             "c2pa.created"
@@ -137,8 +168,45 @@ fn reject_profile_changes_and_undeclared_sources() {
             origin
         );
     }
-    assert!(profile::chronicle(&header, &[json!({"origin":"unknown"})], &root).is_err());
-    assert!(profile::chronicle(&header, &[], &root).is_err());
+    assert!(
+        profile::chronicle(
+            &header,
+            &[json!({"origin":"unknown"})],
+            &root,
+            default_tdm()
+        )
+        .is_err()
+    );
+    assert!(profile::chronicle(&header, &[], &root, default_tdm()).is_err());
+}
+
+#[test]
+fn provisional_soft_binding_is_custom_offline_and_fail_closed() {
+    let claim = profile::soft_binding("0123456789abcdef", 640, 288, None).unwrap();
+    assert_eq!(claim["label"], profile::SOFT_BINDING);
+    assert_eq!(claim["data"]["algorithm"], "dHash-64");
+    assert!(
+        profile::soft_binding(
+            "0123456789abcdef",
+            640,
+            288,
+            Some("https://resolver.example/{digest}")
+        )
+        .is_ok()
+    );
+    for digest in ["0123456789ABCDEF", "not-a-hash"] {
+        assert!(profile::soft_binding(digest, 640, 288, None).is_err());
+    }
+    assert!(profile::soft_binding("0123456789abcdef", 0, 288, None).is_err());
+    assert!(
+        profile::soft_binding(
+            "0123456789abcdef",
+            640,
+            288,
+            Some("http://resolver.example/{digest}")
+        )
+        .is_err()
+    );
 }
 
 fn issue_fixture(dir: &Path) {
@@ -232,6 +300,9 @@ fn real_draft_signing_requires_matching_key_and_new_private_output() {
             provisional_ai_draft: true,
             cert: Some(dir.path().join("chain.pem")),
             key: Some(dir.path().join(key)),
+            tdm_policy: TdmPolicy::NotAllowed,
+            tdm_constraint: None,
+            soft_binding: None,
             out: Some(target.clone()),
             node: None,
             verifier: None,
@@ -269,7 +340,7 @@ fn real_mixed_replay_rejects_wrong_root_pixels_or_broken_binding() {
         json!({"origin":"human_marks"}),
     ];
     let asset = Asset {
-        manifest: profile::chronicle(&header, &strokes, &"a".repeat(64)).unwrap(),
+        manifest: profile::chronicle(&header, &strokes, &"a".repeat(64), default_tdm()).unwrap(),
         png: png(&[48; 18], ExtendedColorType::Rgb8, false),
     };
     pixels::check_replay(&asset.png, &header).unwrap();
@@ -279,7 +350,7 @@ fn real_mixed_replay_rejects_wrong_root_pixels_or_broken_binding() {
     assert!(contains(&signed, b"algorithmicMedia") && contains(&signed, b"digitalCreation"));
     assert!(!contains(&signed, b"c2pa.ai-disclosure"));
     let mut modified = Asset {
-        manifest: profile::chronicle(&header, &strokes, &"b".repeat(64)).unwrap(),
+        manifest: profile::chronicle(&header, &strokes, &"b".repeat(64), default_tdm()).unwrap(),
         png: asset.png.clone(),
     };
     assert!(sdk::verify(&modified, &signed).is_err());
@@ -289,4 +360,173 @@ fn real_mixed_replay_rejects_wrong_root_pixels_or_broken_binding() {
     let index = signed.windows(4).position(|w| w == b"IDAT").unwrap() + 5;
     signed[index] ^= 1;
     assert!(sdk::verify(&asset, &signed).is_err());
+}
+
+#[test]
+fn tdm_requires_consistent_public_terms_and_no_identity() {
+    for policy in ["allowed", "notAllowed"] {
+        assert!(profile::tdm_assertion(policy, Some("private")).is_err());
+    }
+    for invalid in [
+        None,
+        Some("  "),
+        Some("terms\nsecret"),
+        Some("x".repeat(1025).as_str()),
+    ] {
+        assert!(profile::tdm_assertion("constrained", invalid).is_err());
+    }
+    let tdm = profile::tdm_assertion("constrained", Some("Only with advance permission")).unwrap();
+    let entries = tdm["data"]["entries"].as_object().unwrap();
+    assert_eq!(entries.len(), 4);
+    assert!(entries.values().all(
+        |e| *e == json!({"use":"constrained","constraint_info":"Only with advance permission"})
+    ));
+    let mut actual = profile::draft(tdm);
+    actual["ingredients"][0]["label"] = json!(profile::INGREDIENT);
+    let mut wrong = actual.clone();
+    wrong["assertions"][3]["data"]["entries"]["cawg.ai_inference"]["use"] = json!("allowed");
+    assert!(profile::check(&wrong, &actual).is_err());
+    let mut identity = actual.clone();
+    identity["assertions"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"label":"cawg.identity","data":{}}));
+    assert!(profile::check(&identity, &actual).is_err());
+}
+
+fn sample_raster(w: u32, h: u32, rgba: impl Fn(u32, u32) -> [u8; 4]) -> Vec<u8> {
+    let pixels = image::RgbaImage::from_fn(w, h, |x, y| image::Rgba(rgba(x, y)));
+    let mut bytes = Vec::new();
+    PngEncoder::new(&mut bytes)
+        .write_image(&pixels, w, h, ExtendedColorType::Rgba8)
+        .unwrap();
+    bytes
+}
+
+#[test]
+fn dhash_js_parity_and_featureless_iscc() {
+    for (alpha, expected) in [(255, "0808080808080808"), (0, "0000000000000000")] {
+        let bytes = sample_raster(9, 8, |x, _| {
+            let c = if x < 4 { 255 } else { 0 };
+            [c, c, c, alpha]
+        });
+        let dhash = Provider::Dhash64.assertion(&bytes).unwrap();
+        assert_eq!(dhash["data"]["digest"], expected);
+    }
+    let uniform = sample_raster(32, 32, |_, _| [255; 4]);
+    let code = Provider::Iscc.assertion(&uniform).unwrap();
+    let seq: Vec<u8> = serde_json::from_value(code["data"]["blocks"][0]["value"].clone()).unwrap();
+    assert_eq!(seq.len(), 68);
+    let units = iscc_lib::codec::decode_seq(&seq).unwrap();
+    assert_eq!(
+        units[0],
+        iscc_lib::gen_data_code_v0(&uniform, 256).unwrap().iscc
+    );
+    assert_eq!(
+        units[1],
+        iscc_lib::gen_instance_code_v0(&uniform, 256).unwrap().iscc
+    );
+}
+
+#[test]
+fn sign_read_and_recompute_both_local_fingerprints() {
+    let dir = tempdir().unwrap();
+    issue_fixture(dir.path());
+    let cert = fs::read(dir.path().join("chain.pem")).unwrap();
+    let key = fs::read(dir.path().join("key.pem")).unwrap();
+    let header = json!({"schema":"atelier.chronicle/v1","width":32,"height":32});
+    let image = sample_raster(32, 32, |x, y| {
+        [
+            (x * y) as u8,
+            (x * 17 + y * 91) as u8,
+            (x * 31 + y * 42) as u8,
+            255,
+        ]
+    });
+    let base = profile::chronicle(
+        &header,
+        &[json!({"origin":"human_marks"})],
+        &"1".repeat(64),
+        default_tdm(),
+    )
+    .unwrap();
+    let local = Asset {
+        png: image.clone(),
+        manifest: base.clone(),
+    };
+    for provider in [Provider::Iscc, Provider::Dhash64] {
+        let mut manifest = base.clone();
+        manifest["assertions"][2] =
+            profile::tdm_assertion("constrained", Some("Ask first")).unwrap();
+        let binding = provider.assertion(&image).unwrap();
+        if provider == Provider::Iscc {
+            assert_eq!(binding["data"]["alg"], "io.iscc.v0");
+            assert_eq!(
+                binding["data"]["blocks"][0]["value"]
+                    .as_array()
+                    .unwrap()
+                    .len(),
+                102
+            );
+        }
+        manifest["assertions"].as_array_mut().unwrap().push(binding);
+        let asset = Asset {
+            png: image.clone(),
+            manifest,
+        };
+        let signed = sdk::sign(&asset, &cert, &key).unwrap();
+        assert!(
+            sdk::verify(&asset, &signed)
+                .unwrap()
+                .contains("constrained")
+        );
+        assert!(sdk::verify(&local, &signed).is_err());
+        let recovered = sdk::verify_replay(&local, &signed).unwrap();
+        assert!(recovered.contains("constrained"));
+        assert!(!contains(&signed, b"cawg.identity"));
+        if provider == Provider::Iscc {
+            // CBOR byte-string header for 102 bytes precedes the image unit.
+            assert!(contains(&signed, &[0x58, 0x66, 0x21, 0x07]));
+        }
+        let mut bad = Asset {
+            png: image.clone(),
+            manifest: asset.manifest.clone(),
+        };
+        bad.manifest["assertions"][3] = provider
+            .assertion(&sample_raster(32, 32, |x, _| {
+                [if x > 12 { 0 } else { 255 }, 0, 0, 255]
+            }))
+            .unwrap();
+        let signed_bad = sdk::sign(&bad, &cert, &key).unwrap();
+        assert!(sdk::verify_replay(&local, &signed_bad).is_err());
+    }
+    let mut old = base.clone();
+    old["claim_generator_info"][0]["version"] = json!("5.0.1");
+    old["assertions"].as_array_mut().unwrap().pop();
+    let signed = sdk::sign(
+        &Asset {
+            png: image.clone(),
+            manifest: old,
+        },
+        &cert,
+        &key,
+    )
+    .unwrap();
+    assert!(
+        sdk::verify_replay(&local, &signed)
+            .unwrap()
+            .contains("undeclared")
+    );
+    let mut broken = base;
+    broken["assertions"].as_array_mut().unwrap().pop();
+    let signed = sdk::sign(
+        &Asset {
+            png: image,
+            manifest: broken,
+        },
+        &cert,
+        &key,
+    )
+    .unwrap();
+    assert!(sdk::verify_replay(&local, &signed).is_err());
 }

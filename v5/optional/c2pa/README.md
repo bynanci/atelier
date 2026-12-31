@@ -4,21 +4,21 @@
 
 ## 安裝
 
-在解開的 v5 完整工具包根目錄執行。需要 Node.js 18+、Rust **1.96.0** 或以上、C 編譯工具與 Perl。使用已安裝的系統 OpenSSL 時可設定 `OPENSSL_NO_VENDOR=1`，並備妥開發標頭與 pkg-config。預設由 SDK 的 OpenSSL 功能編譯隨附版本。僅初次安裝工具鏈及下載 Cargo 相依項目需要網路，已有完整套件快取時可使用 `node optional/build.mjs --offline c2pa`。
+在解開的 v6 完整工具包根目錄執行。需要 Node.js 18+、Rust **1.96.0** 或以上、C 編譯工具與 Perl。使用已安裝的系統 OpenSSL 時可設定 `OPENSSL_NO_VENDOR=1`，並備妥開發標頭與 pkg-config。預設由 SDK 的 OpenSSL 功能編譯隨附版本。僅初次安裝工具鏈及下載 Cargo 相依項目需要網路，已有完整套件快取時可使用 `node optional/build.js --offline c2pa`。
 
 ```sh
 rustup toolchain install 1.96.0 --profile minimal
-RUSTUP_TOOLCHAIN=1.96.0 node optional/build.mjs c2pa
+RUSTUP_TOOLCHAIN=1.96.0 node optional/build.js c2pa
 ```
 
-安裝程式會將本機執行檔放在 `optional/bin/`。Windows PowerShell 可先執行 `$env:RUSTUP_TOOLCHAIN='1.96.0'`，再執行 `node optional/build.mjs c2pa`。僅此選配工具需要新版 Rust。它直接使用鎖定的 [c2pa-rs 0.92.10](https://docs.rs/c2pa/0.92.10/c2pa/)（高於 APSB26-163 修復下限 0.91.1），無需 Python、Pillow 或 c2patool。
+安裝程式會將本機執行檔放在 `optional/bin/`。Windows PowerShell 可先執行 `$env:RUSTUP_TOOLCHAIN='1.96.0'`，再執行 `node optional/build.js c2pa`。僅此選配工具需要新版 Rust。它直接使用鎖定的 [c2pa-rs 0.92.10](https://docs.rs/c2pa/0.92.10/c2pa/)（高於 APSB26-163 修復下限 0.91.1），無需 Python、Pillow 或 c2patool。
 
 ## 逐筆紀錄
 
 ```sh
-node optional/c2pa/sign_draft.mjs --chronicle study.jsonl \
+node optional/c2pa/sign_draft.js --chronicle study.jsonl \
   --cert ~/Private/chain.pem --key ~/Private/es256.pem --out replay.png
-node skills/atelier/scripts/verify_chronicle_chain.mjs study.jsonl --signed replay.png
+node skills/atelier/scripts/verify_chronicle_chain.js study.jsonl --signed replay.png
 ```
 
 如有先前另存的 SHA-256，驗證時加上 `--expected-root` 與 64 位小寫十六進位摘要。只檢查未簽章逐筆檔本身的鏈結，無法排除有人重寫整份紀錄後重新封存。
@@ -30,7 +30,7 @@ node skills/atelier/scripts/verify_chronicle_chain.mjs study.jsonl --signed repl
 ## 未完成的 AI 氣氛草稿
 
 ```sh
-node optional/c2pa/sign_draft.mjs ~/Private/mirror.png --provisional-ai-draft \
+node optional/c2pa/sign_draft.js ~/Private/mirror.png --provisional-ai-draft \
   --cert ~/Private/chain.pem --key ~/Private/es256.pem --out ~/Private/mirror-signed.png
 ```
 
@@ -50,3 +50,14 @@ node optional/c2pa/sign_draft.mjs ~/Private/mirror.png --provisional-ai-draft \
 ## 測試
 
 在本目錄執行 `cargo +1.96.0 test --locked`。測試需有 `openssl` 命令以在暫存目錄產生一次性測試根憑證與短期簽署憑證。測試涵蓋 PNG／JPEG 方向、GPS 移除、透明度、同意旗標、來源分類、實際簽章、錯誤金鑰及遭修改的根摘要與影像。
+
+## 意願與指紋
+
+`--tdm-policy allowed|notAllowed|constrained` 同時設定 [CAWG v1.1](https://cawg.io/training-and-data-mining/1.1/) 的 `cawg.ai_generative_training`、`cawg.ai_training`、`cawg.ai_inference`、`cawg.data_mining`，預設 `notAllowed`。選 `constrained` 時，Atelier 要求另加 `--tdm-constraint "請事先取得書面同意"`。條件會公開寫入各項的 `constraint_info`，限 1 到 1024 個 UTF-8 位元組，不接受空白或控制字元。此為機器可讀意願訊號，非 DRM 技術鎖。讀到缺少 CAWG 聲明的 v5 紀錄時會顯示 `undeclared`。不建立身分聲明。
+
+只有主動加上下列任一旗標才會嵌入可跨檔關聯的指紋。分享前請考慮隱私，來源離開本機後，第三人也能查找相似影像。
+
+- `--soft-binding dhash64` 使用白底、整數亮度與 9×8 取樣，對應隨附的 `fingerprint.js`。標籤是 `dev.bynanci.atelier.soft-binding`。平坦圖案可能擁有相同指紋。
+- `--soft-binding iscc` 以 [iscc-lib 0.8.0](https://docs.rs/iscc-lib/0.8.0/iscc_lib/) 計算嵌入前的乾淨 PNG，將 [io.iscc.v0](https://sbal.c2pa.org/) 寫入 `c2pa.soft-binding`。依 [IEP-0020 草案](https://ieps.iscc.codes/iep-0020/) 使用 256 位元的 Image、Data、Instance 單元。遇到任一 64 位元區段置位不足 8 個的 Image-Code 就略過該單元。軟綁定只供尋找候選內容。此版本不含遠端查找、自動浮水印或截圖復原服務。
+
+驗證會重算選用的指紋、檢查聲明和逐像素比對。即使兩張圖看起來相似也不能取代原本的簽章驗證。

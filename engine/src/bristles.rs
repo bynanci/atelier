@@ -100,6 +100,43 @@ impl Brush {
     }
 }
 
+// Opt-in display projection of a simulated strand. Rows contain position,
+// time, coverage, tangent, normalized force, signed lean, local speed and
+// tooth. No allocation or mutation of the archival pen buffer occurs.
+fn dynamics(rows: &mut [Sample], wet: f64, side: f64) -> i32 {
+    if !(3..=4096).contains(&rows.len()) || !(0.0..=1.).contains(&wet)
+        || !(-1.0..=1.).contains(&side) {
+        return -1;
+    }
+    let mut memory = 0_f64;
+    let mut charge = 1. - 0.18 * side.abs();
+    let mut previous = rows[0];
+    for row in rows {
+        let [x, y, ms, coverage, tx, ty, pressure, tilt, speed, tooth] = *row;
+        if !row.iter().all(|v| v.is_finite()) || ms < previous[2] { return -1; }
+        let dt = (ms - previous[2]).clamp(1., 120.);
+        let distance = (x-previous[0]).hypot(y-previous[1]);
+        previous = *row;
+        if coverage <= 0. {
+            memory = 0.;
+            continue;
+        }
+        // Wet hairs release more slowly; a lift always breaks contact.
+        let tau = if pressure >= memory { 12. } else { 22. + 48. * wet };
+        memory += (pressure - memory) * -(-dt / tau).exp_m1();
+        let effective = (0.72 * pressure + 0.28 * memory + 0.08 * wet * tilt * side).clamp(0., 1.);
+        let drag = (1. - 0.65 * wet) * (0.25 + 0.75 * effective);
+        let along = (0.32 + 1.45 * speed) * drag;
+        let across = (0.6 * tilt + 0.85 * side * (1. - charge)) * drag;
+        row[0] = x - along * tx - across * ty;
+        row[1] = y - along * ty + across * tx;
+        let gap = ((0.4 + 0.45 * tooth - charge) * (1. - wet) * 3.).clamp(0., 1.);
+        row[3] = (coverage * (0.64 + 0.44 * effective) * (1. - gap)).round().clamp(0., 255.);
+        charge *= (-distance * (0.001 + effective * 0.0035) * (1. + side.abs()) * (1. - 0.6 * wet)).exp();
+    }
+    0
+}
+
 #[cfg(target_arch = "wasm32")]
 mod api {
     use super::{Brush, Sample};
@@ -115,6 +152,10 @@ mod api {
             rows.resize(samples, [0.; 10]);
             rows.as_mut_ptr()
         })
+    }
+    #[no_mangle]
+    pub extern "C" fn strand_dynamics(wet: f64, side: f64) -> i32 {
+        ROWS.with(|slot| super::dynamics(&mut slot.borrow_mut(), wet, side))
     }
     #[no_mangle]
     pub extern "C" fn strand(
@@ -143,6 +184,23 @@ mod api {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn trial_drag_load_and_lift() {
+        let mut dry = [[0., 0., 0., 200., 1., 0., 0.9, 0.8, 0.7, 0.8]; 80];
+        for (i, row) in dry.iter_mut().enumerate() {
+            row[0] = 6. * i as f64;
+            row[2] = 10. * i as f64;
+        }
+        dry[40][3] = 0.;
+        let mut wet = dry;
+        assert_eq!(dynamics(&mut dry, 0., 0.7), 0);
+        assert_eq!(dynamics(&mut wet, 1., 0.7), 0);
+        assert_eq!(dry[40][3], 0.);
+        assert_eq!(wet[40][3], 0.);
+        assert!(dry[2][0] < wet[2][0] && dry[2][1] > 0.);
+        assert!(dry[79][3] < wet[79][3]);
+        assert_eq!(dynamics(&mut dry, f64::NAN, 0.), -1);
+    }
     #[test]
     fn an_unloaded_tip_never_deposits() {
         let brush = Brush {

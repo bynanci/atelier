@@ -1,6 +1,6 @@
 // The replay view is deliberately separate from the validated, immutable data.
 import C, {type Header, type Log as RawLog} from '../core/chronicle.js'
-import {mix} from '../core/engine.js'
+import {legacyMix as mix} from '../core/engine.js'
 import AtelierBrush from './brush.js'
 import * as AtelierMotion from './motion.js'
 import type {Stroke} from './motion.js'
@@ -107,9 +107,9 @@ function renderer(log:Log, base:HTMLCanvasElement|null = null, originalHand?:HTM
     stack = p && AtelierBrush.layers(p);
   const ink = p && log.source && AtelierInk.painter(p, stack!, log as unknown as Parameters<typeof AtelierInk.painter>[2]);
   const first = studio ? 0 : ink ? 5 : 19;
-  // Keep the intermediate alpha surfaces of dense strokes on the same
-  // readback path. On WebKit even two fresh accelerated canvases can
-  // disagree at a subpixel edge. Never change the original pen surface.
+  // Dense studio logs use incremental checkpoints. Keep all hand buffers
+  // on the same readback path as the live pen, including collection marks.
+  // Accelerated edges can otherwise shift when returning from a 3D view.
   const dense = studio && strokes.reduce((n, s) => n + s.samples.length, 0) > 4096;
   const incremental = !studio || dense;
   let lastIndex = first,
@@ -166,7 +166,10 @@ function renderer(log:Log, base:HTMLCanvasElement|null = null, originalHand?:HTM
     // Only full studio segments enter the checkpoint. A partial tip is
     // redrawn on a separate sheet so it cannot round off the next corner.
     // Collection marks remain one round-joined path, even on a long hold.
-    hand ??= surface(w, height, dense);
+    // Imported, short studio logs are drawn in full on a normal 2D surface.
+    // WebKit rasterizes those edges differently in readback mode. Reserve
+    // it for checkpoint compositing or a matching live marks layer.
+    hand ??= surface(w, height, incremental || !!originalHand);
     if (!incremental) {
       hand.clearRect(0, 0, w, height);
       for (let i = first; i < index; i++)
@@ -177,13 +180,13 @@ function renderer(log:Log, base:HTMLCanvasElement|null = null, originalHand?:HTM
     }
     if (lastIndex > index || (lastIndex === index && completed > visible)) reset();
     while (lastIndex < index) {
-      checkpoint ??= surface(w, height, dense);
+      checkpoint ??= surface(w, height, true);
       const s = strokes[lastIndex++];
       drawHand(checkpoint, s, s.samples.length, studio, null, completed);
       completed = 0;
     }
     if (studio && strokes[index].samples.length > 256 && visible > completed) {
-      checkpoint ??= surface(w, height, dense);
+      checkpoint ??= surface(w, height, true);
       drawHand(checkpoint, strokes[index], visible, true, null, completed);
       completed = visible;
     }
@@ -588,10 +591,11 @@ function player(page:HTMLElement, choice:Choice, zh:boolean, attached:boolean, d
     element(mode, "option", null, t("自然運筆", "Brush motion")).value = "natural";
     element(mode, "option", null, t("轉折按住 · 試看", "Hold at turns · trial")).value = "press";
     element(mode, "option", null, t("分句停頓 · 試看", "Varied waits · trial")).value = "phrase";
+    element(mode, "option", null, t("筆毫與飛白 · 試看", "Bristle drag & dry gaps · trial")).value = "hairs";
     element(mode, "option", null, t("逐筆紀錄", "Individual records")).value = "records";
     mode.onchange = () => {
       const next = mode.value === "natural" ? natural : mode.value === "records" ? raw :
-        AtelierMotion.view(raw, AtelierStudies[h.work??""], mode.value as "press"|"phrase");
+        AtelierMotion.view(raw, AtelierStudies[h.work??""], mode.value as "press"|"phrase"|"hairs");
       if (next === log) return;
       pause();
       const previous = clock;

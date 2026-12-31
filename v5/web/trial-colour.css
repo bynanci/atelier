@@ -1,0 +1,25 @@
+/* v6 local pigment study, opened only from the hand tools. */
+#brush { flex-wrap: wrap; }
+#trial-colour { font-size: .85rem; gap: 8px; }
+#trial-colour[aria-pressed=true]::before, #trial-sheet output::before {
+  content: ""; display: inline-block; width: 1.3rem; height: 1.3rem;
+  background: var(--trial); border: 1px solid #0002; border-radius: 50%;
+}
+#trial-sheet { width: min(26rem, calc(100vw - 2rem)); padding: clamp(1rem, 5vw, 2rem); }
+#trial-sheet h2 { font: 1.8rem var(--serif); margin: 0; }
+#trial-sheet p { font-size: .92rem; color: var(--soft); }
+#trial-sheet label, #trial-sheet output, .trial-pair, .trial-actions {
+  display: flex; align-items: center; gap: 1rem; justify-content: space-between;
+}
+#trial-sheet label { margin-block: .7rem; font-size: .9rem; }
+#trial-sheet input[type=color] { width: 3.5rem; height: 2.5rem; padding: 0; border: 0; cursor: pointer; }
+#trial-sheet select { background: var(--paper); color: inherit; padding: .45rem; border: 1px solid var(--rule); }
+.trial-ramp { display: flex; margin-top: 1.25rem; }
+.trial-ramp i { flex: 1; height: 3.25rem; }
+.trial-amount span { white-space: nowrap; }
+.trial-amount input { flex: 1; min-width: 0; accent-color: var(--rust); }
+#trial-sheet output { justify-content: flex-start; font: 1rem monospace; }
+#trial-sheet output::before { width: 3rem; height: 3rem; }
+.trial-actions { margin-top: 1.25rem; }
+.trial-actions .primary { padding: .6rem 1rem; }
+@media (max-width: 390px) { #trial-sheet .trial-pair label { flex-direction: column; gap: .25rem; } }

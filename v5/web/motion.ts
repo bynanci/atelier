@@ -1,4 +1,5 @@
 /** Playback is a projection. The only copy of the sealed records belongs to the caller. */
+import { projectHair } from '../core/engine.js'
 export type Sample = [x:number,y:number,ms:number,pressure:number,tiltX:number,tiltY:number]
 export type Movement = [ms:number,pressure:number,lift:number,hold:number]
 type Band = 'ghost'|'broad'|'fine'
@@ -150,7 +151,7 @@ function travel(elapsed:number, planted:Hold[]) {
   return elapsed;
 }
 
-export function view(log:Log, packet?:Packet, variant:"natural"|"press"|"phrase" = "natural") {
+export function view(log:Log, packet?:Packet, variant:"natural"|"press"|"phrase"|"hairs" = "natural") {
   const { header, strokes: source } = log;
   if (header.track === "studio") return { header, strokes: source, source: log };
   const known = matches(header, source, packet);
@@ -174,7 +175,15 @@ export function view(log:Log, packet?:Packet, variant:"natural"|"press"|"phrase"
   let time = 0;
   function add(s:Stroke, from:number, to:number) {
     const gap = waits.get(from) ?? source[from].pause_before_ms;
-    if (variant === "press" && s.strands) {
+    if (variant === "hairs" && s.origin === "simulated_study" && s.strands && s.motion && s.motion.length >= 3) {
+      const { dry, seed } = header.surface!;
+      const wet = 1 - dry / 255;
+      const force = s.motion.map(m => m[1] / 255);
+      const strands = s.strands.map((line, k, all) =>
+        projectHair(line, force, wet, all.length === 1 ? 0 : 2*k/(all.length-1)-1, seed + k));
+      s = { ...s, strands };
+    }
+    if ((variant === "press" || variant === "hairs") && s.strands) {
       const holds = turns(s);
       s = { ...s, holds, travelAt: elapsed => travel(elapsed, holds) };
     }

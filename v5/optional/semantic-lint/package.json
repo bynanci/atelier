@@ -1,0 +1,15 @@
+{
+  "name": "@atelier/semantic-lint-local",
+  "private": true,
+  "type": "module",
+  "description": "Explicit offline NLI evaluation outside the Atelier core",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "3.7.2"
+  },
+  "optionalDependencies": {
+    "playwright-core": "1.56.1"
+  }
+}

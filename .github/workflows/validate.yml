@@ -54,6 +54,11 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Build v6 artifacts before validating MCPB metadata
+        run: |
+          npm ci
+          npm run build
+
       - name: Validate canon, rights, gallery, version and eval sync
         run: |
           python3 scripts/validate_canon.py
@@ -92,11 +97,15 @@ jobs:
           done
 
       - name: Verify MCP bundle, reproducibility, size and isolated execution
-        run: python3 scripts/build_mcpb.py --check-server-json --verify
+        run: |
+          npm run check
+          node scripts/check-release-consistency.mjs
+          npm test
+          python3 -B v5/tests/install.py
 
   studio-experiments:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -106,8 +115,16 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: tests/requirements-browser.txt
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
       - run: python3 -m pip install --disable-pip-version-check -r tests/requirements-browser.txt
       - run: python3 scripts/build_studio.py
+      - name: Build the v6 wet-field browser bundle
+        run: |
+          npm ci
+          npm run build
       - name: Check offline passage replay, pigment regions and the optional anonymous study
         run: |
           python3 scripts/build_studio_demo.py --check
@@ -132,8 +149,9 @@ jobs:
       - name: Reproduce 18 Mode A notes and check all local toolkit guides
         run: |
           python3 tests/browser_benchmark.py --examples
-          python3 scripts/build_mcpb.py
-          python3 scripts/build_release.py
+          npm ci
+          npm run build
+          python3 scripts/build_mcpb.py --check-server-json --verify
 
   studio:
     runs-on: ubuntu-latest

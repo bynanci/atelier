@@ -1,7 +1,8 @@
-name: Atelier v5 compatibility
+name: Atelier v6 compatibility
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
   push:
     branches: [main]
 
@@ -9,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: v5-${{ github.ref }}
+  group: v6-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -62,25 +63,45 @@ jobs:
           python-version: '3.12'
       - run: npm ci
       - run: npm run check
-      - run: npm run build
+      - name: Build from the application directory
+        if: matrix.node == '18'
+        run: npm run build --prefix v5
+      - name: Build from the repository root
+        if: matrix.node != '18'
+        run: npm run build
+      - name: Verify release versions, Skill suffixes and Node 18 ESM compatibility
+        run: node scripts/check-release-consistency.mjs
       - run: npm test
       - run: python -B v5/tests/install.py
+      - name: Verify offline film comparisons and reject mutated evidence
+        run: python -B v5/tests/test_ink_artifacts.py
+      - name: Enforce the 256,000-byte MCPB budget and verify its launchers
+        run: python scripts/build_mcpb.py --check-server-json --verify
       - name: Compare motion, logs and 912 PNGs and repeat the build
         if: matrix.os == 'ubuntu-latest' && matrix.node == '24'
         run: |
           python -B v5/tests/descriptions.py
           node v5/tests/tactile-parity.mjs
           cp dist/v5/SHA256SUMS.txt "$RUNNER_TEMP/original.sha256"
+          # npm ships the upstream licence with CRLF. Git checks it out
+          # with LF. Both inputs must yield the exact same distribution.
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("engine/SPECTRAL-LICENSE.txt")
+          p.write_bytes(p.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+          PY
           npm run build
+          node scripts/check-release-consistency.mjs
           cd dist/v5
           sha256sum -c "$RUNNER_TEMP/original.sha256"
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-latest' && matrix.node == '24'
         with:
-          name: atelier-v5-review
+          name: atelier-v6-review
+          retention-days: 14
           if-no-files-found: error
           path: |
-            dist/v5/atelier-5.0.1.zip
+            dist/v5/atelier-6.0.0.zip
             dist/v5/atelier.html
             dist/v5/atelier-skill.zip
             dist/v5/atelier.mcpb
@@ -121,7 +142,7 @@ jobs:
           for worker in "${workers[@]}"; do
             cargo test --locked --release --manifest-path "dist/v5/optional/$worker/Cargo.toml"
           done
-          node dist/v5/optional/build.mjs --offline "${workers[@]}"
+          node dist/v5/optional/build.js --offline "${workers[@]}"
           node v5/tests/native.mjs "${workers[@]}"
   offline:
     runs-on: ubuntu-latest
@@ -149,8 +170,13 @@ jobs:
         run: |
           python3 -m playwright install --with-deps "$ATELIER_BROWSER"
           python3 v5/tests/browser.py chronicle gesture
+          python3 v5/tests/studio_v6.py --engine "$ATELIER_BROWSER"
       - name: Compare v4/v5 pixels, downloads, playback and offline tools
         if: matrix.browser == 'chromium'
         run: |
+          # The pinned shell must deliver real GPU pixels. The workstation
+          # browser must deliver the same poses or use verified 2D fallback.
+          python3 v5/tests/video_v6.py --gpu-reference
+          python3 v5/tests/video_v6.py --loopback-controls
           python3 v5/tests/artwork.py
           python3 v5/tests/browser.py studio paper voice recorder materials brush spacetime surface archive lessons meaning meaning_paint paper_reserve scale styles_multimodal mcp

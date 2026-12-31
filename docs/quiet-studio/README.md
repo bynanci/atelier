@@ -1,5 +1,9 @@
 # 筆尖停下時 · Atelier 的離線實驗
 
+[v6 逐格放大鏡](v6/lens.html) · [試驗方法、數據與限制](v6/README.md)
+
+打開放大鏡，按「慢放 0.1×」。馬遠模擬試筆的畫布、H.264 和 VP9 各自與上一格比較。取消「只看變動處」可查看原始亮度。整份實驗可離線操作。
+
 [從畫室開始](../guide.zh-Hant.md) · [v3.0.0 對照組](../brush-audit/README.md) · [人類觀察計畫](../../evals/brush-trial/README.md)
 
 ## 這一輪月亮 · One moon, three readings

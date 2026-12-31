@@ -3,7 +3,7 @@ import json
 import subprocess
 from pathlib import Path
 
-SERVER = Path(__file__).resolve().with_name("atelier_mcp.mjs")
+SERVER = Path(__file__).resolve().with_name("atelier_mcp.js")
 UI_STUDIO = "ui://atelier/studio"
 UI_WORKS = "dev.bynanci.atelier/works"
 CAPS = {"extensions":{"io.modelcontextprotocol/ui":{"mimeTypes":["text/html;profile=mcp-app"]}}}

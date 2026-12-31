@@ -1,0 +1,1225 @@
+{
+  "fixture": "640x288, two 400 ms passes after two 2015 ms waits",
+  "browsers": {
+    "chromium": "156.0.8078.79"
+  },
+  "movies": [
+    {
+      "name": "1-auto-silent.mp4",
+      "playback": {
+        "chromium": {
+          "seconds": 4.863333,
+          "seen": [
+            {
+              "t": 1.5,
+              "dark": [
+                255,
+                255,
+                255,
+                255
+              ],
+              "digest": 810149760,
+              "shown": 0,
+              "pts": 0,
+              "raw": "I420",
+              "yuv": "a1b21baee5a4a000c866cf5954cf728c264a990bae8408c8e71cfbd317a85bc4"
+            },
+            {
+              "t": 2.65,
+              "dark": [
+                16,
+                255,
+                22,
+                255
+              ],
+              "digest": 19478410,
+              "shown": 2.415,
+              "holdRGB": {
+                "max": 0,
+                "mean": 0,
+                "changed": 0,
+                "values": 8550
+              },
+              "pts": 2415000,
+              "raw": "I420",
+              "holdYUV": {
+                "max": 0,
+                "mean": 0,
+                "changed": 0,
+                "values": 276480
+              },
+              "yuv": "9b2089cfb634fe0fc85018e152692105dd64404f108cc8a7794b534aa9ce4cb1"
+            },
+            {
+              "t": 4.21,
+              "dark": [
+                16,
+                255,
+                22,
+                255
+              ],
+              "digest": 19478410,
+              "shown": 2.415,
+              "holdRGB": {
+                "max": 0,
+                "mean": 0,
+                "changed": 0,
+                "values": 8550
+              },
+              "pts": 2415000,
+              "raw": "I420",
+              "holdYUV": {
+                "max": 0,
+                "mean": 0,
+                "changed": 0,
+                "values": 276480
+              },
+              "yuv": "9b2089cfb634fe0fc85018e152692105dd64404f108cc8a7794b534aa9ce4cb1"
+            },
+            {
+              "t": 4.795,
+              "dark": [
+                16,
+                16,
+                22,
+                22
+              ],
+              "digest": 3751318072,
+              "shown": 4.766667,
+              "pts": 4766667,
+              "raw": "I420",
+              "yuv": "7f181dcf5c8d2d25cd4401bf11c161a7efc0e9fd2abf4cb19caaeb1c2ecbe7a4"
+            },
+            {
+              "t": 3.06,
+              "dark": [
+                16,
+                255,
+                22,
+                255
+              ],
+              "digest": 19478410,
+              "shown": 2.415,
+              "holdRGB": {
+                "max": 0,
+                "mean": 0,
+                "changed": 0,
+                "values": 8550
+              },
+              "pts": 2415000,
+              "raw": "I420",
+              "holdYUV": {
+                "max": 0,
+                "mean": 0,
+                "changed": 0,
+                "values": 276480
+              },
+              "yuv": "9b2089cfb634fe0fc85018e152692105dd64404f108cc8a7794b534aa9ce4cb1"
+            },
+            {
+              "t": 0.55,
+              "dark": [
+                255,
+                255,
+                255,
+                255
+              ],
+              "digest": 810149760,
+              "shown": 0,
+              "pts": 0,
+              "raw": "I420",
+              "yuv": "a1b21baee5a4a000c866cf5954cf728c264a990bae8408c8e71cfbd317a85bc4"
+            }
+          ]
+        }
+      },
+      "sha256": "ce745a113621929f2006e93a8b0b40cd701615f46aceb60d8d30057109094528",
+      "format": "mp4",
+      "codec": "av1",
+      "mode": "quantizer",
+      "audio": null,
+      "path": "canvas2d",
+      "pts": [
+        0,
+        2015000,
+        2033333,
+        2066667,
+        2100000,
+        2133333,
+        2166667,
+        2200000,
+        2233333,
+        2266667,
+        2300000,
+        2333333,
+        2366667,
+        2400000,
+        2415000,
+        4430000,
+        4433333,
+        4466667,
+        4500000,
+        4533333,
+        4566667,
+        4600000,
+        4633333,
+        4666667,
+        4700000,
+        4733333,
+        4766667,
+        4800000,
+        4830000
+      ],
+      "duration": [
+        2015000,
+        18333,
+        33334,
+        33333,
+        33333,
+        33334,
+        33333,
+        33333,
+        33334,
+        33333,
+        33333,
+        33334,
+        33333,
+        15000,
+        2015000,
+        3333,
+        33334,
+        33333,
+        33333,
+        33334,
+        33333,
+        33333,
+        33334,
+        33333,
+        33333,
+        33334,
+        33333,
+        30000,
+        33333
+      ],
+      "supported": [
+        [
+          "av01.0.16M.08",
+          "quantizer",
+          true
+        ],
+        [
+          "av01.0.16M.08",
+          "quantizer",
+          true
+        ]
+      ],
+      "calls": [
+        {
+          "pts": 0,
+          "duration": 2015000,
+          "options": {
+            "keyFrame": true,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 1
+        },
+        {
+          "pts": 2015000,
+          "duration": 18333,
+          "options": {
+            "keyFrame": true,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 2
+        },
+        {
+          "pts": 2033333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 3
+        },
+        {
+          "pts": 2066667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 2100000,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 1
+        },
+        {
+          "pts": 2133333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 1
+        },
+        {
+          "pts": 2166667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 2
+        },
+        {
+          "pts": 2200000,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 3
+        },
+        {
+          "pts": 2233333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 2266667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 2300000,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 2333333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 2366667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 2400000,
+          "duration": 15000,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 2415000,
+          "duration": 2015000,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4430000,
+          "duration": 3333,
+          "options": {
+            "keyFrame": true,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4433333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4466667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4500000,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4533333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4566667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4600000,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4633333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4666667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4700000,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4733333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4766667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4800000,
+          "duration": 30000,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4830000,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "av1": {
+              "quantizer": 14
+            }
+          },
+          "queue": 4
+        }
+      ],
+      "inspection": {
+        "size": 2856,
+        "maxPtsErrorUs": 0,
+        "packetCount": 29,
+        "containerSeconds": 4.863333
+      }
+    },
+    {
+      "name": "2-auto-sound.webm",
+      "playback": {
+        "chromium": {
+          "seconds": 4.88,
+          "seen": [
+            {
+              "t": 1.5,
+              "dark": [
+                255,
+                255,
+                255,
+                255
+              ],
+              "digest": 810149760,
+              "shown": 0,
+              "pts": 0,
+              "raw": "I420",
+              "yuv": "a1b21baee5a4a000c866cf5954cf728c264a990bae8408c8e71cfbd317a85bc4"
+            },
+            {
+              "t": 2.65,
+              "dark": [
+                16,
+                255,
+                22,
+                255
+              ],
+              "digest": 3751318072,
+              "shown": 2.415,
+              "holdRGB": {
+                "max": 0,
+                "mean": 0,
+                "changed": 0,
+                "values": 8550
+              },
+              "pts": 2415000,
+              "raw": "I420",
+              "holdYUV": {
+                "max": 0,
+                "mean": 0,
+                "changed": 0,
+                "values": 276480
+              },
+              "yuv": "f76705bb6e5eda026c00998d33ac6939e5be4a4835c1dfb32ad570992ddbcb67"
+            },
+            {
+              "t": 4.21,
+              "dark": [
+                16,
+                255,
+                22,
+                255
+              ],
+              "digest": 3751318072,
+              "shown": 2.415,
+              "holdRGB": {
+                "max": 0,
+                "mean": 0,
+                "changed": 0,
+                "values": 8550
+              },
+              "pts": 2415000,
+              "raw": "I420",
+              "holdYUV": {
+                "max": 0,
+                "mean": 0,
+                "changed": 0,
+                "values": 276480
+              },
+              "yuv": "f76705bb6e5eda026c00998d33ac6939e5be4a4835c1dfb32ad570992ddbcb67"
+            },
+            {
+              "t": 4.795,
+              "dark": [
+                16,
+                16,
+                22,
+                22
+              ],
+              "digest": 3751318072,
+              "shown": 4.767,
+              "pts": 4767000,
+              "raw": "I420",
+              "yuv": "1ab98107f12cc26bb70dae0ecfdd17cf3f81db04c849dd879609e4bdaf96d604"
+            },
+            {
+              "t": 3.06,
+              "dark": [
+                16,
+                255,
+                22,
+                255
+              ],
+              "digest": 3751318072,
+              "shown": 2.415,
+              "holdRGB": {
+                "max": 0,
+                "mean": 0,
+                "changed": 0,
+                "values": 8550
+              },
+              "pts": 2415000,
+              "raw": "I420",
+              "holdYUV": {
+                "max": 0,
+                "mean": 0,
+                "changed": 0,
+                "values": 276480
+              },
+              "yuv": "f76705bb6e5eda026c00998d33ac6939e5be4a4835c1dfb32ad570992ddbcb67"
+            },
+            {
+              "t": 0.55,
+              "dark": [
+                255,
+                255,
+                255,
+                255
+              ],
+              "digest": 810149760,
+              "shown": 0,
+              "pts": 0,
+              "raw": "I420",
+              "yuv": "a1b21baee5a4a000c866cf5954cf728c264a990bae8408c8e71cfbd317a85bc4"
+            }
+          ]
+        }
+      },
+      "sha256": "ed683a0da2ed42f34e62c3d41fa6018104d9b57722a09ccd56b3fa2b50a120a9",
+      "format": "webm",
+      "codec": "vp9",
+      "mode": "quantizer",
+      "audio": "opus",
+      "path": "canvas2d-fallback",
+      "pts": [
+        0,
+        2015000,
+        2033333,
+        2066667,
+        2100000,
+        2133333,
+        2166667,
+        2200000,
+        2233333,
+        2266667,
+        2300000,
+        2333333,
+        2366667,
+        2400000,
+        2415000,
+        4430000,
+        4433333,
+        4466667,
+        4500000,
+        4533333,
+        4566667,
+        4600000,
+        4633333,
+        4666667,
+        4700000,
+        4733333,
+        4766667,
+        4800000,
+        4830000
+      ],
+      "duration": [
+        2015000,
+        18333,
+        33334,
+        33333,
+        33333,
+        33334,
+        33333,
+        33333,
+        33334,
+        33333,
+        33333,
+        33334,
+        33333,
+        15000,
+        2015000,
+        3333,
+        33334,
+        33333,
+        33333,
+        33334,
+        33333,
+        33333,
+        33334,
+        33333,
+        33333,
+        33334,
+        33333,
+        30000,
+        33333
+      ],
+      "supported": [
+        [
+          "vp09.00.10.08",
+          "quantizer",
+          true
+        ]
+      ],
+      "calls": [
+        {
+          "pts": 0,
+          "duration": 2015000,
+          "options": {
+            "keyFrame": true,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 1
+        },
+        {
+          "pts": 2015000,
+          "duration": 18333,
+          "options": {
+            "keyFrame": true,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 2
+        },
+        {
+          "pts": 2033333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 3
+        },
+        {
+          "pts": 2066667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 2100000,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 1
+        },
+        {
+          "pts": 2133333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 1
+        },
+        {
+          "pts": 2166667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 2
+        },
+        {
+          "pts": 2200000,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 3
+        },
+        {
+          "pts": 2233333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 2266667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 2300000,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 2333333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 2366667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 1
+        },
+        {
+          "pts": 2400000,
+          "duration": 15000,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 1
+        },
+        {
+          "pts": 2415000,
+          "duration": 2015000,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 1
+        },
+        {
+          "pts": 4430000,
+          "duration": 3333,
+          "options": {
+            "keyFrame": true,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 1
+        },
+        {
+          "pts": 4433333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 2
+        },
+        {
+          "pts": 4466667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 3
+        },
+        {
+          "pts": 4500000,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4533333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4566667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4600000,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4633333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4666667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4700000,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4733333,
+          "duration": 33334,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 4
+        },
+        {
+          "pts": 4766667,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 1
+        },
+        {
+          "pts": 4800000,
+          "duration": 30000,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 1
+        },
+        {
+          "pts": 4830000,
+          "duration": 33333,
+          "options": {
+            "keyFrame": false,
+            "vp9": {
+              "quantizer": 0
+            }
+          },
+          "queue": 1
+        }
+      ],
+      "inspection": {
+        "size": 17408,
+        "maxPtsErrorUs": 333,
+        "packetCount": 29,
+        "containerSeconds": 4.88,
+        "activePeak": 0.04888957366347313,
+        "waitPeak": 4.046300148274895e-07,
+        "pcmSeconds": 4.8735
+      }
+    }
+  ],
+  "webmTiming": {
+    "plans": 1440,
+    "naiveCollisions": 78,
+    "packets": 392742,
+    "maxShiftUs": 750
+  },
+  "direct": {
+    "path": "rejected",
+    "rendered": 0
+  },
+  "blankTransfer": {
+    "path": "canvas2d-fallback",
+    "playback": {
+      "seconds": 4.863,
+      "seen": [
+        {
+          "t": 1.5,
+          "dark": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "digest": 810149760,
+          "shown": 0,
+          "pts": 0,
+          "raw": "I420",
+          "yuv": "a1b21baee5a4a000c866cf5954cf728c264a990bae8408c8e71cfbd317a85bc4"
+        },
+        {
+          "t": 2.65,
+          "dark": [
+            16,
+            255,
+            22,
+            255
+          ],
+          "digest": 3751318072,
+          "shown": 2.415,
+          "holdRGB": {
+            "max": 0,
+            "mean": 0,
+            "changed": 0,
+            "values": 8550
+          },
+          "pts": 2415000,
+          "raw": "I420",
+          "holdYUV": {
+            "max": 0,
+            "mean": 0,
+            "changed": 0,
+            "values": 276480
+          },
+          "yuv": "f76705bb6e5eda026c00998d33ac6939e5be4a4835c1dfb32ad570992ddbcb67"
+        },
+        {
+          "t": 4.21,
+          "dark": [
+            16,
+            255,
+            22,
+            255
+          ],
+          "digest": 3751318072,
+          "shown": 2.415,
+          "holdRGB": {
+            "max": 0,
+            "mean": 0,
+            "changed": 0,
+            "values": 8550
+          },
+          "pts": 2415000,
+          "raw": "I420",
+          "holdYUV": {
+            "max": 0,
+            "mean": 0,
+            "changed": 0,
+            "values": 276480
+          },
+          "yuv": "f76705bb6e5eda026c00998d33ac6939e5be4a4835c1dfb32ad570992ddbcb67"
+        },
+        {
+          "t": 4.795,
+          "dark": [
+            16,
+            16,
+            22,
+            22
+          ],
+          "digest": 3751318072,
+          "shown": 4.767,
+          "pts": 4767000,
+          "raw": "I420",
+          "yuv": "1ab98107f12cc26bb70dae0ecfdd17cf3f81db04c849dd879609e4bdaf96d604"
+        },
+        {
+          "t": 3.06,
+          "dark": [
+            16,
+            255,
+            22,
+            255
+          ],
+          "digest": 3751318072,
+          "shown": 2.415,
+          "holdRGB": {
+            "max": 0,
+            "mean": 0,
+            "changed": 0,
+            "values": 8550
+          },
+          "pts": 2415000,
+          "raw": "I420",
+          "holdYUV": {
+            "max": 0,
+            "mean": 0,
+            "changed": 0,
+            "values": 276480
+          },
+          "yuv": "f76705bb6e5eda026c00998d33ac6939e5be4a4835c1dfb32ad570992ddbcb67"
+        },
+        {
+          "t": 0.55,
+          "dark": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "digest": 810149760,
+          "shown": 0,
+          "pts": 0,
+          "raw": "I420",
+          "yuv": "a1b21baee5a4a000c866cf5954cf728c264a990bae8408c8e71cfbd317a85bc4"
+        }
+      ]
+    }
+  },
+  "controls": {
+    "context": "local route",
+    "status": "Exported \u00b7 vp9 + opus \u00b7 41 frames",
+    "file": "brush-sound.webm",
+    "bytes": 434965,
+    "microphoneRequests": 0
+  }
+}

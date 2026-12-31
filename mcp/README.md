@@ -1,6 +1,6 @@
-# Atelier Read-Only MCP Server (`atelier-canon` v2.5.0)
+# Atelier Read-Only MCP Server (`atelier-canon` v6.0.0)
 
-`mcp/atelier_mcp.py` is an optional, **zero-dependency** (Python 3.10+ standard library only), read-only JSON-RPC 2.0 stdio MCP server backed by `skills/atelier/references/` and `skills/atelier/scripts/query_canon.py`.
+The v6 toolkit and MCPB start `mcp/atelier_mcp.js` under **Node.js 18+**. This read-only JSON-RPC 2.0 stdio server uses the bundled references and Wasm. The [TypeScript source](../v5/mcp/server.ts) and the independent [Python reference](atelier_mcp.py) live in the repository. Neither installed package needs a network or an npm install.
 
 Each stdio line contains one JSON-RPC message. The server accepts at most 128 nested arrays or objects and 4,300 decimal digits per integer. Brackets inside quoted descriptions do not count. A malformed or over-limit message returns `-32700` and leaves the session ready for the next line.
 
@@ -48,11 +48,11 @@ The input limit is 4,096 characters. General filters apply before matching. The 
 
 For a painted draft, `atelier_spoken_mirror` and `atelier_visual_direction` carry the support, pigment and binder, tool motion and selective edges into the brief. The speaker's stated colours, medium, exclusions and unfinished marks take precedence. A matched work can supply handling without introducing a new subject. `atelier_anti_slop_audit` distinguishes explicitly named objects from generic additions. Keep the viewer's note separate from the author's words.
 
-The MCPB contains the Skill icon and local UI. It excludes study images, private reports and evaluation dependencies. The read-only tools and resources keep their existing result shapes. For a text-only study of one work, use `python3 skills/atelier/scripts/tactile_paint.py --id hishida-shunso-fallen-leaves-1909 --format brief --lang zh` from the repository root.
+The MCPB contains the Skill icon and local UI. It excludes study images, private reports and evaluation dependencies. The read-only tools and resources keep their existing result shapes. For a text-only study of one work, use `node skills/atelier/scripts/tactile_paint.js --id hishida-shunso-fallen-leaves-1909 --format brief --lang zh` from the extracted toolkit.
 
 ## Quiet Studio · optional MCP Apps
 
-Atelier implements [SEP-1865, 2026-01-26](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx) using Python’s standard library and a single inline HTML document. The Apps protocol date is independent of the MCP transport date.
+Atelier implements [SEP-1865, 2026-01-26](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx) using an inline HTML document with no external SDK. The Apps protocol date is independent of the MCP transport date.
 
 A modern host sends this metadata on discovery **and each subsequent request** for the interactive variant. A request without it stays text-only. This enables separate clients to use the same stateless service.
 
@@ -87,7 +87,7 @@ Open **Study a stroke in four steps** below a work to move between paper, wash, 
 
 For a negotiated view only, each public work in `_meta["dev.bynanci.atelier/works"]` includes a `study` recipe. The server creates it from a canon ID. It contains sampled bristles, a wash grid, colours and notes. The renderer validates its dimensions and never interprets it as HTML. The isolated view has no import, export, file access or network permission. Without all three UI assets the server falls back to its ordinary responses.
 
-The bundle includes the shared brush renderer and styles, the runtime JSON and the seven served Markdown guides. The separate Skill archive includes all reading guides. Both run without extra Python packages.
+The bundle includes the shared brush renderer and styles, the runtime JSON and the seven served Markdown guides. The separate Skill archive includes all reading guides. Both use the same offline Node runtime.
 
 ## Exposed Primitives
 
@@ -118,7 +118,7 @@ Invalid, unknown, or path-traversal URIs always return JSON-RPC **`-32602`** wit
 | `atelier://artwork/{id}` | `application/json` | Exact artwork entry from `skills/atelier/references/canon.json` (incl. `artist_thinking`, `physical_medium` & opt-in IIIF) |
 | `atelier://artwork/{id}/tokens.css` | `text/css` | Luminance-sorted Mode B CSS tokens via `query_canon.format_css()` |
 | `atelier://artwork/{id}/tokens.dtcg.json` | `application/design-tokens+json` | W3C DTCG `2025.10` OKLCH + hex fallback JSON via `query_canon.format_dtcg()` |
-| `atelier://artwork/{id}/tactility.json` | `application/json` | Physical medium preset, 10-band spectral Kubelka–Munk mixes & capillary/feibai/impasto parameters via `tactile_paint.py` |
+| `atelier://artwork/{id}/tactility.json` | `application/json` | Physical medium preset, compatible Kubelka–Munk mixes and capillary, feibai and impasto parameters |
 | `atelier://pairings/{emotion}` | `text/markdown` | Filtered section of `curatorial-pairings.md` for a valid `emotion_group` |
 
 ### 3 Slash-Command Prompts
@@ -133,7 +133,26 @@ Unknown prompt names or missing/invalid arguments return JSON-RPC **`-32602`**.
 
 ---
 
-## Configuration & Platform Notes
+## Node configuration
+
+Install the MCPB or use the generated `mcp/mcp_config.example.json` inside the extracted toolkit. For a source checkout, run `npm ci` and `npm run build` first and use the paths inside `dist/v5/`. Set an absolute path to `node` if your desktop client uses a different PATH.
+
+```json
+{
+  "mcpServers": {
+    "atelier": {
+      "command": "node",
+      "args": ["/absolute/path/to/atelier/mcp/atelier_mcp.js"]
+    }
+  }
+}
+```
+
+On Windows, supply a single JSON string such as `"C:\\Users\\Your Name\\atelier\\mcp\\atelier_mcp.js"`. Leave the companion files in place. Test the extracted server from the toolkit root with `node mcp/atelier_mcp.js --self-test --stdio-smoke-test`.
+
+## Python reference in the source checkout
+
+Use the following instructions only for reproducing the independent reference. Select a single server per client.
 
 ### macOS / Linux (`python3`)
 
@@ -195,10 +214,10 @@ python "C:\Users\Your Name\atelier\mcp\atelier_mcp.py" --stdio-smoke-test
 # In-process unit self-test (all modern + legacy methods, tools, resources, prompts, errors)
 python3 mcp/atelier_mcp.py --self-test
 
-# Subprocess 32-frame stdio smoke test across both host capabilities (real stdin/stdout pipe & purity check)
+# Exercise both host capabilities over real stdio
 python3 mcp/atelier_mcp.py --stdio-smoke-test
 
-# Build deterministic zero-dependency atelier.mcpb and verify in an isolated temp directory
+# Verify the generated Node MCPB from an isolated directory after npm run build
 python3 scripts/build_mcpb.py --verify
 
 # Verify server.json (Official MCP Registry io.github.bynanci/atelier) matches deterministic .mcpb SHA-256

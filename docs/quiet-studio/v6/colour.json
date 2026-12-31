@@ -1,0 +1,34 @@
+{
+  "reference": "spectral.js@3.0.0",
+  "sha256": "dbaa1a8b44d2c734b48b6d44777b1f182c9740e9220d2cbded02002c8e6d271a",
+  "node": "v18.20.4",
+  "colours": 189,
+  "weights": [
+    0.1,
+    0.25,
+    0.5,
+    0.75,
+    0.9
+  ],
+  "example": {
+    "reference": "639459",
+    "legacy": 25.108941350741077,
+    "spectral": 0
+  },
+  "legacy": {
+    "exact": 2148,
+    "count": 88830,
+    "mean": 7.960310038625746,
+    "median": 3.3529733038059115,
+    "p95": 31.737051297965643,
+    "max": 66.87457242080617
+  },
+  "spectral": {
+    "exact": 88830,
+    "count": 88830,
+    "mean": 0,
+    "median": 0,
+    "p95": 0,
+    "max": 0
+  }
+}

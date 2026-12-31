@@ -2,7 +2,10 @@
 import json
 import re
 import shutil
+import threading
 import tempfile
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -71,12 +74,15 @@ RUN = """async name=>{
   const w=ATELIER_CANON.find(x=>x.id==='vermeer-milkmaid-1658');
   const p=AtelierStudies[w.id],raw=AtelierChronicle.study(w,p);
   const view=AtelierMotion.view(raw,p),F=AtelierWetfield;
-  const src=F.source(view,AtelierMaterialData.physical[p.preset],name==='webgpu');
+  // Keep headless SwiftShader on the 1× reference grid. The 3× grid is a
+  // physical-device measurement gate, not a software-raster CI benchmark.
+  const src=F.source(view,AtelierMaterialData.physical[p.preset]);
   const api=name==='webgpu'?await AtelierWetGPU.gpuField(src):name==='webgl2'?AtelierWetGPU.glField(src):F.canvasField(src);
   const field=F.solver(src,api);
   try {
     const t=src.clock.items[2].start+1250;
     const first=await field.read(t);
+    const firstHeight=src.height.slice();
     const mass=first.reduce((a,b)=>a+b,0);
     await field.read(t+280);await field.read(t-300);
     const second=await field.read(t);
@@ -89,7 +95,17 @@ RUN = """async name=>{
     F.shade(src,first,shade,t);
     let lights=0;
     for(let i=0;i<shade.length;i+=4) if(shade[i]===255&&shade[i+3]) lights++;
-    return {name:field.name,mass,same,clean,distinct,lights,w:src.w,h:src.h};
+    const heightSame=firstHeight.every((v,i)=>src.height[i]===v);
+    const raised=src.height.some(v=>v>0);
+    const inkWork=ATELIER_CANON.find(x=>x.physical_medium?.medium_preset==='raw_xuan_ink');
+    const inkPacket=AtelierStudies[inkWork.id],inkView=AtelierMotion.view(AtelierChronicle.study(inkWork,inkPacket),inkPacket);
+    const inkSrc=F.source(inkView,AtelierMaterialData.physical.raw_xuan_ink);
+    const blank={name:'fixture',step(){},reset(){},close(){},read(){return new Uint8Array(4*inkSrc.w*inkSrc.h)}};
+    const inkField=F.solver(inkSrc,blank);
+    await inkField.read(inkSrc.clock.items[2].start+128);
+    const inkFlat=inkSrc.relief===0&&inkSrc.height.every(v=>v===0);
+    inkField.close();
+    return {name:field.name,mass,same,clean,distinct,lights,raised,heightSame,relief:src.relief,inkFlat,w:src.w,h:src.h};
   } finally {field.close()}
 }"""
 
@@ -157,51 +173,72 @@ def check_ui(page, output):
 
 def main():
     errors = []
-    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
-        with pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"),
-                                args=FLAGS) as browser:
-            context = browser.new_context(offline=True, reduced_motion="no-preference")
-            page = context.new_page()
-            page.set_default_timeout(15000)
-            page.route(re.compile("^https?://"), lambda r: (errors.append(r.request.url), r.abort()))
-            page.on("pageerror", lambda e: errors.append(str(e)))
-            page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-            page.goto((ROOT / "dist/atelier.html").as_uri())
-            for name in ["canvas2d", "webgl2", "webgpu"]:
-                report = page.evaluate(RUN, name)
-                assert report["name"] == name and report["w"] == (640 if name == "webgpu" else 320)
-                assert all(report[k] for k in ("same", "clean", "distinct", "lights", "mass")), report
-                print("PASS", report, flush=True)
-            # A 180-unit drop on a flat sheet leaves 167 after capillary
-            # uptake and evaporation. The next step streams 4/9, 1/9, 1/36
-            # before losses. At a corner the outward packets bounce back.
-            pulse = page.evaluate(PULSE)
-            def nonzero(key):
-                return {i: n for i, n in enumerate(pulse[key]) if n}
-            assert nonzero("first") == {40: 167}
-            assert nonzero("second") == {
-                30: 2, 31: 15, 32: 2, 39: 15, 40: 68, 41: 15, 48: 2, 49: 15, 50: 2,
-            }, pulse
-            assert nonzero("edge") == {0: 116, 1: 15, 9: 15, 10: 2}, pulse
-            assert pulse["third"][22] == pulse["third"][58] == 3 and pulse["dry"], pulse
-            print("PASS D2Q9 pulse, outward momentum, reflection, drying and reset", flush=True)
-            check_ui(page, Path(tmp))
-            page.evaluate("""() => {
-              Object.defineProperty(navigator, "gpu", {value:null});
-              const get=HTMLCanvasElement.prototype.getContext;
-              HTMLCanvasElement.prototype.getContext=function(type,...others) {
-                return type==='webgl2'?null:get.call(this,type,...others)
-              };
-              AtelierReplay.open({zh:false,work:ATELIER_CANON[0]});
-            }""")
-            page.click(".ar-material summary")
-            page.select_option(".wf-mode", "webgpu")
-            page.click(".wf-look")
-            expect(page.locator(".wf-plane")).to_have_attribute("data-backend", "canvas2d")
-            page.locator(".ar-seek").press("End")
-            expect(page.locator(".wf-plane")).to_be_hidden()
-            assert not errors, errors
-            print("PASS no GPU, exact dry end, 0 external requests")
+    class QuietHandler(SimpleHTTPRequestHandler):
+        def log_message(self, *_args):
+            pass
+    handler = partial(QuietHandler, directory=str(ROOT / "dist/v5"))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        try:
+            with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+                with pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"),
+                                        args=FLAGS) as browser:
+                    context = browser.new_context(reduced_motion="no-preference")
+                    page = context.new_page()
+                    page.set_default_timeout(15000)
+                    def block_external(route):
+                        if route.request.url.startswith(base + "/"):
+                            route.continue_()
+                        else:
+                            errors.append(route.request.url)
+                            route.abort()
+                    page.route(re.compile("^https?://"), block_external)
+                    page.on("pageerror", lambda e: errors.append(str(e)))
+                    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+                    page.goto(base + "/atelier.html")
+                    for name in ["canvas2d", "webgl2", "webgpu"]:
+                        report = page.evaluate(RUN, name)
+                        if name == "webgpu":
+                            assert report["name"].startswith("webgpu") and (report["w"], report["h"]) == (320, 144), report
+                        else:
+                            assert report["name"] == name and (report["w"], report["h"]) == (320, 144), report
+                        assert all(report[k] for k in ("same", "clean", "distinct", "lights", "mass", "raised", "heightSame", "inkFlat")), report
+                        print("PASS", report, flush=True)
+                    # A 180-unit drop on a flat sheet leaves 167 after capillary
+                    # uptake and evaporation. The next step streams 4/9, 1/9, 1/36
+                    # before losses. At a corner the outward packets bounce back.
+                    pulse = page.evaluate(PULSE)
+                    def nonzero(key):
+                        return {i: n for i, n in enumerate(pulse[key]) if n}
+                    assert nonzero("first") == {40: 167}
+                    assert nonzero("second") == {
+                        30: 2, 31: 15, 32: 2, 39: 15, 40: 68, 41: 15, 48: 2, 49: 15, 50: 2,
+                    }, pulse
+                    assert nonzero("edge") == {0: 116, 1: 15, 9: 15, 10: 2}, pulse
+                    assert pulse["third"][22] == pulse["third"][58] == 3 and pulse["dry"], pulse
+                    print("PASS D2Q9 pulse, outward momentum, reflection, drying and reset", flush=True)
+                    check_ui(page, Path(tmp))
+                    page.evaluate("""() => {
+                      Object.defineProperty(navigator, "gpu", {value:null});
+                      const get=HTMLCanvasElement.prototype.getContext;
+                      HTMLCanvasElement.prototype.getContext=function(type,...others) {
+                        return type==='webgl2'?null:get.call(this,type,...others)
+                      };
+                      AtelierReplay.open({zh:false,work:ATELIER_CANON[0]});
+                    }""")
+                    page.click(".ar-material summary")
+                    page.select_option(".wf-mode", "webgpu")
+                    page.click(".wf-look")
+                    expect(page.locator(".wf-plane")).to_have_attribute("data-backend", "canvas2d")
+                    page.locator(".ar-seek").press("End")
+                    expect(page.locator(".wf-plane")).to_be_hidden()
+                    assert not errors, errors
+                    print("PASS no GPU, exact dry end, 0 external requests")
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
 
 
 if __name__ == "__main__":

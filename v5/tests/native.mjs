@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url'
 const kit = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../dist/v5')
 const cwd = mkdtempSync(join(tmpdir(), 'Atelier 測試 '))
 const scripts = 'skills/atelier/scripts/'
-const voice = 'optional/voice/voice.mjs'
-const sign = 'optional/c2pa/sign_draft.mjs'
+const voice = 'optional/voice/voice.js'
+const sign = 'optional/c2pa/sign_draft.js'
 const env = { ...process.env, PATH: '' }
 delete env.NODE_OPTIONS
 delete env.ATELIER_ROOT
@@ -32,9 +32,9 @@ function transcript() {
   const args = ['describe', input, '--lang', 'both']
   assert.deepEqual(
     run(voice, args),
-    run(scripts + 'query_canon.mjs', ['--describe', words + '\n', '--lang', 'both']),
+    run(scripts + 'query_canon.js', ['--describe', words + '\n', '--lang', 'both']),
   )
-  run(voice, [...args, '--query=bad.mjs'], false)
+  run(voice, [...args, '--query=bad.js'], false)
   assert.equal(readFileSync(input, 'utf8'), '\uFEFF' + words + '\r\n')
   console.log('PASS editable transcript, local launcher and stdin query')
 }
@@ -42,7 +42,7 @@ function transcript() {
 function decode() {
   const image = join(cwd, 'raw.ppm')
   const render = (path) =>
-    run(scripts + 'media_transfer.mjs', [
+    run(scripts + 'media_transfer.js', [
       '--image',
       path,
       '--width',
@@ -135,7 +135,7 @@ function provenance() {
   const png = readFileSync(join(cwd, 'draft.png'))
   assert.ok(png.includes('c2pa.ai-disclosure') && !png.includes('eXIf'))
   const log = join(cwd, '試筆.jsonl')
-  const input = run(scripts + 'tactile_paint.mjs', [
+  const input = run(scripts + 'tactile_paint.js', [
     '--id',
     'fan-kuan-travelers-1000',
     '--format',
@@ -145,9 +145,26 @@ function provenance() {
   const args = ['--chronicle', log, '--out', 'replay.png', ...flags]
   assert.match(String(run(sign, args)), /trust unverified/)
   run(sign, args, false)
-  const verify = scripts + 'verify_chronicle_chain.mjs'
+  const verify = scripts + 'verify_chronicle_chain.js'
   assert.match(String(run(verify, [log, '--signed', 'replay.png'])), /OK 19 strokes/)
   run(verify, [log, '--signed', 'draft.png'], false)
+  for (const [provider, label, policy] of [
+    ['dhash64', 'dev.bynanci.atelier.soft-binding', 'allowed'],
+    ['iscc', 'c2pa.soft-binding', 'constrained'],
+  ]) {
+    const name = provider + '.png'
+    const command = ['--chronicle', log, '--out', name, ...flags, '--soft-binding', provider, '--tdm-policy', policy]
+    if (policy === 'constrained') {
+      run(sign, command, false)
+      assert.equal(existsSync(join(cwd, name)), false)
+      command.push('--tdm-constraint', '請先取得作者的書面授權')
+    }
+    assert.match(String(run(sign, command)), /no DRM/)
+    const file = readFileSync(join(cwd, name))
+    assert.ok(file.includes(label) && file.includes('cawg.training-mining') && !file.includes('cawg.identity'))
+    const verified = String(run(verify, [log, '--signed', name]))
+    assert.ok(verified.includes('CAWG TDM ' + policy) && verified.includes('signer trust unverified'))
+  }
   const changed = readFileSync(join(cwd, 'replay.png'))
   const i = changed.indexOf('algorithmicMedia')
   assert.ok(i > 0)
@@ -155,7 +172,7 @@ function provenance() {
   writeFileSync(join(cwd, 'changed.png'), changed)
   run(verify, [log, '--signed', 'changed.png'], false)
   assert.deepEqual(readFileSync(log), input)
-  console.log('PASS offline AI draft, signed replay, untrusted chain, tamper and overwrite rejection')
+  console.log('PASS offline AI draft, replay, CAWG policies, dHash and ISCC, untrusted chain, tamper and overwrite rejection')
 }
 
 try {

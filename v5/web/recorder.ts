@@ -1,21 +1,29 @@
 import {crc32, fields} from '../core/zip.js'
-import type {Header,Stroke,Log} from '../core/chronicle.js'
+import type {Header,Log} from '../core/chronicle.js'
+import type {Stroke} from './motion.js'
+import {frictionTrack, type Sound} from './record-audio.js'
+import {gpuTransfer} from './record-frame.js'
+import {schedule,frameOptions,firstSupported,planDurationUs,muxTimeline} from './codec-profile.js'
 
-interface Moment {index:number;stage:number;elapsed:number;visible:number;stroke:Stroke}
+interface Moment {index:number;stage:number;elapsed:number;visible:number;stroke:Stroke;blend:number;pause?:unknown}
 interface Clock {
  duration:number
- items:{index:number,wait:number,end:number}[]
+ items:{index:number,wait:number,start:number,end:number}[]
  at(time:number,index?:number):Moment
 }
-interface Plan {count:number;fps:number;at(i:number):Moment}
+interface Plan {
+  count:number;fps:number;at(i:number):Moment;atAudio?:(us:number)=>Moment
+  timestampUs(i:number):number;durationUs(i:number):number
+}
 type Render=(i:number)=>HTMLCanvasElement
 type Progress=(n:number,total:number)=>void
 interface Job {
   plan:Plan, canvas:HTMLCanvasElement, render:Render, format:string, stream?:FileSystemWritableFileStream|null
-  signal:AbortSignal, progress:Progress, bitrateScale?:number
+  signal:AbortSignal, progress:Progress, bitrateScale?:number, gpu?:boolean, sound?:Sound
 }
 type Encoding={
- count:number,fps:number,config:VideoEncoderConfig,render:Render,signal:AbortSignal,
+ count:number,fps:number,config:VideoEncoderConfig,render:Render,signal?:AbortSignal,bitrateScale?:number,
+  timestampUs?:(i:number)=>number,durationUs?:(i:number)=>number,
  progress?:Progress,runtime?:Pick<typeof globalThis,'VideoFrame'|'VideoEncoder'>,
  write:(chunk:EncodedVideoChunk,metadata?:EncodedVideoChunkMetadata)=>Promise<void>
 }
@@ -23,17 +31,21 @@ interface Controls {
  page:HTMLElement, base:HTMLCanvasElement|null, zh:boolean, pause:()=>void,
  settings:(records:boolean)=>{clock:Clock,log:Log & {source?:Log},speed:number}
 }
-interface Multiplexer {
+export interface Multiplexer {
+ canEncodeVideo(codec:string,options:{width:number,height:number,frameRate:number,fullCodecString:string}):Promise<boolean>
+ canEncodeAudio(codec:string,options:{sampleRate:number,numberOfChannels:number,fullCodecString:string}):Promise<boolean>
  StreamTarget:new(stream:WritableStream,options:{chunked:boolean,chunkSize:number})=>{buffer?:ArrayBuffer}
  BufferTarget:new()=>{buffer:ArrayBuffer}
  Output:new(options:{target:object,format:object})=>{
-   state:string,start():Promise<void>,addVideoTrack(source:object,settings:{frameRate:number}):void,
+   state:string,start():Promise<void>,addVideoTrack(source:object):void,addAudioTrack(source:object):void,
+   setMetadataTags(tags:{creationTime:null}):void,
    finalize():Promise<void>,cancel():Promise<void>
  }
  Mp4OutputFormat:new(options:{fastStart:false|'in-memory'})=>object
  WebMOutputFormat:new()=>object
  EncodedVideoPacketSource:new(codec:string)=>{add(packet:object,meta?:EncodedVideoChunkMetadata):Promise<void>}
- EncodedPacket:{fromEncodedChunk(chunk:EncodedVideoChunk):object}
+ EncodedAudioPacketSource:new(codec:string)=>{add(packet:object,meta?:EncodedAudioChunkMetadata):Promise<void>}
+ EncodedPacket:{fromEncodedChunk(chunk:EncodedVideoChunk|EncodedAudioChunk):{clone(overrides:{timestamp:number,duration:number}):object}}
 }
 declare const AtelierReplay:{
  renderer(log:Log,base:HTMLCanvasElement|null):(ctx:CanvasRenderingContext2D,m:Moment)=>void
@@ -45,68 +57,13 @@ declare const AtelierReplay:{
 const host=globalThis as typeof globalThis & {AtelierMux?:Multiplexer,
  showSaveFilePicker?:(options:{suggestedName:string})=>Promise<FileSystemFileHandle>}
 export function recorder(bundledMux:(()=>Multiplexer)|null) {
-  const CAP = 128 * 1024 * 1024,
-    MAX_FRAMES = 18000;
+  const CAP = 128 * 1024 * 1024;
   const HIGH_WATER = 4,
     MAX_OUTSTANDING = 16;
-  function checkAbort(signal:AbortSignal) {
+  function checkAbort(signal?:AbortSignal) {
     if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
   }
   const stamp = (i:number, fps:number) => Math.round((1e6 * i) / fps);
-
-  // every=0 samples the clock, including partial pen paths. Positive N keeps
-  // one frame per N strokes. Ma holds the prior frame, never a future mark.
-  function schedule(clock:Clock, { every = 0, fps = every ? 12 : 30, speed = 1 }: {every?:number,fps?:number,speed?:number} = {}) {
-    if (
-      !Number.isInteger(fps) ||
-      fps < 1 ||
-      fps > 60 ||
-      !Number.isInteger(every) ||
-      every < 0 ||
-      every > 10000 ||
-      !Number.isFinite(speed) ||
-      speed < 0.25 ||
-      speed > 8 ||
-      !clock.items.length
-    )
-      throw Error("Invalid timing");
-    const frames:{time:number,index?:number}[] = [];
-    if (!every) {
-      const count = Math.ceil((clock.duration * fps) / (1000 * speed));
-      if (count >= MAX_FRAMES) throw RangeError("Frame budget");
-      for (let i = 0; i < count; i++) frames.push({ time: (i * 1000 * speed) / fps });
-      frames.push({ time: clock.duration });
-    } else {
-      let wait = 0,
-        held = 0;
-      for (const e of clock.items) {
-        wait += e.wait;
-        const through = Math.round((wait * fps) / (1000 * speed));
-        if (frames.length + through - held >= MAX_FRAMES) throw RangeError("Frame budget");
-        if (held < through) {
-          // Even inside the first group the preceding pen has landed. Hold
-          // that exact state instead of skipping the gap or exposing a later pen.
-          const previous = clock.items[e.index - 1];
-          const hold = previous ? { time: previous.end, index: previous.index } : { time: 0, index: 0 };
-          while (held < through) {
-            frames.push(hold);
-            held++;
-          }
-        }
-        if ((e.index + 1) % every === 0 || e.index === clock.items.length - 1)
-          frames.push({ time: e.end, index: e.index });
-      }
-    }
-    if (frames.length > MAX_FRAMES) throw RangeError("Frame budget");
-    return {
-      fps,
-      count: frames.length,
-      at(i:number) {
-        const f = frames[i];
-        return clock.at(f.time, f.index);
-      },
-    };
-  }
 
   // WebCodecs callbacks cannot return promises. Serialize muxer writes, cap
   // both queues, and wake on dequeue, asynchronous sink errors or cancellation.
@@ -115,10 +72,13 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
     fps,
     config,
     render,
+    timestampUs,
+    durationUs,
     write,
     signal,
     progress = () => {},
     runtime = globalThis,
+    bitrateScale = 1,
   }:Encoding) {
     let fatal:unknown = null,
       wake:(()=>void)|null = null,
@@ -171,6 +131,7 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
     try {
       check();
       encoder.configure(config);
+      let lastKey = -Infinity;
       for (let i = 0; i < count; i++) {
         check();
         // A codec may dequeue inputs before it emits a single packet. Bound
@@ -182,12 +143,15 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
           });
           check();
         }
+        const timestamp = timestampUs?.(i) ?? stamp(i, fps);
         const frame = new runtime.VideoFrame(render(i), {
-          timestamp: stamp(i, fps),
-          duration: stamp(i + 1, fps) - stamp(i, fps),
+          timestamp,
+          duration: durationUs?.(i) ?? stamp(i + 1, fps) - stamp(i, fps),
         });
         try {
-          encoder.encode(frame, { keyFrame: i % (2 * fps) === 0 });
+          const keyFrame = timestamp - lastKey >= 2e6;
+          encoder.encode(frame, frameOptions(config, keyFrame, bitrateScale));
+          if (keyFrame) lastKey = timestamp;
         } finally {
           frame.close();
         }
@@ -220,56 +184,79 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
     return load;
   }
 
-  async function profile(format:string, width:number, height:number, fps:number) {
-    if (!globalThis.VideoEncoder || !globalThis.VideoFrame) return null;
-    // MP4 prefers H.264. Browsers without an AVC encoder can mux VP9 in MP4.
-    const pixels = width * height;
-    // At 60 fps even a 720p pen canvas can exceed Level 3.1's throughput.
-    const blocks = Math.ceil(width / 16) * Math.ceil(height / 16);
-    const level = ([
-      [3600, 108000, "1f"],
-      [5120, 216000, "20"],
-      [8192, 245760, "29"],
-      [8704, 522240, "2a"],
-      [36864, 983040, "33"],
-      [36864, 2073600, "34"],
-    ] as const).find(([max, perSecond]) => blocks <= max && blocks * fps <= perSecond);
-    const avc = "avc1.4200" + (level?.[2] ?? "34");
-    const codecs =
-      format === "mp4"
-        ? [
-            ["avc", avc],
-            ["vp9", "vp09.00.10.08"],
-          ]
-        : [
-            ["vp9", "vp09.00.10.08"],
-            ["vp8", "vp8"],
-          ];
-    for (const [codec, id] of codecs) {
-      const config:VideoEncoderConfig & {bitrate:number} = {
-        codec: id,
-        width,
-        height,
-        framerate: fps,
-        latencyMode: "quality",
-        bitrate: Math.round(Math.min(16000000, Math.max(600000, pixels * fps * 0.24))),
-      };
-      if (codec === "avc") config.avc = { format: "avc" };
-      try {
-        if ((await VideoEncoder.isConfigSupported(config)).supported) return { codec, config };
-      } catch {
-        /* Probe the next installed codec. */
-      }
-    }
-    return null;
+  function container(M:Multiplexer, format:string, stream = false) {
+    return format === "mp4"
+      ? new M.Mp4OutputFormat({ fastStart: stream ? false : "in-memory" })
+      : new M.WebMOutputFormat();
   }
 
-  async function video({ plan, canvas, render, format, stream, signal, progress, bitrateScale = 1 }:Job) {
-    const selected = await profile(format, canvas.width, canvas.height, plan.fps);
-    if (!selected) throw Error("No local encoder");
-    // Optional local encoding control for the matched-frame brush study.
+  function movieOutput(M:Multiplexer, target:object, format:string, stream=false) {
+    const output = new M.Output({target,format:container(M,format,stream)});
+    // An unset tag writes the local wall clock to MP4 headers or WebM
+    // DateUTC. Omit it explicitly. Packet times still come from the log.
+    output.setMetadataTags({creationTime:null});
+    return output;
+  }
+
+  async function profile(format:string, width:number, height:number, fps:number, signal?:AbortSignal) {
+    if (!globalThis.VideoEncoder || !globalThis.VideoFrame) return null;
+    const M = await muxer();
+    const supported = new Map<string,Promise<boolean>>();
+    // isConfigSupported alone can succeed with no usable encoder. Try one
+    // real flush and mux before opening a destination or touching the artwork.
+    const selected = await firstSupported(format, width, height, fps,
+      config => VideoEncoder.isConfigSupported(config), async ({codec,config}) => {
+        checkAbort(signal);
+        if (!supported.has(codec)) supported.set(codec, M.canEncodeVideo(codec,{
+          width, height, frameRate:fps, fullCodecString:config.codec,
+        }));
+        if (!await supported.get(codec)) return false;
+        checkAbort(signal);
+        const target = new M.BufferTarget();
+        const output = movieOutput(M,target,format);
+        const source = new M.EncodedVideoPacketSource(codec);
+        output.addVideoTrack(source);
+        const test = Object.assign(document.createElement('canvas'), {width,height});
+        const ctx = test.getContext('2d',{alpha:false})!;
+        const pts = [0, 2_015_000, 2_048_333];
+        try {
+          await output.start();
+          const seen = new Set<number>();
+          await encodeFrames({
+            count:pts.length, fps, config, signal,
+            timestampUs:i=>pts[i], durationUs:i=>(pts[i+1] ?? 2_081_666)-pts[i],
+            render(i) {
+              ctx.fillStyle = i === 1 ? '#fdfbf7' : '#236354';
+              ctx.fillRect(0,0,width,height);
+              return test;
+            },
+            write(chunk,meta) {
+              if (!pts.includes(chunk.timestamp) || seen.has(chunk.timestamp)) throw Error("Invalid encoder timestamps");
+              seen.add(chunk.timestamp);
+              return source.add(M.EncodedPacket.fromEncodedChunk(chunk),meta);
+            },
+          });
+          await output.finalize();
+          return target.buffer.byteLength > 0;
+        } finally {
+          if (output.state !== "finalized" && output.state !== "canceled")
+            await output.cancel().catch(()=>{});
+          test.width = test.height = 1;
+        }
+      });
+    checkAbort(signal);
+    return selected;
+  }
+
+  async function video({ plan, canvas, render, format, stream, signal, progress, bitrateScale = 1,
+                         gpu = false, sound }:Job) {
     if (![1, 2].includes(bitrateScale)) throw RangeError("Unsupported bitrate scale");
-    selected.config.bitrate = Math.min(16000000, selected.config.bitrate * bitrateScale);
+    if (sound && !plan.atAudio) throw Error("Sound needs a continuous gesture");
+    const {packets,length} = muxTimeline(plan,format);
+    const selected = await profile(format, canvas.width, canvas.height, plan.fps, signal);
+    if (!selected) throw Error("No local encoder");
+    if (selected.config.bitrate)
+      selected.config.bitrate = Math.min(16000000, selected.config.bitrate * bitrateScale);
     const M = await muxer();
     checkAbort(signal);
     // StreamTarget closes its own writer on cancel. A separate proxy keeps
@@ -280,41 +267,69 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
           chunkSize: 1 << 20,
         })
       : new M.BufferTarget();
-    const output = new M.Output({
-      target,
-      format:
-        format === "mp4"
-          ? new M.Mp4OutputFormat({ fastStart: stream ? false : "in-memory" })
-          : new M.WebMOutputFormat(),
-    });
+    const output = movieOutput(M,target,format,!!stream);
     const source = new M.EncodedVideoPacketSource(selected.codec);
-    output.addVideoTrack(source, { frameRate: plan.fps });
+    // A frameRate here quantizes each packet back onto a CFR grid.
+    output.addVideoTrack(source);
     let size = 0;
+    const account = (bytes:number) => {
+      size += bytes;
+      if (!stream && size > CAP) throw RangeError("Export size");
+    };
+    let audio:Awaited<ReturnType<typeof frictionTrack>>|undefined;
+    let transfer:Awaited<ReturnType<typeof gpuTransfer>> = null;
     try {
+      if (sound) {
+        audio = await frictionTrack(M,format,sound,plan.atAudio!,length,signal,account);
+        output.addAudioTrack(audio.source);
+      }
+      // A caller's existing GPU canvas goes directly to VideoFrame. The
+      // annotation compositor can use an isolated presentation texture.
+      const direct = gpu && canvas.getContext('webgpu');
+      if (gpu) transfer = await gpuTransfer(canvas.width,canvas.height,
+        (count,render,write)=>encodeFrames({
+          count, fps:plan.fps, config:selected.config, bitrateScale, signal, render, write,
+          timestampUs:i=>i*2_015_000, durationUs:()=>2_015_000,
+        }),direct);
+      checkAbort(signal);
+      // The regular replay compositor has an authoritative 2D surface.
+      // A direct GPU-only caller has no such fallback. Never save black.
+      if (direct && !transfer) throw Error("GPU capture calibration failed");
       await output.start();
       await encodeFrames({
-        count: plan.count,
-        fps: plan.fps,
-        config: selected.config,
-        render,
-        signal,
-        progress,
-        write(chunk, meta) {
-          size += chunk.byteLength;
-          if (!stream && size > CAP) throw RangeError("Export size");
-          return source.add(M.EncodedPacket.fromEncodedChunk(chunk), meta);
+        count: plan.count, fps: plan.fps, config: selected.config, bitrateScale,
+        render: transfer ? i=>transfer!.transfer(render(i)) : render,
+        timestampUs: plan.timestampUs, durationUs: plan.durationUs,
+        signal, progress,
+        async write(chunk, meta) {
+          account(chunk.byteLength);
+          const timing = packets.get(chunk.timestamp);
+          if (!timing) throw Error("Encoder changed a frame timestamp");
+          packets.delete(chunk.timestamp);
+          const {timestamp, duration, endUs} = timing;
+          const packet = M.EncodedPacket.fromEncodedChunk(chunk);
+          await source.add(packet.clone({timestamp,duration}),meta);
+          await audio?.until(endUs);
         },
       });
+      if (packets.size) throw Error("Missing movie frame");
+      await transfer?.finish();
+      await audio?.finish();
       checkAbort(signal);
       await output.finalize();
       checkAbort(signal);
+      if (!stream && target.buffer!.byteLength > CAP) throw RangeError("Export size");
       return {
-        codec: selected.codec,
-        blob: stream ? null : new Blob([target.buffer!], { type: "video/" + format }),
+        codec:selected.codec, mode:selected.config.bitrateMode, audio:audio?.codec ?? null,
+        path:direct ? "gpu-canvas" : transfer ? "gpu-transfer" : gpu ? "canvas2d-fallback" : "canvas2d",
+        blob:stream ? null : new Blob([target.buffer!], { type:"video/" + format }),
       };
     } catch (e) {
       if (output.state !== "finalized" && output.state !== "canceled") await output.cancel().catch(() => {});
       throw e;
+    } finally {
+      transfer?.close();
+      await audio?.close();
     }
   }
 
@@ -491,13 +506,19 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
       details,
       (base ? t("影片與影格含目前畫稿和手繪。", "Frames include this draft and your pen layer. ") : "") +
         t(
-          "照回放時間可看見行筆。逐筆取樣會保留原始紀錄的收筆和停頓。全程在本機，無聲音。",
-          "As played follows the moving stroke. Stepping keeps original record ends and pauses. Silent, on device.",
+          "照回放時間可看見行筆。逐筆取樣會保留原始紀錄的收筆和停頓。全程在本機，預設靜音。",
+          "As played follows the moving stroke. Stepping keeps original record ends and pauses. Silent by default, on device.",
         ),
     );
     const actions = add("div", details);
     const estimate = add("small", actions);
     estimate.setAttribute("aria-live", "polite");
+    const soundLabel = add("label", actions);
+    const sound = add("input", soundLabel);
+    sound.type = "checkbox";
+    sound.className = "ar-friction";
+    soundLabel.hidden = true;
+    soundLabel.append(t("加入模擬筆尖聲（不錄音）","Include simulated brush sound (no recording)"));
     const streamLabel = add("label", actions);
     const stream = add("input", streamLabel);
     stream.type = "checkbox";
@@ -513,22 +534,27 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
     function snapshot() {
       const step = Number(every.value);
       const { clock, log, speed } = settings(step !== 0);
-      return { log, plan: schedule(clock, { fps: Number(fps.value), every: step, speed }) };
+      const options = { fps:Number(fps.value), every:step, speed, dense:format.value === "zip" };
+      return {log, plan:schedule(clock,options), dense:()=>schedule(clock,{...options,dense:true})};
     }
     function preview() {
       if (!details.open || job) return;
       try {
         const { log, plan } = snapshot();
+        soundLabel.hidden = !plan.atAudio || !globalThis.AudioEncoder || !globalThis.AudioData ||
+          !log.strokes.some((s:Stroke) => s.origin === "simulated_study" && s.strands?.length);
+        if (soundLabel.hidden) sound.checked = false;
         const mode =
           log.header.track === "studio"
             ? t("手繪紀錄", "Hand layer")
             : log.source
               ? t("自然運筆", "Brush motion")
               : t("逐筆紀錄", "Individual records");
+        const seconds = planDurationUs(plan) / 1_000_000;
         estimate.textContent = [
           mode,
           plan.count + " " + t("幀", "frames"),
-          (plan.count / plan.fps).toFixed(2) + " s",
+          seconds.toFixed(2) + " s",
         ].join(" · ");
       } catch {
         estimate.textContent = t(
@@ -541,7 +567,7 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
     page.addEventListener("change", preview);
     cancel.onclick = () => job?.abort();
     function busy(active:boolean) {
-      for (const el of [format, style, every, fps, stream, go]) el.disabled = active;
+      for (const el of [format, style, every, fps, sound, stream, go]) el.disabled = active;
       cancel.hidden = !active;
     }
     go.onclick = async () => {
@@ -555,7 +581,10 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
       busy(true);
       status.textContent = t("準備影格…", "Preparing frames…");
       try {
-        const { log, plan } = snapshot();
+        const {log, plan, dense} = snapshot();
+        const surface = log.header.surface;
+        const friction = !soundLabel.hidden && sound.checked && surface
+          ? {seed:surface.seed,wetness:1-surface.dry/255} : undefined;
         if (!streamLabel.hidden && stream.checked) {
           const handle = await host.showSaveFilePicker!({ suggestedName: name });
           checkAbort(signal);
@@ -565,6 +594,8 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
         const jobData = {
           plan,
           format: ext,
+          sound: friction,
+          gpu: !!page.querySelector('.wf-plane[data-backend^="webgpu"]'),
           stream: file,
           signal,
           ...movieFrames(log, base, plan, zh, style.value === "1", ext !== "zip"),
@@ -572,11 +603,25 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
             if (n === 1 || n === total || n % 8 === 0) status.textContent = `${n} / ${total}`;
           },
         };
-        const { blob, codec } = ext === "zip" ? await pngZip(jobData) : await video(jobData);
+        let result:{blob:Blob|null,codec:string,audio?:string|null}, outputName = name, exported = plan.count;
+        if (ext === "zip") result = await pngZip(jobData);
+        else {
+          try { result = await video(jobData); }
+          catch (error) {
+            checkAbort(signal);
+            if (file || error instanceof RangeError) throw error;
+            const frames = dense();
+            exported = frames.count;
+            status.textContent = t("影片編碼不可用，改存無聲 PNG 序列…", "Video unavailable, saving a silent PNG sequence…");
+            result = await pngZip({...jobData,plan:frames,stream:null,format:"zip",
+              ...movieFrames(log,base,frames,zh,style.value==="1",false)});
+            outputName = "atelier-replay.zip";
+          }
+        }
         checkAbort(signal);
         if (file) await file.close();
-        else AtelierReplay.download(blob!, name);
-        status.textContent = t("已匯出", "Exported") + ` · ${codec} · ${plan.count} ${t("幀", "frames")}`;
+        else AtelierReplay.download(result.blob!, outputName);
+        status.textContent = (name !== outputName ? t("影片無法編碼，已改存無聲 PNG 序列", "Video unavailable, saved silent PNG sequence") : t("已匯出", "Exported")) + ` · ${result.codec}${result.audio ? " + "+result.audio : ""} · ${exported} ${t("幀", "frames")}`;
       } catch (e) {
         if (file) await file.abort().catch(() => {});
         if (signal.aborted || (e instanceof Error && e.name === "AbortError")) status.textContent = t("已取消", "Cancelled");
@@ -608,5 +653,5 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
       job?.abort();
     };
   }
-  return { mount, movieFrames, schedule, encodeFrames, profile, video, pngZip, crc32, fields };
+  return { mount, movieFrames, schedule, muxTimeline, encodeFrames, profile, video, pngZip, crc32, fields };
 }

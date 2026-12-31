@@ -44,7 +44,15 @@ function mount({ page, viewport, canvas, zh, raw, natural, packet, pause, seek, 
             <option value="off">${t("關閉", "Off")}</option>
             <option value="webgl2">${t("紙面 · 半尺寸", "Paper · half size")}</option>
             <option value="webgpu">${t("精細 · 試用 WebGPU", "Full · try WebGPU")}</option>
+            <option value="rgba8unorm">WebGPU · RGBA8</option>
             <option value="canvas2d">${t("純畫布", "Canvas only")}</option>
+          </select>
+        </label>
+        <label>${t("精細網格", "GPU grid")}
+          <select class="wf-grid" disabled>
+            <option value="1">640 × 288</option>
+            <option value="2">1280 × 576</option>
+            <option value="3">1920 × 864</option>
           </select>
         </label>
         <button class="wf-look" type="button">${t("看主筆", "Main stroke")}</button>
@@ -63,6 +71,7 @@ function mount({ page, viewport, canvas, zh, raw, natural, packet, pause, seek, 
   page.append(details);
   const get = <T extends HTMLElement = HTMLButtonElement>(name: string) => details.querySelector<T>(".wf-" + name)!;
   const mode = get<HTMLSelectElement>("mode"), sound = get("sound"), status = get<HTMLElement>("status");
+  const grid = get<HTMLSelectElement>("grid");
   const overlay = document.createElement("canvas");
   overlay.className = "wf-plane";
   overlay.hidden = true;
@@ -168,19 +177,23 @@ function mount({ page, viewport, canvas, zh, raw, natural, packet, pause, seek, 
     get<HTMLElement>("backend").textContent = "";
     delete overlay.dataset.tick;
     delete overlay.dataset.backend;
+    delete overlay.dataset.float32Filterable;
+    const useGPU = preference === 'webgpu' || preference === 'rgba8unorm';
+    grid.disabled = !useGPU;
     if (preference === "off") return;
     pause();
-    const attempts = preference === "webgpu" ? ["webgpu", "webgl2", "canvas2d"]
+    const attempts = useGPU ? ["webgpu", "webgl2", "canvas2d"]
       : preference === "webgl2" ? ["webgl2", "canvas2d"] : ["canvas2d"];
     for (const name of attempts) {
       if (job !== generation) return;
       try {
-        const candidate = F.source(natural, material, name === "webgpu");
+        if (name === 'webgpu' && !(navigator as Navigator & { gpu?: unknown }).gpu) continue;
+        const candidate = F.source(natural, material, name === 'webgpu' ? Number(grid.value) as 1|2|3 : false);
         let engine;
         if (name === "webgpu") {
           // An unavailable or stalled adapter cannot block the local fallback.
           let timer: ReturnType<typeof setTimeout> | undefined, expired = false;
-          const request = AtelierWetGPU.gpuField(candidate).then(value => {
+          const request = AtelierWetGPU.gpuField(candidate, preference === "rgba8unorm" ? "rgba8unorm" : "auto", true).then(value => {
             if (expired || job !== generation) { value.close(); return null; }
             return value;
           });
@@ -190,6 +203,7 @@ function mount({ page, viewport, canvas, zh, raw, natural, packet, pause, seek, 
             })]);
           } finally { clearTimeout(timer); }
           if (!engine) continue;
+          overlay.dataset.float32Filterable = String(engine.float32Filterable);
         } else engine = name === "webgl2" ? AtelierWetGPU.glField(candidate) : F.canvasField(candidate);
         if (job !== generation) { engine.close(); return; }
         src = candidate;
@@ -198,6 +212,10 @@ function mount({ page, viewport, canvas, zh, raw, natural, packet, pause, seek, 
         overlay.height = src.h;
         image = ctx.createImageData(src.w, src.h);
         overlay.dataset.backend = field.name;
+        if (useGPU && name !== 'webgpu') {
+          grid.disabled = true;
+          status.textContent = t("精細運算未啟用，改用半尺寸紙面。", "Full grid unavailable. Using half-size paper.");
+        }
         get<HTMLElement>("backend").textContent = `${field.name} · ${src.w} × ${src.h} · ` +
           t("每 64 ms 記錄一次材料狀態。按「看主筆」或拖動時間軸。", "64 ms steps. Try Main stroke or scrub.");
         list();
@@ -256,7 +274,7 @@ function mount({ page, viewport, canvas, zh, raw, natural, packet, pause, seek, 
       render(true);
     } catch { status.textContent = t("無法核對此事件檔，保留現況。", "Unverified events. No changes."); }
   };
-  mode.onchange = () => enable(mode.value);
+  grid.onchange = mode.onchange = () => enable(mode.value);
   reduced.addEventListener?.("change", stopAudio);
   stopAudio();
   return {

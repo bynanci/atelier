@@ -26,6 +26,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -233,6 +234,26 @@ def build_mcpb_bytes(repo_root: Path, version: str) -> tuple[bytes, str, list[st
     return archive_bytes, sha256, names
 
 
+def release_mcpb_bytes(repo_root: Path, version: str) -> tuple[bytes, str, list[str]]:
+    """Check the staged Node release for its matching version, retaining the Python builder for v4."""
+    package_path = repo_root / "package.json"
+    if package_path.is_file() and json.loads(package_path.read_text(encoding="utf-8")).get("version") == version:
+        path = repo_root / "dist" / "v5" / "atelier.mcpb"
+        if not path.is_file():
+            raise FileNotFoundError("Build the matching Node MCP bundle first: npm run build")
+        archive_bytes = path.read_bytes()
+        with zipfile.ZipFile(io.BytesIO(archive_bytes), "r") as zf:
+            names = sorted(zf.namelist())
+            manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
+            entry = manifest.get("server", {}).get("entry_point")
+            if manifest.get("version") != version or manifest.get("server", {}).get("type") != "node":
+                raise ValueError("Staged Node MCP bundle has a mismatched manifest")
+            if not isinstance(entry, str) or entry not in names:
+                raise ValueError("Staged Node MCP bundle is missing its Node entry point")
+        return archive_bytes, hashlib.sha256(archive_bytes).hexdigest(), names
+    return build_mcpb_bytes(repo_root, version)
+
+
 def build_mcpb(
     repo_root: Path,
     output_path: Path,
@@ -263,6 +284,26 @@ def verify_mcpb_isolated(archive_bytes: bytes, expected_version: str) -> None:
         entry_point = tmpdir / manifest["server"]["entry_point"]
         if not entry_point.is_file():
             raise AssertionError(f"Extracted entry_point missing: {entry_point}")
+
+        if manifest.get("server", {}).get("type") == "node":
+            node = shutil.which("node")
+            if not node:
+                raise RuntimeError("Node.js is required to verify the MCP bundle")
+            proc = subprocess.run(
+                [node, str(entry_point), "--self-test", "--stdio-smoke-test"],
+                cwd=str(tmpdir),
+                env={k: v for k, v in os.environ.items() if k not in ("ATELIER_ROOT", "NODE_OPTIONS")},
+                capture_output=True,
+                text=True,
+                timeout=90,
+                check=False,
+            )
+            if proc.returncode != 0:
+                raise RuntimeError(
+                    f"Isolated Node MCP self/stdio test failed (rc={proc.returncode}):\n"
+                    f"stdout:\n{proc.stdout}\nstderr:\n{proc.stderr}"
+                )
+            return
 
         base_env = {
             k: v
@@ -337,7 +378,7 @@ def check_server_json(repo_root: Path, version: str, expected_sha: str | None = 
         )
 
     if expected_sha is None:
-        _, expected_sha, _ = build_mcpb_bytes(repo_root, version)
+        _, expected_sha, _ = release_mcpb_bytes(repo_root, version)
     expected_url = RELEASE_URL_TEMPLATE.format(version=version)
     mcpb_pkgs = [p for p in data.get("packages", []) if isinstance(p, dict) and p.get("registryType") == "mcpb"]
     if not mcpb_pkgs:
@@ -383,7 +424,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--check-server-json",
         action="store_true",
-        help="Deterministically rebuild in-memory (no disk artifacts) and verify server.json matches.",
+        help="Check server.json against the staged Node bundle or the version-specific Python build.",
     )
     parser.add_argument(
         "--verify",
@@ -410,7 +451,7 @@ def main() -> int:
         return 2
 
     if args.check_server_json:
-        archive_bytes, sha256, names = build_mcpb_bytes(repo_root, version)
+        archive_bytes, sha256, names = release_mcpb_bytes(repo_root, version)
         errors = check_server_json(repo_root, version, sha256)
         if errors:
             for err in errors:
@@ -419,8 +460,8 @@ def main() -> int:
         if args.verify:
             if len(archive_bytes) >= 256_000:
                 raise ValueError(f"Bundle exceeds size limit ({len(archive_bytes):,} bytes)")
-            if build_mcpb_bytes(repo_root, version)[0] != archive_bytes:
-                raise ValueError("Rebuilding the bundle produced different bytes")
+            if release_mcpb_bytes(repo_root, version)[0] != archive_bytes:
+                raise ValueError("Bundle changed between verification reads")
             verify_mcpb_isolated(archive_bytes, version)
         print(
             f"OK: server.json is in sync with deterministic atelier.mcpb v{version} "
@@ -428,7 +469,7 @@ def main() -> int:
         )
         return 0
 
-    archive_bytes, sha256, names = build_mcpb_bytes(repo_root, version)
+    archive_bytes, sha256, names = release_mcpb_bytes(repo_root, version)
     if args.verify:
         verify_mcpb_isolated(archive_bytes, version)
 

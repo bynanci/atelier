@@ -17,6 +17,8 @@ import chronicle from '../core/chronicle.js'
 import * as recorder from '../core/zip.js'
 import surface from '../web/wetfield.js'
 import { archive, type Session } from '../core/archive.js'
+import { checkReceiptDigest } from './ots.js'
+import { maxReceipt } from '../core/receipt.js'
 
 const A = archive({ chronicle, recorder, surface })
 function read(path: string, limit: number) {
@@ -55,7 +57,7 @@ function extract(bytes: Uint8Array<ArrayBuffer>, path: string) {
 export async function main([command, path, ...args]: string[]) {
   if (command === '--help') {
     console.log(
-      'pack FILE --session START END LOG [--attach NUMBER FILE] | verify FILE [--sha256 DIGEST] [--extract DIR]',
+      'pack FILE --session START END LOG [--attach NUMBER FILE (.png|.jpg|.json|.mp4|.webm|.txt|.ots)] | verify FILE [--sha256 DIGEST] [--extract DIR]',
     )
     return 0
   }
@@ -96,12 +98,15 @@ export async function main([command, path, ...args]: string[]) {
       '.mp4': 'film.mp4',
       '.webm': 'film.webm',
       '.txt': 'note.txt',
+      '.ots': 'chronicle.ots',
     }
     for (const [number, source] of attach) {
       const name = names[extname(source).toLowerCase()],
         files = sessions[number]?.files
       if (!name || !files || Object.hasOwn(files, name)) throw Error('Invalid attachment')
-      files[name] = read(source, Math.min(budget, chronicle.MAX_BYTES))
+      files[name] = read(source, Math.min(budget, name === 'chronicle.ots' ? maxReceipt : chronicle.MAX_BYTES))
+      if (name === 'chronicle.ots' && !checkReceiptDigest(source, files[name]))
+        console.error('Archiving an unpinned receipt. The archive preserves the bytes provided now.')
       budget -= files[name].length
     }
     bytes = new Uint8Array(await (await A.pack(sessions)).arrayBuffer())

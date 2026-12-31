@@ -20,6 +20,7 @@ mkdirSync('dist', { recursive: true })
 const out = mkdtempSync('dist/.v5-')
 const cli = out + '/skills/atelier/scripts'
 const options = {
+  absWorkingDir: process.cwd(),
   bundle: true,
   minify: true,
   legalComments: 'none',
@@ -31,7 +32,6 @@ const node = {
   platform: 'node',
   format: 'esm',
   target: 'node18',
-  outExtension: { '.js': '.mjs' },
 }
 const inputs = {
   lint_output: 'lint',
@@ -39,6 +39,7 @@ const inputs = {
   media_transfer: 'media',
   pack_atelier_archive: 'archive',
   verify_chronicle_chain: 'verify',
+  anchor_chronicle: 'ots',
   export_iiif: 'iiif',
 }
 
@@ -53,11 +54,17 @@ async function compile() {
     mkdirSync(dirname(dest), { recursive: true })
     cpSync(path, dest)
   }
+  // Keep the v4 comparison page and its archived demo byte-identical.
+  const studioStyle = out + '/gallery/studio.css'
+  write(studioStyle, read(studioStyle, 'utf8') + '\n' + read('v5/web/trial-colour.css', 'utf8'))
+  // v4 retains its frozen, silent muxer. Both v6 modes share the same offline subset.
+  cpSync('v5/vendor/mediabunny.min.js', out + '/gallery/vendor/mediabunny.min.js')
+  cpSync('v5/vendor/mediabunny.md', out + '/gallery/vendor/README.md')
   // Keep a fresh canon lookup independent of the raster and physics chunks.
   await build({
     ...node,
     stdin: { contents: launch('v5/cli/query'), resolveDir: process.cwd() },
-    outfile: cli + '/query_canon.mjs',
+    outfile: cli + '/query_canon.js',
   })
   for (const [name, entry] of [
     ['voice', 'voice'],
@@ -71,9 +78,14 @@ async function compile() {
         catch (error) { console.error(error.message); process.exitCode = 2 }`,
         resolveDir: process.cwd(),
       },
-      outfile: out + '/optional/' + name + '/' + entry + '.mjs',
+      outfile: out + '/optional/' + name + '/' + entry + '.js',
     })
   }
+  await build({
+    ...node,
+    entryPoints: ['v5/core/provenance-binding.ts'],
+    outfile: out + '/optional/c2pa/fingerprint.js',
+  })
   const entries = {}
   for (const [name, entry] of Object.entries(inputs)) {
     entries[name] = 'entry:' + entry
@@ -101,7 +113,7 @@ async function compile() {
     await build({
       ...node,
       stdin: { contents: launch('v5/mcp/server'), resolveDir: process.cwd() },
-      outfile: out + '/mcp/atelier_mcp.mjs',
+      outfile: out + '/mcp/atelier_mcp.js',
     })
     await build({
       ...node,
@@ -112,7 +124,7 @@ async function compile() {
       console.log(JSON.stringify({tools:tools.map(({name,description})=>({name,description})),prompts:prompts.map(({name,description,arguments:args})=>({name,description,arguments:args.map(a=>a.name),text:bundlePromptText(name)}))}))`,
         resolveDir: process.cwd(),
       },
-      outfile: out + '/mcp/metadata.mjs',
+      outfile: out + '/mcp/metadata.js',
     })
   }
   const web = await build({

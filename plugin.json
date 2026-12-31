@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "atelier",
   "displayName": "Atelier · 心裡的畫",
-  "version": "4.1.1",
+  "version": "6.0.0",
   "description": "Turn a memory, sound or impossible combination into a sketch and a short studio note.",
   "logo": "skills/atelier/assets/seal.png",
   "suggestedPrompts": [

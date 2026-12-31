@@ -814,9 +814,17 @@ def validate_skill_md(errors: list[str]) -> str | None:
                 )
 
     referenced_paths = set(re.findall(r"`((?:references|scripts)/[A-Za-z0-9._/-]+)`", text))
+    v5_cli_sources = {
+        "scripts/anchor_chronicle.js": ROOT / "v5/cli/ots.ts",
+        "scripts/lint_output.js": ROOT / "v5/cli/lint.ts",
+        "scripts/media_transfer.js": ROOT / "v5/cli/media.ts",
+        "scripts/query_canon.js": ROOT / "v5/cli/query.ts",
+        "scripts/tactile_paint.js": ROOT / "v5/cli/tactile.ts",
+        "scripts/verify_chronicle_chain.js": ROOT / "v5/cli/verify.ts",
+    }
     for rel in sorted(referenced_paths):
         target = SKILL_ROOT / rel
-        if not target.exists():
+        if not target.exists() and not v5_cli_sources.get(rel, Path()).is_file():
             errors.append(f"[SKILL.md] Referenced file does not exist: skills/atelier/{rel}")
 
     return skill_version

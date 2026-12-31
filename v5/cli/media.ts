@@ -4,7 +4,7 @@ import { parseArgs } from "node:util"
 import { canon } from "../core/files.js"
 import { MEDIUM_PRESETS } from "./physics.js"
 import { decodeImage, decodeWav, decodeVideoFrames, readMediaFile, type Frame } from "./media-codecs.js"
-import { analyzeImage, analyzeAudio, analyzeVideo, matchMaster, type Media } from "./media-analysis.js"
+import { analyzeImage, analyzeAudio, analyzeLegacyAudio, analyzeVideo, matchMaster, type Media } from "./media-analysis.js"
 import { transfer, type Transfer } from "./media-render.js"
 import type { Work } from "./media-style.js"
 
@@ -177,6 +177,31 @@ export function syntheticMedia() {
 
 function selfTest(works: Work[]) {
   const [image, video, audio] = syntheticMedia()
+  const rate = 16000, length = rate
+  const lowTone = Float64Array.from({ length }, (_, i) => 0.4 * Math.sin(2 * Math.PI * 440 * i / rate))
+  const highTone = Float64Array.from({ length }, (_, i) => 0.4 * Math.sin(2 * Math.PI * 5200 * i / rate))
+  const noise = new Float64Array(length)
+  let random = 0x12345678
+  for (let i = 0; i < length; i++) {
+    random = (Math.imul(random, 1664525) + 1013904223) >>> 0
+    noise[i] = ((random >>> 8) / 0xffffff - 0.5) * 0.8
+  }
+  const pause = lowTone.slice()
+  pause.fill(0, 0, Math.floor(length * 0.6))
+  const pulses = Float64Array.from({ length }, (_, i) => {
+    const frame = Math.floor(i / (length / 32))
+    return frame % 8 === 2 ? 0.4 * Math.sin(2 * Math.PI * 900 * i / rate) : 0
+  })
+  const lowAnalysis = analyzeAudio(lowTone, rate), highAnalysis = analyzeAudio(highTone, rate)
+  const noiseAnalysis = analyzeAudio(noise, rate), pauseAnalysis = analyzeAudio(pause, rate)
+  const pulseAnalysis = analyzeAudio(pulses, rate)
+  const longer = analyzeAudio(Float64Array.from({length: 6 * rate}, (_,i) => pulses[i % rate]), rate)
+  if (highAnalysis.centroid <= lowAnalysis.centroid + 0.5 ||
+      noiseAnalysis.spectral_flatness <= lowAnalysis.spectral_flatness + 0.2 ||
+      Math.abs(pauseAnalysis.ma_ratio - 0.6) > 0.03 ||
+      Math.abs(lowAnalysis.spectral_centroid - 440) > 12 || lowAnalysis.onset_rate !== 0 ||
+      pulseAnalysis.onset_rate !== 4 || longer.onset_rate !== 4)
+    throw Error("STFT audio regression: centroid, flatness, pause or onset separation failed")
   const artists = ["xu-wei-miscellaneous-flowers-1575", "van-gogh-almond-blossom-1890", "hokusai-great-wave-1831",
     "kathe-kollwitz-self-portrait-1915", "huang-tu-shui-water-buffalo-1930"].map(id => works.find(w => w.id === id)!)
   const results = artists.map(work => transfer(image, work, 96, 104))
@@ -198,17 +223,19 @@ function selfTest(works: Work[]) {
     if (Math.abs(m.cols / m.rows - w / h) >= 0.03 || Math.abs(result.width / result.height - w / h) >= 0.03)
       throw Error("Invalid output aspect ratio")
   }
-  console.log(`OK: media_transfer self-test passed (5 distinct masters, 3 modalities, adaptive 3:2 & 2:3 aspect & SVG your-marks round-trip OK, Ma=${audio.ma_ratio.toFixed(2)}, motion=${video.stats.motion_energy.toFixed(2)}).`)
+  console.log(`OK: media_transfer self-test passed (5 distinct masters, 3 modalities, STFT centroid ${lowAnalysis.centroid.toFixed(2)}→${highAnalysis.centroid.toFixed(2)}, flatness ${lowAnalysis.spectral_flatness.toFixed(2)}→${noiseAnalysis.spectral_flatness.toFixed(2)}, pause Ma=${pauseAnalysis.ma_ratio.toFixed(2)}, onset ${pulseAnalysis.onset_rate.toFixed(2)}/s, hand-layer bytes unchanged).`)
   return 0
 }
 
 const help = `Usage: media_transfer [--image FILE | --audio FILE | --video-frames PATH] [options]
   --image FILE          Local PNG/PPM/PGM or JPEG/WebP with optional atelier-decode
-  --audio FILE          Local PCM WAV
+  --audio FILE          Local PCM WAV (Hann STFT, centroid in Hz and onsets/s)
+  --legacy-audio        Reproduce the v5.0.1 nine-frequency WAV renderer
   --video-frames PATH   Ordered directory of frames or JSON descriptor
   --artist ID           Canon artwork ID or auto (default)
   --format FORMAT       png, svg, json (default), markdown
   --output FILE         Output path (required for png)
+  --preserve-ma         Keep low-energy paper and silent columns free of all simulated marks
   --preserve-marks SVG  Preserve a passive your-marks group or raw vector shapes verbatim
   Limits                24 MiB per file, 16 MP per image, 64 MiB / 32 MP across up to 12 frames
   --width N --height N  Output dimensions (omit either to preserve aspect)
@@ -226,7 +253,7 @@ function options(args: string[]) {
   const { values } = parseArgs({ args: normalized, options: {
     image: text, audio: text, "video-frames": text, output: text, artist: text, "preserve-marks": text,
     format: text, width: text, height: text, edition: text, lang: text,
-    "self-test": { type: "boolean" }, help: { type: "boolean", short: "h" },
+    "preserve-ma": { type: "boolean" }, "legacy-audio": { type: "boolean" }, "self-test": { type: "boolean" }, help: { type: "boolean", short: "h" },
   } })
   const integer = (key: "width" | "height" | "edition") => {
     const s = values[key]
@@ -235,6 +262,7 @@ function options(args: string[]) {
     return Number(s)
   }
   const sources = [values.image, values.audio, values["video-frames"]].filter(x => x !== undefined)
+  if (values["legacy-audio"] && !values.audio) throw Error("--legacy-audio requires --audio")
   if (sources.length > 1) throw Error("Choose one of --image, --audio or --video-frames")
   const format = values.format ?? "json", lang = values.lang ?? "both"
   if (!["png", "svg", "json", "markdown"].includes(format)) throw Error("Invalid --format")
@@ -261,14 +289,14 @@ export async function main(args: string[]): Promise<number> {
   const marks = prepareMarks(source === undefined ? undefined :
     new TextDecoder("utf-8", { fatal: true }).decode(readMediaFile(source)))
   const media: Media = opts.image ? analyzeImage(...decodeImage(opts.image)) : opts.audio
-    ? analyzeAudio(...decodeWav(opts.audio)) : analyzeVideo(decodeVideoFrames(opts["video-frames"]!))
+    ? (opts["legacy-audio"] ? analyzeLegacyAudio : analyzeAudio)(...decodeWav(opts.audio)) : analyzeVideo(decodeVideoFrames(opts["video-frames"]!))
   const artist = opts.artist ?? "auto"
   const work = artist === "auto" ? works.find(w => w.id === matchMaster(media)) ?? works[0] : works.find(w => w.id === artist)
   if (!work) {
     console.error(`ERROR: Unknown artist ID '${artist}'`)
     return 1
   }
-  const result = transfer(media, work, opts.width, opts.height, opts.edition)
+  const result = transfer(media, work, opts.width, opts.height, opts.edition, opts["preserve-ma"])
   if (opts.format === "png") {
     writeFileSync(opts.output!, result.png)
     console.log(`Wrote ${opts.output} (${result.png.length} bytes, sha256=${result.sha256.slice(0, 16)}...)`)

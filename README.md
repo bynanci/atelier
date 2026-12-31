@@ -14,7 +14,7 @@
 
 ## 直接作畫 · Browser studio
 
-從 [GitHub Releases](https://github.com/bynanci/atelier/releases/latest) 下載已發布的完整工具包，解壓縮後開啟 `atelier.html`。開發版可直接打開 `gallery/index.html`，或執行 `python3 scripts/build_studio.py` 產生單檔。請在關閉前保存作品。
+從 [GitHub Releases](https://github.com/bynanci/atelier/releases/latest) 下載已發布的 `atelier.html`。試用 v6 候選版時，在原始碼根目錄執行 `npm ci`、`npm run build`，再雙擊 `dist/v5/atelier.html`。請在關閉前保存作品。
 
 [繁中使用說明](docs/guide.zh-Hant.md) · [v4 離線示範](docs/quiet-studio/atelier-v4-demo.zip?raw=1) · [短片與實驗](docs/quiet-studio/README.md) · [v3.0 對照](docs/brush-audit/README.md)
 
@@ -24,13 +24,13 @@
 - **創作手記** 分開原話、觀者的讀法與紙上的選擇。可改寫自己的讀法。修改原話或另畫一版時，手繪層獨立保留。
 - **研習與手繪** 可選看材料試筆、自己的落筆時間或 [3D 時間軸與離線縮時](docs/chronicle.md)。**紙上課** 並排兩種運筆，**紙上尺度** 可校尺、[按實際尺寸印局部](docs/scale.md)。
 
-Open `gallery/index.html` offline. Paint in Traditional Chinese, English or both. Save a 1500 × 1620 PNG and a separate TXT note. The local reader uses words, positions, spacing and recurrence. It keeps the full passage within 600 UTF-16 units, draws up to 18 motifs and can miss a nuance or negation. Optional dictation needs an installed on-device language pack. Check the transcript before painting.
+Open `atelier.html` offline. Paint in Traditional Chinese, English or both. Save a 1500 × 1620 PNG and a separate TXT note. The local reader uses words, positions, spacing and recurrence. It keeps the full passage within 600 UTF-16 units, draws up to 18 motifs and can miss a nuance or negation. Optional dictation needs an installed on-device language pack. Check the transcript before painting.
 
-[Paper lessons](lessons/README.md) pair four additional museum records outside the 48-work canon. [v4.1.1 performance](docs/releases/v4.1.1.md) · [v4.1.0 experiments](docs/releases/v4.1.0.md)
+[Paper lessons](lessons/README.md) pair four additional museum records outside the 48-work canon. [v6.0.0 upgrade notes](docs/releases/v6.0.0.md) · [v4.1.1 performance](docs/releases/v4.1.1.md) · [v4.1.0 experiments](docs/releases/v4.1.0.md)
 
 ## 紙面和館藏 · Paper and brushstrokes
 
-混色使用十波段 Kubelka–Munk。紙紋和滲墨可用 WebGPU、WebGL 2 或 Canvas2D。手繪筆跡不經這些處理。典藏含 48 件作品、16 組對讀與四步材料研習。
+開啟手繪，按「光譜試色」比較 38 波段混色和透明罩染，再決定下一筆。[v6 實測](docs/quiet-studio/v6/README.md) 附有可離線操作的[逐格放大鏡](docs/quiet-studio/v6/lens.html?raw=1)。濕畫場支援 WebGPU、WebGL 2 與 Canvas2D。原跡獨立保存。典藏含 48 件作品、16 組對讀與四步材料研習。
 
 The [collection](gallery/collection.html) loads no museum imagery on entry. For ten works a click requests an anonymous, bounded IIIF detail without a referrer. The museum sees your IP address. Other records link to their catalogues. No tracking, account or external fonts.
 
@@ -46,7 +46,7 @@ The [collection](gallery/collection.html) loads no museum imagery on entry. For 
 | Gemini CLI | `gemini extensions install https://github.com/bynanci/atelier` |
 | Antigravity CLI | `agy plugin install https://github.com/bynanci/atelier` |
 
-For manual installation, extract `atelier-skill.zip` into the client's skills directory, or copy `skills/atelier/`. Keep the `atelier/SKILL.md` structure and adjacent folders. Instructions and references work without shell access. The installer commands use the repository. Download a release ZIP for a specific version.
+The installers above read instructions and references from source. For the Node tools, extract `atelier-skill.zip` into the client’s skills directory. Keep `atelier/SKILL.md` and all adjacent files together.
 
 **Mode A** starts with a description. For example, send one passage to an agent with the skill enabled.
 
@@ -58,24 +58,23 @@ The agent can use the client's image tool or give a verbal sketch. A short studi
 
 ## 選用的本機工具 · Optional local tools
 
-Python 3.10+ and the standard library are sufficient for the CLI, the MCP server and the offline builds. The browser tests and release examples use Chrome and a development-only driver. From the repository root, run the commands below.
+Use Node.js 18+ in the [extracted toolkit](v5/README.md). In a source checkout, run `npm ci` and `npm run build`, then change into `dist/v5/`. All commands below run offline.
 
-```bash
-# Find one optional painter's note without putting private input in a command argument.
-python3 skills/atelier/scripts/query_canon.py --describe - --lang zh
+```sh
+# Read a private passage on stdin.
+node skills/atelier/scripts/query_canon.js --describe - --lang zh
 
 # Browse the canon and translate a palette or material.
-python3 skills/atelier/scripts/query_canon.py --emotion solitude_distance --limit 2 --lang both
-python3 skills/atelier/scripts/query_canon.py --id kim-jeong-hui-sehando-1844 --format css
-python3 skills/atelier/scripts/query_canon.py --id whistler-nocturne-battersea-1872 --format dtcg
-python3 skills/atelier/scripts/query_canon.py --id caravaggio-calling-st-matthew-1600 --format tailwind
-python3 skills/atelier/scripts/tactile_paint.py --id tohaku-pine-trees-1595 --format svg
-python3 skills/atelier/scripts/tactile_paint.py --id tohaku-pine-trees-1595 --format stages --edition 2 > steps.json
-
-# Build the desktop bundle or run the server over stdio.
-python3 scripts/build_mcpb.py --verify
-python3 mcp/atelier_mcp.py
+node skills/atelier/scripts/query_canon.js --emotion solitude_distance --limit 2 --lang both
+node skills/atelier/scripts/query_canon.js --id kim-jeong-hui-sehando-1844 --format css
+node skills/atelier/scripts/query_canon.js --id whistler-nocturne-battersea-1872 --format dtcg
+node skills/atelier/scripts/query_canon.js --id caravaggio-calling-st-matthew-1600 --format tailwind
+node skills/atelier/scripts/tactile_paint.js --id tohaku-pine-trees-1595 --format svg
+node skills/atelier/scripts/tactile_paint.js --id tohaku-pine-trees-1595 --format stages --edition 2 > steps.json
+node mcp/atelier_mcp.js --self-test --stdio-smoke-test
 ```
+
+The Python 3.10+ scripts in the source checkout provide an independent reference. For the release checks, see [Contributing](CONTRIBUTING.md).
 
 `--describe -` reads until EOF. Pipe a local text file or finish with Ctrl+D on Unix or Ctrl+Z then Enter on Windows. It returns a curatorial note when a cue matches. For no match, `--format json` returns `[]`. Painting and interpretation happen in the studio or the agent.
 
@@ -83,7 +82,7 @@ python3 mcp/atelier_mcp.py
 
 The [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.bynanci%2Fatelier/versions/latest) lists `io.github.bynanci/atelier`. A client with MCPB support can also install `atelier.mcpb` from the matching [GitHub Release](https://github.com/bynanci/atelier/releases). Release versions and the working tree can differ.
 
-The [MCP server](mcp/README.md) provides four read-only tools, seven resources, five resource templates and three prompts. `atelier_spoken_mirror` takes the description in the existing `feeling` argument. `atelier_query_canon` accepts `description` as an optional lookup. Clients can use stateless MCP `2026-07-28` or legacy `initialize`. See [configuration](mcp/mcp_config.example.json) and [registry metadata](server.json). Build `dist/atelier.mcpb` locally for this checkout. A merge to `main` does not publish a release or update the registry.
+The [MCP server](mcp/README.md) provides four read-only tools, seven resources, five resource templates and three prompts. `atelier_spoken_mirror` takes the description in the existing `feeling` argument. `atelier_query_canon` accepts `description` as an optional lookup. Clients can use stateless MCP `2026-07-28` or legacy `initialize`. See [Node configuration](mcp/README.md#node-configuration) and [registry metadata](server.json). The build writes `dist/v5/atelier.mcpb`. A merge to `main` does not publish a release or update the registry.
 
 ## 畫冊與手記 · Private studies
 

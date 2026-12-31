@@ -8,12 +8,13 @@ import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import chronicle from '../../gallery/chronicle.js'
 
-const cli = fileURLToPath(new URL('../../dist/v5/skills/atelier/scripts/tactile_paint.mjs', import.meta.url))
+const cli = fileURLToPath(new URL('../../dist/v5/skills/atelier/scripts/tactile_paint.js', import.meta.url))
 const run = (...args) => execFileSync(process.execPath, [cli, ...args])
 const hash = (data) => createHash('sha256').update(data).digest('hex')
 const id = ['--id', 'fan-kuan-travelers-1000']
 
-// Captured from the v4.1.1 Python 3.12 reference, including trailing newlines.
+// V4.1.1 reference bytes remain stable; the explicit --mix operation uses the
+// new 38-band spectral model and has separate color assertions below.
 test('the installed CLI retains the public study and edition outputs', () => {
   const fixtures = {
     json: 'aebeaf6a1c54ef06d932f60059e3e45b4b856a0a979f4bf8fb88b1d6ccdfe62d',
@@ -33,14 +34,14 @@ test('the installed CLI retains the public study and edition outputs', () => {
     hex_a: '#1B3A8A',
     hex_b: '#E8C547',
     weight_b: 0.5,
-    kubelka_munk_hex: '#226764',
+    kubelka_munk_hex: '#639459',
     srgb_naive_hex: '#828068',
   })
   assert.deepEqual(JSON.parse(run('--mix', '000000', 'ff9933')), {
     hex_a: '000000',
     hex_b: 'FF9933',
     weight_b: 0.5,
-    kubelka_munk_hex: '#161615',
+    kubelka_munk_hex: '#8C783D',
     srgb_naive_hex: '#804C1A',
   })
   assert.equal(JSON.parse(run('--mix', '000000', 'ff9933', '--ratio', '1')).kubelka_munk_hex, 'FF9933')

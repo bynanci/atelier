@@ -1,3 +1,4 @@
+import { analyzePCM, AUDIO_WINDOWS } from "../core/audio.js"
 import { blurTensor as blur } from "../core/engine.js"
 import type { Frame } from "./media-codecs.js"
 import { clamp, round } from "./physics.js"
@@ -159,6 +160,7 @@ export function analyzeVideo(frames: Frame[]): Video {
   }
 }
 
+// Opt-in replay of the v5.0.1 WAV renderer for existing byte comparisons.
 function band(samples: ArrayLike<number>, start: number, length: number, rate: number, frequencies: number[]) {
   // Only decimate a long window when all requested bins stay below Nyquist.
   const step = length > 512 && Math.max(...frequencies) < rate * 0.5 * 0.48 ? 2 : 1
@@ -180,7 +182,7 @@ function band(samples: ArrayLike<number>, start: number, length: number, rate: n
   return total / Math.max(1, valid)
 }
 
-export function analyzeAudio(samples: ArrayLike<number>, rate: number): Audio {
+export function analyzeLegacyAudio(samples: ArrayLike<number>, rate: number): Audio {
   if (samples.length < 32 || rate <= 0) throw Error("Invalid PCM audio samples")
   const windows = 32, size = Math.floor(samples.length / windows)
   const low = grid(windows), mid = grid(windows), high = grid(windows), rms = grid(windows), onset = grid(windows)
@@ -206,6 +208,21 @@ export function analyzeAudio(samples: ArrayLike<number>, rate: number): Audio {
   const attack = Math.max(...onset, 1e-6)
   for (let i = 0; i < windows; i++) onset[i] = clamp(onset[i] / attack)
   const ma = four(silent / windows), centroid = clamp((numerator / denominator - 140) / 2860)
+  return audioGrid(samples.length, rate, {low,mid,high,rms,onset}, ma, centroid)
+}
+
+export function analyzeAudio(samples: ArrayLike<number>, rate: number) {
+  const info = analyzePCM(samples, rate)
+  const result = audioGrid(samples.length, rate, info.bands, four(info.ma_ratio), info.centroid)
+  const spectral = {
+    spectral_centroid: four(info.spectral_centroid), // Hz, independent of the legacy 0–1 mapping
+    spectral_flatness: four(info.spectral_flatness), onset_rate: four(info.onset_rate),
+  }
+  return { ...result, ...spectral, stats: { ...result.stats, ...spectral } }
+}
+
+function audioGrid(length: number, rate: number, bands: Audio["bands"], ma: number, centroid: number): Audio {
+  const { low, mid, high, rms, onset } = bands, windows = AUDIO_WINDOWS
   const cols = 64, rows = 68, data = channels(cols * rows)
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     const v = y / (rows - 1), k = y * cols + x
@@ -219,9 +236,10 @@ export function analyzeAudio(samples: ArrayLike<number>, rate: number): Audio {
     data.g[k] = clamp(0.85 - lo * 0.58 - hi * 0.22)
     data.b[k] = clamp(0.8 - mi * 0.42 + lo * 0.08 - hi * 0.55)
   }
-  const edges = tensor(data.luma, cols, rows), energy = sum(rms) / windows, duration = four(samples.length / rate)
+  const edges = tensor(data.luma, cols, rows), energy = sum(rms) / windows, duration = four(length / rate)
   return {
-    kind: "audio", duration, windows, bands: { low, mid, high, rms, onset }, ma_ratio: ma, centroid: four(centroid),
+    kind: "audio", duration, windows, bands: { low, mid, high, rms, onset }, ma_ratio: ma,
+    centroid: four(centroid),
     cols, rows, ...data, ...edges, motion: null, motion_trails: [],
     stats: {
       mean_luma: four(clamp(1 - energy * 0.55)), dark_ratio: four(clamp(energy * 0.65)),

@@ -262,3 +262,17 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 - [x] Reduce cold query startup, isolate reusable public data in MCP and compare fresh processes against v4 with [the query benchmark](v5/tests/benchmark.py).
 - [x] Verify Node 22 and 24 packages on Linux, Windows and macOS, offline Chromium, Firefox and WebKit, Rust voice/image/C2PA workflows, reproducible assets, and the [release gates](docs/releases/v5.0.0.md#review-gates). Physical GPU and live speech-model coverage remain hardware dependent.
 - [x] Publish the GitHub Release and v5.0.0 MCP Registry entry. Keep the published 4.x artifacts available.
+
+## v6.0.0 — Offline studio candidate
+
+See the [upgrade notes](docs/releases/v6.0.0.md), [measured results and reproduction commands](docs/quiet-studio/v6/README.md) and [frame-by-frame comparison](docs/quiet-studio/v6/lens.html).
+
+- [x] **Build and compatibility.** Align the release metadata, Rust 1.91.1 core and 1.96.0 optional C2PA worker. Check the staged package, standalone HTML, byte-identical Skill entry, Node 18 ESM files, licenses, bundle budget and MCPB digest before publication.
+- [x] **Paint and paper.** Compare 38-band mixing against 88,830 MIT spectral.js 3.0.0 reference mixes. Offer glaze and strand dynamics separately from the original. Render bounded wet fields with half-float feedback, 8-bit, WebGL2 and CPU fallbacks. Keep relief and fluid out of the author's marks. Check undo, dense seeks and round trips through the 3D view.
+- [x] **Provenance.** Distinguish an internal seal, a pending receipt with a checked digest and a block confirmed by an external verifier. Preserve optional OTS attachments. Test CAWG 1.1 permissions, local dHash and opt-in ISCC binding with the native C2PA worker.
+- [x] **Meaning.** Scope attribution, negation and local museum credits in both languages. Retain reproducible per-item scores for three local NLI profiles, 30 controls and 264 challenges. All three missed the recall gate. Leave the second tier disabled.
+- [x] **Media and pauses.** Share Hann-window STFT features across clients, protect quiet areas and original SVG marks, and retain legacy audio output on request. Bound encoder queues, coalesce holds and verify AV1, VP9 and AVC files and seeks in three Linux browser engines. Check decoded GPU colours before capture. Reuse the 2D compositor if capture fails and keep PNG sequences available.
+- [x] **Originals and reproducibility.** Compare 48 profiles, 144 motion packets and logs, 912 reference PNGs and sealed archive bytes against the previous engine. Ship a self-contained comparison of the moving tip before and after AVC tuning.
+- [ ] **Physical devices.** Collect identified 1080p WebGPU timings on real hardware, then verify long holds in installed Safari. SwiftShader and Playwright WebKit are development controls.
+- [ ] **Independent trials.** Collect consented, position-balanced artist feedback before promoting a simulation to the default. Require fresh, held-out bilingual evidence for any new semantic model.
+- [ ] **Publication.** Review the head commit, confirm all required jobs, obtain release approval and verify the public artifacts before registering v6.0.0.
