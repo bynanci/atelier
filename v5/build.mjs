@@ -54,6 +54,9 @@ async function compile() {
     mkdirSync(dirname(dest), { recursive: true })
     cpSync(path, dest)
   }
+  // Keep the v4 comparison page and its archived demo byte-identical.
+  const studioStyle = out + '/gallery/studio.css'
+  write(studioStyle, read(studioStyle, 'utf8') + '\n' + read('v5/web/trial-colour.css', 'utf8'))
   // v4 retains its frozen, silent muxer. Both v6 modes share the same offline subset.
   cpSync('v5/vendor/mediabunny.min.js', out + '/gallery/vendor/mediabunny.min.js')
   cpSync('v5/vendor/mediabunny.md', out + '/gallery/vendor/README.md')
