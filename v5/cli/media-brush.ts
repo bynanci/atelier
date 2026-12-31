@@ -117,7 +117,7 @@ type Brush = { dry?: number, seed?: number, multiply?: boolean, camber?: number 
 export class Sheet {
   readonly pixels: Uint8Array
 
-  constructor(readonly width: number, readonly height: number, ground: RGB) {
+  constructor(readonly width: number, readonly height: number, ground: RGB, readonly reserve?: Uint8Array) {
     this.pixels = new Uint8Array(width * height * 3)
     for (let i = 0; i < this.pixels.length; i += 3) this.pixels.set(ground, i)
   }
@@ -129,6 +129,7 @@ export class Sheet {
     const y0 = Math.max(0, Math.trunc(cy) - bound), y1 = Math.min(this.height, Math.trunc(cy) + bound + 1)
     const buf = this.pixels
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      if (this.reserve?.[y * this.width + x]) continue
       const d2 = ((x - cx) ** 2 + (y - cy) ** 2) * invR2
       if (d2 >= 1) continue
       const fall = (1 - d2) ** 0.78

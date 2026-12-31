@@ -123,6 +123,18 @@ def run(engine, benchmark):
             page.goto(url)
             page.set_default_timeout(45000)
             print("PASS", engine, page.evaluate(BRUSH), flush=True)
+            sound = page.evaluate("""() => {
+              const rate = 16000
+              const impulses = Float64Array.from({length:rate*6},(_,i)=>
+                i%4000>=1800 && i%4000<2300 ? 0.4*Math.sin(2*Math.PI*900*i/rate):0)
+              const tone = Float64Array.from({length:rate},(_,i)=>
+                i<9600 ? 0 : Math.round(32767*0.6*Math.sin(Math.PI*i/2))/32768)
+              const a=AtelierMedia.analyzeAudioPCM(impulses,rate)
+              const b=AtelierMedia.analyzeAudioPCM(tone,rate)
+              return [a.onset_rate,b.ma_ratio,b.spectral_centroid,b.spectral_flatness]
+            }""")
+            assert sound[:2] == [4,0.6] and abs(sound[2]-4000)<30 and 0<=sound[3]<.04, sound
+            print("PASS browser STFT",sound,flush=True)
             if engine == "chromium" or benchmark:
                 print("PASS field", page.evaluate(PRECISION), flush=True)
             if benchmark:

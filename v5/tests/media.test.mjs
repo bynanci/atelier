@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
+import { inflateSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -44,7 +45,7 @@ test('media transfer keeps v4 image bytes while adding deterministic STFT analys
 })
 
 test('all three media types, five distinct rendering styles, aspect and hand-layer controls', () => {
-  assert.match(cli('--self-test').toString(), /STFT centroid 0\.10→1\.00, flatness 0\.00→0\.85, pause Ma=0\.59, onset 128\.00\/s/)
+  assert.match(cli('--self-test').toString(), /STFT centroid 0\.1\d→1\.00, flatness 0\.00→0\.8\d, pause Ma=0\.60, onset 4\.00\/s/)
 })
 
 test('existing SVG layers keep Unicode, CRLF, nested geometry and original attribute spelling', t => {
@@ -119,4 +120,72 @@ test('video input is confined to regular local frames with a shared byte budget'
   truncateSync(image, 23 * 1024 * 1024)
   list(frame, frame, frame)
   reject(/byte budget/, ...args)
+})
+
+function wav(rate, n, signal) {
+  const file = Buffer.alloc(44 + n * 2)
+  file.write('RIFF')
+  file.writeUInt32LE(36 + n * 2, 4)
+  file.write('WAVEfmt ', 8)
+  file.writeUInt32LE(16, 16)
+  file.writeUInt16LE(1, 20)
+  file.writeUInt16LE(1, 22)
+  file.writeUInt32LE(rate, 24)
+  file.writeUInt32LE(rate * 2, 28)
+  file.writeUInt16LE(2, 32)
+  file.writeUInt16LE(16, 34)
+  file.write('data', 36)
+  file.writeUInt32LE(n * 2, 40)
+  for (let i = 0; i < n; i++) file.writeInt16LE(Math.round(signal(i) * 32767),44 + i * 2)
+  return file
+}
+
+test('WAV analysis covers late attacks and reports Hz, elapsed seconds and 60% silence', t => {
+  const dir = temp(t), input = join(dir,'cadence.wav'), rate = 16000
+  const args = ['--audio',input,'--width','40','--height','24']
+  for (const duration of [1,6]) {
+    const pulse = i => i % (rate / 4) >= 1800 && i % (rate / 4) < 2300 ?
+      0.4 * Math.sin(2 * Math.PI * 900 * i / rate) : 0
+    writeFileSync(input,wav(rate,duration*rate,pulse))
+    assert.equal(JSON.parse(cli(...args)).stats.onset_rate,4)
+  }
+  writeFileSync(input,wav(rate,rate,i=>i < rate*0.6 ? 0 : 0.6 * Math.sin(2*Math.PI*4000*i/rate)))
+  const { stats } = JSON.parse(cli(...args))
+  assert.equal(stats.ma_ratio,0.6)
+  assert.ok(Math.abs(stats.spectral_centroid - 4000)<30)
+  assert.ok(stats.spectral_flatness >= 0 && stats.spectral_flatness < 0.04)
+  assert.equal(stats.onset_rate,1)
+  assert.equal(JSON.parse(cli(...args,'--legacy-audio')).stats.spectral_centroid,undefined)
+  reject(/requires --audio/, '--legacy-audio')
+})
+
+test('reserved paper survives all passes and keeps raw marks across three masters', t => {
+  const dir = temp(t), input = join(dir,'paper.ppm'), source = join(dir,'source.svg')
+  const width = 80, height = 40
+  const rgb = Buffer.alloc(width * height * 3,255)
+  for (let y=0;y<height;y++) rgb.fill(22,y*width*3,(y*width+width/2)*3)
+  writeFileSync(input,Buffer.concat([Buffer.from('P6\n80 40\n255\n'),rgb]))
+  const hand = '<g id="your-marks" data-owner="手繪">\r\n<g><path d="M1.50 6L72 32"/></g>\r\n</g>'
+  writeFileSync(source,'<svg>'+hand+'</svg>')
+  for (const id of ['fan-kuan-travelers-1000','hokusai-great-wave-1831','van-gogh-almond-blossom-1890']) {
+    const flags = ['--image',input,'--artist',id,'--width',String(width),'--height',String(height),'--preserve-ma','--edition','13']
+    const args = [...flags,'--format','svg','--preserve-marks',source]
+    const svg = cli(...args)
+    assert.ok(svg.includes(Buffer.from(hand)))
+    assert.deepEqual(cli(...args),svg)
+    const { stats, palette, sha256 } = JSON.parse(cli(...flags))
+    assert.ok(stats.reserved_fraction>0.45 && stats.reserved_fraction<=0.5)
+    const png = Buffer.from(svg.toString().match(/data:image\/png;base64,([A-Za-z0-9+/=]+)/)[1],'base64')
+    assert.equal(hash(png),sha256)
+    const pixels = inflateSync(png.subarray(41,41+png.readUInt32BE(33)))
+    const ground = Buffer.from(palette.ground.slice(1),'hex')
+    let marked = 0
+    for (let y=0;y<height;y++) for(let x=0;x<width;x++) {
+      const at = (1+width*3)*y+1+3*x
+      const pristine = pixels.subarray(at,at+3).equals(ground)
+      if (x >= width*0.58) assert.ok(pristine, id + ' painted reserved paper')
+      if (x < width/2 && !pristine) marked++
+    }
+    assert.ok(marked > width * height / 4)
+  }
 })

@@ -51,18 +51,36 @@ function targetRaster(media: Media, style: Style, width: number, height: number)
 
 type Direction = { swirl?: number, angle?: number, bias?: number, maxDiff?: number }
 class Flow {
+  readonly reserve?: Uint8Array
   readonly cos2: Float64Array
   readonly sin2: Float64Array
   readonly target: Uint8Array
   readonly iw: number
   readonly ih: number
 
-  constructor(readonly media: Media, style: Style, readonly width: number, readonly height: number) {
+  constructor(readonly media: Media, style: Style, readonly width: number, readonly height: number, preserveMa: boolean) {
     this.cos2 = media.theta.map(a => Math.cos(2 * a))
     this.sin2 = media.theta.map(a => Math.sin(2 * a))
     this.target = targetRaster(media, style, width, height)
     this.iw = 1 / (width - 1)
     this.ih = 1 / (height - 1)
+    if (preserveMa) {
+      // One immutable support mask for candidates, traces, stamp footprints,
+      // seams, contour accents, sound trails and final grain. Never touch SVG.
+      const level = 0.04 + 0.30 * style.stroke_style.ma_reserve
+      const mask = this.reserve = new Uint8Array(width * height)
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        const i = y * width + x
+        if (media.kind === "audio") {
+          const column = Math.floor((x + 0.5) * media.windows / width)
+          if (media.bands.rms[column] < 0.015) mask[i] = 1
+        } else {
+          const energy = 1 - this.value(media.luma, x, y) + 1.5 * this.value(media.mag, x, y) +
+            (media.motion ? this.value(media.motion, x, y) : 0)
+          if (energy < level) mask[i] = 1
+        }
+      }
+    }
   }
 
   value(data: Float64Array, x: number, y: number) {
@@ -86,17 +104,21 @@ class Flow {
     const [r, g, b] = this.color(sx, sy), steps = Math.max(1, Math.trunc(length * 0.5 / Math.max(1, step)))
     const direction = (x: number, y: number): Point => {
       let a = this.angle(x, y)
-      if (swirl > 0) a += swirl * Math.sin(x * 0.042 + y * 0.036)
+      // Strongly coherent edges should dominate the preset's decorative bias.
+      const freedom = this.reserve ? 1 - 0.9 * this.value(this.media.aniso, x, y) : 1
+      if (swirl > 0) a += freedom * swirl * Math.sin(x * 0.042 + y * 0.036)
       let tx = Math.cos(a), ty = Math.sin(a)
       if (angle === undefined || bias <= 0) return [tx, ty]
       const bx = Math.cos(angle), by = Math.sin(angle)
       if (tx * bx + ty * by < 0) { tx = -tx; ty = -ty }
-      const dx = tx * (1 - bias) + bx * bias, dy = ty * (1 - bias) + by * bias
+      const blend = bias * freedom
+      const dx = tx * (1 - blend) + bx * blend, dy = ty * (1 - blend) + by * blend
       const norm = Math.hypot(dx, dy) || 1
       return [dx / norm, dy / norm]
     }
     const [ux, uy] = direction(sx, sy)
-    const outside = (x: number, y: number) => x < 0 || x >= this.width || y < 0 || y >= this.height
+    const outside = (x: number, y: number) => x < 0 || x >= this.width || y < 0 || y >= this.height ||
+      this.reserve?.[Math.trunc(y) * this.width + Math.trunc(x)]
     const march = (sign: number) => {
       const points: Point[] = []
       let x = sx, y = sy, vx = ux * sign, vy = uy * sign
@@ -138,9 +160,11 @@ function residuals(flow: Flow, sheet: Sheet, spacing: number, threshold: number,
   const scale = 1 / (255 * Math.sqrt(3))
   for (const [x, y] of poisson(width, height, spacing, seed + 101 + layer * 37)) {
     const cx = Math.trunc(x), cy = Math.trunc(y)
+    if (sheet.reserve?.[cy * width + cx]) continue
     let total = 0, count = 0, max = -1, bx = cx, by = cy
     for (let j = Math.max(0, cy - radius); j <= Math.min(height - 1, cy + radius); j += step) {
       for (let i = Math.max(0, cx - radius); i <= Math.min(width - 1, cx + radius); i += step) {
+        if (sheet.reserve?.[j * width + i]) continue
         const k = (j * width + i) * 3
         const dr = target[k] - pixels[k], dg = target[k + 1] - pixels[k + 1], db = target[k + 2] - pixels[k + 2]
         const diff = Math.sqrt(dr * dr + dg * dg + db * db) * scale
@@ -149,6 +173,7 @@ function residuals(flow: Flow, sheet: Sheet, spacing: number, threshold: number,
         if (diff > max) { max = diff; bx = i; by = j }
       }
     }
+    if (count === 0) continue
     let error = total / count
     if (layer === 2) error *= 1 + 0.9 * flow.value(flow.media.mag, bx, by)
     if (error > threshold) accepted.push([bx + 0.5, by + 0.5, error])
@@ -252,7 +277,7 @@ function trails(media: Media, sheet: Sheet, style: Style, seed: number, edition:
     const cw = w / media.cols, ch = h / media.rows, dry = MEDIUM_PRESETS[style.preset].feibai_threshold
     for (let i = 0; i < media.windows; i++) {
       if (rms[i] < 0.08) continue
-      const x = w * (0.08 + 0.84 * i / (media.windows - 1))
+      const x = sheet.reserve ? w * (i + 0.5) / media.windows : w * (0.08 + 0.84 * i / (media.windows - 1))
       if (low[i] > 0.14) sheet.dab(x, h * 0.78, cw * 2.2, ch * 2, 0, rgb(p.ink), 0.28 + low[i] * 0.36, { seed: seed + i })
       if (mid[i] > 0.12) {
         const y = h * (0.48 + 0.08 * Math.sin(i * 0.42 + edition))
@@ -263,18 +288,20 @@ function trails(media: Media, sheet: Sheet, style: Style, seed: number, edition:
   }
 }
 
-export function transfer(media: Media, work: Work, w?: number, h?: number, edition = 0) {
+export function transfer(media: Media, work: Work, w?: number, h?: number, edition = 0, preserveMa = false) {
   const [width, height] = outputSize(media, w, h)
   if (!Number.isSafeInteger(width * height) || height * (3 * width + 1) > 256 * 1024 * 1024)
     throw RangeError("Raster exceeds the PNG encoder capacity")
   const style = styleProfile(work), { stroke_style: g, grammar: gr, palette: p } = style
   const preset = MEDIUM_PRESETS[style.preset], seed = style.seed + edition * 997
-  const sheet = new Sheet(width, height, rgb(p.ground)), flow = new Flow(media, style, width, height)
+  const flow = new Flow(media, style, width, height, preserveMa)
+  const sheet = new Sheet(width, height, rgb(p.ground), flow.reserve)
   const side = Math.min(width, height)
 
   // Underwash, followed by support-specific seams or sky bands.
   const wash = Math.max(5, side * (gr === "splash_calligraphic" || gr === "rinpa_tarashikomi" ? 0.095 : 0.082))
   for (const [i, [x, y]] of poisson(width, height, wash, seed + 11).entries()) {
+    if (sheet.reserve?.[Math.trunc(y) * width + Math.trunc(x)]) continue
     const lum = flow.value(media.luma, x, y)
     if (lum > 0.92 - g.ma_reserve * 0.25 && flow.value(media.mag, x, y) < 0.14) continue
     sheet.dab(x, y, wash * 0.95, wash * 0.68, flow.angle(x, y) * 0.4, flow.color(x, y),
@@ -304,6 +331,7 @@ export function transfer(media: Media, work: Work, w?: number, h?: number, editi
 
   const tooth = 4 + 10 * preset.edge_roughness + 8 * preset.charcoal_bloom, pixels = sheet.pixels
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (sheet.reserve?.[y * width + x]) continue
     const delta = Math.trunc((hash01(x, y, seed + 91) - 0.5) * tooth)
     const offset = (y * width + x) * 3
     for (let c = 0; c < 3; c++) pixels[offset + c] = clamp(pixels[offset + c] + delta, 0, 255)
@@ -311,7 +339,9 @@ export function transfer(media: Media, work: Work, w?: number, h?: number, editi
   const png = encodePng(pixels, width, height)
   return {
     style, width, height, edition, rgb: pixels, png, sha256: createHash("sha256").update(png).digest("hex"),
-    media_kind: media.kind, media_stats: media.stats,
+    media_kind: media.kind, media_stats: sheet.reserve
+      ? { ...media.stats, reserved_fraction: round(sheet.reserve.reduce((a,b) => a + b, 0) / sheet.reserve.length, 4) }
+      : media.stats,
   }
 }
 

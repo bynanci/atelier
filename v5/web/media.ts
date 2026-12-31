@@ -1,3 +1,4 @@
+import { analyzePCM, AUDIO_WINDOWS } from "../core/audio.js"
 // Local image, video and PCM analysis for Studio. The browser keeps the
 // original 48 × 52 sampling grid independently of the CLI raster exporter.
 interface Work {
@@ -15,7 +16,7 @@ type Media = ReturnType<typeof analyzeImage> | ReturnType<typeof analyzeVideoFra
 
 const GRID_W = 48;
 const GRID_H = 52;
-const AUDIO_WINDOWS = 32;
+
 const MAX_IMAGE_BYTES = 24 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 64 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 24 * 1024 * 1024;
@@ -568,87 +569,10 @@ function analyzeVideoFrames(frames: Frame[], meta: Metadata = {}) {
   };
 }
 
-function goertzelBand(samples: ArrayLike<number>, start: number, len: number, sampleRate: number, freqs: number[]) {
-  let total = 0;
-  for (const freq of freqs) {
-    if (freq >= sampleRate * 0.48) continue;
-    const w = (2 * Math.PI * freq) / sampleRate;
-    const coeff = 2 * Math.cos(w);
-    let s1 = 0,
-      s2 = 0;
-    const step = len > 512 ? 2 : 1;
-    let count = 0;
-    for (let i = 0; i < len; i += step) {
-      const s0 = samples[start + i] + coeff * s1 - s2;
-      s2 = s1;
-      s1 = s0;
-      count++;
-    }
-    const power = Math.max(0, s1 * s1 + s2 * s2 - coeff * s1 * s2) / Math.max(1, count * count);
-    total += Math.sqrt(power);
-  }
-  return total / freqs.length;
-}
-
 function analyzeAudioPCM(samples: ArrayLike<number>, sampleRate: number, meta: Metadata = {}) {
-  if (!samples || samples.length < 32 || !Number.isFinite(sampleRate) || sampleRate <= 0) {
-    throw new RangeError("Invalid audio PCM samples or sampleRate");
-  }
-  const W = AUDIO_WINDOWS;
-  const winLen = Math.max(1, Math.floor(samples.length / W));
-  const low = new Float32Array(W);
-  const mid = new Float32Array(W);
-  const high = new Float32Array(W);
-  const rms = new Float32Array(W);
-  const zcr = new Float32Array(W);
-  const onset = new Float32Array(W);
-  let maxBand = 1e-6;
-  let maxRms = 1e-6;
-  let silentCount = 0;
-  let centroidNum = 0;
-  let centroidDen = 0;
-
-  for (let i = 0; i < W; i++) {
-    const start = i * winLen;
-    const len = i === W - 1 ? samples.length - start : winLen;
-    let power = 0;
-    let crosses = 0;
-    for (let j = 0; j < len; j++) {
-      const v = samples[start + j];
-      if (!Number.isFinite(v)) throw new RangeError("Non-finite audio sample");
-      power += v * v;
-      if (j > 0 && (samples[start + j - 1] >= 0) !== (v >= 0)) crosses++;
-    }
-    const rVal = Math.sqrt(power / len);
-    rms[i] = rVal;
-    zcr[i] = crosses / Math.max(1, len - 1);
-    if (rVal < 0.015) silentCount++;
-    if (rVal > maxRms) maxRms = rVal;
-
-    const lo = goertzelBand(samples, start, len, sampleRate, [80, 130, 200]);
-    const mi = goertzelBand(samples, start, len, sampleRate, [360, 620, 1050]);
-    const hi = goertzelBand(samples, start, len, sampleRate, [1900, 2900, 4200]);
-    low[i] = lo;
-    mid[i] = mi;
-    high[i] = hi;
-    maxBand = Math.max(maxBand, lo, mi, hi);
-    centroidNum += lo * 140 + mi * 680 + hi * 3000;
-    centroidDen += lo + mi + hi + 1e-9;
-  }
-  let maxOnset = 1e-6;
-  for (let i = 0; i < W; i++) {
-    low[i] = clamp(low[i] / maxBand);
-    mid[i] = clamp(mid[i] / maxBand);
-    high[i] = clamp(high[i] / maxBand);
-    rms[i] = clamp(rms[i] / maxRms);
-    const flux = i === 0 ? rms[i] * 0.5 : Math.max(0, rms[i] - rms[i - 1]);
-    onset[i] = flux;
-    if (flux > maxOnset) maxOnset = flux;
-  }
-  for (let i = 0; i < W; i++) onset[i] = clamp(onset[i] / maxOnset);
-
-  const maRatio = silentCount / W;
-  const centroid = clamp((centroidNum / centroidDen - 140) / 2860);
+  const { bands, ma_ratio: maRatio, centroid, spectral_centroid, spectral_flatness, onset_rate } = analyzePCM(samples, sampleRate)
+  const { low, mid, high, rms, onset } = bands
+  const W = AUDIO_WINDOWS
   const cols = GRID_W;
   const rows = GRID_H;
   const n = cols * rows;
@@ -681,7 +605,7 @@ function analyzeAudioPCM(samples: ArrayLike<number>, sampleRate: number, meta: M
     kind: "audio" as const,
     duration,
     windows: W,
-    bands: { low, mid, high, rms, onset, zcr },
+    bands, ma_ratio: maRatio, spectral_centroid, spectral_flatness, onset_rate,
     maRatio,
     centroid,
     cols,

@@ -4,7 +4,7 @@ import { parseArgs } from "node:util"
 import { canon } from "../core/files.js"
 import { MEDIUM_PRESETS } from "./physics.js"
 import { decodeImage, decodeWav, decodeVideoFrames, readMediaFile, type Frame } from "./media-codecs.js"
-import { analyzeImage, analyzeAudio, analyzeVideo, matchMaster, type Media } from "./media-analysis.js"
+import { analyzeImage, analyzeAudio, analyzeLegacyAudio, analyzeVideo, matchMaster, type Media } from "./media-analysis.js"
 import { transfer, type Transfer } from "./media-render.js"
 import type { Work } from "./media-style.js"
 
@@ -195,10 +195,12 @@ function selfTest(works: Work[]) {
   const lowAnalysis = analyzeAudio(lowTone, rate), highAnalysis = analyzeAudio(highTone, rate)
   const noiseAnalysis = analyzeAudio(noise, rate), pauseAnalysis = analyzeAudio(pause, rate)
   const pulseAnalysis = analyzeAudio(pulses, rate)
+  const longer = analyzeAudio(Float64Array.from({length: 6 * rate}, (_,i) => pulses[i % rate]), rate)
   if (highAnalysis.centroid <= lowAnalysis.centroid + 0.5 ||
       noiseAnalysis.spectral_flatness <= lowAnalysis.spectral_flatness + 0.2 ||
-      pauseAnalysis.ma_ratio < 0.55 || pauseAnalysis.ma_ratio > 0.65 ||
-      pulseAnalysis.onset_rate <= lowAnalysis.onset_rate)
+      Math.abs(pauseAnalysis.ma_ratio - 0.6) > 0.03 ||
+      Math.abs(lowAnalysis.spectral_centroid - 440) > 12 || lowAnalysis.onset_rate !== 0 ||
+      pulseAnalysis.onset_rate !== 4 || longer.onset_rate !== 4)
     throw Error("STFT audio regression: centroid, flatness, pause or onset separation failed")
   const artists = ["xu-wei-miscellaneous-flowers-1575", "van-gogh-almond-blossom-1890", "hokusai-great-wave-1831",
     "kathe-kollwitz-self-portrait-1915", "huang-tu-shui-water-buffalo-1930"].map(id => works.find(w => w.id === id)!)
@@ -227,11 +229,13 @@ function selfTest(works: Work[]) {
 
 const help = `Usage: media_transfer [--image FILE | --audio FILE | --video-frames PATH] [options]
   --image FILE          Local PNG/PPM/PGM or JPEG/WebP with optional atelier-decode
-  --audio FILE          Local PCM WAV
+  --audio FILE          Local PCM WAV (Hann STFT, centroid in Hz and onsets/s)
+  --legacy-audio        Reproduce the v5.0.1 nine-frequency WAV renderer
   --video-frames PATH   Ordered directory of frames or JSON descriptor
   --artist ID           Canon artwork ID or auto (default)
   --format FORMAT       png, svg, json (default), markdown
   --output FILE         Output path (required for png)
+  --preserve-ma         Keep low-energy paper and silent columns free of all simulated marks
   --preserve-marks SVG  Preserve a passive your-marks group or raw vector shapes verbatim
   Limits                24 MiB per file, 16 MP per image, 64 MiB / 32 MP across up to 12 frames
   --width N --height N  Output dimensions (omit either to preserve aspect)
@@ -249,7 +253,7 @@ function options(args: string[]) {
   const { values } = parseArgs({ args: normalized, options: {
     image: text, audio: text, "video-frames": text, output: text, artist: text, "preserve-marks": text,
     format: text, width: text, height: text, edition: text, lang: text,
-    "self-test": { type: "boolean" }, help: { type: "boolean", short: "h" },
+    "preserve-ma": { type: "boolean" }, "legacy-audio": { type: "boolean" }, "self-test": { type: "boolean" }, help: { type: "boolean", short: "h" },
   } })
   const integer = (key: "width" | "height" | "edition") => {
     const s = values[key]
@@ -258,6 +262,7 @@ function options(args: string[]) {
     return Number(s)
   }
   const sources = [values.image, values.audio, values["video-frames"]].filter(x => x !== undefined)
+  if (values["legacy-audio"] && !values.audio) throw Error("--legacy-audio requires --audio")
   if (sources.length > 1) throw Error("Choose one of --image, --audio or --video-frames")
   const format = values.format ?? "json", lang = values.lang ?? "both"
   if (!["png", "svg", "json", "markdown"].includes(format)) throw Error("Invalid --format")
@@ -284,14 +289,14 @@ export async function main(args: string[]): Promise<number> {
   const marks = prepareMarks(source === undefined ? undefined :
     new TextDecoder("utf-8", { fatal: true }).decode(readMediaFile(source)))
   const media: Media = opts.image ? analyzeImage(...decodeImage(opts.image)) : opts.audio
-    ? analyzeAudio(...decodeWav(opts.audio)) : analyzeVideo(decodeVideoFrames(opts["video-frames"]!))
+    ? (opts["legacy-audio"] ? analyzeLegacyAudio : analyzeAudio)(...decodeWav(opts.audio)) : analyzeVideo(decodeVideoFrames(opts["video-frames"]!))
   const artist = opts.artist ?? "auto"
   const work = artist === "auto" ? works.find(w => w.id === matchMaster(media)) ?? works[0] : works.find(w => w.id === artist)
   if (!work) {
     console.error(`ERROR: Unknown artist ID '${artist}'`)
     return 1
   }
-  const result = transfer(media, work, opts.width, opts.height, opts.edition)
+  const result = transfer(media, work, opts.width, opts.height, opts.edition, opts["preserve-ma"])
   if (opts.format === "png") {
     writeFileSync(opts.output!, result.png)
     console.log(`Wrote ${opts.output} (${result.png.length} bytes, sha256=${result.sha256.slice(0, 16)}...)`)
