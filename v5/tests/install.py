@@ -38,6 +38,13 @@ def verify(tmp):
                    "/target/" not in n and "/bin/" not in n for n in z.namelist())
         assert "LICENSE.txt" in z.namelist()
         assert "gallery/vendor/mediabunny-LICENSE.txt" in z.namelist()
+        # Preserve measured reports, demo and source-only reproduction commands.
+        reports=DIST.parents[1]/"docs/quiet-studio/v6"
+        for report in reports.iterdir():
+            if report.suffix in {".csv",".html",".md",".json"}:
+                assert z.read("docs/quiet-studio/v6/"+report.name)==report.read_bytes()
+        release="docs/releases/v6.0.0.md"
+        assert z.read(release)==(DIST.parents[1]/release).read_bytes()
         z.extractall(kit)
     for worker in ("voice", "c2pa", "decode"):
         assert (kit/"optional"/worker/"Cargo.lock").is_file()

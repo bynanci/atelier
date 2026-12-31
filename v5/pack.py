@@ -192,6 +192,12 @@ def package_kit():
     for name in (
         "docs/guide.zh-Hant.md", "docs/archives.md", "docs/scale.md", "docs/chronicle.md",
         "docs/quiet-studio/README.md", "docs/quiet-studio/leave-the-paper.md",
+        *(f"docs/quiet-studio/v6/{file}" for file in (
+            "README.md", "lens.html", "colour.json", "gpu.json", "video.json",
+            "video.csv", "h264.csv", "h264-detail.csv", "rates.csv", "control.csv", "sweep.csv", "q0.csv", "tune-av1.csv",
+            "semantic-sensitivity.json",
+            "semantic-q8.json", "semantic-fp32.json", "semantic-mdeberta.json", "semantic-controls.json",
+        )),
         "docs/quiet-studio/lens.html", "docs/quiet-studio/video-v3.1.csv",
         "docs/quiet-studio/paper.mp4", "docs/quiet-studio/paper-2.png",
         "docs/quiet-studio/three-choices.png", "docs/quiet-studio/meaning.png",
@@ -199,7 +205,9 @@ def package_kit():
         "lessons/pairs/light.json", "lessons/pairs/weight.json", "schemas/chronicle.schema.json",
     ):
         data = (ROOT / name).read_bytes()
-        if name.endswith(".md"):
+        # Only adapt legacy guides. The v6 research instructions refer to
+        # Python measurement scripts in a checkout, even in the Node toolkit.
+        if name.endswith(".md") and not name.startswith(("docs/quiet-studio/v6/", "docs/releases/v6.")):
             data = update(data.decode()).encode()
         output_name = text_safe_license_path(Path(name))
         if output_name.endswith("/README.md") or output_name == "README.md":

@@ -1,6 +1,6 @@
 """Run the new Studio checks against the standalone offline file.
 
-Use --benchmark for a local adapter run without SwiftShader override.
+Use --benchmark for the default hardware path or --software-benchmark for SwiftShader diagnostics.
 WebKit/Firefox always exercise the Canvas fallback and colour controls.
 """
 import argparse
@@ -19,9 +19,11 @@ PRECISION = """async () => {
   if(memory > 192*1024*1024) throw Error('memory');
   const settings = {w:9,h:9,rate:0,seep:0};
   const results = {memory};
+  const feature=(await navigator.gpu.requestAdapter()).features.has('float32-filterable');
   for(const format of ['rgba16float','rgba8unorm']){
     const engine = await A.gpuField(settings,format);
     try {
+      if(engine.float32Filterable!==feature) throw Error('feature probe');
       const data = new Uint8Array(9*9*4);
       data.set([180,150,0,0],40*4);
       engine.step(data);
@@ -42,7 +44,14 @@ PRECISION = """async () => {
   const view=AtelierMotion.view(log,p);
   const one=F.source(view,null,1), two=F.source(view,null,2);
   if(one.w!==640||one.h!==288||two.w!==1280||two.h!==576) throw Error('grid');
-  return results;
+  let pending=0,peak=0,drains=0
+  const engine={
+    name:'bounded',step(){peak=Math.max(peak,++pending)},reset(){},close(){},
+    async settle(){pending=0;drains++},read(){pending=0;return new Uint8Array(4*one.w*one.h)},
+  }
+  await F.solver(one,engine).read(64*10)
+  if(peak!==4 || drains!==2)throw Error('unbounded wet uploads')
+  return {...results,float32Filterable:feature,peak};
 }"""
 
 BRUSH = """async () => {
@@ -90,13 +99,56 @@ BENCHMARK = """async () => {
     const sorted=samples.slice().sort((a,b)=>a-b);
     const adapter=await navigator.gpu.requestAdapter();
     return {adapter:adapter?.info?.description,architecture:adapter?.info?.architecture,
+      vendor:adapter?.info?.vendor,fallback:adapter?.info?.isFallbackAdapter,
       browser:navigator.userAgent,backend:wet.name,w,h,bytes:wet.allocation,
       p50:sorted[59],p95:sorted[113],readback,samples};
   } finally {wet.close()}
 }"""
 
 
-def run(engine, benchmark):
+def check_magnifier(page, url):
+    page.goto(url)
+    expect(page.locator("#experiment")).to_be_visible(timeout=20000)
+    assert page.locator("canvas").count()==3
+    result=page.evaluate("""() => {
+      const slider=document.querySelector('#slider')
+      const d=JSON.parse(document.querySelector('#study').textContent)
+      const check=document.querySelector('#changes')
+      const revised=document.querySelector('#revised')
+      let examined=0,resumed=0
+      for (let trial=0;trial<4;trial++) {
+        for (const i of d.points.keys()) {
+          slider.value=i
+          slider.dispatchEvent(new Event('input'))
+          if(i>=d.first && i<=d.last){
+            const still=Array.from(document.querySelectorAll('figcaption'),c=>c.classList.contains('flat'))
+            const frozen=!revised.checked || !d.points[i].changes[3]
+            if (String(still)!==[false,frozen,false].join(',')) throw Error('unverified pause '+i)
+            if (!frozen) resumed++
+            examined++
+          }
+        }
+        check.click()
+        if(trial%2) revised.click()
+      }
+      document.querySelector('#jump').click()
+      if(slider.valueAsNumber!==d.first || d.points.length!==20) throw Error('wrong study')
+      return {examined,resumed,duration:d.duration}
+    }""")
+    assert result==dict(examined=44,resumed=16,duration=183333)
+    page.locator("#play").click()
+    expect(page.locator("#slider")).not_to_have_value("4")
+    page.locator("#jump").click()
+    expect(page.locator("#slider")).to_have_value("4")
+    page.locator("#box").uncheck()
+    assert page.locator(".focus:visible").count()==0
+    for w in (360,1152):
+        page.set_viewport_size({"width":w,"height":864})
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"),w
+    print("PASS 20-step loupe with both AVC samples, raw and delta views and no horizontal overflow",flush=True)
+
+
+def run(engine, benchmark=False, software=False):
     with sync_playwright() as pw:
         runner = getattr(pw, engine)
         options = {}
@@ -113,7 +165,9 @@ def run(engine, benchmark):
             # navigation from local bytes, without a server or a network.
             url = "http://127.0.0.1/atelier.html"
             def local(route):
-                if route.request.url == url and route.request.is_navigation_request():
+                if route.request.url==url+"?lens" and route.request.is_navigation_request():
+                    route.fulfill(path=HTML.parent/"docs/quiet-studio/v6/lens.html",content_type="text/html; charset=utf-8")
+                elif route.request.url==url and route.request.is_navigation_request():
                     route.fulfill(path=HTML, content_type="text/html; charset=utf-8")
                 else:
                     errors.append(route.request.url)
@@ -137,8 +191,21 @@ def run(engine, benchmark):
             print("PASS browser STFT",sound,flush=True)
             if engine == "chromium" or benchmark:
                 print("PASS field", page.evaluate(PRECISION), flush=True)
-            if benchmark:
-                print(json.dumps(page.evaluate(BENCHMARK)), flush=True)
+            if benchmark or software:
+                adapter=page.evaluate("""async ()=>{
+                  const a = await navigator.gpu?.requestAdapter()
+                  return a && {arch:a.info?.architecture,vendor:a.info?.vendor,fallback:a.info?.isFallbackAdapter}
+                }""")
+                if not adapter:
+                    raise RuntimeError("No WebGPU adapter")
+                fallback=adapter["fallback"] or adapter["arch"] in ("swiftshader","llvmpipe")
+                if benchmark and (fallback or not adapter["arch"] or adapter["fallback"] is not False):
+                    raise RuntimeError("Hardware result unavailable for "+json.dumps(adapter))
+                result=page.evaluate(BENCHMARK)
+                result["mode"]="software diagnostic" if software else "default adapter"
+                if benchmark and (result.get("fallback") is not False or result["architecture"]!=adapter["arch"]):
+                    raise RuntimeError("Unexpected benchmark adapter")
+                print(json.dumps(result), flush=True)
             page.fill("#words", "這裡我自己來。")
             page.click("#make")
             page.click("#pen")
@@ -174,10 +241,33 @@ def run(engine, benchmark):
             page.click("#trial-colour")
             page.click("#trial-sheet .primary")
             assert canvas.evaluate(snap)==first
+            # Readback pressure used to change how Chromium rasterized the
+            # untouched first stroke when the next stroke was undone.
+            canvas.evaluate("""c=>{
+              for(let i=0;i<4;i++)c.getContext("2d").getImageData(0,0,c.width,c.height)
+            }""")
             rgb=draw(.7)
             assert rgb==[99,148,89,255],rgb
+            second=canvas.evaluate(snap)
+            for _ in range(3):
+                page.click("#undo")
+                assert canvas.evaluate(snap)==first
+                page.click("#redo")
+                assert canvas.evaluate(snap)==second
             page.click("#undo")
             assert canvas.evaluate(snap)==first
+            if engine=="chromium" and not benchmark:
+                # The embedded collection route is enabled only for local files.
+                page.goto(HTML.as_uri()+"?collection#en")
+                page.locator(".tactile-study-btn").first.click()
+                page.locator(".watch-study").click()
+                page.locator(".ar-material summary").click()
+                page.select_option(".wf-mode","webgpu")
+                expect(page.locator(".wf-grid")).to_be_disabled(timeout=15000)
+                name=page.locator(".wf-plane").get_attribute("data-backend")
+                assert name in ("canvas2d","webgl2"),name
+                print("PASS interactive software adapter fallback",name,flush=True)
+            check_magnifier(page,url+"?lens")
             assert not errors, errors
             print("PASS no network, cancel, next stroke only, exact undo",flush=True)
 
@@ -185,6 +275,10 @@ def run(engine, benchmark):
 if __name__=="__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("--engine", choices=["chromium","webkit","firefox"], default="chromium")
-    cli.add_argument("--benchmark", action="store_true")
+    timing=cli.add_mutually_exclusive_group()
+    timing.add_argument("--benchmark", action="store_true")
+    timing.add_argument("--software-benchmark", action="store_true")
     args = cli.parse_args()
-    run(args.engine,args.benchmark)
+    if args.software_benchmark and args.engine!="chromium":
+        cli.error("The software benchmark uses Chromium SwiftShader.")
+    run(args.engine,args.benchmark,args.software_benchmark)
