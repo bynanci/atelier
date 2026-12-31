@@ -172,6 +172,9 @@ jobs:
       - name: Compare v4/v5 pixels, downloads, playback and offline tools
         if: matrix.browser == 'chromium'
         run: |
-          python3 v5/tests/video_v6.py
+          # The pinned shell must deliver real GPU pixels. The workstation
+          # browser must deliver the same poses or use verified 2D fallback.
+          python3 v5/tests/video_v6.py --gpu-reference
+          python3 v5/tests/video_v6.py --loopback-controls
           python3 v5/tests/artwork.py
           python3 v5/tests/browser.py studio paper voice recorder materials brush spacetime surface archive lessons meaning meaning_paint paper_reserve scale styles_multimodal mcp

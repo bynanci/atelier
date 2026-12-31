@@ -15,7 +15,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from studio_v6 import HTML, SHADER_FLAGS
 
-ENCODE = r"""async ({format, audio, gpu, force}) => {
+ENCODE = r"""async ({format, audio, gpu, force, breakCopy}) => {
   const R = AtelierRecorder, width = 640, height = 288
   const strokes = [0,1].map(index=>{
     const y = 70 + index * 120
@@ -30,6 +30,11 @@ ENCODE = r"""async ({format, audio, gpu, force}) => {
   const original=VideoEncoder.isConfigSupported.bind(VideoEncoder)
   const supported=[]
   const calls=[]
+  let dropped=0,rendered=0
+  // Deliberately produce a valid, blank GPU surface. The caller's render
+  // function must only be invoked for real movie frames after calibration.
+  const copy=breakCopy && GPUQueue.prototype.copyExternalImageToTexture
+  if (breakCopy) GPUQueue.prototype.copyExternalImageToTexture=function(){ dropped++ }
   const encode=VideoEncoder.prototype.encode
   VideoEncoder.prototype.encode=function(frame,options){
     calls.push({pts:frame.timestamp,duration:frame.duration,options,queue:this.encodeQueueSize+1})
@@ -45,6 +50,7 @@ ENCODE = r"""async ({format, audio, gpu, force}) => {
     const output=await R.video({plan,format,canvas,gpu,
       sound: audio ? {wetness:.35,seed:723} : undefined,signal:new AbortController().signal,
       render(i) {
+        rendered++
         const m=plan.at(i)
         ctx.fillStyle='#fff'
         ctx.fillRect(0,0,width,height)
@@ -66,14 +72,17 @@ ENCODE = r"""async ({format, audio, gpu, force}) => {
       reader.onload=()=>resolve(reader.result.split(',')[1])
       reader.readAsDataURL(blob)
     })
+    if (rendered!==plan.count) throw Error("Calibration read the artwork")
+    if (breakCopy && dropped!==2) throw Error("Calibration did not exercise both test colours")
     return {format, data, ...details,pts,duration,supported,calls:calls.slice(-plan.count)}
   } finally {
     VideoEncoder.isConfigSupported=original
     VideoEncoder.prototype.encode=encode
+    if (breakCopy) GPUQueue.prototype.copyExternalImageToTexture=copy
   }
 }"""
 
-PLAY = r"""async ({format, data}) => {
+PLAY = r"""async ({format, data, direct}) => {
   const video=document.createElement('video')
   video.muted=true
   video.preload='auto'
@@ -101,6 +110,16 @@ PLAY = r"""async ({format, data}) => {
   }
   try {
     await once('loadeddata',()=>{video.src=url})
+    if (direct) {
+      const red=[]
+      for(const time of [1,3,1]) {
+        await once('seeked',()=>{ video.currentTime=time })
+        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+        ctx.drawImage(video,0,0)
+        red.push(ctx.getImageData(50,30,1,1).data[0])
+      }
+      return red
+    }
     const seen=[], holds=new Map()
     function difference(name, bytes) {
       if(!holds.has(name)) holds.set(name,bytes.slice())
@@ -213,7 +232,9 @@ DIRECT_GPU = r"""async () => {
   const ctx=canvas.getContext("webgpu")
   ctx.configure({device,format:navigator.gpu.getPreferredCanvasFormat(),alphaMode:"opaque",
                  usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC})
+  let rendered=0
   const render=i=>{
+    rendered++
     const encoder=device.createCommandEncoder()
     const pass=encoder.beginRenderPass({colorAttachments:[{
       view:ctx.getCurrentTexture().createView(),clearValue:i?[0,0,0,1]:[1,1,1,1],
@@ -227,13 +248,17 @@ DIRECT_GPU = r"""async () => {
     const plan={fps:30,count:2,timestampUs:i=>i*2015000,durationUs:()=>2015000}
     const result=await AtelierRecorder.video({plan,format:"webm",canvas,render,gpu:true})
     const bytes=new Uint8Array(await result.blob.arrayBuffer())
-    return {path:result.path,header:Array.from(bytes.slice(0,4))}
+    return {path:result.path,header:Array.from(bytes.slice(0,4)),rendered,data:btoa(String.fromCharCode(...bytes))}
+  } catch(e) {
+    if(e.message!=="GPU capture calibration failed" || rendered || ctx.getConfiguration()?.device!==device) throw e
+    return {path:"rejected",rendered}
   } finally {ctx.unconfigure();device.destroy()}
 }"""
 
 
 def open_page(browser,errors):
-    page=browser.new_page(viewport={"width":1152,"height":864}, reduced_motion="reduce", service_workers="block")
+    context=browser.new_context(viewport={"width":1152,"height":864}, reduced_motion="reduce", service_workers="block")
+    page=context.new_page()
     page.on("pageerror",lambda err:errors.append(str(err)))
     page.on("console",lambda msg:errors.append(msg.text) if msg.type=="error" else None)
     url="http://127.0.0.1/atelier.html"
@@ -254,18 +279,28 @@ def open_page(browser,errors):
         page.context.set_offline(True)
     return page
 
-def check_controls(browser, folder, errors, inspect):
+def check_controls(browser, folder, errors, inspect, loopback):
     """Drive the shipped controls without substituting an encoder or allowing microphone access."""
-    page = browser.new_page(offline=True, reduced_motion="reduce", service_workers="block")
-    page.on("request", lambda req: errors.append(req.url) if req.url.startswith(("http:", "https:")) else None)
-    page.on("pageerror", lambda err: errors.append(str(err)))
-    page.add_init_script("""
+    init="""
       globalThis.micCalls=0
       if(navigator.mediaDevices) navigator.mediaDevices.getUserMedia=async () => {
         micCalls++
         throw Error('No microphone in export')
-      }""")
-    page.goto(HTML.as_uri() + "?collection#en")
+      }"""
+    if loopback:
+        # Embedded and file-based studios intentionally use different URLs.
+        # Open the real public Blob generated by the hosted single file.
+        studio=open_page(browser,errors)
+        url=studio.evaluate("window.ATELIER_COLLECTION")
+        assert url.startswith("blob:http://127.0.0.1/")
+        page=studio.context.new_page()
+    else:
+        page=browser.new_page(offline=True,reduced_motion="reduce",service_workers="block")
+        url=HTML.as_uri()+"?collection"
+    page.on("request",lambda req: errors.append(req.url) if req.url.startswith(("http:", "https:")) else None)
+    page.on("pageerror",lambda err: errors.append(str(err)))
+    page.add_init_script(init)
+    page.goto(url+"#en")
     page.locator(".tactile-study-btn").first.click()
     page.locator(".watch-study").click()
     page.locator(".ar-export summary").click()
@@ -299,7 +334,7 @@ def check_controls(browser, folder, errors, inspect):
         assert len(pcm)>48000 and any(pcm)
     page.close()
     print("PASS Studio UI", status, "without microphone")
-    return {"status":status,"file":path.name,"bytes":path.stat().st_size,"microphoneRequests":0}
+    return {"context":"local route" if loopback else "file","status":status,"file":path.name,"bytes":path.stat().st_size,"microphoneRequests":0}
 
 
 def inspect_movie(path,rec):
@@ -332,7 +367,7 @@ def inspect_movie(path,rec):
     return details
 
 
-def check_calls(record, sound, gpu):
+def check_calls(record, sound, gpu, require_gpu=False):
     assert record["pts"][0]==0
     assert [record["pts"][i] for i,t in enumerate(record["duration"]) if t==2_015_000]==[0,2_415_000]
     calls=record["calls"]
@@ -341,7 +376,11 @@ def check_calls(record, sound, gpu):
     assert max(f["queue"] for f in calls)<=4
     if record["mode"]=="quantizer":
         assert all(isinstance(f["options"][record["codec"]]["quantizer"],int) for f in calls)
-    assert bool(record["audio"])==sound and record["path"]==("gpu-transfer" if gpu else "canvas2d"),record["path"]
+    assert bool(record["audio"])==sound
+    paths={"gpu-transfer"} if gpu else {"canvas2d"}
+    if gpu and not require_gpu:
+        paths.add("canvas2d-fallback")
+    assert record["path"] in paths,record["path"]
 
 
 def check_playback(played):
@@ -356,7 +395,31 @@ def check_playback(played):
         assert tuple(int(t<150) for t in sample["dark"]) == expected*2, sample
 
 
-def run(folder, inspect, matrix):
+def check_direct(page, require_gpu):
+    result=page.evaluate(DIRECT_GPU)
+    if result["path"]=="rejected":
+        assert not require_gpu and result["rendered"]==0,result
+        print("PASS unsafe GPU capture rejected before first artwork frame",flush=True)
+    else:
+        data=result.pop("data")
+        assert result=={"path":"gpu-canvas","header":[26,69,223,163],"rendered":2},result
+        red=result["red"]=page.evaluate(PLAY,{"format":"webm","data":data,"direct":True})
+        assert len(red)==3 and red[0]>225 and red[1]<30 and red[2]>225,red
+        print("PASS direct GPU-backed VideoFrame and decoded WebM seeks",red,flush=True)
+    return result
+
+
+def check_blank_transfer(page):
+    rec=page.evaluate(ENCODE,dict(format="webm",audio=False,gpu=True,breakCopy=True))
+    check_calls(rec,False,True)
+    assert rec["path"]=="canvas2d-fallback",rec["path"]
+    played=page.evaluate(PLAY,{"format":"webm","data":rec["data"]})
+    check_playback(played)
+    print("PASS forced blank GPU capture, verified 2D fallback at all six seeks",flush=True)
+    return {"path":rec["path"],"playback":played}
+
+
+def run(folder, inspect, matrix, require_gpu=False, loopback=False):
     artifacts=[]
     errors=[]
     cases=[("mp4",False,False,None),("webm",True,True,None)]
@@ -365,16 +428,15 @@ def run(folder, inspect, matrix):
                       ("mp4",True,False,None),("webm",False,False,"av01")])
     report={"fixture":"640x288, two 400 ms passes after two 2015 ms waits", "browsers":{}, "movies":[]}
     with sync_playwright() as pw:
-        chrome=shutil.which("google-chrome") or shutil.which("chromium")
+        chrome=None if require_gpu else shutil.which("google-chrome") or shutil.which("chromium")
         with pw.chromium.launch(executable_path=chrome,args=SHADER_FLAGS) as browser:
             report["browsers"]["chromium"]=browser.version
             page=open_page(browser,errors)
             timing=report["webmTiming"]=page.evaluate(TIMING_MATRIX)
             assert timing["plans"]==1440 and timing["naiveCollisions"]>0 and timing["maxShiftUs"]<1000,timing
             print("PASS WebM timing",timing,flush=True)
-            report["direct"]=page.evaluate(DIRECT_GPU)
-            assert report["direct"]=={"path":"gpu-canvas","header":[26,69,223,163]}
-            print("PASS direct GPU-backed VideoFrame and WebM mux",flush=True)
+            report["direct"]=check_direct(page,require_gpu)
+            report["blankTransfer"]=check_blank_transfer(page)
             for i,(fmt,sound,gpu,force) in enumerate(cases):
                 name=f"{i+1}-{force or 'auto'}-{'sound' if sound else 'silent'}.{fmt}"
                 entry={"name":name,"playback":{}}
@@ -387,7 +449,7 @@ def run(folder, inspect, matrix):
                         print("UNAVAILABLE",name,flush=True)
                         continue
                     raise
-                check_calls(rec,sound,gpu)
+                check_calls(rec,sound,gpu,require_gpu)
                 data=rec.pop("data")
                 path=folder/name
                 path.write_bytes(base64.b64decode(data,validate=True))
@@ -401,7 +463,7 @@ def run(folder, inspect, matrix):
                     check_playback(played)
                 print("PASS",name,rec["path"],rec["codec"],rec["mode"],rec["audio"],
                       len(rec["pts"]),"frames",played.get("seconds",played.get("failure")),flush=True)
-            report["controls"]=check_controls(browser,folder,errors,inspect)
+            report["controls"]=check_controls(browser,folder,errors,inspect,loopback)
             assert not errors,errors
         if matrix:
             for engine in ("firefox","webkit"):
@@ -426,11 +488,15 @@ if __name__=="__main__":
     cli=argparse.ArgumentParser()
     cli.add_argument("--inspect",action="store_true")
     cli.add_argument("--matrix",action="store_true")
+    cli.add_argument("--gpu-reference",action="store_true",
+                     help="Require working GPU capture on the pinned Playwright headless shell.")
+    cli.add_argument("--loopback-controls",action="store_true",
+                     help="Test the controls on the intercepted local route instead of a file URL.")
     cli.add_argument("--out",type=Path)
     args=cli.parse_args()
     if args.out:
         args.out.mkdir(parents=True,exist_ok=False)
-        run(args.out,args.inspect,args.matrix)
+        run(args.out,args.inspect,args.matrix,args.gpu_reference,args.loopback_controls)
     else:
         with tempfile.TemporaryDirectory() as temp:
-            run(Path(temp),args.inspect,args.matrix)
+            run(Path(temp),args.inspect,args.matrix,args.gpu_reference,args.loopback_controls)

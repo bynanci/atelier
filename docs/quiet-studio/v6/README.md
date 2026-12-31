@@ -43,6 +43,12 @@
 - 同一停頓反覆跳轉，Chromium 的 570 × 5 讀回區域個別 RGB 通道最多差 3/255。本輪可讀取的標準化 YUV 樣本最大差為 0，另兩個播放器的 RGB 最大差為 0。這是拖曳取樣，與上表的連續解碼分開解讀。Linux WebKit 的結果不代表 macOS 或 iOS Safari。
 - `VideoFrame` 直接接收已設定的 GPU canvas。一般 2D 合成可能需中轉。這兩條路徑均有樣本。[WebCodecs](https://www.w3.org/TR/webcodecs/#videoframe-interface) 沒有提供實體記憶體零拷貝證明。背壓分別限制待編碼輸入與尚未寫完的工作。失敗時仍可匯出本機 PNG。
 
+### 在編碼前抓出黑畫面
+
+**A**　同一台 Linux 主機上的兩個軟體 GPU 環境給出不同結果。Chromium 151.0.7922.34 的 GPU 直送 WebM 在第 1、3、1 秒讀到的紅色通道是 255、0、255。Chromium 156.0.8078.79 可以產出合法的容器，初次測試卻連白紙都變成黑色。[第二個環境的重測](video-fallback.json)顯示，修正後的 GPU 直送會在繪製作品前中止，有 2D 原始畫面的畫室則能完成匯出。兩個環境都再故意讓 GPU 複製失效，改用 2D 後，六個時間點的粗線、細線與空紙仍符合原稿。這些觀察只適用於本次驅動、啟動選項和瀏覽器組合。
+
+**A**　匯出會先以相同尺寸和實際選中的編碼器，試編黃、藍兩個不對稱色塊，再用 [VideoDecoder](https://www.w3.org/TR/webcodecs/#videodecoder-interface) 解碼，僅讀取測試色塊的中心。每個 RGB 通道容許相差 32，超限、無法解碼或順序不一致都放棄 GPU 路徑。這是攔截整片黑畫面、畫面停滯及色頻對調的粗略門檻，細筆的保真度另用上表量測。檢查不讀取作者的像素，亦不修改呼叫者的 GPU 畫布。
+
 **A**　瀏覽器可宣告支援一種設定，實際編碼或封裝仍可能失敗。先查 `isConfigSupported` 與 `canEncodeVideo`，再短編碼並封裝驗證。MP4 依序嘗試 AV1、H.264、VP9，WebM 依序 VP9、AV1。各自先試 `quality` 與逐幀量化，再試可變位元率。[VP Codec Binding](https://www.webmproject.org/vp9/mp4/#codecs-parameter-string) 要求選填色彩欄位成組出現，採 `vp09.00.10.08`。量化索引意義依 [VP9](https://www.w3.org/TR/webcodecs-vp9-codec-registration/)、[AV1](https://www.w3.org/TR/webcodecs-av1-codec-registration/) 和 [AVC](https://www.w3.org/TR/webcodecs-avc-codec-registration/) 而異。這些規範不保證某個裝置能編碼。
 
 ## 兩種不能混在一起的精度
@@ -109,7 +115,8 @@ node --test v5/tests/video-evidence.test.mjs v5/tests/semantic-lint.test.mjs v5/
 node v5/tests/colour-distance.mjs /path/to/spectral.js
 node v5/tests/semantic-sensitivity.mjs
 python3 v5/tests/studio_v6.py
-python3 v5/tests/video_v6.py --inspect --matrix --out measurements/players
+python3 v5/tests/video_v6.py --inspect --matrix --gpu-reference --out measurements/players
+python3 v5/tests/video_v6.py --inspect --loopback-controls --out measurements/second-browser
 python3 v5/tests/ink_video.py measurements/auto
 python3 v5/tests/ink_video.py measurements/avc --avc
 python3 v5/tests/ink_video.py measurements/detail --avc --detail
@@ -120,6 +127,8 @@ python3 v5/tests/ink_sweep.py measurements/q0 --confirm
 python3 v5/tests/ink_sweep.py measurements/tune-av1 --tune-av1
 python3 v5/tests/ink_sweep.py measurements/rates --rates
 ```
+
+`--gpu-reference` 使用鎖定的 Playwright Chromium，要求 GPU 直送與中轉都通過，畫室按鈕從單檔 `file:` 測試。第二條影片命令使用 PATH 中的 Chrome 或 Chromium，透過攔截的本機路徑開啟同一份 HTML 生成的典藏頁，沒有對外連線。在哪條路徑偵測到失敗由當下的環境決定。
 
 輸出請用新目錄。`ink_demo.py` 省略 `--out` 時會和這份樣本逐位元組核對。調整瀏覽器、色彩轉換、媒體編碼器或封裝版本都可能改變影片或檔案摘要。先核對環境、時間戳與量測窗口，再解讀差異。`studio_v6.py --benchmark` 保留給實體 GPU，`--software-benchmark` 只作軟體診斷。模型實驗與權重摘要請見原始碼的 `v5/optional/semantic-lint/README.md`，工具包內對應 `optional/semantic-lint/README.md`。
 

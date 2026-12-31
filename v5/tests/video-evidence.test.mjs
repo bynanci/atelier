@@ -122,3 +122,30 @@ test('every measured seek has its own player observation and its original VFR wa
     }
   }
 })
+
+test('GPU calibration accepts two real poses and rejects black frames before the first mark', () => {
+  const reference = JSON.parse(contents('video.json'))
+  const second = JSON.parse(contents('video-fallback.json'))
+  assert.notEqual(reference.browsers.chromium,second.browsers.chromium)
+  assert.equal(reference.direct.rendered,2)
+  assert.deepEqual(reference.direct.red,[255,0,255])
+  assert.deepEqual(second.direct,{path:'rejected',rendered:0})
+  assert.equal(reference.controls.context,'file')
+  assert.equal(second.controls.context,'local route')
+  for (const r of [reference,second]) {
+    assert.equal(r.controls.microphoneRequests,0)
+    const movie = r.movies.find(m=>m.format==='webm' && m.audio==='opus')
+    assert.equal(movie.path,r===reference?'gpu-transfer':'canvas2d-fallback')
+    assert.equal(r.blankTransfer.path,'canvas2d-fallback')
+    const expected = movie.playback.chromium.seen
+    const fallback = r.blankTransfer.playback.seen
+    assert.equal(fallback.length,6)
+    assert.deepEqual(fallback.map(s=>s.t),expected.map(s=>s.t))
+    assert.deepEqual(fallback.map(s=>s.yuv),expected.map(s=>s.yuv))
+    for (const s of fallback) {
+      assert.match(s.yuv,/^[0-9a-f]{64}$/)
+      const upper = s.t >= 2.015, lower = s.t >= 4.43
+      assert.deepEqual(s.dark.map(v=>v<150),[upper,lower,upper,lower])
+    }
+  }
+})

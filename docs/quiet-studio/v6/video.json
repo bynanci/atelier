@@ -1099,11 +1099,6 @@
           "vp09.00.10.08",
           "quantizer",
           true
-        ],
-        [
-          "vp09.00.10.08",
-          "quantizer",
-          true
         ]
       ],
       "calls": [
@@ -1204,7 +1199,7 @@
               "quantizer": 0
             }
           },
-          "queue": 4
+          "queue": 3
         },
         {
           "pts": 2266667,
@@ -1666,7 +1661,7 @@
                 253
               ],
               "digest": 2328316868,
-              "shown": null
+              "shown": 0
             },
             {
               "t": 2.65,
@@ -3754,7 +3749,7 @@
                 253
               ],
               "digest": 2328316868,
-              "shown": 0
+              "shown": null
             },
             {
               "t": 2.65,
@@ -4258,9 +4253,144 @@
       69,
       223,
       163
+    ],
+    "rendered": 2,
+    "red": [
+      255,
+      0,
+      255
     ]
   },
+  "blankTransfer": {
+    "path": "canvas2d-fallback",
+    "playback": {
+      "seconds": 4.863,
+      "seen": [
+        {
+          "t": 1.5,
+          "dark": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "digest": 810149760,
+          "shown": 0,
+          "pts": 0,
+          "raw": "I420",
+          "yuv": "313c68e40d11094f298450113d226d7b795698b066fb243ff2f90a7adc3651a3"
+        },
+        {
+          "t": 2.65,
+          "dark": [
+            15,
+            255,
+            24,
+            255
+          ],
+          "digest": 3714691995,
+          "shown": 2.415,
+          "holdRGB": {
+            "max": 0,
+            "mean": 0,
+            "changed": 0,
+            "values": 8550
+          },
+          "pts": 2415000,
+          "raw": "NV12",
+          "holdYUV": {
+            "max": 0,
+            "mean": 0,
+            "changed": 0,
+            "values": 276480
+          },
+          "yuv": "bdf4f46587adf5e938cf532b94a8e71e1f85ba3ba548e6693c4152e3f6aa95dc"
+        },
+        {
+          "t": 4.21,
+          "dark": [
+            15,
+            255,
+            22,
+            255
+          ],
+          "digest": 1009141706,
+          "shown": 2.415,
+          "holdRGB": {
+            "max": 3,
+            "mean": 0.6667836257309941,
+            "changed": 2850,
+            "values": 8550
+          },
+          "pts": 2415000,
+          "raw": "I420",
+          "holdYUV": {
+            "max": 0,
+            "mean": 0,
+            "changed": 0,
+            "values": 276480
+          },
+          "yuv": "bdf4f46587adf5e938cf532b94a8e71e1f85ba3ba548e6693c4152e3f6aa95dc"
+        },
+        {
+          "t": 4.795,
+          "dark": [
+            15,
+            15,
+            22,
+            22
+          ],
+          "digest": 1009141706,
+          "shown": 4.767,
+          "pts": 4767000,
+          "raw": "I420",
+          "yuv": "2a5800b89e4edab5a0f0161bbde34c18571900235712e2baa3deb5709b77be3c"
+        },
+        {
+          "t": 3.06,
+          "dark": [
+            15,
+            255,
+            22,
+            255
+          ],
+          "digest": 1009141706,
+          "shown": 2.415,
+          "holdRGB": {
+            "max": 3,
+            "mean": 0.6667836257309941,
+            "changed": 2850,
+            "values": 8550
+          },
+          "pts": 2415000,
+          "raw": "I420",
+          "holdYUV": {
+            "max": 0,
+            "mean": 0,
+            "changed": 0,
+            "values": 276480
+          },
+          "yuv": "bdf4f46587adf5e938cf532b94a8e71e1f85ba3ba548e6693c4152e3f6aa95dc"
+        },
+        {
+          "t": 0.55,
+          "dark": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "digest": 810149760,
+          "shown": 0,
+          "pts": 0,
+          "raw": "I420",
+          "yuv": "313c68e40d11094f298450113d226d7b795698b066fb243ff2f90a7adc3651a3"
+        }
+      ]
+    }
+  },
   "controls": {
+    "context": "file",
     "status": "Exported \u00b7 vp9 + opus \u00b7 41 frames",
     "file": "brush-sound.webm",
     "bytes": 410229,

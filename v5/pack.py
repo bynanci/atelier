@@ -210,7 +210,7 @@ def package_kit():
         "docs/guide.zh-Hant.md", "docs/archives.md", "docs/scale.md", "docs/chronicle.md",
         "docs/quiet-studio/README.md", "docs/quiet-studio/leave-the-paper.md",
         *(f"docs/quiet-studio/v6/{file}" for file in (
-            "README.md", "lens.html", "colour.json", "gpu.json", "video.json",
+            "README.md", "lens.html", "colour.json", "gpu.json", "video.json", "video-fallback.json",
             "video.csv", "h264.csv", "h264-detail.csv", "rates.csv", "control.csv", "sweep.csv", "q0.csv", "tune-av1.csv",
             "semantic-sensitivity.json",
             "semantic-q8.json", "semantic-fp32.json", "semantic-mdeberta.json", "semantic-controls.json",

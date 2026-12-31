@@ -276,9 +276,16 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
       }
       // A caller's existing GPU canvas goes directly to VideoFrame. The
       // annotation compositor can use an isolated presentation texture.
-      const direct = gpu && !!canvas.getContext('webgpu');
-      if (gpu && !direct) transfer = await gpuTransfer(canvas.width,canvas.height);
+      const direct = gpu && canvas.getContext('webgpu');
+      if (gpu) transfer = await gpuTransfer(canvas.width,canvas.height,
+        (count,render,write)=>encodeFrames({
+          count, fps:plan.fps, config:selected.config, bitrateScale, signal, render, write,
+          timestampUs:i=>i*2_015_000, durationUs:()=>2_015_000,
+        }),direct);
       checkAbort(signal);
+      // The regular replay compositor has an authoritative 2D surface.
+      // A direct GPU-only caller has no such fallback. Never save black.
+      if (direct && !transfer) throw Error("GPU capture calibration failed");
       await output.start();
       await encodeFrames({
         count: plan.count, fps: plan.fps, config: selected.config, bitrateScale,
@@ -305,7 +312,7 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
       if (!stream && target.buffer!.byteLength > CAP) throw RangeError("Export size");
       return {
         codec:selected.codec, mode:selected.config.bitrateMode, audio:audio?.codec ?? null,
-        path:direct ? "gpu-canvas" : transfer ? "gpu-transfer" : "canvas2d",
+        path:direct ? "gpu-canvas" : transfer ? "gpu-transfer" : gpu ? "canvas2d-fallback" : "canvas2d",
         blob:stream ? null : new Blob([target.buffer!], { type:"video/" + format }),
       };
     } catch (e) {
