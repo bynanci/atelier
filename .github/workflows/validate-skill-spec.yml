@@ -8,6 +8,10 @@ on:
       - ".claude-plugin/**"
       - "plugin.json"
       - "gemini-extension.json"
+      - "package.json"
+      - "package-lock.json"
+      - "v5/**"
+      - "scripts/check-release-consistency.mjs"
       - "scripts/build_mcpb.py"
       - "mcp/**"
       - "gallery/brush.js"
@@ -20,6 +24,10 @@ on:
       - ".claude-plugin/**"
       - "plugin.json"
       - "gemini-extension.json"
+      - "package.json"
+      - "package-lock.json"
+      - "v5/**"
+      - "scripts/check-release-consistency.mjs"
       - "scripts/build_mcpb.py"
       - "mcp/**"
       - "gallery/brush.js"
@@ -62,6 +70,15 @@ jobs:
       - name: Validate skills/atelier against agentskills.io specification
         run: |
           .venv-skills-ref/bin/skills-ref validate skills/atelier
+
+      - name: Build the matching v5 MCP bundle
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
 
       - name: Verify agent interface YAML and official MCPB 0.3 schema
         run: |
