@@ -166,7 +166,10 @@ function renderer(log:Log, base:HTMLCanvasElement|null = null, originalHand?:HTM
     // Only full studio segments enter the checkpoint. A partial tip is
     // redrawn on a separate sheet so it cannot round off the next corner.
     // Collection marks remain one round-joined path, even on a long hold.
-    hand ??= surface(w, height, true);
+    // Imported, short studio logs are drawn in full on a normal 2D surface.
+    // WebKit rasterizes those edges differently in readback mode. Reserve
+    // it for checkpoint compositing or a matching live marks layer.
+    hand ??= surface(w, height, incremental || !!originalHand);
     if (!incremental) {
       hand.clearRect(0, 0, w, height);
       for (let i = first; i < index; i++)
