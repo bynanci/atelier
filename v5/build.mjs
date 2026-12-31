@@ -20,6 +20,7 @@ mkdirSync('dist', { recursive: true })
 const out = mkdtempSync('dist/.v5-')
 const cli = out + '/skills/atelier/scripts'
 const options = {
+  absWorkingDir: process.cwd(),
   bundle: true,
   minify: true,
   legalComments: 'none',
@@ -53,6 +54,9 @@ async function compile() {
     mkdirSync(dirname(dest), { recursive: true })
     cpSync(path, dest)
   }
+  // v4 retains its frozen, silent muxer. Both v6 modes share the same offline subset.
+  cpSync('v5/vendor/mediabunny.min.js', out + '/gallery/vendor/mediabunny.min.js')
+  cpSync('v5/vendor/mediabunny.md', out + '/gallery/vendor/README.md')
   // Keep a fresh canon lookup independent of the raster and physics chunks.
   await build({
     ...node,
