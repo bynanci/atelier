@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { falsePositiveRate, isViolation } from '../optional/semantic-lint/semantic-lint.mjs'
+import { falsePositiveRate, isViolation } from '../optional/semantic-lint/semantic-lint.js'
 
 const fixtures = readFileSync(fileURLToPath(new URL('../optional/semantic-lint/eval/fixtures.jsonl', import.meta.url)), 'utf8')
   .trim().split('\n').map(line => JSON.parse(line))

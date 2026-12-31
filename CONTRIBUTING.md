@@ -120,6 +120,6 @@ python3 scripts/build_release.py
 
 The complete download, Skill, MCPB, checksums and notes go into `dist/releases/vX.Y.Z/`. The full toolkit includes fresh Canvas downloads. Rendering may vary slightly with Chrome versions. The MCPB and Skill use fixed archive metadata.
 
-In **Build and publish Atelier**, a manual run defaults to a dry run. Inspect the build artifact before publishing. For an approved release, run from `main` with `dry_run=false` and select `create_release`, `publish_registry` or both. Creating a `vX.Y.Z` tag directly builds a GitHub Release only. A registry-only run verifies the existing public file before OIDC login. A mismatched file or an existing release blocks replacement. Never recycle a published version.
+In **Build and publish Atelier**, a manual run defaults to a dry run. Inspect the build artifact before publishing. For an approved release, run from `main` with `dry_run=false` and select `create_release`, `publish_registry` or both. Tags alone never publish. The release job uses the verified artifact from the reusable compatibility workflow. A registry-only run verifies the existing public file before OIDC login. A mismatched file or an existing release blocks replacement. Never recycle a published version.
 
 After publication, check out the corresponding tag and run `python3 scripts/verify_publication.py X.Y.Z --registry`. Omit `--registry` for a GitHub-only release. Verify the three downloaded files together with `sha256sum -c SHA256SUMS.txt`.

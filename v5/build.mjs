@@ -31,7 +31,6 @@ const node = {
   platform: 'node',
   format: 'esm',
   target: 'node18',
-  outExtension: { '.js': '.mjs' },
 }
 const inputs = {
   lint_output: 'lint',
@@ -58,7 +57,7 @@ async function compile() {
   await build({
     ...node,
     stdin: { contents: launch('v5/cli/query'), resolveDir: process.cwd() },
-    outfile: cli + '/query_canon.mjs',
+    outfile: cli + '/query_canon.js',
   })
   for (const [name, entry] of [
     ['voice', 'voice'],
@@ -72,7 +71,7 @@ async function compile() {
         catch (error) { console.error(error.message); process.exitCode = 2 }`,
         resolveDir: process.cwd(),
       },
-      outfile: out + '/optional/' + name + '/' + entry + '.mjs',
+      outfile: out + '/optional/' + name + '/' + entry + '.js',
     })
   }
   const entries = {}
@@ -102,7 +101,7 @@ async function compile() {
     await build({
       ...node,
       stdin: { contents: launch('v5/mcp/server'), resolveDir: process.cwd() },
-      outfile: out + '/mcp/atelier_mcp.mjs',
+      outfile: out + '/mcp/atelier_mcp.js',
     })
     await build({
       ...node,
@@ -113,7 +112,7 @@ async function compile() {
       console.log(JSON.stringify({tools:tools.map(({name,description})=>({name,description})),prompts:prompts.map(({name,description,arguments:args})=>({name,description,arguments:args.map(a=>a.name),text:bundlePromptText(name)}))}))`,
         resolveDir: process.cwd(),
       },
-      outfile: out + '/mcp/metadata.mjs',
+      outfile: out + '/mcp/metadata.js',
     })
   }
   const web = await build({

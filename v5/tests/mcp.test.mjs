@@ -9,9 +9,9 @@ import { fileURLToPath } from 'node:url'
 import chronicle from '../../gallery/chronicle.js'
 
 const root = fileURLToPath(new URL('../../dist/v5/', import.meta.url))
-const server = join(root, 'mcp/atelier_mcp.mjs')
-const query = join(root, 'skills/atelier/scripts/query_canon.mjs')
-const iiif = join(root, 'skills/atelier/scripts/export_iiif.mjs')
+const server = join(root, 'mcp/atelier_mcp.js')
+const query = join(root, 'skills/atelier/scripts/query_canon.js')
+const iiif = join(root, 'skills/atelier/scripts/export_iiif.js')
 const run = (entry, args, input = '') => execFileSync(process.execPath, [entry, ...args], { input, encoding: 'utf8' })
 const hash = (text, format = 'hex') => createHash('sha256').update(text).digest(format)
 const request = (method, params = {}, id = 1) => JSON.stringify({ jsonrpc: '2.0', method, params, id })

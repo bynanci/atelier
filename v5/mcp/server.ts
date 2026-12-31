@@ -152,7 +152,7 @@ export async function main(args: string[]): Promise<number> {
     return 0;
   }
   if (args.some(flag => !["--self-test", "--stdio-smoke-test"].includes(flag))) {
-    console.error("usage: atelier_mcp.mjs [-h] [--self-test] [--stdio-smoke-test]");
+    console.error("usage: atelier_mcp.js [-h] [--self-test] [--stdio-smoke-test]");
     return 2;
   }
   if (args.length) {

@@ -14,7 +14,7 @@ const layers = [
 const maxBytes = 128 * 1024 * 1024;
 const help = `Create a new local IIIF Presentation 3.0 folder. No upload.
 
-  export_iiif.mjs DIRECTORY --base URL [options]
+  export_iiif.js DIRECTORY --base URL [options]
   --base URL                         HTTPS identifier prefix, or loopback HTTP
   --title TEXT                       Plain title (default Atelier)
   --visible PATH                     Visible PNG or JPEG

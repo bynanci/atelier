@@ -16,7 +16,7 @@ compatibility: >-
   scripts/tactile_paint.js, scripts/media_transfer.js, scripts/lint_output.js)
   and the optional read-only stdio MCP distributed with the complete toolkit.
 metadata:
-  version: "5.1.0"
+  version: "6.0.0"
   author: "bynanci"
   repository: "https://github.com/bynanci/atelier"
 ---

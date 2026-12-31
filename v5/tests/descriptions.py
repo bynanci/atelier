@@ -26,7 +26,7 @@ def main():
         choice = oracle.find_resonance(works, words)
         reference = json.dumps([choice] if choice else [], indent=2, ensure_ascii=False) + "\n"
         out = subprocess.check_output(
-            ["node", KIT/SCRIPTS/"query_canon.mjs", "--describe", "-", "--format", "json"],
+            ["node", KIT/SCRIPTS/"query_canon.js", "--describe", "-", "--format", "json"],
             input=words.encode(), timeout=30)
         assert out == reference.encode(), f"CLI mismatch in description {i}"
         frames.append(json.dumps({
@@ -35,7 +35,7 @@ def main():
         }, ensure_ascii=False))
         expected.append(oracle.format_resonance(choice, "both"))
     data = "\n".join(frames + frames[::-1]) + "\n"
-    output = subprocess.check_output(["node", KIT/"mcp/atelier_mcp.mjs"], input=data.encode(), timeout=60)
+    output = subprocess.check_output(["node", KIT/"mcp/atelier_mcp.js"], input=data.encode(), timeout=60)
     replies = [json.loads(line) for line in output.splitlines()]
     assert len(replies) == 2 * len(prompts)
     for reply, reference in zip(replies, expected + expected[::-1]):

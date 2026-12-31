@@ -32,7 +32,7 @@ def verify(tmp):
         expected, name = line.split("  ")
         assert hashlib.sha256((DIST/name).read_bytes()).hexdigest()==expected
     kit=tmp/"Atelier 先試"
-    with zipfile.ZipFile(DIST/"atelier-5.1.0.zip") as z:
+    with zipfile.ZipFile(DIST/"atelier-6.0.0.zip") as z:
         assert z.testzip() is None
         assert all(not n.endswith((".py",".exe",".pem",".key",".bin")) and
                    "/target/" not in n and "/bin/" not in n for n in z.namelist())
@@ -41,16 +41,16 @@ def verify(tmp):
         z.extractall(kit)
     for worker in ("voice", "c2pa", "decode"):
         assert (kit/"optional"/worker/"Cargo.lock").is_file()
-    run(kit,"optional/voice/voice.mjs","--help",code=2)
-    run(kit,"optional/c2pa/sign_draft.mjs","--help",code=2)
-    run(kit,"optional/build.mjs","--help",code=2)
-    run(kit,"skills/atelier/scripts/media_transfer.mjs","--image",
+    run(kit,"optional/voice/voice.js","--help",code=2)
+    run(kit,"optional/c2pa/sign_draft.js","--help",code=2)
+    run(kit,"optional/build.js","--help",code=2)
+    run(kit,"skills/atelier/scripts/media_transfer.js","--image",
         kit/"optional/decode/tests/fixtures/baseline.jpg",code=2)
     for rel in ["plugin.json",".claude-plugin/plugin.json","gemini-extension.json","server.json"]:
-        assert json.loads((kit/rel).read_bytes())["version"]=="5.1.0"
-    assert b'version: "5.1.0"' in (kit/"skills/atelier/SKILL.md").read_bytes()
-    run(kit,"skills/atelier/scripts/pack_atelier_archive.mjs","verify",kit/"examples/two-days.atelier")
-    run(kit,"mcp/atelier_mcp.mjs","--self-test","--stdio-smoke-test")
+        assert json.loads((kit/rel).read_bytes())["version"]=="6.0.0"
+    assert b'version: "6.0.0"' in (kit/"skills/atelier/SKILL.md").read_bytes()
+    run(kit,"skills/atelier/scripts/pack_atelier_archive.js","verify",kit/"examples/two-days.atelier")
+    run(kit,"mcp/atelier_mcp.js","--self-test","--stdio-smoke-test")
     for name in ("atelier.mcpb","atelier-skill.zip"):
         folder = tmp/name
         with zipfile.ZipFile(DIST/name) as z:
@@ -68,7 +68,7 @@ def verify(tmp):
                     mime, _ = mimetypes.guess_type(path, strict=False)
                     assert mime and mime != "application/octet-stream", (path, mime)
                     if path.startswith("atelier/scripts/") and path.endswith(".js"):
-                        assert b".mjs" not in z.read(path).replace(b"optional/build.mjs", b""), path
+                        assert b".mjs" not in z.read(path), path
             assert all(not p.endswith(".LICENSE") and p not in ("LICENSE", "LICENSE-CONTENT")
                        for p in z.namelist())
     root = tmp/"atelier.mcpb"
@@ -78,13 +78,16 @@ def verify(tmp):
     bundle=(DIST/"atelier.mcpb").read_bytes()
     registry=json.loads((DIST/"server.json").read_text())
     assert manifest["compatibility"]["runtimes"]["node"]==">=18.0.0"
-    assert registry["version"]==manifest["version"]=="5.1.0"
+    assert registry["version"]==manifest["version"]=="6.0.0"
     assert registry["packages"][0]["fileSha256"]==hashlib.sha256(bundle).hexdigest()
-    assert len(bundle)<=512000
+    assert len(bundle)<256000
     run(root,server,"--self-test","--stdio-smoke-test")
     root = tmp/"atelier-skill.zip/atelier/scripts"
     for command in ["lint_output","verify_chronicle_chain","media_transfer","tactile_paint","anchor_chronicle"]:
         run(root,command+".js","--self-test")
+    for command in ("export_iiif", "pack_atelier_archive"):
+        assert run(root, command+".js", "--help")
+    assert json.loads(run(root,"query_canon.js","--describe","歲末清晨安靜的窗邊","--format","dtcg"))["$description"]
     raw=run(root,"query_canon.js","--lang","zh","--describe","-",data="水邊的月亮".encode())
     assert raw
     assert json.loads(run(root,"lint_output.js","--response","-","--json",

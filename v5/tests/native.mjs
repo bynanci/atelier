@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url'
 const kit = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../dist/v5')
 const cwd = mkdtempSync(join(tmpdir(), 'Atelier 測試 '))
 const scripts = 'skills/atelier/scripts/'
-const voice = 'optional/voice/voice.mjs'
-const sign = 'optional/c2pa/sign_draft.mjs'
+const voice = 'optional/voice/voice.js'
+const sign = 'optional/c2pa/sign_draft.js'
 const env = { ...process.env, PATH: '' }
 delete env.NODE_OPTIONS
 delete env.ATELIER_ROOT
@@ -32,9 +32,9 @@ function transcript() {
   const args = ['describe', input, '--lang', 'both']
   assert.deepEqual(
     run(voice, args),
-    run(scripts + 'query_canon.mjs', ['--describe', words + '\n', '--lang', 'both']),
+    run(scripts + 'query_canon.js', ['--describe', words + '\n', '--lang', 'both']),
   )
-  run(voice, [...args, '--query=bad.mjs'], false)
+  run(voice, [...args, '--query=bad.js'], false)
   assert.equal(readFileSync(input, 'utf8'), '\uFEFF' + words + '\r\n')
   console.log('PASS editable transcript, local launcher and stdin query')
 }
@@ -42,7 +42,7 @@ function transcript() {
 function decode() {
   const image = join(cwd, 'raw.ppm')
   const render = (path) =>
-    run(scripts + 'media_transfer.mjs', [
+    run(scripts + 'media_transfer.js', [
       '--image',
       path,
       '--width',
@@ -135,7 +135,7 @@ function provenance() {
   const png = readFileSync(join(cwd, 'draft.png'))
   assert.ok(png.includes('c2pa.ai-disclosure') && !png.includes('eXIf'))
   const log = join(cwd, '試筆.jsonl')
-  const input = run(scripts + 'tactile_paint.mjs', [
+  const input = run(scripts + 'tactile_paint.js', [
     '--id',
     'fan-kuan-travelers-1000',
     '--format',
@@ -145,7 +145,7 @@ function provenance() {
   const args = ['--chronicle', log, '--out', 'replay.png', ...flags]
   assert.match(String(run(sign, args)), /trust unverified/)
   run(sign, args, false)
-  const verify = scripts + 'verify_chronicle_chain.mjs'
+  const verify = scripts + 'verify_chronicle_chain.js'
   assert.match(String(run(verify, [log, '--signed', 'replay.png'])), /OK 19 strokes/)
   run(verify, [log, '--signed', 'draft.png'], false)
   const changed = readFileSync(join(cwd, 'replay.png'))

@@ -7,7 +7,7 @@
 在解壓後的 v5 工具包根目錄，使用 Node.js 18+ 和 Rust 1.91.1 建置一次。Rust 程式使用標準函式庫，無需下載 Cargo 套件。
 
 ```sh
-node optional/build.mjs --offline voice
+node optional/build.js --offline voice
 ```
 
 轉錄另需可信任的本機 [whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/v1.8.3) 執行檔 `whisper-cli` 和一份相容的多語 GGML 權重。請將單一 `.bin` 放在獨立的本機資料夾。沒有模型時會停止，程式不會下載、連線到雲端或開啟麥克風。權重、錄音及逐字稿請放在私人、未同步的資料夾。安裝時自行下載的來源可得知連線資訊，模型依各自授權使用。
@@ -15,7 +15,7 @@ node optional/build.mjs --offline voice
 ## 聽寫一個錄音檔
 
 ```sh
-node optional/voice/voice.mjs transcribe ~/Private/voice.wav \
+node optional/voice/voice.js transcribe ~/Private/voice.wav \
   --whisper-cli /absolute/path/to/whisper-cli \
   --model-dir ~/Models/Breeze-25-ggml --out ~/Private/words.txt
 ```
@@ -28,10 +28,10 @@ node optional/voice/voice.mjs transcribe ~/Private/voice.wav \
 ## 讀過再交給畫室
 
 ```sh
-node optional/voice/voice.mjs describe ~/Private/words.txt --lang zh
+node optional/voice/voice.js describe ~/Private/words.txt --lang zh
 ```
 
-指定 `zh`、`en` 或 `both` 選擇回覆語言。文字須為 1 至 4,096 個 Unicode 碼點，可含 UTF-8 BOM。程式透過標準輸入交給 `query_canon.mjs --describe -`，命令列不含逐字稿內容。只有這一步需要文字稿，語音檔和模型均可移除。
+指定 `zh`、`en` 或 `both` 選擇回覆語言。文字須為 1 至 4,096 個 Unicode 碼點，可含 UTF-8 BOM。程式透過標準輸入交給 `query_canon.js --describe -`，命令列不含逐字稿內容。只有這一步需要文字稿，語音檔和模型均可移除。
 
 ## 沿用 Breeze-ASR 模型
 
@@ -50,4 +50,4 @@ HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 \
 
 ## 開發驗證
 
-在這個目錄執行 `cargo test --offline --locked`。測試會用 Rust 編譯短小的模擬辨識程式，並以 Node 驗證接收的文字與參數，無需錄音、權重或網路。直接使用 Rust 執行檔時，在 `describe` 加上 `--query /absolute/path/to/query_canon.mjs`，可另指定 `--node /absolute/path/to/node`。使用上方 Node 入口時，這兩個參數由工具包傳入。
+在這個目錄執行 `cargo test --offline --locked`。測試會用 Rust 編譯短小的模擬辨識程式，並以 Node 驗證接收的文字與參數，無需錄音、權重或網路。直接使用 Rust 執行檔時，在 `describe` 加上 `--query /absolute/path/to/query_canon.js`，可另指定 `--node /absolute/path/to/node`。使用上方 Node 入口時，這兩個參數由工具包傳入。

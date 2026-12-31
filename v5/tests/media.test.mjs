@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../../dist/v5/skills/atelier/', import.meta.url))
-const entry = join(root, 'scripts/media_transfer.mjs')
+const entry = join(root, 'scripts/media_transfer.js')
 const cli = (...args) => execFileSync(process.execPath, [entry, ...args])
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 function reject(message, ...args) {

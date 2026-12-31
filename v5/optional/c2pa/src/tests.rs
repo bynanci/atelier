@@ -89,7 +89,7 @@ fn require_consent_and_exclusive_modes() {
     let verify = ["verify", "log.jsonl", "signed.png", "digest"];
     let global = [
         "--verifier",
-        "/verify_chronicle_chain.mjs",
+        "/verify_chronicle_chain.js",
         "--node",
         "/node",
     ];

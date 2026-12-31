@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import chronicle from '../../gallery/chronicle.js'
 
-const cli = fileURLToPath(new URL('../../dist/v5/skills/atelier/scripts/tactile_paint.mjs', import.meta.url))
+const cli = fileURLToPath(new URL('../../dist/v5/skills/atelier/scripts/tactile_paint.js', import.meta.url))
 const run = (...args) => execFileSync(process.execPath, [cli, ...args])
 const hash = (data) => createHash('sha256').update(data).digest('hex')
 const id = ['--id', 'fan-kuan-travelers-1000']

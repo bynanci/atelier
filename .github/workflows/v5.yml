@@ -1,7 +1,8 @@
-name: Atelier v5 compatibility
+name: Atelier v6 compatibility
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
   push:
     branches: [main]
 
@@ -9,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: v5-${{ github.ref }}
+  group: v6-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -81,10 +82,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-latest' && matrix.node == '24'
         with:
-          name: atelier-v5-review
+          name: atelier-v6-review
+          retention-days: 14
           if-no-files-found: error
           path: |
-            dist/v5/atelier-5.1.0.zip
+            dist/v5/atelier-6.0.0.zip
             dist/v5/atelier.html
             dist/v5/atelier-skill.zip
             dist/v5/atelier.mcpb
@@ -125,7 +127,7 @@ jobs:
           for worker in "${workers[@]}"; do
             cargo test --locked --release --manifest-path "dist/v5/optional/$worker/Cargo.toml"
           done
-          node dist/v5/optional/build.mjs --offline "${workers[@]}"
+          node dist/v5/optional/build.js --offline "${workers[@]}"
           node v5/tests/native.mjs "${workers[@]}"
   offline:
     runs-on: ubuntu-latest

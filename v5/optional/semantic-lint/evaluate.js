@@ -2,12 +2,12 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { falsePositiveRate, isViolation, labels, localClassifier } from './semantic-lint.mjs'
+import { falsePositiveRate, isViolation, labels, localClassifier } from './semantic-lint.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const directory = process.argv[2]
 if (!directory) {
-  console.error('Usage: node evaluate.mjs LOCAL_MODEL_DIR [cpu|webgpu]')
+  console.error('Usage: node evaluate.js LOCAL_MODEL_DIR [cpu|webgpu]')
   process.exit(2)
 }
 const device = process.argv[3] ?? 'cpu'

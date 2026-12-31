@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
 const HELP: &str = "atelier-voice transcribe WAV --model-dir DIR --out FILE [--threshold 0.008] [--whisper-cli PATH]
-atelier-voice describe FILE --query /absolute/path/to/query_canon.mjs [--lang zh|en|both] [--node PATH]
+atelier-voice describe FILE --query /absolute/path/to/query_canon.js [--lang zh|en|both] [--node PATH]
 
 Use a mono 16 kHz signed 16-bit PCM WAV and one local multilingual whisper.cpp GGML .bin.
 Review the new UTF-8 file before running describe. The Node launcher supplies --query.";
@@ -120,7 +120,7 @@ fn transcribe(input: &Path, dir: &Path, out: &Path, threshold: f64, cli: &Path) 
 fn describe(path: &Path, lang: &str, query: &Path, node: &Path) -> io::Result<ExitCode> {
     if !query.is_absolute() || !query.is_file() {
         return Err(io::Error::other(
-            "Use --query with the absolute path to query_canon.mjs.",
+            "Use --query with the absolute path to query_canon.js.",
         ));
     }
     if !matches!(lang, "zh" | "en" | "both") {

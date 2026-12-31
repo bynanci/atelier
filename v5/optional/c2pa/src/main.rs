@@ -68,7 +68,7 @@ struct Args {
     /// Absolute Node executable path, otherwise use node on PATH.
     #[arg(long, global = true)]
     node: Option<PathBuf>,
-    /// Absolute path to the trusted, locally installed verify_chronicle_chain.mjs.
+    /// Absolute path to the trusted, locally installed verify_chronicle_chain.js.
     #[arg(long, global = true)]
     verifier: Option<PathBuf>,
 }
@@ -138,10 +138,10 @@ fn replay(
                 && path.is_file()
                 && path
                     .file_name()
-                    .is_some_and(|s| s == "verify_chronicle_chain.mjs")
+                    .is_some_and(|s| s == "verify_chronicle_chain.js")
         })
         .ok_or(
-            "Supply --verifier with an absolute path to Atelier's verify_chronicle_chain.mjs.",
+            "Supply --verifier with an absolute path to Atelier's verify_chronicle_chain.js.",
         )?;
     if node.is_some_and(|path| !path.is_absolute() || !path.is_file()) {
         return Err("Expected an absolute path to the installed Node executable.");

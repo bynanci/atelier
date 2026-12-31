@@ -9,7 +9,7 @@ const args = process.argv.slice(2)
 const offline = args.includes('--offline')
 const tools = [...new Set(args.filter((arg) => arg !== '--offline'))]
 if (!tools.length || tools.some((name) => !['decode', 'voice', 'c2pa'].includes(name))) {
-  console.error('Usage: node optional/build.mjs [--offline] voice|decode|c2pa [...]')
+  console.error('Usage: node optional/build.js [--offline] voice|decode|c2pa [...]')
   process.exit(2)
 }
 const bin = join(here, 'bin')

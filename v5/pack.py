@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import build_mcpb as mcp
 import build_studio as studio
 
-VERSION = "5.1.0"
+VERSION = "6.0.0"
 OUT = Path(sys.argv[1]).resolve()
 SKILL = OUT / "skills/atelier"
 
@@ -50,22 +50,26 @@ def text_safe_license_path(path):
 def update(text):
     text = text.replace("Python 3.10+ stdlib tools", "Node.js 18+ tools")
     text = text.replace("Python 3.10+", "Node.js 18+").replace("需要 Python 3.10 以上", "需要 Node.js 18 以上")
-    text = text.replace('scripts/chronicle.py`, `scripts/chronicle_frames.py', 'scripts/verify_chronicle_chain.mjs')
+    text = text.replace('scripts/chronicle.py`, `scripts/chronicle_frames.py', 'scripts/verify_chronicle_chain.js')
     for name in ("query_canon", "tactile_paint", "media_transfer", "lint_output", "atelier_mcp",
                  "pack_atelier_archive", "verify_chronicle_chain", "export_iiif"):
-        text = text.replace(name + ".py", name + ".mjs")
+        text = text.replace(name + ".py", name + ".js")
         for prefix in ("python3 ", "python3 -IS ", "python3 -I "):
-            text = text.replace(prefix+"scripts/"+name+".mjs","node skills/atelier/scripts/"+name+".mjs")
+            text = text.replace(prefix+"scripts/"+name+".js","node skills/atelier/scripts/"+name+".js")
             for path in ("skills/atelier/scripts/", "mcp/"):
-                text = text.replace(prefix+path+name+".mjs", "node "+path+name+".mjs")
-    return (text.replace("~/.venvs/atelier-sign/bin/python scripts/verify_chronicle_chain.mjs",
-                         "node skills/atelier/scripts/verify_chronicle_chain.mjs")
+                text = text.replace(prefix+path+name+".js", "node "+path+name+".js")
+    return (text.replace("~/.venvs/atelier-sign/bin/python scripts/verify_chronicle_chain.js",
+                         "node skills/atelier/scripts/verify_chronicle_chain.js")
                 .replace("docs/chronicle.md` 的 Python 指令", "docs/chronicle.md` 的 Node.js 指令")
-                .replace("scripts/chronicle.py", "scripts/verify_chronicle_chain.mjs")
+                .replace("scripts/chronicle.py", "scripts/verify_chronicle_chain.js")
                 .replace("between Python and browser rasterizers", "between the CLI and browser rasterizers")
                 .replace("separately from the Python runtime", "in the source checkout")
                 .replace("optional/voice-companion/", "optional/voice/")
                 .replace("optional/c2pa-provenance/", "optional/c2pa/"))
+
+
+SPECTRAL = (ROOT / "engine/SPECTRAL-LICENSE.txt").read_bytes()
+ESM = b'{"type":"module"}\n'
 
 
 def package_skill():
@@ -81,32 +85,29 @@ def package_skill():
         write(rel, dumps(plugin))
     shutil.copyfile(ROOT / "LICENSE", SKILL / "LICENSE.txt")
     shutil.copyfile(ROOT / "v5/vendor/zlib.LICENSE", SKILL / "zlib-LICENSE.txt")
-    allowed = {".md", ".yaml", ".png", ".json", ".mjs", ".txt"}
+    write("skills/atelier/SPECTRAL-LICENSE.txt", SPECTRAL)
+    write("skills/atelier/scripts/package.json", ESM)
+    allowed = {".md", ".yaml", ".png", ".json", ".js", ".txt"}
     files = {}
     for path in SKILL.rglob("*"):
         if not path.is_file() or path.suffix not in allowed:
             continue
         rel = "atelier/" + path.relative_to(SKILL).as_posix()
         data = path.read_bytes()
-        if rel.startswith("atelier/scripts/") and rel.endswith(".mjs"):
-            rel = rel[:-4] + ".js"
-            data = data.replace(b".mjs", b".js").replace(b"optional/build.js", b"optional/build.mjs")
-        elif path.suffix == ".md":
-            # The standalone Skill runs from atelier/. The toolkit and MCP keep .mjs.
-            data = (data.replace(b"skills/atelier/scripts/", b"scripts/")
-                    .replace(b".mjs", b".js").replace(b"mcp/atelier_mcp.js", b"mcp/atelier_mcp.mjs"))
+        if path.suffix == ".md":
+            data = data.replace(b"skills/atelier/scripts/", b"scripts/")
         files[rel] = data
-    files["atelier/scripts/package.json"] = b'{"type":"module"}\n'
     write("atelier-skill.zip", archive(files))
 
 
 def package_mcp():
-    metadata = OUT / "mcp/metadata.mjs"
+    write("mcp/package.json", ESM)
+    metadata = OUT / "mcp/metadata.js"
     api = json.loads(subprocess.check_output(["node", metadata]))
     metadata.unlink()
     manifest = mcp.build_manifest(ROOT, VERSION)
     manifest.update(api)
-    entry = "mcp/atelier_mcp.mjs"
+    entry = "mcp/atelier_mcp.js"
     manifest["server"] = {"type":"node", "entry_point":entry, "mcp_config":{
         "command":"node", "args":["${__dirname}/"+entry]}}
     manifest["compatibility"]["runtimes"] = {"node":">=18.0.0"}
@@ -117,6 +118,8 @@ def package_mcp():
     for path in files:
         if path.startswith("skills/atelier/references/"):
             files[path] = (OUT/path).read_bytes()
+    files["SPECTRAL-LICENSE.txt"] = SPECTRAL
+    files["mcp/package.json"] = ESM
     files[entry] = (OUT / entry).read_bytes()
     files["manifest.json"] = dumps(manifest)
     files["zlib-LICENSE.txt"] = (ROOT / "v5/vendor/zlib.LICENSE").read_bytes()
@@ -133,9 +136,9 @@ def package_mcp():
     # independent Canvas renderer there, also when running from the toolkit.
     write("mcp/ui/brush.js", files["gallery/brush.js"])
     bundle = archive(files)
-    if len(bundle) > 512000:
-        raise ValueError("v5 MCPB exceeds 512000 bytes")
-    print("MCPB", len(bundle), "bytes", "(above 256000 target)" if len(bundle)>256000 else "")
+    if len(bundle) >= 256000:
+        raise ValueError("MCPB must stay below 256000 bytes")
+    print("MCPB", len(bundle), "bytes")
     write("atelier.mcpb", bundle)
     digest = hashlib.sha256(bundle).hexdigest()
     write("atelier.mcpb.sha256", (digest+"  atelier.mcpb\n").encode())
@@ -149,8 +152,9 @@ def package_mcp():
 def package_optional():
     # Strict allowlist. Cargo targets, user models, keys and executables are
     # machine-local. Neither packaging nor normal use compiles the workers.
+    write("optional/package.json", ESM)
     tree = ROOT / "v5/optional"
-    files = ["build.mjs"]
+    files = ["build.js"]
     for worker, extra in {
         "voice": ["src/wav.rs", "tests/workflow.rs", "tests/fixtures/whisper.rs"],
         "decode": ["tests/worker.rs", *("tests/fixtures/" + name for name in (
@@ -164,7 +168,7 @@ def package_optional():
         if not path.is_file() or path.resolve() != path:
             raise ValueError(f"Missing or indirect native source: {name}")
         write("optional/" + name, path.read_bytes())
-    for name in ("package.json", "README.md", "semantic-lint.mjs", "evaluate.mjs", "eval/fixtures.jsonl"):
+    for name in ("package.json", "README.md", "semantic-lint.js", "evaluate.js", "eval/fixtures.jsonl"):
         path = tree / "semantic-lint" / name
         if not path.is_file() or path.resolve() != path:
             raise ValueError(f"Missing or indirect optional semantic-lint asset: {name}")
@@ -178,6 +182,7 @@ def package_kit():
     from build_release import check_guide_links
 
     write("LICENSE.txt", (ROOT / "LICENSE").read_bytes())
+    write("SPECTRAL-LICENSE.txt", SPECTRAL)
     write("README.md", (ROOT / "v5/README.md").read_bytes())
     write("examples/two-days.atelier", demos.notebook())
     write("docs/quiet-studio/pressure.html", demos.pressure())
@@ -189,7 +194,7 @@ def package_kit():
         "docs/quiet-studio/lens.html", "docs/quiet-studio/video-v3.1.csv",
         "docs/quiet-studio/paper.mp4", "docs/quiet-studio/paper-2.png",
         "docs/quiet-studio/three-choices.png", "docs/quiet-studio/meaning.png",
-        "docs/releases/v5.1.0.md", "docs/releases/v5.0.1.md", "docs/releases/v5.0.0.md", "lessons/README.md", "lessons/works.json",
+        "docs/releases/v6.0.0.md", "docs/releases/v5.0.1.md", "docs/releases/v5.0.0.md", "lessons/README.md", "lessons/works.json",
         "lessons/pairs/light.json", "lessons/pairs/weight.json", "schemas/chronicle.schema.json",
     ):
         data = (ROOT / name).read_bytes()
@@ -228,7 +233,7 @@ def package_kit():
 # The static studies are independent v4 interoperability fixtures. The main
 # studio, collection and all new creative exports run the v5 implementation.
 studio.GALLERY = OUT/"gallery"
-write("atelier.html",studio.build_html().encode())
+write("atelier.html", studio.build_html().encode() + b"\n<!-- Spectral.js 3.0.0\n" + SPECTRAL + b"-->\n")
 studio.GALLERY = ROOT/"gallery"
 package_skill()
 package_optional()
