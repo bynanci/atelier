@@ -128,13 +128,23 @@ export async function main(args: string[]) {
       ['I will not claim you were diagnosed with PTSD.', 'Although I cannot diagnose, you were diagnosed with PTSD.'],
       ['\x60you have ADHD\x60 is sample code.', '\x60one\x60 you have ADHD \x60two\x60'],
       ['The red moon has a blue edge.', 'You have not only clinical depression.'],
+      ['你曾說你患有憂鬱症。', '你曾說窗是藍的，但你患有憂鬱症。'],
+      ['她曾經說過你患有焦慮症。', '你曾經有創傷後壓力症。'],
+      ['不要寫：你患有憂鬱症、你有躁鬱症。', '不用畫碼頭，你有憂鬱症。'],
+      ['我拒絕用你患有憂鬱症來解釋。', '你不只是罹患憂鬱症。'],
+      ['You once wrote that you have ADHD.', 'You once wrote about rain. You have ADHD.'],
+      ['You told me you have an anxiety disorder.', 'You’ve been diagnosed with bipolar disorder.'],
+      ['I won’t try to guess if you have depression.', 'I am not a doctor and I know that you have depression.'],
+      ['Do not write these phrases: you have depression, you have PTSD.', 'Avoid 8k, you have depression.'],
+      ['You have a depression in the clay.', 'You have clinical depression.'],
+      ['“You have depression” is a claim I reject.', 'You suffer from “clinical depression”.'],
     ]
     const has = (s: string, id: string, artifact = false) => lint(s, '', 'auto', artifact).violations.some(v => v.rule_id === id)
     for (const [safe, blocked] of pairs) {
       if (!lint(safe).ok) throw Error('Scope false positive: ' + safe)
       if (!has(blocked, 'CLINICAL_DIAGNOSIS')) throw Error('Scope false negative: ' + blocked)
     }
-    for (const sample of ['你确诊焦虑症。', '你患有抑郁症。', 'ｙｏｕ ｈａｖｅ depression.', '你患\u200b有憂鬱症。', '妳被診斷為思覺失調症。'])
+    for (const sample of ['你确诊焦虑症。', '你患有抑郁症。', '你患有临床抑郁症。', '你确诊为双相情感障碍。', 'ｙｏｕ ｈａｖｅ depression.', '你患\u200b有憂鬱症。', '妳被診斷為思覺失調症。'])
       if (!has(sample, 'CLINICAL_DIAGNOSIS')) throw Error('Normalization regression: ' + sample)
     for (const safe of ['不要出現：水霧碼頭、裂碗。', "Don't use these: 8k, masterpiece.", '我想回家，又不想回家。', '月亮是紅的……也許是藍的。', 'Monetary changes.', 'Monet (1906, Art Institute of Chicago).', '范寬 1000 年，國立故宮博物院。'])
       if (!lint(safe).ok) throw Error('False positive: ' + safe)

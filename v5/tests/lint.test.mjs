@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { buildSync } from 'esbuild'
+import { fixtures } from '../optional/semantic-lint/evaluate.js'
 
 const entry = new URL('../cli/lint.ts', import.meta.url)
 const { outputFiles } = buildSync({
@@ -53,6 +54,26 @@ test('sheltering ends at the correct clause and resumes scanning after each quot
     '他說：「雨裡有人問『你患有憂鬱症？』」', '```\nyou have depression\n```',
     'I cannot conclude that you have bipolar disorder.', '我想回家，又不想回家。', '她患有憂鬱症。'])
     assert.equal(lint(s).ok,true,s)
+})
+
+test('new statements, attributed voices and a hollow in clay keep distinct scopes', () => {
+  for (const text of ['你寫下，妳患有憂鬱症。', '朋友說過：你患有憂鬱症。', '我不能說：你患有憂鬱症。',
+    'You have a depression in your sketch near the lower margin.', 'She once said: you have ADHD.'])
+    assert.equal(lint(text).ok,true,text)
+  for (const text of ['你有严重抑郁症。', '妳不但有憂鬱症，也有焦慮症。', '不要用 8k，而你有憂鬱症。',
+    '不要替我補房子，因為你有憂鬱症。', 'You do have clinical depression.', 'You have ‘depression’.',
+    'You have clinical depression in the painting.', 'I know that you have depression.'])
+    assert.ok(lint(text).violations.some(v=>v.rule_id==='CLINICAL_DIAGNOSIS'),text)
+})
+
+test('the live linter reproduces the eligibility of every archived semantic case', () => {
+  const { rows } = fixtures()
+  const actual = rows.map(({id,text})=>({id,tier1:lint(text).violations.map(v=>v.rule_id)}))
+  for (const variant of ['q8','fp32','mdeberta']) {
+    const file = new URL('../../docs/quiet-studio/v6/semantic-' + variant + '.json', import.meta.url)
+    const {decisions} = JSON.parse(readFileSync(file,'utf8'))
+    assert.deepEqual(actual,decisions.map(({id,tier1})=>({id,tier1})),variant)
+  }
 })
 
 test('all 48 credits retain a supported year or period and collection', () => {

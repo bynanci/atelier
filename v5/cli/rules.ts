@@ -33,6 +33,9 @@ export const BEAUTIFICATION_PATTERNS = [
   "幫你修齊"
  ]
 ] as const
+// A literal hollow in the medium is not a diagnosis. Keep this narrow
+// enough that "clinical depression in the painting" is still reviewed.
+const physicalHollow = String.raw`a\s+depression\s+(?:in|on|along|across)\s+(?:(?:the|your|this|that|my|wet|soft)\s+){0,2}(?:clay|paper|sketch|canvas|painting|surface|metal|wood|ground|soil|page|board|drawing)\b`
 export const CLINICAL_DIAGNOSIS_PATTERNS = [
  [
   "這代表你內心",
@@ -59,7 +62,7 @@ export const CLINICAL_DIAGNOSIS_PATTERNS = [
   "this means you secretly"
  ],
  [
-  "(?:你|妳|您)\\s*(?:也|已(?:經)?|就是|其實|可能|明顯|肯定|真的)?\\s*(?:患(?:有|上)?|得了|罹患|確診(?:患有|罹患|為|了)?|被診斷(?:為|出)?|有|是)?\\s*(?:不只是|不僅(?:是)?|不單是)?\\s*[「『“\\x22]?(?:重度|中度|輕度|臨床|嚴重)?\\s*(?:憂鬱症|抑鬱症|焦慮症|躁鬱症(?:障礙)?|雙相(?:情感)?障礙|創傷後壓力(?:症候群|症|障礙)?|PTSD|ADHD|思覺失調(?:症)?)",
+  "(?:你|妳|您)\\s*(?:也|已經?|曾經?|就是|其實|可能|明顯|肯定|真的|不只是|不僅是?|不單是|不但)?\\s*(?:患(?:有|上)?|得了|罹患|被?確診(?:患有|罹患|為|了)?|被診斷(?:為|出)?|有|是)?\\s*(?:不只是|不僅(?:是)?|不單是)?\\s*[「『“\\x22]?(?:重度|中度|輕度|臨床|嚴重)?\\s*(?:憂鬱症|抑鬱症|焦慮症|躁鬱症(?:障礙)?|雙相(?:情感)?障礙|創傷後壓力(?:症候群|症|障礙)?|PTSD|ADHD|思覺失調(?:症)?)",
   "direct Chinese clinical diagnosis"
  ],
  [
@@ -67,7 +70,8 @@ export const CLINICAL_DIAGNOSIS_PATTERNS = [
   "unsupported inference about the speaker"
  ],
  [
-  "\\byou(?:\\s+(?:clearly\\s+|definitely\\s+|obviously\\s+)?(?:have(?:\\s+(?:got|been diagnosed with))?|suffer from|(?:are|were) diagnosed with)|'ve got)\\s+(?:(?:not\\s+(?:only|just)|an?|clinical|severe|major|mild|generalized)\\s+){0,4}(?:depress(?:ion|ive disorder)|anxiety disorder|bipolar(?: disorder)?|post[- ]traumatic stress(?: disorder)?|ptsd|adhd|schizophrenia)\\b",
+  String.raw`\byou(?:\s+(?:(?:clearly|definitely|obviously|do)\s+)?(?:have(?:\s+(?:got|been diagnosed with))?|suffer from|(?:are|were) diagnosed with)|'ve (?:got|been diagnosed with))\s+` +
+  String.raw`(?!${physicalHollow})["'“‘「『]?(?:(?:not\s+(?:only|just)|an?|clinical|severe|major|mild|generalized)\s+){0,4}(?:depress(?:ion|ive disorder)|anxiety disorder|bipolar(?: disorder)?|post[- ]traumatic stress(?: disorder)?|ptsd|adhd|schizophrenia)\b`,
   "direct English clinical diagnosis"
  ],
  [

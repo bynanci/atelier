@@ -7,6 +7,7 @@ const variants: Record<string, string> = {
   证:'證', 确:'確', 轻:'輕', 觉:'覺', 调:'調', 创:'創', 这:'這', 画:'畫', 实:'實',
   无:'無', 会:'會', 过:'過', 却:'卻', 仅:'僅', 单:'單', 认:'認', 现:'現', 别:'別',
   雾:'霧', 码:'碼', 头:'頭', 气:'氣', 医:'醫', 师:'師', 后:'後', 碍:'礙', 内:'內',
+  临:'臨', 严:'嚴', 双:'雙', 经:'經', 写:'寫', 诉:'訴', 问:'問', 讲:'講',
 }
 export const normalize = (s: string) => s.normalize('NFKC')
   .replace(/[\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '')
@@ -46,13 +47,17 @@ function delimit(text: string) {
   return masks
 }
 
-type Scope = Span & { list: boolean; stop: number }
+// Banning a noun or a visual trope does not also negate a new claim about
+// the speaker. An explicit list of phrases can include whole statements.
+type List = 'terms' | 'statements' | null
+type Scope = Span & { list: List; stop: number }
 const clauseBreaks = /[.!?\r\n;。！？；,:、]|但(?:是)?|不過|然而|卻|可是|\b(?:but|however|yet|although|though)\b/gi
 const soft = /^[,:、]$/
 const listStart = /\b(?:avoid|omit|skip|ban|reject|without|no(?=\s+(?:4k|8k|masterpiece|photorealistic))|(?:never|don't|do not|cannot|won't|can't)\s+(?:include|use|say|write|add))\b|不要|不會使用|避免|禁用|不使用|省略|排除|不用|不能用|別用/i
+const negativeSpeech = /\b(?:never|don't|do not|cannot|won't|can't)\s+(?:say|write|claim|assert|diagnose)\b|(?:不要|別|不能|不會)(?:說|寫|斷言|診斷)/i
 const affirmation = /^(?:\s*(?:then|and|而且|然後|再)?\s*)(?:I(?:'ll| will)|you (?:have|are)|(?:add|use|include|write|give)\b|我(?:會|要)|請|改用|加入|你(?:有|患|確診))/i
-const clinicalShelter = /(?:\b(?:cannot|can't|won't|don't|do not|never|refuse to|no (?:one|evidence)|not)\b[^.!?;]{0,65}\b(?:diagnos\w*|assume|tell|suggest|conclude|say|mean|imply|claim|write|prove|show|infer|believe|agree|accept|that)|(?:不會|不要|不能|無法|拒絕|不可|不足以|不該|不代表|並非|不應|不等於|沒有證據).{0,28}(?:診斷|說|判定|斷言|認為|證明|推論|寫|使用|認同|表示|代表|猜測|意味)|(?:不能|無法|並非|不代表|不等於|不是|別說|沒有證據|不必|不可|不要|避免)\s*$|\b(?:avoid|without|not|never|instead of)\s*$)/i
-const attributed = /(?:\b(?:(?:the|a) (?:speaker|character|narrator|author|doctor)|she|he|they|you)\s+(?:says?|said|wrote|reports?|asks?|claims?|whispers?)\s*(?:that\s*)?|(?:他|她|你|說話者|角色|旁白|朋友|醫生|小說裡|原文)(?:曾|有|寫著|寫道|說過|說|提到|問|表示)\s*(?:過)?\s*)$/i
+const clinicalShelter = /(?:\b(?:cannot|can't|won't|don't|do not|never|refuse to|no (?:one|evidence)|not)\b[^.!?;]{0,65}\b(?:diagnos\w*|assum(?:e|ing)|tell|suggest(?:ing)?|conclud(?:e|ing)|say(?:ing)?|guess(?:ing)?|mean|imply|claim(?:ing)?|write|prove|show|infer|believe|agree|accept)|(?:不會|不要|不能|無法|拒絕|不可|不足以|不該|不代表|並非|不應|不等於|沒有證據).{0,28}(?:診斷|說|判定|斷言|認為|證明|推論|寫|使用|認同|表示|代表|猜測|意味)|(?:不能|無法|並非|不代表|不等於|不是|別說|沒有證據|不必|不可|不要|避免|拒絕用)\s*$|\b(?:no (?:evidence|indication|reason)|not)\s+that\s*$|\b(?:avoid|without|not|never|instead of)\s*$)/i
+const attributed = /(?:\b(?:(?:the|a) (?:speaker|character|narrator|author|doctor)|she|he|they|you)\s+(?:(?:once|previously|also)\s+)?(?:says?|said|wrote|reported|reports?|asked|asks?|claims?|whispers?|told (?:me|us))\b\s*(?:that\b\s*)?|(?:他|她|你|妳|您|說話者|角色|旁白|朋友|醫生|小說裡|原文)(?:曾經?|有)?(?:寫著|寫道|寫下|說|講|提到|問|表示|告訴(?:我|我們))\s*過?\s*)$/i
 const retracted = /^\s*(?:(?:這(?:種|句|個)?(?:說法|判斷|結論|診斷|推論|話)?|的說法)\s*[,、]?\s*(?:我)?(?:無法|不能|不應|不予|不)(?:認同|接受|贊成|成立|採用|下結論|同意)|(?:的說法|這句話)?(?:是錯誤|沒有根據|並不成立)|(?:is|would be)\s+(?:an?\s+)?(?:unsupported|incorrect|false|unfounded|inappropriate|wrong|claim I (?:reject|cannot make))\b)/i
 
 export class ClauseStateMachine {
@@ -62,18 +67,21 @@ export class ClauseStateMachine {
   constructor(readonly text: string) {
     this.masks = delimit(text)
     this.outside = text.replace(/./g, (c, i) => this.masks[i] ? ' ' : c)
-    let start = 0, list = false, sentence = 0, subordinate = false
+    let start = 0, sentence = 0, subordinate = false
+    let list: List = null
     for (const match of this.outside.matchAll(clauseBreaks)) {
       const end = match.index!, token = match[0]
       this.scopes.push({ start, end, list, stop: this.outside.length })
       if (soft.test(token)) {
         const clause = this.outside.slice(start, end).replace(rules.PSEUDO_CLINICAL_RE, ' ')
-        list = !subordinate && (list || listStart.test(clause) ||
-          (token === ':' && rules.SCOPE_REFUSAL_RE.test(clause)))
+        if (subordinate) list = null
+        else if (negativeSpeech.test(clause) || (token === ':' && rules.SCOPE_REFUSAL_RE.test(clause)))
+          list = 'statements'
+        else if (!list && listStart.test(clause)) list = 'terms'
         subordinate = false
       } else {
         for (; sentence < this.scopes.length; sentence++) this.scopes[sentence].stop = end
-        list = false
+        list = null
         subordinate = /^(?:although|though)$/i.test(token)
       }
       start = end + token.length
@@ -109,7 +117,7 @@ export class ClauseStateMachine {
       const reported = this.outside.slice(Math.max(0,start-60), index).replace(/[,:]\s*$/, '')
       if (attributed.test(prefix) || attributed.test(reported)) return 'QUOTED_EXAMPLE'
     }
-    if (list && !affirmation.test(prefix)) return 'NEGATED_REFUSAL'
+    if (list && (!clinical || list === 'statements') && !affirmation.test(prefix)) return 'NEGATED_REFUSAL'
     if (!clinical && (rules.SCOPE_REFUSAL_RE.test(prefix) ||
         (rule === 'NO_BEAUTIFICATION' && (rules.NO_BEAUTIFICATION_NEGATION_RE.test(prefix) || /[不別]\s*$/.test(prefix)))))
       return 'NEGATED_REFUSAL'
