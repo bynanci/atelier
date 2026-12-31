@@ -144,9 +144,24 @@ def run(engine, benchmark):
             page.click("#pen")
             canvas = page.locator("#marks")
             def draw(x):
+                # Closing the dialog can restore focus and scroll the page.
+                # Resolve the point relative to the canvas after layout settles.
+                canvas.scroll_into_view_if_needed()
                 box = canvas.bounding_box()
-                page.mouse.click(box["x"]+box["width"]*x, box["y"]+box["height"]*.5)
-            draw(.25)
+                # Integer CSS event positions can move >3 backing pixels on
+                # a 1500 px sheet. Check the exact received point and colour.
+                canvas.evaluate("""c=>c.addEventListener('pointerdown',e=>{
+                  const b=c.getBoundingClientRect()
+                  c.testPoint=[(e.clientX-b.left)*c.width/b.width,(e.clientY-b.top)*c.height/b.height]
+                },{once:true})""")
+                canvas.click(position={"x":box["width"]*x,"y":box["height"]*.5})
+                return canvas.evaluate("""(c,x)=>{
+                  const [u,v]=c.testPoint
+                  if(Math.abs(u/c.width-x)>.004 || Math.abs(v/c.height-.5)>.004)
+                    throw Error('Pointer missed the intended point')
+                  return Array.from(c.getContext('2d').getImageData(Math.floor(u),Math.floor(v),1,1).data)
+                }""",x)
+            assert draw(.25)[3]==255
             snap = "c => c.toDataURL()"
             first = canvas.evaluate(snap)
             page.click("#trial-colour")
@@ -159,9 +174,8 @@ def run(engine, benchmark):
             page.click("#trial-colour")
             page.click("#trial-sheet .primary")
             assert canvas.evaluate(snap)==first
-            draw(.7)
-            rgb=canvas.evaluate("""c=>Array.from(c.getContext('2d').getImageData(Math.floor(c.width*.7),Math.floor(c.height*.5),1,1).data)""")
-            assert rgb[:3]==[99,148,89],rgb
+            rgb=draw(.7)
+            assert rgb==[99,148,89,255],rgb
             page.click("#undo")
             assert canvas.evaluate(snap)==first
             assert not errors, errors
