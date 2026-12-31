@@ -81,7 +81,15 @@ jobs:
           python -B v5/tests/descriptions.py
           node v5/tests/tactile-parity.mjs
           cp dist/v5/SHA256SUMS.txt "$RUNNER_TEMP/original.sha256"
+          # npm ships the upstream licence with CRLF. Git checks it out
+          # with LF. Both inputs must yield the exact same distribution.
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("engine/SPECTRAL-LICENSE.txt")
+          p.write_bytes(p.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+          PY
           npm run build
+          node scripts/check-release-consistency.mjs
           cd dist/v5
           sha256sum -c "$RUNNER_TEMP/original.sha256"
       - uses: actions/upload-artifact@v4

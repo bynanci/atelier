@@ -83,7 +83,9 @@ def update(text):
                 .replace("optional/c2pa-provenance/", "optional/c2pa/"))
 
 
-SPECTRAL = (ROOT / "engine/SPECTRAL-LICENSE.txt").read_bytes()
+# npm distributes this license with CRLF. Git stores it as LF. Normalize
+# this upstream notice once, before packaging or embedding it in the HTML.
+SPECTRAL = (ROOT / "engine/SPECTRAL-LICENSE.txt").read_text(encoding="utf-8").encode("utf-8")
 ESM = b'{"type":"module"}\n'
 
 

@@ -109,7 +109,7 @@ function main() {
   if (manifest.version !== version || manifest.server.entry_point !== launch ||
       manifest.server.mcp_config.args[0] !== '$' + '{__dirname}/' + launch ||
       !bundle.get(launch)?.equals(kit.get(launch))) fail('Node MCP launcher drift')
-  const license = readFileSync(resolve(root, 'engine/SPECTRAL-LICENSE.txt'))
+  const license = Buffer.from(read('engine/SPECTRAL-LICENSE.txt').replace(/\r\n?/g, '\n'))
   for (const [label, zip, prefix, esm] of [
     ['kit', kit, '', ['optional', 'optional/semantic-lint', 'skills/atelier/scripts', 'mcp']],
     ['Skill', files, 'atelier/', ['atelier/scripts']],
