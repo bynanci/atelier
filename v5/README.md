@@ -1,11 +1,10 @@
 # Atelier 6.0.0 · 離線畫室
 
-
 下載單檔的使用者可以直接雙擊 `atelier.html`。用一段話試畫，例如「月亮是紅的……也許是藍的」，再按「逐句看畫」。切換到英語、打開典藏、試筆、回看和儲存都可以離線進行。開啟外部館藏細節需要連線。關閉分頁前請先儲存，私人畫冊沒有加密。
 
-## 從 4.x 升級
+## 從 4.x 或 5.x 升級
 
-保留原安裝與作品，另解壓到一個新目錄。v4.1.0 仍可從 [GitHub Releases](https://github.com/bynanci/atelier/releases/tag/v4.1.0) 下載。首次測試可用工具包的 `examples/two-days.atelier`，裡面是兩次模擬試筆，日期為虛構。
+保留原安裝與作品，解壓到新目錄。已使用 v5.0.1 的人可沿用 Node 啟動方式，更新檔案路徑。首次測試可用工具包的 `examples/two-days.atelier`，裡面是兩次模擬試筆，日期為虛構。
 
 * **畫室**只需要支援 WebAssembly 的現代桌面瀏覽器。HTML 已內嵌引擎、字詞、紙張、典藏及回看，不需要伺服器或安裝套件。
 * **Skill** 請把 `atelier-skill.zip` 解壓到用戶端的技能目錄。解壓後應有 `atelier/SKILL.md`。命令列與 MCP 需要 Node.js 18 或更新版。
@@ -24,7 +23,7 @@
 
 ## Commands from the extracted toolkit
 
-本候選版加入 38 波段光譜 K–M、選配厚釉計算、子句作用域審查、STFT 音訊特徵與停頓 VFR 縮時匯出。完整變更與未完成的硬體驗收見 [v6.0.0 工程記錄](docs/releases/v6.0.0.md)。
+此版本加入 38 波段光譜 K–M、選配厚釉計算、子句作用域審查、STFT 音訊特徵與停頓 VFR 縮時匯出。完整變更與未完成的硬體驗收見 [v6.0.0 工程記錄](docs/releases/v6.0.0.md)。
 
 The eight entry points live together under `skills/atelier/scripts/`. Use `node` with the matching `.js` entry. Keep the adjacent `lib-*.js` files. Existing option names, stdin and output formats carry over. The text, PNG, chronicle and notebook paths need no package installation.
 
@@ -35,7 +34,14 @@ node skills/atelier/scripts/pack_atelier_archive.js verify examples/two-days.ate
 node mcp/atelier_mcp.js --self-test --stdio-smoke-test
 ```
 
-The remaining commands are `media_transfer.js`, `lint_output.js`, `verify_chronicle_chain.js` `anchor_chronicle.js` and `export_iiif.js`. To migrate an old command, remove Python-only flags such as `-IS`, then replace its interpreter and script path. Keep original files and choose an unused destination. A verified hash alone cannot prove authorship.
+The remaining commands are `media_transfer.js`, `lint_output.js`, `verify_chronicle_chain.js`, `anchor_chronicle.js` and `export_iiif.js`. To migrate an old command, remove Python-only flags such as `-IS`, then replace its interpreter and script path. Keep original files and choose an unused destination. A verified hash alone cannot prove authorship.
+
+## 選用的試筆和聲音
+
+- 開啟手繪後可先試混色或釉層。套用只改下一筆的用色，取消與復原都不會重算既有手跡。典藏試筆可改看分束筆毫，手繪歷程沿用原始座標和時間。
+- 縮時預設靜音。照回放時間輸出自然運筆時，可勾選模擬筆尖聲。手繪、逐筆取樣和 PNG 序列不使用此聲軌。影片檔受瀏覽器編碼器影響，需要逐像素比對時請保存 PNG 和原始歷程。
+- `media_transfer.js --audio` 使用短時傅立葉轉換。加 `--legacy-audio` 可重做舊版分析，`--preserve-ma` 會保留低能量區域。`--preserve-marks` 獨立保留原始 SVG 手繪群組。
+- [作品封存](docs/archives.md) 說明如何自願提交時間戳。選配的 [語意實驗](optional/semantic-lint/README.md) 在雙語測試中漏報過多，維持關閉。離線子句審查仍可單獨使用。
 
 ## 選用 Rust 工具
 
@@ -58,7 +64,7 @@ Use Node 18+, npm and Python 3.10+ for packaging and independent v4 comparisons.
 
 Use `python3 -B v5/tests/descriptions.py` to compare fresh CLI and consecutive MCP responses to the v4 reader. To time complete startups, run `python3 -B v5/tests/benchmark.py --only description --query-rounds 48 --v4-root ../atelier`. Add `--previous-v5 /path/to/extracted/previous-kit` for a three-way comparison. Each run must return the same bytes. The MCP process reuses the public catalogue and cue tables only. Restart it when replacing the kit.
 
-To exercise local workers from the checkout, run `node dist/v5/optional/build.js voice decode c2pa` with Rust 1.96.0 selected and then `node v5/tests/native.js`. The signature test uses OpenSSL and temporary credentials. The voice test uses an edited transcript. To check inference, supply your own local model separately. A fresh `npm run build` replaces the staging tree, so keep your private data and installed toolkit elsewhere.
+To exercise local workers from the checkout, run `node dist/v5/optional/build.js voice decode c2pa` with Rust 1.96.0 selected and then `node v5/tests/native.mjs`. The signature test uses OpenSSL and temporary credentials. The voice test uses an edited transcript. To check inference, supply your own local model separately. A fresh `npm run build` replaces the staging tree, so keep your private data and installed toolkit elsewhere.
 
 ## 匯入限制
 

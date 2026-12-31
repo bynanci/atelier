@@ -8,8 +8,8 @@ Thank you for helping keep art history human, quiet, and honest.
    Every artwork added to `skills/atelier/references/canon.json` must have a verified `death_year <= 1955` as an initial cutoff, a separate check of publication and rights in applicable jurisdictions, and a verified public museum or open-access collection source. Never submit living artists or ambiguous copyright works.
 2. **Preserve Moral Rights & Verified Museum Attribution**
    Always include the artist's full name, `artist_years`, creation year, museum collection, `rights.object_id` (accession number, documented series number or explicitly named work identifier), and an artwork-specific catalog permalink (never generic API docs or mismatched museum domains).
-3. **Maintain East–West Balance (40%–60%)**
-   `atelier` intentionally resists Western-only art canons. New contributions should keep East Asian and Western representation balanced (or broaden thoughtfully into other global traditions while keeping the core tight).
+3. **Keep the symmetric collection**
+   `atelier` intentionally resists Western-only art canons. Keep all 48 core records, 24 East Asian and 24 Western, with four per tradition in each curatorial group. Additional paper lessons stay outside the canon.
 4. **Zero 1st- or 2nd-Order AI Slop**
    Entries must describe concrete visual grammar (light direction, brushwork edge, spatial distance, color restraint) in **both** Traditional Chinese and natural English—never buzzwords like `8k`, `masterpiece`, `trending on artstation`, `ultra-detailed`, or `photorealistic`, and never literal stock props (misty pier traveler, chipped ceramic bowl, ancient robes, red-lantern alleys) or forced toxic positivity.
 5. **Small, Deep, and Curated (Start with an RFC)**
@@ -19,9 +19,20 @@ Thank you for helping keep art history human, quiet, and honest.
 
 A passage can be a single noise, a memory, or an impossible combination. Check the relationships and corrections expressed by the speaker before proposing a mark. A personal reading stays editable. New fixtures should use fictional passages. Never commit a user's private text or exported work.
 
-Keep the artist notes in `skills/atelier/references/emotions/resonances.json` in sync with the canon. Each ID gets cues, a Chinese note and an English note grounded in the cited work. Keep cues specific. The absence of a match is a valid result. When the matching rules change, update both `gallery/reading.js` and `skills/atelier/scripts/query_canon.py`. The cross-language test compares them on all the cues.
+Keep the artist notes in `skills/atelier/references/emotions/resonances.json` in sync with the canon. Each ID gets cues, a Chinese note and an English note grounded in the cited work. Keep cues specific. The absence of a match is a valid result. The v6 implementation lives in `v5/` for continuity with existing automation. Preserve `gallery/` and the Python scripts as independent v4 reference implementations for the cross-language comparisons.
 
 ## Before opening a pull request
+
+Build the staged Node distribution before testing. For core engine work, use the pinned Rust 1.91.1 toolchain with the `wasm32-unknown-unknown` target and compare the release Wasm to the vendored bytes. Only the optional C2PA worker needs Rust 1.96.0.
+
+```sh
+npm ci
+npm run check
+npm run build
+node scripts/check-release-consistency.mjs
+npm test
+python3 -B v5/tests/install.py
+```
 
 Regenerate only the affected outputs. `server.json` contains a checksum of the exact release inputs, including the README, reference files and MCP server. Building with `--update-server-json` edits local metadata and does not publish anything.
 
@@ -31,10 +42,12 @@ python3 -IS scripts/check_lessons.py --sync
 python3 scripts/sync_evals_json.py
 python3 scripts/run_evals.py --export-judge-prompts evals/benchmarks/judge-rubrics.jsonl
 python3 scripts/run_evals.py --gestures --export-judge-prompts evals/gestures/judge-rubrics.jsonl
+npm run build
 python3 scripts/build_mcpb.py --update-server-json --verify
+node scripts/check-release-consistency.mjs
 ```
 
-The core checks use Python 3.12 in CI. The drawing rules run on Node.js 18.20.4, 20, 22 and 24. The stdio runtime is also checked on Python 3.10 and 3.14. The Python Skill, MCP and WebGL 2 viewer use no external runtime libraries. Video export uses the local [MPL 2.0 muxer](gallery/vendor/README.md). Keep it isolated from the core and load it on explicit video export only.
+The core checks use Python 3.12 in CI. The drawing rules run on Node.js 18.20.4, 20, 22 and 24. The stdio runtime is also checked on Python 3.10 and 3.14. The Python Skill, MCP and WebGL 2 viewer use no external runtime libraries. Video export uses the [local MPL 2.0 muxer](v5/vendor/mediabunny.md). Keep it isolated from the core and load it on explicit video export only.
 
 ```bash
 python3 scripts/validate_canon.py
@@ -108,18 +121,20 @@ For a change to the passage reader, run `node evals/meaning/measure.cjs` and ins
 
 ## Prepare a version
 
-Update the version in `plugin.json`, `gemini-extension.json`, `.claude-plugin/plugin.json`, `skills/atelier/SKILL.md`, `mcp/atelier_mcp.py` and `server.json`. Add release notes in `docs/releases/vX.Y.Z.md`. The marketplace inherits the Claude plugin version. Sync the MCP digest after changing the README, server, scripts, assets or references that go into the bundle. Validate from a clean checkout.
+Update the package manifests and lockfiles, plugin and Skill metadata, MCP servers and Registry descriptor together. The [consistency check](scripts/check-release-consistency.mjs) enumerates the expected versions and paths. Add release notes in `docs/releases/vX.Y.Z.md`. Check the expected asset names in CI and the extraction tests. Regenerate the descriptor from a clean, staged build and review its diff.
 
-```bash
+```sh
+npm ci
+npm run build
 python3 scripts/build_mcpb.py --update-server-json --verify
+node scripts/check-release-consistency.mjs
 python3 scripts/validate_canon.py
-python3 scripts/build_studio.py
-python3 tests/browser_benchmark.py --examples
-python3 scripts/build_release.py
+python3 -B v5/tests/descriptions.py
+node v5/tests/tactile-parity.mjs
 ```
 
-The complete download, Skill, MCPB, checksums and notes go into `dist/releases/vX.Y.Z/`. The full toolkit includes fresh Canvas downloads. Rendering may vary slightly with Chrome versions. The MCPB and Skill use fixed archive metadata.
+The toolkit, Skill, MCPB, single-file Studio, Registry descriptor and checksum list are under `dist/v5/`. The extended browser and media experiments are documented in the [v6 research log](docs/quiet-studio/v6/README.md). Keep all personal notes and local model weights out of the packages.
 
 In **Build and publish Atelier**, a manual run defaults to a dry run. Inspect the build artifact before publishing. For an approved release, run from `main` with `dry_run=false` and select `create_release`, `publish_registry` or both. Tags alone never publish. The release job uses the verified artifact from the reusable compatibility workflow. A registry-only run verifies the existing public file before OIDC login. A mismatched file or an existing release blocks replacement. Never recycle a published version.
 
-After publication, check out the corresponding tag and run `python3 scripts/verify_publication.py X.Y.Z --registry`. Omit `--registry` for a GitHub-only release. Verify the three downloaded files together with `sha256sum -c SHA256SUMS.txt`.
+After publication, check out the corresponding tag and run `python3 scripts/verify_publication.py X.Y.Z --registry`. Omit `--registry` for a GitHub-only release. Verify all five assets alongside the checksum list with `sha256sum -c SHA256SUMS.txt`.
