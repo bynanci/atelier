@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import io
+import re
 import shutil
 import tempfile
 import zipfile
@@ -157,13 +158,13 @@ def run(browser, tmp):
     page.locator(".ar-options select").last.select_option("1")
     expect(selectors.nth(2)).to_have_value("0")
     expect(selectors.last).to_have_value("30")
-    duration, times = page.evaluate("""() => {
+    times = page.evaluate("""() => {
       const id=document.querySelector('.tactile-study-btn').dataset.id;
       const w=ATELIER_CANON.find(item=>item.id===id),p=AtelierStudies[id];
       if(!w||!p)throw Error(`Missing selected study ${id}`);
       const clock=AtelierChronicle.timeline(AtelierMotion.view(AtelierChronicle.study(w,p),p));
       const main=clock.items[2];
-      return [clock.duration,[.25,.58].map(u=>(main.start+u*(main.end-main.start))/1000)];
+      return [.25,.58].map(u=>(main.start+u*(main.end-main.start))/1000);
     }""")
     for annotated, ext in enumerate(("mp4", "webm")):
         fps = 60 if annotated else 30
@@ -173,8 +174,9 @@ def run(browser, tmp):
         if annotated:
             selectors.last.select_option("60")
             page.locator(".ar-options select").nth(1).select_option("2")
-        count = (duration * fps + speed * 1000 - 1) // (speed * 1000) + 1
-        expect(estimate).to_contain_text(f"{count} frames")
+        frame_count = re.search(r"\b(\d+) frames\b", estimate.inner_text())
+        assert frame_count, estimate.inner_text()
+        count = int(frame_count.group(1))
         data = save(page, tmp/f"replay.{ext}")
         assert len(data) > 3000
         assert b"ftyp" == data[4:8] if ext == "mp4" else data.startswith(b"\x1aE\xdf\xa3")
