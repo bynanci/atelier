@@ -209,7 +209,10 @@ const AtelierRecorder = (() => {
         width,
         height,
         framerate: fps,
-        latencyMode: "quality",
+        // Keep output chunk timestamps monotonic for the timestamp-only
+        // EncodedPacket path. Chromium's quality-mode AVC encoder may reorder
+        // packets without exposing DTS through WebCodecs, stretching MP4 time.
+        latencyMode: "realtime",
         bitrate: Math.round(Math.min(16000000, Math.max(600000, pixels * fps * 0.24))),
       };
       if (codec === "avc") config.avc = { format: "avc" };
