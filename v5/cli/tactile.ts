@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { parseArgs } from 'node:util'
 import chronicle from '../core/chronicle.js'
 import { canon, reference } from '../core/files.js'
+import { mix } from '../core/engine.js'
 import {
   MEDIUM_PRESETS as presets,
   channels,
-  kubelkaMunkMix as mix,
   srgbLinearMix,
   capillary,
   bristles,

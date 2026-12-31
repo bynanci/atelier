@@ -13,14 +13,15 @@ const run = (...args) => execFileSync(process.execPath, [cli, ...args])
 const hash = (data) => createHash('sha256').update(data).digest('hex')
 const id = ['--id', 'fan-kuan-travelers-1000']
 
-// Versioned v5.1.0 references, including trailing newlines.
-test('the installed CLI retains deterministic public study and edition outputs', () => {
+// V4.1.1 reference bytes remain stable; the explicit --mix operation uses the
+// new 38-band spectral model and has separate color assertions below.
+test('the installed CLI retains the public study and edition outputs', () => {
   const fixtures = {
-    json: '3fda0aeb27385f07fe28714256347bf1f2db6a6c87b9ccd645c41f2177542526',
-    css: '6ad6b7c2d4428c8d2d4f3e69a3d2f599bd3783897638e4f7dc7a916a61fbf086',
-    svg: '89a6cf3e834b0678236c96f2544e4fcef7c619a5bb3c0a1a4d60dc970d174c11',
-    markdown: '97a0b5eeefcebddc9fbff88c7fc54a5eb55045ae4e44bcd7b75d3a1d0b80478f',
-    stages: '6233275fbc54f2f667e9d7c4b4990ba29a9a7c710771ef787998893cdcbacbdd',
+    json: 'aebeaf6a1c54ef06d932f60059e3e45b4b856a0a979f4bf8fb88b1d6ccdfe62d',
+    css: '1b140182e3ad1da5d5a6af0f8819e46ea44aaa541c52e448375b8d44a02b1636',
+    svg: 'becdf365f41c80c6722a888ccacb07d86892186b2867254247617076e4bd4ee0',
+    markdown: 'eeb48df27e1b6560ab105c417504ae2d2ef08214735ab4105a2d9a9c28058de2',
+    stages: '1925fc59687a9988e64a88131ffd16a45c925fdeb84b452c1a4e2d49ef20eacb',
     chronicle: '2701c1269ea17be08c5216362749bc17a36638295adb7eeeb136e999cc704039',
   }
   for (const [format, digest] of Object.entries(fixtures))
@@ -74,7 +75,7 @@ test('wash boundary, original hand overlay and no partial exports', async (t) =>
   writeFileSync(file, raw)
   run('--chronicle', file, '--export-frames', out, '--every', '7')
   const report = readFileSync(join(out, 'frames.json'))
-  assert.equal(hash(report), 'd7d9338aee387c6bbe84133a37f7ca3d4100177d3960a648c6ea8b8bb760170e')
+  assert.equal(hash(report), '367aa78672cb057b9458713c78eee59131bb752551f38b68c6de942f1f4e22ae')
   for (const record of JSON.parse(report).frames)
     assert.equal(hash(readFileSync(join(out, record.file))), record.sha256)
   assert.equal(readFileSync(file, 'utf8'), raw)

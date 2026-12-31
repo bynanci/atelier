@@ -69,12 +69,12 @@ def update(text):
 
 
 def package_skill():
-    source = (ROOT / "skills/atelier/SKILL.md").read_text()
+    source = (ROOT / "skills/atelier/SKILL.md").read_text(encoding="utf-8")
     old = json.loads((ROOT / "plugin.json").read_bytes())["version"]
     skill_text = update(source).replace('version: "'+old+'"', 'version: "'+VERSION+'"')
-    (SKILL / "SKILL.md").write_text(skill_text)
+    write("skills/atelier/SKILL.md", skill_text.encode("utf-8"))
     for path in (SKILL / "references").rglob("*.md"):
-        path.write_text(update(path.read_text()))
+        write(path.relative_to(OUT).as_posix(), update(path.read_text(encoding="utf-8")).encode("utf-8"))
     for rel in ("plugin.json", ".claude-plugin/plugin.json", "gemini-extension.json"):
         plugin = json.loads((ROOT / rel).read_bytes())
         plugin["version"] = VERSION

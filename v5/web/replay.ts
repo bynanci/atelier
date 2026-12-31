@@ -1,6 +1,6 @@
 // The replay view is deliberately separate from the validated, immutable data.
 import C, {type Header, type Log as RawLog} from '../core/chronicle.js'
-import {mix} from '../core/engine.js'
+import {legacyMix as mix} from '../core/engine.js'
 import AtelierBrush from './brush.js'
 import * as AtelierMotion from './motion.js'
 import type {Stroke} from './motion.js'

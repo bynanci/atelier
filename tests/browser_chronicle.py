@@ -191,7 +191,7 @@ def check_zero_duration_keys(page):
       AtelierReplay.open({zh:false,work:ATELIER_CANON[0],base,marks});
     }""")
     page.locator(".ar-options select").last.select_option("0")
-    slider = page.locator(".ar-seek")
+    slider = page.get_by_label("Drawing time")
     for key, i in [("Home",1), ("ArrowLeft",1), ("ArrowRight",2), ("End",3), ("ArrowRight",3),
                    ("PageDown",1), ("PageUp",3)]:
         slider.press(key)

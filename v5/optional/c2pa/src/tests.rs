@@ -114,7 +114,9 @@ fn reject_profile_changes_and_undeclared_sources() {
         assert_eq!(tdm["data"]["entries"][name]["use"], "notAllowed");
     }
     assert!(profile::draft_with_tdm("invalid").is_err());
-    let allowed = profile::draft_with_tdm("allowed").unwrap();
+    let mut allowed = profile::draft_with_tdm("allowed").unwrap();
+    // The C2PA SDK assigns this ingredient label when it finalizes the claim.
+    allowed["ingredients"][0]["label"] = json!(profile::INGREDIENT);
     profile::check(&allowed, &expected).unwrap();
     assert!(!allowed["assertions"].as_array().unwrap().iter()
         .any(|a| a["label"].as_str().is_some_and(|label| label.starts_with("cawg.social_"))));

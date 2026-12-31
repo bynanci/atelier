@@ -54,6 +54,11 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Build v5 artifacts before validating MCPB metadata
+        run: |
+          npm ci
+          npm run build
+
       - name: Validate canon, rights, gallery, version and eval sync
         run: |
           python3 scripts/validate_canon.py
@@ -93,9 +98,7 @@ jobs:
 
       - name: Verify MCP bundle, reproducibility, size and isolated execution
         run: |
-          npm ci
           npm run check
-          npm run build
           node scripts/check-release-consistency.mjs
           npm test
           python3 -B v5/tests/install.py

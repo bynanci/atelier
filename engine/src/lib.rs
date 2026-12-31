@@ -1,6 +1,7 @@
 //! Deterministic pigment and paper operations for simulated marks.
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 mod bristles;
+mod legacy_mix;
 mod media;
 mod paper;
 mod spectral;
@@ -132,6 +133,12 @@ pub extern "C" fn mix(left: u32, right: u32, w: f64) -> u32 {
     spectral::mix(left, right, w)
 }
 
+/// V4-compatible mixer used only by historical deterministic render paths.
+#[no_mangle]
+pub extern "C" fn legacy_mix(left: u32, right: u32, w: f64) -> u32 {
+    legacy_mix::mix(left, right, w)
+}
+
 #[no_mangle]
 pub extern "C" fn glaze(base: u32, pigment: u32, thickness: f64) -> u32 {
     spectral::glaze(base, pigment, thickness)
@@ -161,5 +168,10 @@ mod tests {
         assert_ne!(thin, thick);
         assert!(thick <= 0xffffff);
         assert_eq!(glaze(0x123456, 0xff0000, 0.), 0x123456);
+    }
+    #[test]
+    fn legacy_mix_preserves_v4_reference_colors() {
+        assert_eq!(legacy_mix::mix(0x1b3a8a, 0xe8c547, 0.5), 0x226764);
+        assert_eq!(legacy_mix::mix(0x000000, 0xff9933, 0.5), 0x161615);
     }
 }

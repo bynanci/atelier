@@ -1,6 +1,6 @@
 // Original local print studies. Render at the export resolution, then let CSS
 // scale the same surface for display. No remote assets or copied paintings.
-import { mix } from '../core/engine.js'
+import { legacyMix as mix } from '../core/engine.js'
 import reading, { type Model } from './reading.js'
 import type { Mark } from './meaning.js'
 import touch from './touch.js'

@@ -24,15 +24,16 @@ function temp(t) {
   return dir
 }
 
-test('media transfer v5.1.0 formats match their deterministic byte references', t => {
+test('media transfer keeps v4 image bytes while adding deterministic STFT analysis', t => {
   const dir = temp(t)
   const args = ['--image', join(root, 'assets/seal.png'), '--edition', '3', '--artist', 'hokusai-great-wave-1831',
     '--width', '84', '--height', '48', '--format']
-  // Versioned v5.1.0 reference after the 38-band spectral-engine migration.
+  // The image path stays byte-identical to the v4 reference; STFT is additive
+  // for audio analysis and does not alter this image-only output.
   const json = cli(...args, 'json')
-  assert.equal(hash(json), '19ede4daa45d493563a7bb55acd51528a73235971aab72378114c75e55026e36')
+  assert.equal(hash(json), 'ece6c47fead765e7d9c33560f2b941a4751def4504f8cfb0e22518983a03befd')
   assert.equal(hash(cli(...args, 'markdown')), 'd7e8c822ef38d6cd54495110223667b5251ddbd43143f7cb06319d03bddfd923')
-  assert.equal(hash(cli(...args, 'svg')), '5a30b762ebb980ae5c301582cebbef3d2bdc094f7d51ee5d60a676663de2673d')
+  assert.equal(hash(cli(...args, 'svg')), '62cdb883cb663b8ed03e21e6db55b00695fb31b6e244b56ccc5096931138e27c')
   const png = join(dir, 'output.png')
   cli(...args, 'png', '--output', png)
   assert.equal(hash(readFileSync(png)), JSON.parse(json).sha256)

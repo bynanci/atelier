@@ -45,7 +45,9 @@ export function srgbLinearMix(a: string, b: string, ratio = 0.5) {
     w = clamp(ratio)
   return hexColor(channels(a).map((x, i) => round(x * (1 - w) + v[i] * w)))
 }
-export { mix as kubelkaMunkMix } from '../core/engine.js'
+// Existing studies and exports keep their v4 reference bytes. The new spectral
+// mixer is available from core/engine.js and the CLI's explicit --mix path.
+export { legacyMix as kubelkaMunkMix } from '../core/engine.js'
 
 export function hash01(x: number, y: number, seed: number) {
   let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041)) >>> 0
