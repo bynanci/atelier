@@ -122,6 +122,40 @@ def save(page, path):
     return path.read_bytes()
 
 
+def mp4_timing(data):
+    """Expose container sample and media-header clocks when duration diverges."""
+    tables = []
+    at = 0
+    while True:
+        at = data.find(b"stts", at)
+        if at < 0:
+            break
+        version_flags = int.from_bytes(data[at + 4:at + 8], "big")
+        entries = int.from_bytes(data[at + 8:at + 12], "big")
+        rows = []
+        cursor = at + 12
+        for _ in range(min(entries, 8)):
+            rows.append((int.from_bytes(data[cursor:cursor + 4], "big"),
+                         int.from_bytes(data[cursor + 4:cursor + 8], "big")))
+            cursor += 8
+        tables.append((version_flags, entries, rows))
+        at += 4
+    headers = []
+    at = 0
+    while True:
+        at = data.find(b"mdhd", at)
+        if at < 0:
+            break
+        version = data[at + 4]
+        clock = at + (24 if version == 1 else 16)
+        timescale = int.from_bytes(data[clock:clock + 4], "big")
+        size = 8 if version == 1 else 4
+        duration = int.from_bytes(data[clock + 4:clock + 4 + size], "big")
+        headers.append((version, timescale, duration))
+        at += 4
+    return {"stts": tables, "mdhd": headers}
+
+
 def run(browser, tmp):
     errors = []
     ctx = browser.new_context(offline=True)
@@ -188,7 +222,10 @@ def run(browser, tmp):
         })
         assert (w, h) == (640, 404 if annotated else 288)
         duration_error = abs(seconds - count/fps)
-        assert duration_error < 1/fps + 0.005, (ext, seconds, count, fps, duration_error)
+        assert duration_error < 1/fps + 0.005, (
+            ext, seconds, count, fps, duration_error,
+            mp4_timing(data) if ext == "mp4" else None,
+        )
         assert changed > 1000, changed
         print("PASS offline", ext, w, h, fps, "fps", seconds, "s", changed, "changed pixels within one pass")
     # Switching the format restores the previous lossless record timing.
