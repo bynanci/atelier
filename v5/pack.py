@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import build_mcpb as mcp
 import build_studio as studio
 
-VERSION = "5.0.1"
+VERSION = "5.1.0"
 OUT = Path(sys.argv[1]).resolve()
 SKILL = OUT / "skills/atelier"
 
@@ -156,7 +156,7 @@ def package_optional():
         "decode": ["tests/worker.rs", *("tests/fixtures/" + name for name in (
             "baseline.jpg", "progressive.jpg", "baseline.rgb", "cmyk.jpg", "cmyk.rgb",
             "alpha.webp", "alpha.rgb", "animated.webp", "animated.rgb"))],
-        "c2pa": ["src/pixels.rs", "src/profile.rs", "src/sdk.rs", "src/tests.rs"],
+        "c2pa": ["rust-toolchain.toml", "src/pixels.rs", "src/profile.rs", "src/sdk.rs", "src/tests.rs"],
     }.items():
         files.extend(f"{worker}/{name}" for name in ("Cargo.toml", "Cargo.lock", "src/main.rs", "README.md", *extra))
     for name in files:
@@ -164,6 +164,11 @@ def package_optional():
         if not path.is_file() or path.resolve() != path:
             raise ValueError(f"Missing or indirect native source: {name}")
         write("optional/" + name, path.read_bytes())
+    for name in ("package.json", "README.md", "semantic-lint.mjs", "evaluate.mjs", "eval/fixtures.jsonl"):
+        path = tree / "semantic-lint" / name
+        if not path.is_file() or path.resolve() != path:
+            raise ValueError(f"Missing or indirect optional semantic-lint asset: {name}")
+        write("optional/semantic-lint/" + name, path.read_bytes())
 
 
 def package_kit():
@@ -184,7 +189,7 @@ def package_kit():
         "docs/quiet-studio/lens.html", "docs/quiet-studio/video-v3.1.csv",
         "docs/quiet-studio/paper.mp4", "docs/quiet-studio/paper-2.png",
         "docs/quiet-studio/three-choices.png", "docs/quiet-studio/meaning.png",
-        "docs/releases/v5.0.1.md", "docs/releases/v5.0.0.md", "lessons/README.md", "lessons/works.json",
+        "docs/releases/v5.1.0.md", "docs/releases/v5.0.1.md", "docs/releases/v5.0.0.md", "lessons/README.md", "lessons/works.json",
         "lessons/pairs/light.json", "lessons/pairs/weight.json", "schemas/chronicle.schema.json",
     ):
         data = (ROOT / name).read_bytes()

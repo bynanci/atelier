@@ -32,7 +32,7 @@ def verify(tmp):
         expected, name = line.split("  ")
         assert hashlib.sha256((DIST/name).read_bytes()).hexdigest()==expected
     kit=tmp/"Atelier 先試"
-    with zipfile.ZipFile(DIST/"atelier-5.0.1.zip") as z:
+    with zipfile.ZipFile(DIST/"atelier-5.1.0.zip") as z:
         assert z.testzip() is None
         assert all(not n.endswith((".py",".exe",".pem",".key",".bin")) and
                    "/target/" not in n and "/bin/" not in n for n in z.namelist())
@@ -47,8 +47,8 @@ def verify(tmp):
     run(kit,"skills/atelier/scripts/media_transfer.mjs","--image",
         kit/"optional/decode/tests/fixtures/baseline.jpg",code=2)
     for rel in ["plugin.json",".claude-plugin/plugin.json","gemini-extension.json","server.json"]:
-        assert json.loads((kit/rel).read_bytes())["version"]=="5.0.1"
-    assert b'version: "5.0.1"' in (kit/"skills/atelier/SKILL.md").read_bytes()
+        assert json.loads((kit/rel).read_bytes())["version"]=="5.1.0"
+    assert b'version: "5.1.0"' in (kit/"skills/atelier/SKILL.md").read_bytes()
     run(kit,"skills/atelier/scripts/pack_atelier_archive.mjs","verify",kit/"examples/two-days.atelier")
     run(kit,"mcp/atelier_mcp.mjs","--self-test","--stdio-smoke-test")
     for name in ("atelier.mcpb","atelier-skill.zip"):
@@ -78,12 +78,12 @@ def verify(tmp):
     bundle=(DIST/"atelier.mcpb").read_bytes()
     registry=json.loads((DIST/"server.json").read_text())
     assert manifest["compatibility"]["runtimes"]["node"]==">=18.0.0"
-    assert registry["version"]==manifest["version"]=="5.0.1"
+    assert registry["version"]==manifest["version"]=="5.1.0"
     assert registry["packages"][0]["fileSha256"]==hashlib.sha256(bundle).hexdigest()
     assert len(bundle)<=512000
     run(root,server,"--self-test","--stdio-smoke-test")
     root = tmp/"atelier-skill.zip/atelier/scripts"
-    for command in ["lint_output","verify_chronicle_chain","media_transfer","tactile_paint"]:
+    for command in ["lint_output","verify_chronicle_chain","media_transfer","tactile_paint","anchor_chronicle"]:
         run(root,command+".js","--self-test")
     raw=run(root,"query_canon.js","--lang","zh","--describe","-",data="水邊的月亮".encode())
     assert raw

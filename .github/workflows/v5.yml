@@ -63,8 +63,12 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      - name: Verify release versions, Skill suffixes and Node 18 ESM compatibility
+        run: node scripts/check-release-consistency.mjs
       - run: npm test
       - run: python -B v5/tests/install.py
+      - name: Enforce the 256,000-byte MCPB budget and verify its launchers
+        run: python scripts/build_mcpb.py --check-server-json --verify
       - name: Compare motion, logs and 912 PNGs and repeat the build
         if: matrix.os == 'ubuntu-latest' && matrix.node == '24'
         run: |
@@ -80,7 +84,7 @@ jobs:
           name: atelier-v5-review
           if-no-files-found: error
           path: |
-            dist/v5/atelier-5.0.1.zip
+            dist/v5/atelier-5.1.0.zip
             dist/v5/atelier.html
             dist/v5/atelier-skill.zip
             dist/v5/atelier.mcpb

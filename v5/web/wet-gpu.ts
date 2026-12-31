@@ -199,33 +199,84 @@ const wgsl = `
         after[k*n+i]=next.x*mix(f[k]*inv,equilibrium,omega);
       }
     }`;
+const wgsl16 = wgsl
+  .replace("var<storage,read> previous: array<u32>;", "var previous: texture_2d<f32>;")
+  .replace("var<storage,read_write> outputField: array<u32>;", "var outputField: texture_storage_2d<rgba16float,write>;")
+  .replace("const axis =", `fn packed(i:u32)->u32 {
+      let p=vec2i(i32(i%width),i32(i/width));
+      return pack4x8unorm(textureLoad(previous,p,0));
+    }
+    const axis =`)
+  .replace("outputField[i]=previous[i];", "textureStore(outputField,vec2i(id.xy),textureLoad(previous,vec2i(id.xy),0));")
+  .replaceAll(/previous\[([^\]]+)\]/g, "packed($1)")
+  .replace("next=clamp(floor(next+.5),0.,255.);", "next=clamp(next,vec4f(0.),vec4f(255.));")
+  .replace("outputField[i]=pack4x8unorm(next/255.);", "textureStore(outputField,vec2i(id.xy),next/255.);");
+
 async function gpuField({ w, h, rate, seep }: Settings) {
-  const adapter = await host.navigator.gpu?.requestAdapter();
+  const adapter: any = await host.navigator.gpu?.requestAdapter();
   if (!adapter) throw Error("No compute adapter");
-  const device = await adapter.requestDevice();
+  const use16 = adapter.features?.has?.("float32-filterable") === true;
+  const device: any = await adapter.requestDevice({
+    requiredFeatures: use16 ? ["float32-filterable"] : [],
+  });
+  const cells = w * h;
+  const bytes = cells * 4;
+  const stateBudget = use16 ? cells * 104 : bytes * 23;
+  if (w > 1920 || h > 1080 || cells > 2_073_600 || stateBudget > 192 * 1024 * 1024 ||
+      (!use16 && bytes * 9 > device.limits.maxStorageBufferBindingSize) ||
+      (use16 && cells * 36 > device.limits.maxStorageBufferBindingSize)) {
+    device.destroy();
+    throw Error("Wet field exceeds the local GPU memory budget");
+  }
   let lost = false;
   device.lost.then(() => { lost = true; });
   const close = () => device.destroy();
   device.pushErrorScope("validation");
   try {
-    const module = device.createShaderModule({ code: wgsl });
+    const code = use16 ? wgsl16 : wgsl;
+    const module = device.createShaderModule({ code });
     const compute = await device.createComputePipelineAsync({
       layout: "auto", compute: { module, entryPoint: "main", constants: { width: w, height: h, rate, seep } },
     });
-    const size = w*h*4, U = host.GPUBufferUsage;
+    const size = bytes, U = host.GPUBufferUsage;
     const buffer = (usage: number, planes = 1) => device.createBuffer({ size: planes * size, usage });
-    const state = [0, 1].map(() => buffer(U.STORAGE | U.COPY_SRC | U.COPY_DST));
+    const T = (globalThis as any).GPUTextureUsage;
+    const state: any[] = use16
+      ? [0, 1].map(() => device.createTexture({
+          size: [w, h], format: "rgba16float",
+          usage: T.STORAGE_BINDING | T.TEXTURE_BINDING | T.COPY_SRC | T.COPY_DST,
+        }))
+      : [0, 1].map(() => buffer(U.STORAGE | U.COPY_SRC | U.COPY_DST));
     const water = [0, 1].map(() => buffer(U.STORAGE | U.COPY_DST, 9));
-    const input = buffer(U.STORAGE | U.COPY_DST), staging = buffer(U.MAP_READ | U.COPY_DST);
-    const links = state.map((s, i) => device.createBindGroup({
+    const input = buffer(U.STORAGE | U.COPY_DST);
+    const rowBytes = Math.ceil(w * 8 / 256) * 256;
+    const staging = device.createBuffer({
+      size: use16 ? rowBytes * h : size,
+      usage: U.MAP_READ | U.COPY_DST,
+    });
+    const stateResource = (i: number) => use16
+      ? state[i].createView()
+      : { buffer: state[i] };
+    const links = state.map((_: any, i: number) => device.createBindGroup({
       layout: compute.getBindGroupLayout(0),
-      entries: [s, input, state[1-i], water[i], water[1-i]].map((buf, binding) => ({ binding, resource: { buffer: buf } })),
+      entries: [
+        { binding: 0, resource: stateResource(i) },
+        { binding: 1, resource: { buffer: input } },
+        { binding: 2, resource: stateResource(1 - i) },
+        { binding: 3, resource: { buffer: water[i] } },
+        { binding: 4, resource: { buffer: water[1 - i] } },
+      ],
     }));
     if (await device.popErrorScope()) throw Error("Compute storage");
     let current = 0;
     function reset() {
       const encoder = device.createCommandEncoder();
-      encoder.clearBuffer(state[current]);
+      if (use16) {
+        device.queue.writeTexture(
+          { texture: state[current] }, new Uint16Array(cells * 4),
+          { bytesPerRow: w * 8, rowsPerImage: h }, { width: w, height: h },
+        );
+      } else encoder.clearBuffer(state[current]);
       encoder.clearBuffer(water[current]);
       device.queue.submit([encoder.finish()]);
     }
@@ -242,13 +293,31 @@ async function gpuField({ w, h, rate, seep }: Settings) {
     }
     async function read() {
       const encoder = device.createCommandEncoder();
-      encoder.copyBufferToBuffer(state[current], 0, staging, 0, size);
+      if (use16) {
+        encoder.copyTextureToBuffer(
+          { texture: state[current] },
+          { buffer: staging, bytesPerRow: rowBytes, rowsPerImage: h },
+          { width: w, height: h },
+        );
+      } else encoder.copyBufferToBuffer(state[current], 0, staging, 0, size);
       device.queue.submit([encoder.finish()]);
       await staging.mapAsync(host.GPUMapMode.READ);
-      try { return new Uint8Array(staging.getMappedRange()).slice(); }
+      try {
+        const mapped = new Uint8Array(staging.getMappedRange());
+        if (!use16) return mapped.slice();
+        const out = new Uint8Array(size), view = new DataView(mapped.buffer, mapped.byteOffset, mapped.byteLength);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 4; c++) {
+          const half = view.getUint16(y * rowBytes + (x * 4 + c) * 2, true);
+          const sign = half & 0x8000 ? -1 : 1, exponent = (half >>> 10) & 31, fraction = half & 1023;
+          const value = exponent === 0 ? sign * 2 ** -14 * fraction / 1024
+            : exponent === 31 ? 0 : sign * 2 ** (exponent - 15) * (1 + fraction / 1024);
+          out[(y * w + x) * 4 + c] = Math.round(Math.max(0, Math.min(255, value * 255)));
+        }
+        return out;
+      }
       finally { staging.unmap(); }
     }
-    return { name: "webgpu", reset, step, read, close };
+    return { name: use16 ? "webgpu · rgba16float" : "webgpu · rgba8unorm", reset, step, read, close };
   } catch (e) {
     close();
     throw e;

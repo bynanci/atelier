@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "atelier-decode"
-version = "5.0.1"
+version = "5.1.0"
 dependencies = [
  "libjpeg-turbo-rs",
  "libwebp-sys",

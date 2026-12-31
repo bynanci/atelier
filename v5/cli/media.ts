@@ -177,6 +177,29 @@ export function syntheticMedia() {
 
 function selfTest(works: Work[]) {
   const [image, video, audio] = syntheticMedia()
+  const rate = 16000, length = rate
+  const lowTone = Float64Array.from({ length }, (_, i) => 0.4 * Math.sin(2 * Math.PI * 440 * i / rate))
+  const highTone = Float64Array.from({ length }, (_, i) => 0.4 * Math.sin(2 * Math.PI * 5200 * i / rate))
+  const noise = new Float64Array(length)
+  let random = 0x12345678
+  for (let i = 0; i < length; i++) {
+    random = (Math.imul(random, 1664525) + 1013904223) >>> 0
+    noise[i] = ((random >>> 8) / 0xffffff - 0.5) * 0.8
+  }
+  const pause = lowTone.slice()
+  pause.fill(0, 0, Math.floor(length * 0.6))
+  const pulses = Float64Array.from({ length }, (_, i) => {
+    const frame = Math.floor(i / (length / 32))
+    return frame % 8 === 2 ? 0.4 * Math.sin(2 * Math.PI * 900 * i / rate) : 0
+  })
+  const lowAnalysis = analyzeAudio(lowTone, rate), highAnalysis = analyzeAudio(highTone, rate)
+  const noiseAnalysis = analyzeAudio(noise, rate), pauseAnalysis = analyzeAudio(pause, rate)
+  const pulseAnalysis = analyzeAudio(pulses, rate)
+  if (highAnalysis.centroid <= lowAnalysis.centroid + 0.5 ||
+      noiseAnalysis.spectral_flatness <= lowAnalysis.spectral_flatness + 0.2 ||
+      pauseAnalysis.ma_ratio < 0.55 || pauseAnalysis.ma_ratio > 0.65 ||
+      pulseAnalysis.onset_rate <= lowAnalysis.onset_rate)
+    throw Error("STFT audio regression: centroid, flatness, pause or onset separation failed")
   const artists = ["xu-wei-miscellaneous-flowers-1575", "van-gogh-almond-blossom-1890", "hokusai-great-wave-1831",
     "kathe-kollwitz-self-portrait-1915", "huang-tu-shui-water-buffalo-1930"].map(id => works.find(w => w.id === id)!)
   const results = artists.map(work => transfer(image, work, 96, 104))
@@ -198,7 +221,7 @@ function selfTest(works: Work[]) {
     if (Math.abs(m.cols / m.rows - w / h) >= 0.03 || Math.abs(result.width / result.height - w / h) >= 0.03)
       throw Error("Invalid output aspect ratio")
   }
-  console.log(`OK: media_transfer self-test passed (5 distinct masters, 3 modalities, adaptive 3:2 & 2:3 aspect & SVG your-marks round-trip OK, Ma=${audio.ma_ratio.toFixed(2)}, motion=${video.stats.motion_energy.toFixed(2)}).`)
+  console.log(`OK: media_transfer self-test passed (5 distinct masters, 3 modalities, STFT centroid ${lowAnalysis.centroid.toFixed(2)}→${highAnalysis.centroid.toFixed(2)}, flatness ${lowAnalysis.spectral_flatness.toFixed(2)}→${noiseAnalysis.spectral_flatness.toFixed(2)}, pause Ma=${pauseAnalysis.ma_ratio.toFixed(2)}, onset ${pulseAnalysis.onset_rate.toFixed(2)}/s, hand-layer bytes unchanged).`)
   return 0
 }
 

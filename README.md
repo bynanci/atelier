@@ -26,11 +26,11 @@
 
 Open `gallery/index.html` offline. Paint in Traditional Chinese, English or both. Save a 1500 × 1620 PNG and a separate TXT note. The local reader uses words, positions, spacing and recurrence. It keeps the full passage within 600 UTF-16 units, draws up to 18 motifs and can miss a nuance or negation. Optional dictation needs an installed on-device language pack. Check the transcript before painting.
 
-[Paper lessons](lessons/README.md) pair four additional museum records outside the 48-work canon. [v4.1.1 performance](docs/releases/v4.1.1.md) · [v4.1.0 experiments](docs/releases/v4.1.0.md)
+[Paper lessons](lessons/README.md) pair four additional museum records outside the 48-work canon. [v5.1.0 upgrade notes](docs/releases/v5.1.0.md) · [v4.1.1 performance](docs/releases/v4.1.1.md) · [v4.1.0 experiments](docs/releases/v4.1.0.md)
 
 ## 紙面和館藏 · Paper and brushstrokes
 
-混色使用十波段 Kubelka–Munk。紙紋和滲墨可用 WebGPU、WebGL 2 或 Canvas2D。手繪筆跡不經這些處理。典藏含 48 件作品、16 組對讀與四步材料研習。
+v5.1.0 工具包以 Rust/Wasm 提供 38 波段 Kubelka–Munk 混色與 Beer–Lambert 釉層。濕畫場可漸進使用 WebGPU、WebGL 2 或 Canvas2D。手繪筆跡保留在獨立資料層。典藏含 48 件作品、16 組對讀與四步材料研習。
 
 The [collection](gallery/collection.html) loads no museum imagery on entry. For ten works a click requests an anonymous, bounded IIIF detail without a referrer. The museum sees your IP address. Other records link to their catalogues. No tracking, account or external fonts.
 
@@ -58,7 +58,7 @@ The agent can use the client's image tool or give a verbal sketch. A short studi
 
 ## 選用的本機工具 · Optional local tools
 
-Python 3.10+ and the standard library are sufficient for the CLI, the MCP server and the offline builds. The browser tests and release examples use Chrome and a development-only driver. From the repository root, run the commands below.
+The 4.x source-checkout commands below use Python 3.10+ and the standard library. The v5.1 release candidate uses Node.js 18+ for its CLI and MCP; build its complete offline package with `npm ci` and `npm run build`, then verify the MCP bundle with `python3 scripts/build_mcpb.py --check-server-json --verify`. Browser tests and release examples use Chrome and a development-only driver.
 
 ```bash
 # Find one optional painter's note without putting private input in a command argument.

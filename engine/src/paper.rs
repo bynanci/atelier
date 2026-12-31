@@ -71,6 +71,8 @@ pub fn step(width: usize, rate: f64, seep: f64, a: &[u8], input: &[u8], b: &mut 
     }
 }
 
+const MAX_CELLS: usize = 2_073_600;
+
 // Reuse the allocation but keep a separate Wasm instance per painting.
 #[cfg(target_arch = "wasm32")]
 mod api {
@@ -78,12 +80,14 @@ mod api {
     thread_local! {static PLANE:RefCell<Vec<u8>>=const{RefCell::new(Vec::new())};}
     #[no_mangle]
     pub extern "C" fn field(w: usize, h: usize) -> *mut u8 {
-        if w == 0 || h == 0 || w > 640 || h > 288 {
+        let Some(bytes) = w.checked_mul(h)
+            .filter(|cells| (1..=super::MAX_CELLS).contains(cells) && w <= 1920 && h <= 1080)
+            .and_then(|cells| cells.checked_mul(12)) else {
             return std::ptr::null_mut();
-        }
+        };
         PLANE.with(|p| {
             let mut p = p.borrow_mut();
-            p.resize(12 * w * h, 0);
+            p.resize(bytes, 0);
             p.fill(0);
             p.as_mut_ptr()
         })
@@ -94,7 +98,7 @@ mod api {
             let mut p = p.borrow_mut();
             let n = p.len() / 3;
             if w == 0
-                || w > 640
+                || w > 1920
                 || n == 0
                 || n % (4 * w) != 0
                 || !(0.0..=1.0).contains(&rate)

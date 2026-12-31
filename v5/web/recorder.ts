@@ -1,5 +1,6 @@
 import {crc32, fields} from '../core/zip.js'
 import type {Header,Stroke,Log} from '../core/chronicle.js'
+import {coalesceVfrFrames,firstSupported} from './codec-profile.js'
 
 interface Moment {index:number;stage:number;elapsed:number;visible:number;stroke:Stroke}
 interface Clock {
@@ -7,7 +8,10 @@ interface Clock {
  items:{index:number,wait:number,end:number}[]
  at(time:number,index?:number):Moment
 }
-interface Plan {count:number;fps:number;at(i:number):Moment}
+interface Plan {
+  count:number;fps:number;at(i:number):Moment
+  timestampUs(i:number):number;durationUs(i:number):number
+}
 type Render=(i:number)=>HTMLCanvasElement
 type Progress=(n:number,total:number)=>void
 interface Job {
@@ -16,6 +20,7 @@ interface Job {
 }
 type Encoding={
  count:number,fps:number,config:VideoEncoderConfig,render:Render,signal:AbortSignal,
+  timestampUs?:(i:number)=>number,durationUs?:(i:number)=>number,
  progress?:Progress,runtime?:Pick<typeof globalThis,'VideoFrame'|'VideoEncoder'>,
  write:(chunk:EncodedVideoChunk,metadata?:EncodedVideoChunkMetadata)=>Promise<void>
 }
@@ -98,13 +103,16 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
       }
     }
     if (frames.length > MAX_FRAMES) throw RangeError("Frame budget");
+    // Consecutive identical poses become one VFR frame. This preserves a
+    // deliberate pause as a longer duration instead of re-encoding repeated
+    // pixels that H.264/VP9 can turn into visible low-bitrate flicker.
+    const plan = coalesceVfrFrames(frames.map(frame => ({time:frame.time,moment:clock.at(frame.time,frame.index)})), fps, speed)
     return {
       fps,
-      count: frames.length,
-      at(i:number) {
-        const f = frames[i];
-        return clock.at(f.time, f.index);
-      },
+      count: plan.items.length,
+      at:(i:number) => plan.items[i].moment,
+      timestampUs:plan.timestampUs,
+      durationUs:plan.durationUs,
     };
   }
 
@@ -115,6 +123,8 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
     fps,
     config,
     render,
+    timestampUs,
+    durationUs,
     write,
     signal,
     progress = () => {},
@@ -183,8 +193,8 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
           check();
         }
         const frame = new runtime.VideoFrame(render(i), {
-          timestamp: stamp(i, fps),
-          duration: stamp(i + 1, fps) - stamp(i, fps),
+          timestamp: timestampUs?.(i) ?? stamp(i, fps),
+          duration: durationUs?.(i) ?? stamp(i + 1, fps) - stamp(i, fps),
         });
         try {
           encoder.encode(frame, { keyFrame: i % (2 * fps) === 0 });
@@ -222,46 +232,8 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
 
   async function profile(format:string, width:number, height:number, fps:number) {
     if (!globalThis.VideoEncoder || !globalThis.VideoFrame) return null;
-    // MP4 prefers H.264. Browsers without an AVC encoder can mux VP9 in MP4.
-    const pixels = width * height;
-    // At 60 fps even a 720p pen canvas can exceed Level 3.1's throughput.
-    const blocks = Math.ceil(width / 16) * Math.ceil(height / 16);
-    const level = ([
-      [3600, 108000, "1f"],
-      [5120, 216000, "20"],
-      [8192, 245760, "29"],
-      [8704, 522240, "2a"],
-      [36864, 983040, "33"],
-      [36864, 2073600, "34"],
-    ] as const).find(([max, perSecond]) => blocks <= max && blocks * fps <= perSecond);
-    const avc = "avc1.4200" + (level?.[2] ?? "34");
-    const codecs =
-      format === "mp4"
-        ? [
-            ["avc", avc],
-            ["vp9", "vp09.00.10.08"],
-          ]
-        : [
-            ["vp9", "vp09.00.10.08"],
-            ["vp8", "vp8"],
-          ];
-    for (const [codec, id] of codecs) {
-      const config:VideoEncoderConfig & {bitrate:number} = {
-        codec: id,
-        width,
-        height,
-        framerate: fps,
-        latencyMode: "quality",
-        bitrate: Math.round(Math.min(16000000, Math.max(600000, pixels * fps * 0.24))),
-      };
-      if (codec === "avc") config.avc = { format: "avc" };
-      try {
-        if ((await VideoEncoder.isConfigSupported(config)).supported) return { codec, config };
-      } catch {
-        /* Probe the next installed codec. */
-      }
-    }
-    return null;
+    return firstSupported(format, width, height, fps,
+      (config) => VideoEncoder.isConfigSupported(config as VideoEncoderConfig));
   }
 
   async function video({ plan, canvas, render, format, stream, signal, progress, bitrateScale = 1 }:Job) {
@@ -297,6 +269,8 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
         fps: plan.fps,
         config: selected.config,
         render,
+        timestampUs: plan.timestampUs,
+        durationUs: plan.durationUs,
         signal,
         progress,
         write(chunk, meta) {
@@ -572,11 +546,21 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
             if (n === 1 || n === total || n % 8 === 0) status.textContent = `${n} / ${total}`;
           },
         };
-        const { blob, codec } = ext === "zip" ? await pngZip(jobData) : await video(jobData);
+        let result:{blob:Blob|null,codec:string}, outputName = name;
+        if (ext === "zip") result = await pngZip(jobData);
+        else {
+          try { result = await video(jobData); }
+          catch (error) {
+            if (file) throw error;
+            result = await pngZip({...jobData,stream:null,format:"zip"});
+            outputName = "atelier-replay.zip";
+            status.textContent = t("影片編碼不可用，改存 PNG 序列…", "Video encoding unavailable; saving a PNG sequence…");
+          }
+        }
         checkAbort(signal);
         if (file) await file.close();
-        else AtelierReplay.download(blob!, name);
-        status.textContent = t("已匯出", "Exported") + ` · ${codec} · ${plan.count} ${t("幀", "frames")}`;
+        else AtelierReplay.download(result.blob!, outputName);
+        status.textContent = t("已匯出", "Exported") + ` · ${result.codec} · ${plan.count} ${t("幀", "frames")}`;
       } catch (e) {
         if (file) await file.abort().catch(() => {});
         if (signal.aborted || (e instanceof Error && e.name === "AbortError")) status.textContent = t("已取消", "Cancelled");

@@ -57,6 +57,18 @@ export const CLINICAL_DIAGNOSIS_PATTERNS = [
  [
   "this means you secretly",
   "this means you secretly"
+ ],
+ [
+  "(?:你|妳|您)\\s*(?:患有|得了|罹患|確診(?:患有|罹患|為)?|被診斷(?:為|出)?|有(?:重度|中度|輕度)?)\\s*(?:重度|中度|輕度)?(?:憂鬱症|焦慮症|躁鬱症(?:障礙)?|創傷後壓力(?:症|障礙)?|PTSD|ADHD|思覺失調(?:症)?)",
+  "direct Chinese clinical diagnosis"
+ ],
+ [
+  "\\byou\\s+(?:have|suffer from|are diagnosed with|were diagnosed with)\\s+(?:clinical\\s+)?(?:depression|anxiety(?: disorder)?|bipolar(?: disorder)?|post[- ]traumatic stress(?: disorder)?|ptsd|adhd|schizophrenia)\\b",
+  "direct English clinical diagnosis"
+ ],
+ [
+  "\\byou\\s+are\\s+(?:clinically\\s+)?(?:depressed|anxious|bipolar|traumatized)\\b",
+  "direct English clinical label"
  ]
 ] as const
 export const FIRST_ORDER_SLOP_PATTERNS = [
@@ -105,6 +117,10 @@ export const MODE_B_SIGNAL_RE = new RegExp("(?::root\\s*\\{|@theme\\b|--atelier-
 export const NO_BEAUTIFICATION_NEGATION_RE = new RegExp("(?:\\b(?:won't|will not|don't|do not|cannot|can't|never|avoid|without|no)\\b|不會|不要|不拉直|不平滑|不修飾|不修正|別拉直|別平滑|別修飾|保持原樣|保留你原本|未修改)","i")
 export const PAREN_RE = new RegExp("[()（）]","")
 export const REFUSAL_CONTEXT_RE = new RegExp("(?:\\b(?:avoid|skip|omit|ban(?:ned)?|never use|instead of|rather than|without|reject|refus\\w*|strip|drop|no|not use|won't use|don't use|cannot use|can't use|replace)\\b|不會使用|不再使用|禁止使用|不使用|避免|省略|排除|不要|捨棄|取代|拒絕|拿掉|禁用|不含|去掉|別用|不用)","i")
+export const SCOPE_REFUSAL_RE = new RegExp("(?:\\b(?:avoid|skip|omit|ban(?:ned)?|never|without|reject|refus\\w*|strip|drop|no|not|won't|will not|don't|do not|cannot|can't|not allowed|not use|replace|rather than|instead of)\\b|無法|不能|不會|不要|不再|禁止|不使用|避免|省略|排除|捨棄|取代|拒絕|拿掉|禁用|不含|去掉|別用|不用|非診斷)","i")
+export const ADVERSATIVE_RE = new RegExp("(?:但(?:是)?|不過|然而|卻|可是|\\b(?:but|however|yet|although|though)\\b)","ig")
+export const HARD_CLAUSE_BOUNDARY_RE = new RegExp("[.!?\\n;。！？；]")
+export const PSEUDO_CLINICAL_RE = new RegExp("(?:不只是|不僅是|不單是|not\\s+just|not\\s+only|more\\s+than\\s+just)","i")
 export const SECOND_ORDER_SLOP_PATTERNS = [
  [
   "misty pier",

@@ -1,6 +1,6 @@
 [package]
 name = "atelier-voice"
-version = "5.0.1"
+version = "5.1.0"
 edition = "2024"
 rust-version = "1.91.1"
 publish = false

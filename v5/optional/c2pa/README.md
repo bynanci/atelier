@@ -50,3 +50,5 @@ node optional/c2pa/sign_draft.mjs ~/Private/mirror.png --provisional-ai-draft \
 ## 測試
 
 在本目錄執行 `cargo +1.96.0 test --locked`。測試需有 `openssl` 命令以在暫存目錄產生一次性測試根憑證與短期簽署憑證。測試涵蓋 PNG／JPEG 方向、GPS 移除、透明度、同意旗標、來源分類、實際簽章、錯誤金鑰及遭修改的根摘要與影像。
+
+`--tdm-policy allowed|notAllowed|constrained` 可選擇 CAWG Training and Data Mining v1.1 的四個意願欄位；預設為 `notAllowed`。這些機器可讀聲明不是 DRM，也不阻止複製或訓練。CAWG Identity Assertion 不會自動加入。Soft binding 目前只提供離線 dHash provider 介面和 `dev.bynanci.atelier.soft-binding` 專案 assertion builder；這不是標準 `c2pa.soft-binding` assertion，簽章流程不會默默加入它。

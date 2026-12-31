@@ -262,3 +262,13 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 - [x] Reduce cold query startup, isolate reusable public data in MCP and compare fresh processes against v4 with [the query benchmark](v5/tests/benchmark.py).
 - [x] Verify Node 22 and 24 packages on Linux, Windows and macOS, offline Chromium, Firefox and WebKit, Rust voice/image/C2PA workflows, reproducible assets, and the [release gates](docs/releases/v5.0.0.md#review-gates). Physical GPU and live speech-model coverage remain hardware dependent.
 - [x] Publish the GitHub Release and v5.0.0 MCP Registry entry. Keep the published 4.x artifacts available.
+
+## v5.1.0 — v6 prompt tracks (release candidate)
+
+- [x] **Track 0:** align package and MCP metadata at 5.1.0; pin core Wasm to Rust 1.91.1 and optional C2PA to 1.96.0; add the release-consistency gate and Node 18 Skill packaging checks.
+- [x] **Track 1:** replace the three-band approximation with a dependency-free 38-band Kubelka–Munk engine based on MIT spectral.js 3.0.0 data; add Beer–Lambert glaze, bounded field sizing and a feature-detected `rgba16float` WebGPU path with `rgba8unorm`/WebGL2/CPU fallback. The default wet-field shading uses deposited pigment as a relief signal; there is no separate persisted height plane yet.
+- [x] **Track 2:** add explicit OpenTimestamps root receipts, archive attachment, CAWG TDM policy metadata and a local dHash soft-binding provider. External timestamps remain opt-in; the soft-binding label is a project extension, not a C2PA standard assertion.
+- [x] **Track 3:** add a bilingual clause-state linter and an isolated local-only quantized NLI adapter with 30 adversarial fixtures. The adapter stays disabled until a specific model passes the <=5% permitted-note FPR gate; no model weights are bundled.
+- [x] **Track 4:** add 256/512-point Hann-window STFT measures, keep `ma_ratio`, use structure-tensor direction for local strokes, probe AV1/H.264/VP9 and preserve intentional pauses with coalesced VFR frames; retain bounded encoder queues and deterministic PNG ZIP fallback.
+- [ ] **Hardware and standards follow-up:** run the updated workflow on a non-cancelled macOS runner, measure 1920×1080 GPU step latency on physical hardware, run C2PA native tests with adequate disk, and validate the VFR files across real browser players. WebCodecs accepts canvas-backed `VideoFrame` sources, but the Web platform exposes no portable zero-copy guarantee for a WebGPU texture; this branch does not claim one.
+- [ ] **Tier-2 model gate:** run the supplied 30-item evaluation with a named, locally installed multilingual NLI model and retain the per-item scores before enabling any default invocation.

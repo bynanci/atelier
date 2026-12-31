@@ -55,7 +55,7 @@ function extract(bytes: Uint8Array<ArrayBuffer>, path: string) {
 export async function main([command, path, ...args]: string[]) {
   if (command === '--help') {
     console.log(
-      'pack FILE --session START END LOG [--attach NUMBER FILE] | verify FILE [--sha256 DIGEST] [--extract DIR]',
+      'pack FILE --session START END LOG [--attach NUMBER FILE (.png|.jpg|.json|.mp4|.webm|.txt|.ots)] | verify FILE [--sha256 DIGEST] [--extract DIR]',
     )
     return 0
   }
@@ -96,6 +96,7 @@ export async function main([command, path, ...args]: string[]) {
       '.mp4': 'film.mp4',
       '.webm': 'film.webm',
       '.txt': 'note.txt',
+      '.ots': 'chronicle.ots',
     }
     for (const [number, source] of attach) {
       const name = names[extname(source).toLowerCase()],

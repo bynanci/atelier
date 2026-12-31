@@ -57,7 +57,7 @@ export const tools = [
   {
     name: "atelier_export_css_tokens",
     title: "Export Atelier Design & Tactility Tokens",
-    description: "Export luminance-sorted mineral palette tokens from an artwork as CSS custom properties (WCAG AA + APCA Lc), W3C DTCG 2025.10 OKLCH JSON (or Style Dictionary v4 hex compat), Tailwind CSS v4 @theme, or physical painting tactility tokens (tactile-css / tactile-json with 10-band spectral Kubelka-Munk mixes and paper/impasto parameters).",
+    description: "Export luminance-sorted mineral palette tokens from an artwork as CSS custom properties (WCAG AA + APCA Lc), W3C DTCG 2025.10 OKLCH JSON (or Style Dictionary v4 hex compat), Tailwind CSS v4 @theme, or physical painting tactility tokens (tactile-css / tactile-json with 38-band spectral Kubelka-Munk mixes and paper/impasto parameters).",
     annotations,
     inputSchema: {
       type: "object",
@@ -181,7 +181,7 @@ export const resourceTemplates = [
     uriTemplate: "atelier://artwork/{id}/tactility.json",
     name: "artwork-tactility-json",
     title: "Canon Artwork Physical Media & Procedural Tactility Profile",
-    description: "Physical medium preset, 10-band spectral Kubelka-Munk pigment mixes, and capillary/feibai/impasto algorithm parameters for one artwork ID.",
+    description: "Physical medium preset, 38-band spectral Kubelka-Munk pigment mixes, and capillary/feibai/impasto algorithm parameters for one artwork ID.",
     mimeType: "application/json",
   },
   {

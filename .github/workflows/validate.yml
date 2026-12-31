@@ -92,7 +92,13 @@ jobs:
           done
 
       - name: Verify MCP bundle, reproducibility, size and isolated execution
-        run: python3 scripts/build_mcpb.py --check-server-json --verify
+        run: |
+          npm ci
+          npm run check
+          npm run build
+          node scripts/check-release-consistency.mjs
+          npm test
+          python3 -B v5/tests/install.py
 
   studio-experiments:
     runs-on: ubuntu-latest
@@ -132,8 +138,9 @@ jobs:
       - name: Reproduce 18 Mode A notes and check all local toolkit guides
         run: |
           python3 tests/browser_benchmark.py --examples
-          python3 scripts/build_mcpb.py
-          python3 scripts/build_release.py
+          npm ci
+          npm run build
+          python3 scripts/build_mcpb.py --check-server-json --verify
 
   studio:
     runs-on: ubuntu-latest

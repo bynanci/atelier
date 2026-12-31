@@ -5,7 +5,7 @@ const { readFileSync } = process.getBuiltinModule?.('fs') ?? (await import('node
 const { dirname, resolve, join, sep } = process.getBuiltinModule?.('path') ?? (await import('node:path'))
 import { fileURLToPath } from 'node:url'
 
-export const version = '5.0.1'
+export const version = '5.1.0'
 const here = dirname(fileURLToPath(import.meta.url))
 const skill = here.endsWith(sep + 'scripts') && !here.endsWith(sep + 'v5' + sep + 'scripts')
 const root = process.env.ATELIER_ROOT?.trim() || resolve(here, skill ? '../../..' : '..')

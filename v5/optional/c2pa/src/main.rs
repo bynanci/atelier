@@ -11,12 +11,33 @@ use std::{
 };
 
 use base64::{Engine, engine::general_purpose::STANDARD};
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use serde_json::Value;
 use zeroize::Zeroizing;
 
 type Result<T> = std::result::Result<T, &'static str>;
 const MAX_IMAGE: u64 = 80 * 1024 * 1024;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+enum TdmPolicy {
+    #[default]
+    #[value(name = "notAllowed")]
+    NotAllowed,
+    #[value(name = "allowed")]
+    Allowed,
+    #[value(name = "constrained")]
+    Constrained,
+}
+
+impl TdmPolicy {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::NotAllowed => "notAllowed",
+            Self::Allowed => "allowed",
+            Self::Constrained => "constrained",
+        }
+    }
+}
 
 #[derive(Parser)]
 #[command(version, about, subcommand_negates_reqs = true)]
@@ -41,6 +62,9 @@ struct Args {
     /// Local ES256 PEM private key.
     #[arg(long, required = true)]
     key: Option<PathBuf>,
+    /// CAWG v1.1 machine-readable TDM intent; this is not a DRM control.
+    #[arg(long, value_enum, default_value = "notAllowed")]
+    tdm_policy: TdmPolicy,
     /// Absolute Node executable path, otherwise use node on PATH.
     #[arg(long, global = true)]
     node: Option<PathBuf>,
@@ -106,6 +130,7 @@ fn replay(
     verifier: Option<&Path>,
     log: &Path,
     expected: Option<&str>,
+    tdm: &str,
 ) -> Result<Asset> {
     let script = verifier
         .filter(|path| {
@@ -141,7 +166,7 @@ fn replay(
     if expected.is_some_and(|e| e != root) {
         return Err("Chronicle root changed.");
     }
-    let manifest = profile::chronicle(&header, &strokes, &root)?;
+    let manifest = profile::chronicle_with_tdm(&header, &strokes, &root, tdm)?;
     let png = STANDARD
         .decode(encoded)
         .map_err(|_| "Invalid replay PNG.")?;
@@ -152,6 +177,7 @@ fn replay(
 fn run(args: Args) -> Result<String> {
     let node = args.node.as_deref();
     let verifier = args.verifier.as_deref();
+    let tdm = args.tdm_policy.as_str();
     if let Some(Operation::Verify {
         chronicle,
         signed_png,
@@ -164,10 +190,11 @@ fn run(args: Args) -> Result<String> {
             || args.key.is_some()
             || args.out.is_some()
             || args.provisional_ai_draft
+            || args.tdm_policy != TdmPolicy::NotAllowed
         {
             return Err("Verification cannot be combined with signing options.");
         }
-        let asset = replay(node, verifier, &chronicle, Some(&expected_root))?;
+        let asset = replay(node, verifier, &chronicle, Some(&expected_root), "notAllowed")?;
         return sdk::verify(&asset, &read(&signed_png, MAX_IMAGE)?);
     }
     let out = args.out.ok_or("Missing --out.")?;
@@ -179,10 +206,10 @@ fn run(args: Args) -> Result<String> {
         return Err("Choose a new .png destination.");
     }
     let asset = match (args.chronicle, args.draft, args.provisional_ai_draft) {
-        (Some(log), None, false) => replay(node, verifier, &log, None)?,
+        (Some(log), None, false) => replay(node, verifier, &log, None, tdm)?,
         (None, Some(draft), true) => Asset {
             png: pixels::clean(&read(&draft, MAX_IMAGE)?)?,
-            manifest: profile::draft(),
+            manifest: profile::draft_with_tdm(tdm)?,
         },
         _ => return Err("Choose --chronicle or a draft with --provisional-ai-draft."),
     };

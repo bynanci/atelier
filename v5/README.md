@@ -1,4 +1,5 @@
-# Atelier 5.0.1 · 離線畫室
+# Atelier 5.1.0 · 離線畫室
+
 
 下載單檔的使用者可以直接雙擊 `atelier.html`。用一段話試畫，例如「月亮是紅的……也許是藍的」，再按「逐句看畫」。切換到英語、打開典藏、試筆、回看和儲存都可以離線進行。開啟外部館藏細節需要連線。關閉分頁前請先儲存，私人畫冊沒有加密。
 
@@ -22,6 +23,8 @@
 ```
 
 ## Commands from the extracted toolkit
+
+本候選版加入 38 波段光譜 K–M、選配厚釉計算、子句作用域審查、STFT 音訊特徵與停頓 VFR 縮時匯出。完整變更與未完成的硬體驗收見 [v5.1.0 工程記錄](docs/releases/v5.1.0.md)。
 
 The seven entry points live together under `skills/atelier/scripts/`. Use `node` with the matching `.mjs` entry. Keep the adjacent `lib-*.mjs` files. Existing option names, stdin and output formats carry over. The text, PNG, chronicle and notebook paths need no package installation.
 

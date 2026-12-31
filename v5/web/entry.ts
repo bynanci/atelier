@@ -1,5 +1,5 @@
 // Single classic offline entry shared by Studio and the static collection.
-export { mix } from '../core/engine.js'
+export { mix, glaze } from '../core/engine.js'
 export { archive } from '../core/archive.js'
 export * as motion from './motion.js'
 export { default as chronicle } from '../core/chronicle.js'

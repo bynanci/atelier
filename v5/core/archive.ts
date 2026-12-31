@@ -26,6 +26,7 @@ export function archive({ chronicle: C, surface: F, recorder: { crc32, fields } 
     'film.webm': 'video/webm',
     'film.mp4': 'video/mp4',
     'note.txt': 'text/plain',
+    'chronicle.ots': 'application/octet-stream',
   }
   const encode = (x: string) => enc.encode(x),
     text = (x: Bytes) => dec.decode(x)

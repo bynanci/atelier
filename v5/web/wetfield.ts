@@ -81,7 +81,10 @@ function source(view: View, material?: Material | null, full = false) {
     throw Error("Only a grouped material study has a wet field");
   const clock = C.timeline(view), duration = clock.items[4].end;
   if (duration > 60000) throw Error("Study clock exceeds field budget");
-  const stride = full ? 1 : 2, w = 640 / stride, h = 288 / stride;
+  // WebGPU can opt into a 3× field (1920 × 864). The byte-oriented fallback
+  // keeps its established half-resolution 320 × 144 workload.
+  const scale = full ? 3 : 1, stride = full ? 1 : 2;
+  const w = full ? 640 * scale : 640 / stride, h = full ? 288 * scale : 288 / stride;
   const n = w * h, { seed, dry, wash_box: box, wash } = header.surface;
   const loads: number[][] = Array.from({ length: steps(duration) + 2 }, () => []);
   const rate = clamp(material?.drying_rate ?? dry / 255);
@@ -100,10 +103,12 @@ function source(view: View, material?: Material | null, full = false) {
     // move the first water past a blot or dry checkpoint.
     const mask = new Uint8Array(n);
     const contacts = new Map<number, Map<number, number>>();
-    const lines = s.strands!.map(line => line.flatMap(([x, y, , a]) => [x, y, a]));
-    B.maxInkMask(lines, 640, 288, s.radius_100 / 100, (k, coverage, i, u) => {
-      const x = k % 640, y = Math.floor(k / 640);
-      const j = Math.floor(x / stride) + w * Math.floor(y / stride);
+    const lines = s.strands!.map(line => line.flatMap(([x, y, , a]) =>
+      full ? [x * scale, y * scale, a] : [x, y, a]));
+    B.maxInkMask(lines, full ? w : 640, full ? h : 288,
+      (s.radius_100 / 100) * (full ? scale : 1), (k, coverage, i, u) => {
+      const x = k % (full ? w : 640), y = Math.floor(k / (full ? w : 640));
+      const j = full ? k : Math.floor(x / stride) + w * Math.floor(y / stride);
       const tick = Math.ceil((start + (1 - u) * s.samples[i - 1][2] + u * s.samples[i][2]) / DT);
       if (!contacts.has(tick)) contacts.set(tick, new Map());
       const row = contacts.get(tick)!;
@@ -124,7 +129,8 @@ function source(view: View, material?: Material | null, full = false) {
   // The 32² wash is carried in v1. Keep the liquid local to that wash.
   const shade = atob(wash), sweep = clock.items[3], [x0, y0, rx, ry] = box;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const u = (x * stride - x0) / rx, v = (y * stride - y0) / ry;
+    const sourceScale = full ? 1 / scale : stride;
+    const u = (x * sourceScale - x0) / rx, v = (y * sourceScale - y0) / ry;
     const d = Math.hypot(u, v);
     if (!(d < 1)) continue;
     const a = shade.charCodeAt(Math.floor((v + 1) * 16) * 32 + Math.floor((u + 1) * 16));

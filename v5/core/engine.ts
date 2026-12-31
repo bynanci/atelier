@@ -6,6 +6,7 @@ interface Engine extends WebAssembly.Exports {
   buffer(): number
   render(): void
   mix(a: number, b: number, w: number): number
+  glaze(base: number, pigment: number, thickness: number): number
 }
 let cached: WebAssembly.Module | undefined
 function compiled() {
@@ -59,6 +60,13 @@ export function mix(a: string, b: string, w = 0.5): string {
       .padStart(6, '0')
       .toUpperCase()
   )
+}
+export function glaze(base: string, pigment: string, thickness: number): string {
+  if (!/^#[0-9a-f]{6}$/i.test(base) || !/^#[0-9a-f]{6}$/i.test(pigment) ||
+      !Number.isFinite(thickness) || thickness < 0 || thickness > 16)
+    throw RangeError('Invalid pigment glaze')
+  const color = engine().glaze(parseInt(base.slice(1), 16), parseInt(pigment.slice(1), 16), thickness)
+  return '#' + color.toString(16).padStart(6, '0')
 }
 
 interface Field extends WebAssembly.Exports {

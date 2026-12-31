@@ -107,6 +107,17 @@ fn require_consent_and_exclusive_modes() {
 #[test]
 fn reject_profile_changes_and_undeclared_sources() {
     let expected = profile::draft();
+    let tdm = expected["assertions"].as_array().unwrap().iter()
+        .find(|a| a["label"] == "cawg.training-mining").unwrap();
+    assert_eq!(tdm["data"]["entries"].as_object().unwrap().len(), 4);
+    for name in ["cawg.ai_generative_training", "cawg.ai_training", "cawg.ai_inference", "cawg.data_mining"] {
+        assert_eq!(tdm["data"]["entries"][name]["use"], "notAllowed");
+    }
+    assert!(profile::draft_with_tdm("invalid").is_err());
+    let allowed = profile::draft_with_tdm("allowed").unwrap();
+    profile::check(&allowed, &expected).unwrap();
+    assert!(!allowed["assertions"].as_array().unwrap().iter()
+        .any(|a| a["label"].as_str().is_some_and(|label| label.starts_with("cawg.social_"))));
     let mut actual = expected.clone();
     actual["ingredients"][0]["label"] = json!(profile::INGREDIENT);
     profile::check(&actual, &expected).unwrap();
@@ -139,6 +150,21 @@ fn reject_profile_changes_and_undeclared_sources() {
     }
     assert!(profile::chronicle(&header, &[json!({"origin":"unknown"})], &root).is_err());
     assert!(profile::chronicle(&header, &[], &root).is_err());
+}
+
+#[test]
+fn provisional_soft_binding_is_custom_offline_and_fail_closed() {
+    let claim = profile::soft_binding("0123456789abcdef", 640, 288, None).unwrap();
+    assert_eq!(claim["label"], profile::SOFT_BINDING);
+    assert_eq!(claim["data"]["algorithm"], "dHash-64");
+    assert!(profile::soft_binding("0123456789abcdef", 640, 288,
+        Some("https://resolver.example/{digest}")).is_ok());
+    for digest in ["0123456789ABCDEF", "not-a-hash"] {
+        assert!(profile::soft_binding(digest, 640, 288, None).is_err());
+    }
+    assert!(profile::soft_binding("0123456789abcdef", 0, 288, None).is_err());
+    assert!(profile::soft_binding("0123456789abcdef", 640, 288,
+        Some("http://resolver.example/{digest}")).is_err());
 }
 
 fn issue_fixture(dir: &Path) {
@@ -232,6 +258,7 @@ fn real_draft_signing_requires_matching_key_and_new_private_output() {
             provisional_ai_draft: true,
             cert: Some(dir.path().join("chain.pem")),
             key: Some(dir.path().join(key)),
+            tdm_policy: TdmPolicy::NotAllowed,
             out: Some(target.clone()),
             node: None,
             verifier: None,

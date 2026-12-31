@@ -17,6 +17,7 @@ type Image = Fields & { kind: "image" }
 type Video = Fields & { kind: "video", frame_count: number }
 type Audio = Fields & {
   kind: "audio", windows: number, ma_ratio: number, duration: number, centroid: number,
+  spectral_flatness: number, onset_rate: number,
   bands: Record<"low" | "mid" | "high" | "rms" | "onset", Float64Array>
 }
 export type Media = Image | Video | Audio
@@ -159,53 +160,93 @@ export function analyzeVideo(frames: Frame[]): Video {
   }
 }
 
-function band(samples: ArrayLike<number>, start: number, length: number, rate: number, frequencies: number[]) {
-  // Only decimate a long window when all requested bins stay below Nyquist.
-  const step = length > 512 && Math.max(...frequencies) < rate * 0.5 * 0.48 ? 2 : 1
-  const effective = rate / step
-  let total = 0, valid = 0
-  for (const f of frequencies) {
-    if (f >= effective * 0.48) continue
-    const coeff = 2 * Math.cos(2 * Math.PI * f / effective)
-    let s1 = 0, s2 = 0, count = 0
-    for (let i = 0; i < length; i += step) {
-      const s0 = samples[start + i] + coeff * s1 - s2
-      s2 = s1
-      s1 = s0
-      count++
-    }
-    total += Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - coeff * s1 * s2) / (count * count))
-    valid++
+function spectrum(samples: ArrayLike<number>, start: number, length: number, size: number) {
+  const real = new Float64Array(size), imag = new Float64Array(size)
+  const count = Math.min(size, length)
+  for (let i = 0; i < count; i++) {
+    const hann = count < 2 ? 1 : 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (count - 1))
+    real[i] = samples[start + i] * hann
   }
-  return total / Math.max(1, valid)
+  // In-place radix-2 Cooley–Tukey FFT. All input is local PCM; no model or
+  // native package is loaded by the core CLI.
+  for (let i = 1, j = 0; i < size; i++) {
+    let bit = size >> 1
+    for (; (j & bit) !== 0; bit >>= 1) j ^= bit
+    j ^= bit
+    if (i < j) {
+      ;[real[i], real[j]] = [real[j], real[i]]
+      ;[imag[i], imag[j]] = [imag[j], imag[i]]
+    }
+  }
+  for (let span = 2; span <= size; span <<= 1) {
+    const angle = -2 * Math.PI / span, wr = Math.cos(angle), wi = Math.sin(angle)
+    for (let base = 0; base < size; base += span) {
+      let ur = 1, ui = 0
+      for (let j = 0; j < span / 2; j++) {
+        const even = base + j, odd = even + span / 2
+        const tr = ur * real[odd] - ui * imag[odd], ti = ur * imag[odd] + ui * real[odd]
+        real[odd] = real[even] - tr; imag[odd] = imag[even] - ti
+        real[even] += tr; imag[even] += ti
+        const next = ur * wr - ui * wi; ui = ur * wi + ui * wr; ur = next
+      }
+    }
+  }
+  return Float64Array.from({ length: size / 2 }, (_, i) => Math.hypot(real[i + 1], imag[i + 1]))
 }
 
 export function analyzeAudio(samples: ArrayLike<number>, rate: number): Audio {
-  if (samples.length < 32 || rate <= 0) throw Error("Invalid PCM audio samples")
+  if (samples.length < 32 || !Number.isFinite(rate) || rate <= 0) throw Error("Invalid PCM audio samples")
   const windows = 32, size = Math.floor(samples.length / windows)
+  const fftSize = size >= 512 ? 512 : 256
   const low = grid(windows), mid = grid(windows), high = grid(windows), rms = grid(windows), onset = grid(windows)
-  let silent = 0, numerator = 0, denominator = 0
+  const spectra: Float64Array[] = [], flatness: number[] = [], totals: number[] = []
+  let silent = 0, numerator = 0, denominator = 0, flatnessTotal = 0, onsets = 0
   for (let i = 0; i < windows; i++) {
     const start = i * size, length = i === windows - 1 ? samples.length - start : size
-    const power = grid(length)
-    for (let j = 0; j < length; j++) power[j] = samples[start + j] ** 2
-    rms[i] = Math.sqrt(sum(power) / length)
+    let squares = 0
+    for (let j = 0; j < length; j++) squares += samples[start + j] ** 2
+    rms[i] = Math.sqrt(squares / Math.max(1, length))
     if (rms[i] < 0.015) silent++
-    low[i] = band(samples, start, length, rate, [80, 130, 200])
-    mid[i] = band(samples, start, length, rate, [360, 620, 1050])
-    high[i] = band(samples, start, length, rate, [1900, 2900, 4200])
-    numerator += low[i] * 140 + mid[i] * 680 + high[i] * 3000
-    denominator += low[i] + mid[i] + high[i] + 1e-9
+    const bins = spectrum(samples, start, length, fftSize)
+    spectra.push(bins)
+    let lo = 0, mi = 0, hi = 0, weighted = 0, magnitude = 0, logSum = 0
+    for (let k = 0; k < bins.length; k++) {
+      const hz = (k + 1) * rate / fftSize, v = bins[k]
+      if (hz < 250) lo += v
+      else if (hz < 2000) mi += v
+      else hi += v
+      weighted += hz * v; magnitude += v
+      logSum += Math.log(Math.max(v, 1e-12))
+    }
+    low[i] = lo; mid[i] = mi; high[i] = hi
+    const arithmetic = magnitude / bins.length
+    flatness[i] = arithmetic > 1e-12
+      ? Math.exp(logSum / bins.length) / arithmetic
+      : 0
+    flatnessTotal += flatness[i]
+    numerator += weighted
+    denominator += magnitude
+    totals[i] = magnitude
+    if (i) {
+      let flux = 0
+      const prev = spectra[i - 1]
+      for (let k = 0; k < bins.length; k++) flux += Math.max(0, bins[k] - prev[k])
+      onset[i] = flux / Math.max(totals[i - 1], 1e-9)
+    }
   }
   const peak = Math.max(...low, ...mid, ...high, 1e-6), loudest = Math.max(...rms, 1e-6)
   for (let i = 0; i < windows; i++) {
     for (const band of [low, mid, high]) band[i] = clamp(band[i] / peak)
     rms[i] = clamp(rms[i] / loudest)
-    onset[i] = i ? Math.max(0, rms[i] - rms[i - 1]) : rms[i] * 0.5
   }
   const attack = Math.max(...onset, 1e-6)
-  for (let i = 0; i < windows; i++) onset[i] = clamp(onset[i] / attack)
-  const ma = four(silent / windows), centroid = clamp((numerator / denominator - 140) / 2860)
+  for (let i = 0; i < windows; i++) {
+    if (onset[i] > Math.max(0.12, attack * 0.22)) onsets++
+    onset[i] = clamp(onset[i] / attack)
+  }
+  const ma = four(silent / windows), centroid = clamp((numerator / Math.max(denominator, 1e-9) - 140) / 2860)
+  const spectralFlatness = four(flatnessTotal / windows)
+  const onsetRate = four(onsets * rate / Math.max(1, samples.length / windows))
   const cols = 64, rows = 68, data = channels(cols * rows)
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     const v = y / (rows - 1), k = y * cols + x
@@ -221,7 +262,8 @@ export function analyzeAudio(samples: ArrayLike<number>, rate: number): Audio {
   }
   const edges = tensor(data.luma, cols, rows), energy = sum(rms) / windows, duration = four(samples.length / rate)
   return {
-    kind: "audio", duration, windows, bands: { low, mid, high, rms, onset }, ma_ratio: ma, centroid: four(centroid),
+    kind: "audio", duration, windows, bands: { low, mid, high, rms, onset }, ma_ratio: ma,
+    centroid: four(centroid), spectral_flatness: spectralFlatness, onset_rate: onsetRate,
     cols, rows, ...data, ...edges, motion: null, motion_trails: [],
     stats: {
       mean_luma: four(clamp(1 - energy * 0.55)), dark_ratio: four(clamp(energy * 0.65)),

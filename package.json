@@ -1,5 +1,6 @@
 {
   "name": "atelier-workspace",
+  "version": "5.1.0",
   "private": true,
   "workspaces": ["v5"],
   "scripts": {

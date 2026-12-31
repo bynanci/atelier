@@ -1,7 +1,7 @@
 {
   "name": "atelier",
   "description": "Turn a description, memory or impossible combination into a painting and a short account of how it came to be. No questionnaire. Explore 48 public-domain works, painters' lives, materials, light, and practical visual design in Traditional Chinese or English.",
-  "version": "4.1.1",
+  "version": "5.1.0",
   "icon": "./skills/atelier/assets/seal-512.png",
   "author": {
     "name": "bynanci",

@@ -12,11 +12,11 @@ description: >-
 license: MIT AND CC-BY-4.0
 compatibility: >-
   Zero-dependency reference skill usable with file reading alone, including
-  no-shell sandboxes. Optional Python 3.10+ stdlib tools (scripts/query_canon.py,
-  scripts/tactile_paint.py, scripts/media_transfer.py, scripts/lint_output.py)
-  and optional read-only stdio MCP server (mcp/atelier_mcp.py).
+  no-shell sandboxes. Optional Node.js 18+ toolkit commands (scripts/query_canon.js,
+  scripts/tactile_paint.js, scripts/media_transfer.js, scripts/lint_output.js)
+  and the optional read-only stdio MCP distributed with the complete toolkit.
 metadata:
-  version: "4.1.1"
+  version: "5.1.0"
   author: "bynanci"
   repository: "https://github.com/bynanci/atelier"
 ---
@@ -55,10 +55,11 @@ Load **only** the file or tool needed for the current turn:
 | Anti-slop rules & public-domain moral rights | `references/anti-slop-doctrine.md`, `references/rights-and-citations.md` |
 | Painting grammar, physical tactility & multimodal transfer | `references/techniques/visual-grammar.md`, `references/techniques/physical-media-and-tactility.md`, `references/techniques/multimodal-transfer-and-style-verification.md` |
 | Mode B CSS/OKLCH/DTCG/Tailwind & photo/prose playbooks | `references/techniques/css-tokens-and-editorial.md`, `references/techniques/photography-and-prose.md` |
-| Replay and export simulated studies. Keep the pen layer for supplied marks only | `scripts/tactile_paint.py` with `--format chronicle` or `--export-frames`, `scripts/chronicle.py`, `scripts/chronicle_frames.py` |
-| Deterministic filter, tactility, transfer & output linter | `scripts/query_canon.py`, `scripts/tactile_paint.py`, `scripts/media_transfer.py`, `scripts/lint_output.py` |
+| Replay and export simulated studies. Keep the pen layer for supplied marks only | `scripts/tactile_paint.js` with `--format chronicle` or `--export-frames`, `scripts/verify_chronicle_chain.js` |
+| Explicitly anchor or verify a chronicle root with OpenTimestamps | `scripts/anchor_chronicle.js`; network access occurs only with `--anchor-ots` |
+| Deterministic filter, tactility, transfer & output linter | `scripts/query_canon.js`, `scripts/tactile_paint.js`, `scripts/media_transfer.js`, `scripts/lint_output.js` |
 
-> **Optional Read-Only MCP**: `mcp/atelier_mcp.py` (dual-era `2026-07-28` + legacy stdio) exposes 4 read-only tools, 7 `atelier://` resources, 5 RFC 6570 templates, and 3 prompts. A negotiated app may also page through public studies. Only the speaker chooses whether to share a note or the last stroke.
+> **Optional Read-Only MCP**: the complete toolkit's dual-era `2026-07-28` + legacy stdio server exposes 4 read-only tools, 7 `atelier://` resources, 5 RFC 6570 templates, and 3 prompts. A negotiated app may also page through public studies. Only the speaker chooses whether to share a note or the last stroke.
 
 ## No-Shell / Cloud-Sandbox Fallback
 
@@ -73,6 +74,6 @@ When shell tools or MCP are unavailable, switch automatically to **Direct-Read B
 
 When shell access exists, lint drafted responses instead of relying on prose memory:
 
-`python3 skills/atelier/scripts/lint_output.py --response - --mode a|b [--prompt "..."] [--has-user-artifact]`
+`node scripts/lint_output.js --response - --mode a|b [--prompt "..."] [--has-user-artifact]`
 
 In no-shell environments, verify against `references/anti-slop-doctrine.md` and `references/rights-and-citations.md`.

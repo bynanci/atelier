@@ -39,6 +39,7 @@ const inputs = {
   media_transfer: 'media',
   pack_atelier_archive: 'archive',
   verify_chronicle_chain: 'verify',
+  anchor_chronicle: 'ots',
   export_iiif: 'iiif',
 }
 
