@@ -70,6 +70,6 @@ node skills/atelier/scripts/pack_atelier_archive.js pack saved.atelier \
 
 ## CAWG 與本機指紋
 
-[離線簽署工具](../optional/c2pa/README.md) 寫入 [CAWG v1.1](https://cawg.io/training-and-data-mining/1.1/) 的四項 `cawg.training-mining` 意願，預設 `notAllowed`。`--tdm-policy constrained` 需搭配 `--tdm-constraint` 公開條件。此為機器可讀意願訊號，非 DRM 技術鎖。工具不加入 CAWG 身分聲明。讀到沒有此聲明的舊版簽章會回報 `undeclared`。
+[離線簽署工具](../v5/optional/c2pa/README.md) 寫入 [CAWG v1.1](https://cawg.io/training-and-data-mining/1.1/) 的四項 `cawg.training-mining` 意願，預設 `notAllowed`。`--tdm-policy constrained` 需搭配 `--tdm-constraint` 公開條件。此為機器可讀意願訊號，非 DRM 技術鎖。工具不加入 CAWG 身分聲明。讀到沒有此聲明的舊版簽章會回報 `undeclared`。
 
 預設不寫入感知指紋。`--soft-binding dhash64` 只用專案專屬標籤。`--soft-binding iscc` 選用 `c2pa.soft-binding` 與已登錄的 [io.iscc.v0](https://sbal.c2pa.org/)，依 [IEP-0020 草案](https://ieps.iscc.codes/iep-0020/) 實作。指紋會增加跨檔關聯風險。截圖或重壓後可供候選比對，不能重建已移除的簽章或證明作者。兩者都不會上傳或查詢遠端服務。

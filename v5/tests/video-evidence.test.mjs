@@ -61,6 +61,14 @@ test('published video comparisons use the same moving tips, blank controls and w
 
 test('offline loupe preserves the three movie digests and recomputes all four luma planes', () => {
   const lens = contents('lens.html')
+  assert.match(lens, /<link rel="icon" href="data:image\//)
+  assert.match(lens, /default-src 'none'; img-src data:;/)
+  assert(!lens.includes("'unsafe-inline'"))
+  for (const tag of ['script','style']) {
+    const body = lens.split('<'+tag+'>')[1].split('</'+tag+'>')[0]
+    const expected = createHash('sha256').update(body).digest('base64')
+    assert(lens.includes(tag+"-src 'sha256-"+expected+"'"))
+  }
   const d = JSON.parse(lens.match(/<script type="application\/json" id="study">([^<]*)<\/script>/)[1])
   const {width:w,height:h,points} = d
   const size = w*h, stride = size*(points.length+1)

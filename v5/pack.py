@@ -2,6 +2,8 @@
 import hashlib
 import io
 import json
+import posixpath
+import re
 import shutil
 import subprocess
 import sys
@@ -47,6 +49,18 @@ def text_safe_license_path(path):
     return path
 
 
+def guide(source, destination, generated=None):
+    """Relocate checkout links without changing external URLs or shell examples."""
+    def relocate(match):
+        target = posixpath.normpath(posixpath.join("v5", match[1]))
+        if not (ROOT / target).is_file():
+            raise ValueError(f"Broken source link in {source} to {target}")
+        installed = (generated or {}).get(target, target.removeprefix("v5/"))
+        return "](" + posixpath.relpath(installed, posixpath.dirname(destination) or ".") + ")"
+    text = (ROOT / "v5" / source).read_text(encoding="utf-8")
+    return re.sub(r"\]\(([^:#?\s)]+)\)", relocate, text).encode()
+
+
 def update(text):
     text = text.replace("Python 3.10+ stdlib tools", "Node.js 18+ tools")
     text = text.replace("Python 3.10+", "Node.js 18+").replace("需要 Python 3.10 以上", "需要 Node.js 18 以上")
@@ -64,6 +78,7 @@ def update(text):
                 .replace("scripts/chronicle.py", "scripts/verify_chronicle_chain.js")
                 .replace("between Python and browser rasterizers", "between the CLI and browser rasterizers")
                 .replace("separately from the Python runtime", "in the source checkout")
+                .replace("](../v5/optional/", "](../optional/")
                 .replace("optional/voice-companion/", "optional/voice/")
                 .replace("optional/c2pa-provenance/", "optional/c2pa/"))
 
@@ -184,7 +199,7 @@ def package_kit():
 
     write("LICENSE.txt", (ROOT / "LICENSE").read_bytes())
     write("SPECTRAL-LICENSE.txt", SPECTRAL)
-    write("README.md", (ROOT / "v5/README.md").read_bytes())
+    write("README.md", guide("README.md", "README.md"))
     write("examples/two-days.atelier", demos.notebook())
     write("docs/quiet-studio/pressure.html", demos.pressure())
     write("evals/meaning/trial.html", demos.meaning_trial())
@@ -213,7 +228,8 @@ def package_kit():
         if output_name.endswith("/README.md") or output_name == "README.md":
             data = data.replace(b"mediabunny.LICENSE", b"mediabunny-LICENSE.txt")
         if name == "docs/quiet-studio/README.md":
-            data = (ROOT / "v5/studies.md").read_bytes()
+            data = guide("studies.md", name, {"README.md": "atelier.html",
+                                                "docs/archives.md": "examples/two-days.atelier"})
         write(output_name, data)
         if output_name != name:
             (OUT / name).unlink(missing_ok=True)

@@ -23,7 +23,7 @@
 
 ## Commands from the extracted toolkit
 
-此版本加入 38 波段光譜 K–M、選配厚釉計算、子句作用域審查、STFT 音訊特徵與停頓 VFR 縮時匯出。完整變更與未完成的硬體驗收見 [v6.0.0 工程記錄](docs/releases/v6.0.0.md)。
+此版本加入 38 波段光譜 K–M、選配厚釉計算、子句作用域審查、STFT 音訊特徵與停頓 VFR 縮時匯出。完整變更與未完成的硬體驗收見 [v6.0.0 工程記錄](../docs/releases/v6.0.0.md)。
 
 The eight entry points live together under `skills/atelier/scripts/`. Use `node` with the matching `.js` entry. Keep the adjacent `lib-*.js` files. Existing option names, stdin and output formats carry over. The text, PNG, chronicle and notebook paths need no package installation.
 
@@ -41,7 +41,7 @@ The remaining commands are `media_transfer.js`, `lint_output.js`, `verify_chroni
 - 開啟手繪後可先試混色或釉層。套用只改下一筆的用色，取消與復原都不會重算既有手跡。典藏試筆可改看分束筆毫，手繪歷程沿用原始座標和時間。
 - 縮時預設靜音。照回放時間輸出自然運筆時，可勾選模擬筆尖聲。手繪、逐筆取樣和 PNG 序列不使用此聲軌。影片檔受瀏覽器編碼器影響，需要逐像素比對時請保存 PNG 和原始歷程。
 - `media_transfer.js --audio` 使用短時傅立葉轉換。加 `--legacy-audio` 可重做舊版分析，`--preserve-ma` 會保留低能量區域。`--preserve-marks` 獨立保留原始 SVG 手繪群組。
-- [作品封存](docs/archives.md) 說明如何自願提交時間戳。選配的 [語意實驗](optional/semantic-lint/README.md) 在雙語測試中漏報過多，維持關閉。離線子句審查仍可單獨使用。
+- [作品封存](../docs/archives.md) 說明如何自願提交時間戳。選配的 [語意實驗](optional/semantic-lint/README.md) 在雙語測試中漏報過多，維持關閉。離線子句審查仍可單獨使用。
 
 ## 選用 Rust 工具
 
