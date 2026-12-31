@@ -6,7 +6,7 @@ import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { loadNLI, risks } from './inference.js'
+import { loadNLI, risks, scores as fromLogits } from './inference.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 export const profile = JSON.parse(readFileSync(join(here, 'profile.json'), 'utf8'))
@@ -35,6 +35,7 @@ export async function checkBackend(classifier) {
           throw Error('Backend calibration failed. No user note was scored.')
         maxDrift = Math.max(drift, maxDrift)
       }
+      flags(candidate)
     }
     classifier.runtime.maxDrift = maxDrift
     return classifier
@@ -67,7 +68,8 @@ export function tier1(text, override) {
   })
   if (run.error || ![0, 1].includes(run.status)) throw Error('Tier 1 unavailable. Build the toolkit before evaluation.')
   const decision = JSON.parse(run.stdout)
-  if (!Array.isArray(decision.violations) || decision.ok !== (run.status === 0) ||
+  if (!Array.isArray(decision?.violations) || decision.ok !== (run.status === 0) ||
+      decision.violations.some(v => typeof v?.rule_id !== 'string' || !v.rule_id.trim()) ||
       decision.ok !== !decision.violations.length || !['a', 'b'].includes(decision.mode))
     throw Error('Invalid Tier 1 result. No model was run.')
   return decision
@@ -75,9 +77,13 @@ export function tier1(text, override) {
 
 export function flags(scores, threshold = profile.threshold) {
   if (!(threshold > 0 && threshold <= 1) || !Number.isFinite(threshold)) throw Error('Invalid NLI threshold.')
+  const computed = fromLogits(risks.map(risk => scores?.[risk]?.logits))
   return risks.filter(risk => {
     const score = scores?.[risk]?.entailment
     if (!Number.isFinite(score) || score < 0 || score > 1) throw Error('Missing or invalid NLI score.')
+    if (Math.abs(score - computed[risk].entailment) > 1e-12 ||
+        (score >= threshold) !== (computed[risk].entailment >= threshold))
+      throw Error('NLI score disagrees with logits.')
     return score >= threshold
   })
 }

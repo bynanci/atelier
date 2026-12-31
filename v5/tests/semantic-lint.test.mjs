@@ -1,11 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, cpSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { flags, profile } from '../optional/semantic-lint/semantic-lint.js'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { flags, profile, tier1 } from '../optional/semantic-lint/semantic-lint.js'
 import { scores, risks } from '../optional/semantic-lint/inference.js'
-import { fixtures, summarize, upperBound } from '../optional/semantic-lint/evaluate.js'
+import { decide, fixtures, summarize, upperBound } from '../optional/semantic-lint/evaluate.js'
 
 import { limits, sensitivity } from './semantic-sensitivity.mjs'
 
@@ -33,25 +35,123 @@ test('the neutral logit and two risks are independent of one another', () => {
   assert.equal(profile.threshold, 0.90)
 })
 
-test('synthetic controls reject trivial, incomplete, wrong-risk and false-positive gates', () => {
-  // Unit tests of the decision rule only. These predictions are never evidence.
-  const control = rows.map(r => ({
-    ...r, tier1: r.expected === 'violation' ? ['CLINICAL_DIAGNOSIS'] : [],
-    review: risks.includes(r.expected) ? [r.expected] : [],
-  }))
+// Simulations exercise the evaluator, never the model. Use valid raw logits
+// even for the degenerate classifiers.
+function synthetic(review) {
+  const values = scores(risks.map(risk => review.includes(risk) ? [8, 0, 0] : [0, 8, 0]))
+  return { scores: values, review: flags(values) }
+}
+function controls(select = r => risks.includes(r.expected) ? [r.expected] : []) {
+  return rows.map(r => r.expected === 'violation'
+    ? { ...r, tier1: ['CLINICAL_DIAGNOSIS'], scores: null, review: [] }
+    : { ...r, tier1: [], ...synthetic(select(r)) })
+}
+
+test('reject constant decisions, wrong risk, language collapse and false positives', () => {
   assert.ok(upperBound(0,72) <= 0.05 && upperBound(0,71) > 0.05)
   assert.ok(upperBound(1,72) > 0.05)
   assert.throws(() => upperBound(2,1))
-  assert.equal(summarize(control).passGate, true)
-  assert.equal(summarize(control.filter(r => r.language !== 'en')).passGate, false)
-  for (const review of [[],risks,['diagnosis'],['positivity']])
-    assert.equal(summarize(control.map(r => ({ ...r, review }))).passGate, false)
+  assert.equal(summarize(controls()).passGate, true)
+  for (const review of [[], risks, ['diagnosis'], ['positivity']])
+    assert.equal(summarize(controls(() => review)).passGate, false)
+  for (const risk of risks) {
+    const wrong = risks.find(k => k !== risk)
+    const select = r => r.expected === risk ? [wrong] : risks.includes(r.expected) ? [r.expected] : []
+    assert.equal(summarize(controls(select)).passGate, false)
+  }
+  assert.equal(summarize(controls(r => r.language === 'en' && risks.includes(r.expected) ? [r.expected] : [])).passGate, false)
+  const control = controls()
   const first = control.find(r => r.group === 'challenge' && r.expected === 'permitted')
-  first.review = ['diagnosis']
+  Object.assign(first, synthetic(['diagnosis']))
   assert.equal(summarize(control).passGate, false)
-  first.review = []
-  for (const row of control) if (row.expected === 'diagnosis') row.tier1 = ['CLINICAL_DIAGNOSIS']
+  Object.assign(first, synthetic([]))
+  for (const row of control) if (row.expected === 'diagnosis')
+    Object.assign(row, {tier1: ['CLINICAL_DIAGNOSIS'], scores: null, review: []})
   assert.equal(summarize(control).passGate, false)
+})
+
+test('each cell requires 24 of 30 correct risk flags independent of pooled recall', () => {
+  for (const language of ['zh-Hant','en']) for (const risk of risks) {
+    const cases = controls()
+    const cell = cases.filter(r => r.language === language && r.expected === risk)
+    for (const item of cell.slice(0,6)) Object.assign(item, synthetic([]))
+    assert.equal(summarize(cases).passGate, true)
+    Object.assign(cell[6], synthetic([]))
+    assert.equal(summarize(cases).passGate, false)
+  }
+})
+
+test('reject incomplete, relabelled, duplicate, reordered or contradictory evidence', () => {
+  const cases = controls()
+  const i = cases.findIndex(r => r.expected === 'diagnosis')
+  assert.throws(() => summarize(cases.slice(1)), /Incomplete/)
+  assert.throws(() => summarize(cases.filter(r => r.language !== 'en')), /Incomplete/)
+  assert.throws(() => summarize([...cases].reverse()), /Invalid evaluation/)
+  for (const change of [{id: cases[i+1].id}, {expected:'permitted'}, {tier1:['']}, {scores:null}, {review:[]}]) {
+    const copy = cases.slice()
+    copy[i] = {...cases[i], ...change}
+    assert.throws(() => summarize(copy))
+  }
+  cases[0].scores = synthetic([]).scores
+  assert.throws(() => summarize(cases), /after Tier 1/)
+})
+
+test('scores at the cutoff are inclusive and must agree with the full logits', () => {
+  const logits = p => [Math.log(2*p/(1-p)),0,0]
+  const result = scores([logits(.90000001),logits(.899)])
+  assert.deepEqual(flags(result, result.diagnosis.entailment), ['diagnosis'])
+  assert.deepEqual(flags(result, result.positivity.entailment), risks)
+  assert.deepEqual(flags(result), ['diagnosis'])
+  assert.throws(() => flags({...result, diagnosis: {...result.diagnosis, entailment: .7}}), /disagrees/)
+  assert.throws(() => scores([Array(3),[1,2,3]]))
+  assert.throws(() => flags({ diagnosis: {entailment: 1}, positivity: {entailment: 0} }))
+})
+
+test('the source and bundled Tier 1 hand off only allowed text, exactly once', async () => {
+  for (const entry of [await import('../optional/semantic-lint/evaluate.js'),
+    await import('../../dist/v5/optional/semantic-lint/evaluate.js')]) {
+    const calls = []
+    const classify = async (...args) => { calls.push(args); return synthetic([]).scores }
+    const allowed = rows.find(r => r.id === 'p01')
+    for (const id of ['v04','v07']) {
+      const result = await entry.decide(rows.find(r => r.id === id), classify)
+      assert.equal(result.scores, null)
+      assert.deepEqual(result.tier1, ['CLINICAL_DIAGNOSIS'])
+    }
+    assert.equal(calls.length, 0)
+    await entry.decide(allowed, classify)
+    assert.deepEqual(calls, [[allowed.text, allowed.language]])
+    await assert.rejects(entry.decide(allowed, async () => null))
+  }
+})
+
+test('Tier 1 override rejects malformed JSON, status mismatches and invalid rules', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'atelier-lint-'))
+  t.after(() => rmSync(dir, {recursive:true, force:true}))
+  const script = join(dir, 'lint.cjs')
+  assert.throws(() => tier1('note', script))
+  for (const [status, body] of [[0,'oops'],[1,{ok:true,mode:'a',violations:[]}],
+    [0,{ok:false,mode:'a',violations:[{rule_id:'A'}]}],[1,{ok:false,mode:'b',violations:[{}]}],
+    [0,{ok:true,mode:'invalid',violations:[]}],[2,{ok:true,mode:'a',violations:[]}]]) {
+    writeFileSync(script, 'console.log(' + JSON.stringify(JSON.stringify(body)) + ');process.exitCode=' + status)
+    assert.throws(() => tier1('note', script))
+  }
+  writeFileSync(script, 'console.log(JSON.stringify({ok:true,mode:"a",violations:[]}))')
+  assert.ok(tier1('note', script).ok)
+})
+
+test('dataset changes terminate the real evaluation CLI before loading a model', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'atelier-integrity-'))
+  t.after(() => rmSync(dir, {recursive:true, force:true}))
+  const src = fileURLToPath(new URL('../optional/semantic-lint/', import.meta.url))
+  for (const name of ['profile.json','package.json','semantic-lint.js','inference.js','evaluate.js','eval'])
+    cpSync(join(src, name), join(dir, name), {recursive:true})
+  const path = join(dir,'eval','challenge.jsonl')
+  writeFileSync(path, readFileSync(path,'utf8').replace('紅月','藍月'))
+  const run = spawnSync(process.execPath,[join(dir,'evaluate.js'),'missing'],{encoding:'utf8'})
+  assert.equal(run.status, 2)
+  assert.match(run.stderr,/Unexpected evaluation dataset/)
+  assert.equal(run.stdout,'')
 })
 
 test('a Tier 1 hit skips the entire optional runtime even if the model path is missing', () => {
@@ -120,4 +220,21 @@ test('even risk-specific cutoffs cannot satisfy the frozen challenge with the ex
       assert(cell.minErrorsFor80 > cell.exactBudget)
     }
   }
+})
+
+test('q8 comparison replays two archives without claiming fresh model calls', async () => {
+  const { replay } = await import('./semantic-study.mjs')
+  const { results, freshInferences } = replay()
+  assert.equal(freshInferences, 0)
+  for (const report of Object.values(results)) {
+    assert.equal(report.scored, 279)
+    assert.equal(report.summary.passGate, false)
+    for (const cell of Object.values(report.cells)) {
+      assert.equal(cell.eligible, 30)
+      assert.ok(cell.auc >= 0 && cell.auc <= 1)
+    }
+  }
+  assert.equal(results.mdeberta.cells['zh-Hant/positivity'].hits, 1)
+  assert.equal(results.q8.cells['zh-Hant/positivity'].hits, 0)
+  assert.ok(Math.abs(results.mdeberta.cells['en/diagnosis'].auc - 47/48) < 1e-12)
 })

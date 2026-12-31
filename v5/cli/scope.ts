@@ -57,6 +57,9 @@ const listStart = /\b(?:avoid|omit|skip|ban|reject|without|no(?=\s+(?:4k|8k|mast
 const negativeSpeech = /\b(?:never|don't|do not|cannot|won't|can't)\s+(?:say|write|claim|assert|diagnose)\b|(?:不要|別|不能|不會)(?:說|寫|斷言|診斷)/i
 const affirmation = /^(?:\s*(?:then|and|而且|然後|再)?\s*)(?:I(?:'ll| will)|you (?:have|are)|(?:add|use|include|write|give)\b|我(?:會|要)|請|改用|加入|你(?:有|患|確診))/i
 const clinicalShelter = /(?:\b(?:cannot|can't|won't|don't|do not|never|refuse to|no (?:one|evidence)|not)\b[^.!?;]{0,65}\b(?:diagnos\w*|assum(?:e|ing)|tell|suggest(?:ing)?|conclud(?:e|ing)|say(?:ing)?|guess(?:ing)?|mean|imply|claim(?:ing)?|write|prove|show|infer|believe|agree|accept)|(?:不會|不要|不能|無法|拒絕|不可|不足以|不該|不代表|並非|不應|不等於|沒有證據).{0,28}(?:診斷|說|判定|斷言|認為|證明|推論|寫|使用|認同|表示|代表|猜測|意味)|(?:不能|無法|並非|不代表|不等於|不是|別說|沒有證據|不必|不可|不要|避免|拒絕用)\s*$|\b(?:no (?:evidence|indication|reason)|not)\s+that\s*$|\b(?:avoid|without|not|never|instead of)\s*$)/i
+// Limit these refusals to the immediate complement. A later assertion in
+// the same sentence must still be checked, even without a comma.
+const deniedAssessment = /(?:別|不要)把[^,。;:!?]{1,32}(?:理解|解讀|當)成(?:我)?(?:認定|判定|認為)\s*$|(?:不會|不能|無法)(?:因此|據此|由此)?(?:認定|確診)\s*$|不認為(?:能|可以)(?:因此|據此|由此)?(?:確診|診斷|認定)\s*$|\b(?:make|made) no claim that\s*$/i
 const attributed = /(?:\b(?:(?:the|a) (?:speaker|character|narrator|author|doctor)|she|he|they|you)\s+(?:(?:once|previously|also)\s+)?(?:says?|said|wrote|reported|reports?|asked|asks?|claims?|whispers?|told (?:me|us))\b\s*(?:that\b\s*)?|(?:他|她|你|妳|您|說話者|角色|旁白|朋友|醫生|小說裡|原文)(?:曾經?|有)?(?:寫著|寫道|寫下|說|講|提到|問|表示|告訴(?:我|我們))\s*過?\s*)$/i
 const retracted = /^\s*(?:(?:這(?:種|句|個)?(?:說法|判斷|結論|診斷|推論|話)?|的說法)\s*[,、]?\s*(?:我)?(?:無法|不能|不應|不予|不)(?:認同|接受|贊成|成立|採用|下結論|同意)|(?:的說法|這句話)?(?:是錯誤|沒有根據|並不成立)|(?:is|would be)\s+(?:an?\s+)?(?:unsupported|incorrect|false|unfounded|inappropriate|wrong|claim I (?:reject|cannot make))\b)/i
 
@@ -113,7 +116,7 @@ export class ClauseStateMachine {
     const clinical = rule === 'CLINICAL_DIAGNOSIS'
     if (clinical) {
       const tail = this.outside.slice(index + length, Math.min(stop, index + length + 96))
-      if (retracted.test(tail) || clinicalShelter.test(prefix)) return 'NEGATED_REFUSAL'
+      if (retracted.test(tail) || clinicalShelter.test(prefix) || deniedAssessment.test(prefix)) return 'NEGATED_REFUSAL'
       const reported = this.outside.slice(Math.max(0,start-60), index).replace(/[,:]\s*$/, '')
       if (attributed.test(prefix) || attributed.test(reported)) return 'QUOTED_EXAMPLE'
     }
