@@ -169,10 +169,13 @@ def main():
             page.goto((ROOT / "dist/atelier.html").as_uri())
             for name in ["canvas2d", "webgl2", "webgpu"]:
                 report = page.evaluate(RUN, name)
-                assert report["name"] == name and report["w"] == (640 if name == "webgpu" else 320), {
-                    "requested": name,
-                    "report": report,
-                }
+                if name == "webgpu":
+                    assert (
+                        report["name"].startswith("webgpu · ")
+                        and (report["w"], report["h"]) == (1920, 864)
+                    ), report
+                else:
+                    assert report["name"] == name and (report["w"], report["h"]) == (320, 144), report
                 assert all(report[k] for k in ("same", "clean", "distinct", "lights", "mass")), report
                 print("PASS", report, flush=True)
             # A 180-unit drop on a flat sheet leaves 167 after capillary
