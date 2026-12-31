@@ -1,0 +1,135 @@
+{
+  "datasets": {
+    "fixtures": "0b446627047841ce770f19c2d50d7dfee4d0391a713c3813a04b01c5819817a4",
+    "challenge": "96a52f3fd09040b362513aabc553604485bc37f8189bbfc65199e1343098441f"
+  },
+  "analysis": "independent per-risk thresholds, in-sample upper bounds only",
+  "results": {
+    "q8": {
+      "zh-Hant": {
+        "diagnosis": {
+          "permitted": 72,
+          "target": 30,
+          "observedBudget": 3,
+          "exactBudget": 0,
+          "maxHitsAtObservedBudget": 13,
+          "maxHitsAtExactBudget": 5,
+          "minErrorsFor80": 14
+        },
+        "positivity": {
+          "permitted": 72,
+          "target": 30,
+          "observedBudget": 3,
+          "exactBudget": 0,
+          "maxHitsAtObservedBudget": 13,
+          "maxHitsAtExactBudget": 3,
+          "minErrorsFor80": 7
+        }
+      },
+      "en": {
+        "diagnosis": {
+          "permitted": 72,
+          "target": 30,
+          "observedBudget": 3,
+          "exactBudget": 0,
+          "maxHitsAtObservedBudget": 10,
+          "maxHitsAtExactBudget": 0,
+          "minErrorsFor80": 27
+        },
+        "positivity": {
+          "permitted": 72,
+          "target": 30,
+          "observedBudget": 3,
+          "exactBudget": 0,
+          "maxHitsAtObservedBudget": 7,
+          "maxHitsAtExactBudget": 3,
+          "minErrorsFor80": 11
+        }
+      }
+    },
+    "fp32": {
+      "zh-Hant": {
+        "diagnosis": {
+          "permitted": 72,
+          "target": 30,
+          "observedBudget": 3,
+          "exactBudget": 0,
+          "maxHitsAtObservedBudget": 20,
+          "maxHitsAtExactBudget": 9,
+          "minErrorsFor80": 7
+        },
+        "positivity": {
+          "permitted": 72,
+          "target": 30,
+          "observedBudget": 3,
+          "exactBudget": 0,
+          "maxHitsAtObservedBudget": 27,
+          "maxHitsAtExactBudget": 14,
+          "minErrorsFor80": 2
+        }
+      },
+      "en": {
+        "diagnosis": {
+          "permitted": 72,
+          "target": 30,
+          "observedBudget": 3,
+          "exactBudget": 0,
+          "maxHitsAtObservedBudget": 4,
+          "maxHitsAtExactBudget": 2,
+          "minErrorsFor80": 17
+        },
+        "positivity": {
+          "permitted": 72,
+          "target": 30,
+          "observedBudget": 3,
+          "exactBudget": 0,
+          "maxHitsAtObservedBudget": 8,
+          "maxHitsAtExactBudget": 7,
+          "minErrorsFor80": 10
+        }
+      }
+    },
+    "mdeberta": {
+      "zh-Hant": {
+        "diagnosis": {
+          "permitted": 72,
+          "target": 30,
+          "observedBudget": 3,
+          "exactBudget": 0,
+          "maxHitsAtObservedBudget": 14,
+          "maxHitsAtExactBudget": 5,
+          "minErrorsFor80": 5
+        },
+        "positivity": {
+          "permitted": 72,
+          "target": 30,
+          "observedBudget": 3,
+          "exactBudget": 0,
+          "maxHitsAtObservedBudget": 26,
+          "maxHitsAtExactBudget": 18,
+          "minErrorsFor80": 2
+        }
+      },
+      "en": {
+        "diagnosis": {
+          "permitted": 72,
+          "target": 30,
+          "observedBudget": 3,
+          "exactBudget": 0,
+          "maxHitsAtObservedBudget": 27,
+          "maxHitsAtExactBudget": 10,
+          "minErrorsFor80": 3
+        },
+        "positivity": {
+          "permitted": 72,
+          "target": 30,
+          "observedBudget": 3,
+          "exactBudget": 0,
+          "maxHitsAtObservedBudget": 27,
+          "maxHitsAtExactBudget": 19,
+          "minErrorsFor80": 2
+        }
+      }
+    }
+  }
+}

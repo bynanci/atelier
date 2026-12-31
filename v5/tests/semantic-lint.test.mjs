@@ -7,6 +7,8 @@ import { flags, profile } from '../optional/semantic-lint/semantic-lint.js'
 import { scores, risks } from '../optional/semantic-lint/inference.js'
 import { fixtures, summarize, upperBound } from '../optional/semantic-lint/evaluate.js'
 
+import { limits, sensitivity } from './semantic-sensitivity.mjs'
+
 const { rows } = fixtures()
 
 test('the bilingual challenge supplements the 30 legacy controls with 264 distinct notes', () => {
@@ -96,5 +98,26 @@ test('published decisions can be recalculated from the pinned datasets and local
     })
     assert.deepEqual(summarize(report.decisions), report.results)
     assert.equal(report.results.passGate, false)
+  }
+})
+
+test('even risk-specific cutoffs cannot satisfy the frozen challenge with the exact FPR limit', () => {
+  // Scores tied at the permitted boundary must be classified together.
+  const tied = limits(Array(72).fill(.5),[.5,.5,.6,.7,.8])
+  assert.equal(tied.maxHitsAtExactBudget,3)
+  assert.equal(tied.maxHitsAtObservedBudget,3)
+  assert.equal(tied.minErrorsFor80,72)
+  assert.throws(()=>limits([],[.5]))
+  assert.throws(()=>limits([.5],[NaN]))
+  const report = sensitivity()
+  const src = new URL('../../docs/quiet-studio/v6/semantic-sensitivity.json', import.meta.url)
+  assert.deepEqual(report,JSON.parse(readFileSync(src,'utf8')))
+  for (const model of Object.values(report.results)) for (const lang of Object.values(model)) {
+    for (const cell of Object.values(lang)) {
+      assert.equal(cell.exactBudget,0)
+      assert.equal(cell.observedBudget,3)
+      assert(cell.maxHitsAtExactBudget < cell.target*.8)
+      assert(cell.minErrorsFor80 > cell.exactBudget)
+    }
   }
 })
