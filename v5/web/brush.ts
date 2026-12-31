@@ -182,11 +182,11 @@ function texture(p: Texture, base: Uint8Array, a: Uint8Array = new Uint8Array(W 
   }
   return a;
 }
-function surface(w: number = W, h: number = H) {
+function surface(w: number = W, h: number = H, readback = false) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  const context = canvas.getContext("2d");
+  const context = canvas.getContext("2d", readback ? {willReadFrequently:true} : undefined);
   if (!context) throw Error("Canvas2D unavailable");
   return context;
 }
@@ -288,7 +288,7 @@ function mount(slot: HTMLElement, input: unknown, zh: boolean, initial: Partial<
   const stack = layers(p),
     view = surface(),
     draft = surface(),
-    sheet = surface(),
+    sheet = surface(W, H, true),
     canvas = view.canvas;
   const ink = p.colors[2];
   function add<T extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: T, content = "", cls = "") {

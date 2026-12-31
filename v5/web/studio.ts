@@ -1144,7 +1144,9 @@ type StudioPage =
     };
 
   // User marks live on their own surface. Reprinting never filters their paths.
-  const hand = overlay.getContext("2d")!;
+  // Repeated export/readback can migrate a GPU canvas to another rasterizer.
+  // Start the independent pen layer in readback mode so undo keeps its edges.
+  const hand = overlay.getContext("2d", { willReadFrequently: true })!;
   function setPen(value: boolean) {
     pen = value;
     $("piece").classList.toggle("drawing", value);

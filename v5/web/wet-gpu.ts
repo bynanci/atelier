@@ -228,7 +228,18 @@ function layout(w:number, h:number, use16:boolean) {
   if (bytes > BUDGET) throw RangeError('Wet field exceeds local GPU budget')
   return { rowBytes, rows, bytes }
 }
-async function gpuField(settings:Settings, format:Format='auto') {
+// Map non-negative, finite binary16 values to the 0..255 scale once.
+// The small host-side table avoids millions of per-frame powers in readback.
+let halfScale: Float32Array | undefined
+function halfValues() {
+  if (!halfScale) halfScale = Float32Array.from({ length: 0x7c00 }, (_, half) => {
+    const exp = half >>> 10, frac = half & 1023
+    return 255 * (exp === 0 ? frac / 16777216 : 2 ** (exp-15) * (1+frac/1024))
+  })
+  return halfScale
+}
+
+async function gpuField(settings:Settings, format:Format='auto', interactive=false) {
   const {w,h,rate,seep} = settings
   layout(w,h,false)
   if (![rate,seep].every(n=>Number.isFinite(n)&&n>=0&&n<=1) ||
@@ -236,15 +247,21 @@ async function gpuField(settings:Settings, format:Format='auto') {
   // rgba16float textureLoad/storage needs no float32-filterable feature.
   // Validate actual device allocation and pipeline creation before accepting it.
   if (format !== 'rgba8unorm') {
-    try { return await createField(settings,true) }
+    try { return await createField(settings,true,interactive) }
     catch (err) { if (format !== 'auto') throw err }
   }
-  return createField(settings,false)
+  return createField(settings,false,interactive)
 }
-async function createField({w,h,rate,seep}:Settings, use16:boolean) {
+async function createField({w,h,rate,seep}:Settings, use16:boolean, interactive:boolean) {
   const {rowBytes,rows,bytes:allocation} = layout(w,h,use16)
   const adapter: any = await host.navigator.gpu?.requestAdapter()
   if (!adapter) throw Error('No compute adapter')
+  // An adapter may be a CPU implementation. Keep the precision experiment
+  // runnable on it, but do not enqueue a large interactive D2Q9 replay there.
+  const software = adapter.info?.isFallbackAdapter || adapter.isFallbackAdapter ||
+    /swiftshader|llvmpipe|lavapipe/i.test(adapter.info?.architecture ?? '')
+  if (interactive && software) throw Error('Software compute adapter')
+  const float32Filterable = !!adapter.features?.has('float32-filterable')
   const device: any = await adapter.requestDevice()
   const cells = w*h, bytes = cells*4
   if (cells*36 > Math.min(device.limits.maxStorageBufferBindingSize, device.limits.maxBufferSize) ||
@@ -334,12 +351,11 @@ async function createField({w,h,rate,seep}:Settings, use16:boolean) {
           const bytes = staging.getMappedRange()
           if (!use16) (exact ?? display).set(new Uint8Array(bytes))
           else {
-            const halves = new Uint16Array(bytes)
+            const halves = new Uint16Array(bytes), values = halfValues()
             for(let row=0; row<height; row++) for(let j=0; j<w*4; j++) {
               const half = halves[row*rowBytes/2 + j]
-              const exp = half >>> 10, frac = half & 1023
-              if (exp >= 31) throw Error('Non-finite or negative wet state')
-              const value = 255 * (exp === 0 ? frac / 16777216 : 2 ** (exp-15) * (1+frac/1024))
+              if (half >= values.length) throw Error('Non-finite or negative wet state')
+              const value = values[half]
               const index = (y+row)*w*4 + j
               if (exact) exact[index] = value
               else display[index] = Math.round(Math.min(255,value))
@@ -350,7 +366,7 @@ async function createField({w,h,rate,seep}:Settings, use16:boolean) {
       return exact ?? display
     }
     return {name: use16 ? 'webgpu · rgba16float' : 'webgpu · rgba8unorm',
-      allocation, reset, step, read: () => download(false) as Promise<Uint8Array>,
+      allocation, float32Filterable, reset, step, read: () => download(false) as Promise<Uint8Array>,
       readState: () => download(true) as Promise<Float32Array>,
       settle: () => device.queue.onSubmittedWorkDone() as Promise<void>, close}
   } catch (e) {

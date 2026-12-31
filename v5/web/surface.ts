@@ -177,6 +177,7 @@ function mount({ page, viewport, canvas, zh, raw, natural, packet, pause, seek, 
     get<HTMLElement>("backend").textContent = "";
     delete overlay.dataset.tick;
     delete overlay.dataset.backend;
+    delete overlay.dataset.float32Filterable;
     const useGPU = preference === 'webgpu' || preference === 'rgba8unorm';
     grid.disabled = !useGPU;
     if (preference === "off") return;
@@ -192,7 +193,7 @@ function mount({ page, viewport, canvas, zh, raw, natural, packet, pause, seek, 
         if (name === "webgpu") {
           // An unavailable or stalled adapter cannot block the local fallback.
           let timer: ReturnType<typeof setTimeout> | undefined, expired = false;
-          const request = AtelierWetGPU.gpuField(candidate, preference === "rgba8unorm" ? "rgba8unorm" : "auto").then(value => {
+          const request = AtelierWetGPU.gpuField(candidate, preference === "rgba8unorm" ? "rgba8unorm" : "auto", true).then(value => {
             if (expired || job !== generation) { value.close(); return null; }
             return value;
           });
@@ -202,6 +203,7 @@ function mount({ page, viewport, canvas, zh, raw, natural, packet, pause, seek, 
             })]);
           } finally { clearTimeout(timer); }
           if (!engine) continue;
+          overlay.dataset.float32Filterable = String(engine.float32Filterable);
         } else engine = name === "webgl2" ? AtelierWetGPU.glField(candidate) : F.canvasField(candidate);
         if (job !== generation) { engine.close(); return; }
         src = candidate;
@@ -210,6 +212,10 @@ function mount({ page, viewport, canvas, zh, raw, natural, packet, pause, seek, 
         overlay.height = src.h;
         image = ctx.createImageData(src.w, src.h);
         overlay.dataset.backend = field.name;
+        if (useGPU && name !== 'webgpu') {
+          grid.disabled = true;
+          status.textContent = t("精細運算未啟用，改用半尺寸紙面。", "Full grid unavailable. Using half-size paper.");
+        }
         get<HTMLElement>("backend").textContent = `${field.name} · ${src.w} × ${src.h} · ` +
           t("每 64 ms 記錄一次材料狀態。按「看主筆」或拖動時間軸。", "64 ms steps. Try Main stroke or scrub.");
         list();

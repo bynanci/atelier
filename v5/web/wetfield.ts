@@ -19,6 +19,7 @@ type Source = ReturnType<typeof source>
 interface Field {
   name: string
   step(input: Uint8Array): void
+  settle?(): Promise<void>
   reset(): void
   close(): void
   read(): Uint8Array | Promise<Uint8Array>
@@ -193,9 +194,16 @@ function solver(src: Source, engine: Field) {
     }
     if (tick !== end) {
       const actions = new Map(list.map(e => [steps(e.at_ms), e.kind]));
+      let pending = 0;
       while (tick < end) {
         tick++;
         engine.step(src.deposit(tick, actions.get(tick)));
+        // Bound pending GPU uploads when a seek crosses many 64 ms steps.
+        // The final read already waits for the last submissions.
+        if (engine.settle && ++pending === 4 && tick < end) {
+          await engine.settle();
+          pending = 0;
+        }
         const raised = src.heightLoads[tick];
         for (let i = 0; i < raised.length; i += 2) {
           const pixel = raised[i];
