@@ -168,7 +168,8 @@ def package_optional():
         if not path.is_file() or path.resolve() != path:
             raise ValueError(f"Missing or indirect native source: {name}")
         write("optional/" + name, path.read_bytes())
-    for name in ("package.json", "README.md", "semantic-lint.js", "evaluate.js", "eval/fixtures.jsonl"):
+    for name in ("package.json", "package-lock.json", "profile.json", "README.md", "semantic-lint.js",
+                 "browser.js", "inference.js", "evaluate.js", "diagnostics.js", "eval/fixtures.jsonl", "eval/challenge.jsonl"):
         path = tree / "semantic-lint" / name
         if not path.is_file() or path.resolve() != path:
             raise ValueError(f"Missing or indirect optional semantic-lint asset: {name}")

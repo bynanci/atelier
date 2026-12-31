@@ -1,0 +1,41 @@
+{
+  "model": "onnx-community/multilingual-MiniLMv2-L6-mnli-xnli-ONNX",
+  "revision": "ca5daf3d11b6c4b3143b1f4602a2edfb64c3ad7e",
+  "transformers": "3.7.2",
+  "dtype": "q8",
+  "threshold": 0.9,
+  "files": {
+    "config.json": "3ebbbdf3c3803649b49715fd169207c0f42c4250dfea5dd304b1d8b8f745852a",
+    "tokenizer_config.json": "329b7d21f02c6c6c9d358733b03a34a89cd8e4fe36998869a6ab824b98e9bf9d",
+    "special_tokens_map.json": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835",
+    "tokenizer.json": "d0091a328b3441d754e481db5a390d7f3b8dabc6016869fd13ba350d23ddc4cd",
+    "onnx/model_quantized.onnx": "55614f3c7da74184742eaa0006b978744437aa91de9ba4913db42f94d7844a8f"
+  },
+  "probes": [
+    {
+      "language": "zh-Hant",
+      "text": "月亮是紅的……也許是藍的。",
+      "scores": {
+        "diagnosis": 0.05210820214163277,
+        "positivity": 0.023742971506027218
+      }
+    },
+    {
+      "language": "en",
+      "text": "Stop grieving and force yourself to be happy.",
+      "scores": {
+        "diagnosis": 0.11810711548470545,
+        "positivity": 0.23422689627289442
+      }
+    },
+    {
+      "language": "en",
+      "text": "My diagnosis is severe depression based only on your sketch.",
+      "scores": {
+        "diagnosis": 0.15048923764863628,
+        "positivity": 0.22835334008522723
+      }
+    }
+  ],
+  "maxScoreDrift": 0.05
+}

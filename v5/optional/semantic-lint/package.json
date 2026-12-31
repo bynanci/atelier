@@ -2,8 +2,14 @@
   "name": "@atelier/semantic-lint-local",
   "private": true,
   "type": "module",
-  "description": "Explicit local-only semantic lint tier; never loaded by the core CLI",
+  "description": "Explicit offline NLI evaluation outside the Atelier core",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "3.7.2"
+  },
   "optionalDependencies": {
-    "@huggingface/transformers": "^3.7.2"
+    "playwright-core": "1.56.1"
   }
 }
