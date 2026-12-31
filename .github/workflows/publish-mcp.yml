@@ -87,8 +87,12 @@ jobs:
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" >/dev/null 2>&1; then
             test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" --jq .object.sha)" = "$GITHUB_SHA"
           fi
+          # On a GitHub release page relative paths no longer point to the
+          # packaged guide. Resolve the notes against the verified commit.
+          sed "s|](\\.\\./|](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/|g" \
+            "../docs/releases/v$VERSION.md" > "$RUNNER_TEMP/atelier-notes.md"
           gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Atelier v$VERSION" --notes-file "../docs/releases/v$VERSION.md" --latest \
+            --title "Atelier v$VERSION" --notes-file "$RUNNER_TEMP/atelier-notes.md" --latest \
             "atelier-$VERSION.zip" atelier-skill.zip atelier.mcpb atelier.html server.json SHA256SUMS.txt
 
   registry:
@@ -145,8 +149,10 @@ jobs:
           python3 - <<'PYTHON'
           import json, pathlib
           expected = json.loads(pathlib.Path("release/server.json").read_bytes())
-          actual = json.loads(pathlib.Path("published.json").read_bytes())["server"]
-          assert actual["version"] == expected["version"]
+          record = json.loads(pathlib.Path("published.json").read_bytes())
+          actual = record["server"]
+          assert record["_meta"]["io.modelcontextprotocol.registry/official"]["status"] == "active"
+          assert actual["name"] == expected["name"] and actual["version"] == expected["version"]
           for field in ("identifier", "fileSha256"):
               assert actual["packages"][0][field] == expected["packages"][0][field]
           PYTHON

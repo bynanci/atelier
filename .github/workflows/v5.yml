@@ -63,7 +63,12 @@ jobs:
           python-version: '3.12'
       - run: npm ci
       - run: npm run check
-      - run: npm run build
+      - name: Build from the application directory
+        if: matrix.node == '18'
+        run: npm run build --prefix v5
+      - name: Build from the repository root
+        if: matrix.node != '18'
+        run: npm run build
       - name: Verify release versions, Skill suffixes and Node 18 ESM compatibility
         run: node scripts/check-release-consistency.mjs
       - run: npm test
@@ -159,5 +164,6 @@ jobs:
       - name: Compare v4/v5 pixels, downloads, playback and offline tools
         if: matrix.browser == 'chromium'
         run: |
+          python3 v5/tests/video_v6.py
           python3 v5/tests/artwork.py
           python3 v5/tests/browser.py studio paper voice recorder materials brush spacetime surface archive lessons meaning meaning_paint paper_reserve scale styles_multimodal mcp

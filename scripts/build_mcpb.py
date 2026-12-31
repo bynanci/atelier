@@ -235,21 +235,21 @@ def build_mcpb_bytes(repo_root: Path, version: str) -> tuple[bytes, str, list[st
 
 
 def release_mcpb_bytes(repo_root: Path, version: str) -> tuple[bytes, str, list[str]]:
-    """Use the staged Node v5 bundle for its matching semver; retain the v4 builder otherwise."""
+    """Check the staged Node release for its matching version, retaining the Python builder for v4."""
     package_path = repo_root / "package.json"
     if package_path.is_file() and json.loads(package_path.read_text(encoding="utf-8")).get("version") == version:
         path = repo_root / "dist" / "v5" / "atelier.mcpb"
         if not path.is_file():
-            raise FileNotFoundError("Build the matching v5 MCP bundle first: npm run build")
+            raise FileNotFoundError("Build the matching Node MCP bundle first: npm run build")
         archive_bytes = path.read_bytes()
         with zipfile.ZipFile(io.BytesIO(archive_bytes), "r") as zf:
             names = sorted(zf.namelist())
             manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
             entry = manifest.get("server", {}).get("entry_point")
             if manifest.get("version") != version or manifest.get("server", {}).get("type") != "node":
-                raise ValueError("Staged v5 MCP bundle has a mismatched manifest")
+                raise ValueError("Staged Node MCP bundle has a mismatched manifest")
             if not isinstance(entry, str) or entry not in names:
-                raise ValueError("Staged v5 MCP bundle is missing its Node entry point")
+                raise ValueError("Staged Node MCP bundle is missing its Node entry point")
         return archive_bytes, hashlib.sha256(archive_bytes).hexdigest(), names
     return build_mcpb_bytes(repo_root, version)
 
@@ -288,7 +288,7 @@ def verify_mcpb_isolated(archive_bytes: bytes, expected_version: str) -> None:
         if manifest.get("server", {}).get("type") == "node":
             node = shutil.which("node")
             if not node:
-                raise RuntimeError("Node.js is required to verify the v5 MCP bundle")
+                raise RuntimeError("Node.js is required to verify the MCP bundle")
             proc = subprocess.run(
                 [node, str(entry_point), "--self-test", "--stdio-smoke-test"],
                 cwd=str(tmpdir),
@@ -300,7 +300,7 @@ def verify_mcpb_isolated(archive_bytes: bytes, expected_version: str) -> None:
             )
             if proc.returncode != 0:
                 raise RuntimeError(
-                    f"Isolated v5 MCP self/stdio test failed (rc={proc.returncode}):\n"
+                    f"Isolated Node MCP self/stdio test failed (rc={proc.returncode}):\n"
                     f"stdout:\n{proc.stdout}\nstderr:\n{proc.stderr}"
                 )
             return
@@ -424,7 +424,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--check-server-json",
         action="store_true",
-        help="Deterministically rebuild in-memory (no disk artifacts) and verify server.json matches.",
+        help="Check server.json against the staged Node bundle or the version-specific Python build.",
     )
     parser.add_argument(
         "--verify",
@@ -461,7 +461,7 @@ def main() -> int:
             if len(archive_bytes) >= 256_000:
                 raise ValueError(f"Bundle exceeds size limit ({len(archive_bytes):,} bytes)")
             if release_mcpb_bytes(repo_root, version)[0] != archive_bytes:
-                raise ValueError("Rebuilding the bundle produced different bytes")
+                raise ValueError("Bundle changed between verification reads")
             verify_mcpb_isolated(archive_bytes, version)
         print(
             f"OK: server.json is in sync with deterministic atelier.mcpb v{version} "

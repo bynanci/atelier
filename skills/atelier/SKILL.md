@@ -63,7 +63,7 @@ Load **only** the file or tool needed for the current turn:
 
 ## No-Shell / Cloud-Sandbox Fallback
 
-When shell tools or MCP are unavailable, switch automatically to **Direct-Read Backstage Mode**:
+If the installed Skill lacks Node entry points (including source-only installs), or shell tools or MCP are unavailable, use **Direct-Read Backstage Mode**.
 
 1. Start from the user's words (`references/description-to-painting.md`); emotion cues in `references/emotions/emotion-tensions.md` are optional.
 2. Scan `references/canon-index.md`, `references/artists-and-thinking.md`, or `references/curatorial-pairings.md` to pick **1–3** relevant works (or none in Mode A).
@@ -72,8 +72,8 @@ When shell tools or MCP are unavailable, switch automatically to **Direct-Read B
 
 ## Deterministic Output Audit
 
-When shell access exists, lint drafted responses instead of relying on prose memory:
+Use the packaged linter when its file and Node.js 18+ are available.
 
 `node scripts/lint_output.js --response - --mode a|b [--prompt "..."] [--has-user-artifact]`
 
-In no-shell environments, verify against `references/anti-slop-doctrine.md` and `references/rights-and-citations.md`.
+Without the linter, verify against `references/anti-slop-doctrine.md` and `references/rights-and-citations.md`.

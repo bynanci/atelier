@@ -54,7 +54,7 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Build v5 artifacts before validating MCPB metadata
+      - name: Build v6 artifacts before validating MCPB metadata
         run: |
           npm ci
           npm run build
@@ -121,7 +121,7 @@ jobs:
           cache: npm
       - run: python3 -m pip install --disable-pip-version-check -r tests/requirements-browser.txt
       - run: python3 scripts/build_studio.py
-      - name: Build the v5 wet-field browser bundle
+      - name: Build the v6 wet-field browser bundle
         run: |
           npm ci
           npm run build
