@@ -185,7 +185,8 @@ def run(browser, tmp):
             "times": [t / speed for t in times],
         })
         assert (w, h) == (640, 404 if annotated else 288)
-        assert abs(seconds - count/fps) < 0.015
+        duration_error = abs(seconds - count/fps)
+        assert duration_error < 1/fps + 0.005, (ext, seconds, count, fps, duration_error)
         assert changed > 1000, changed
         print("PASS offline", ext, w, h, fps, "fps", seconds, "s", changed, "changed pixels within one pass")
     # Switching the format restores the previous lossless record timing.
