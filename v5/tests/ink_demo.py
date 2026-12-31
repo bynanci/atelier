@@ -9,10 +9,9 @@ import csv
 import hashlib
 import json
 from pathlib import Path
-import shutil
 import zlib
 from playwright.sync_api import sync_playwright
-from ink_video import ROOT, SETUP, WORKS, crop, decoded
+from ink_video import ROOT, SETUP, WORKS, browser_option, chromium, crop, decoded
 
 WORK = WORKS[1]
 SOURCE = SETUP + r"""
@@ -108,8 +107,7 @@ def excerpt(page,rows,avc,vp9,revised):
 
 def run(args):
     errors=[]
-    with sync_playwright() as pw, pw.chromium.launch(
-            executable_path=shutil.which("google-chrome") or shutil.which("chromium")) as browser:
+    with sync_playwright() as pw, chromium(pw, args.playwright) as browser:
         avc=read_study(args.h264,"mp4","h264",browser)
         vp9=read_study(args.vp9,"webm","vp9",browser)
         revised=read_study(args.revised,"mp4","h264",browser)
@@ -144,4 +142,5 @@ if __name__=="__main__":
     cli.add_argument("vp9",type=Path,help="directory from ink_video.py")
     cli.add_argument("revised",type=Path,help="candidate folder from ink_video.py --avc")
     cli.add_argument("--out",type=Path,help="create a new HTML copy instead of comparing")
+    browser_option(cli)
     run(cli.parse_args())

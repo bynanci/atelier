@@ -313,6 +313,7 @@
           ]
         }
       },
+      "sha256": "584c2b389ad93cfa163a8fd91c55942c4739b9311927346f97b0181a2b259846",
       "format": "mp4",
       "codec": "av1",
       "mode": "quantizer",
@@ -718,7 +719,8 @@
         "maxPtsErrorUs": 0,
         "packetCount": 29,
         "containerSeconds": 4.863333
-      }
+      },
+      "repeatSha256": "584c2b389ad93cfa163a8fd91c55942c4739b9311927346f97b0181a2b259846"
     },
     {
       "name": "2-auto-sound.webm",
@@ -1027,6 +1029,7 @@
           ]
         }
       },
+      "sha256": "ba5f79a7b2101b1c1214a33ccb6fce5c7520b85bbface80aa8d62108d5a05d3c",
       "format": "webm",
       "codec": "vp9",
       "mode": "quantizer",
@@ -1199,7 +1202,7 @@
               "quantizer": 0
             }
           },
-          "queue": 3
+          "queue": 4
         },
         {
           "pts": 2266667,
@@ -1423,14 +1426,15 @@
         }
       ],
       "inspection": {
-        "size": 17427,
+        "size": 17416,
         "maxPtsErrorUs": 333,
         "packetCount": 29,
         "containerSeconds": 4.88,
         "activePeak": 0.04888957366347313,
         "waitPeak": 4.046300148274895e-07,
         "pcmSeconds": 4.8735
-      }
+      },
+      "repeatSha256": "ba5f79a7b2101b1c1214a33ccb6fce5c7520b85bbface80aa8d62108d5a05d3c"
     },
     {
       "name": "3-avc1-silent.mp4",
@@ -1739,6 +1743,7 @@
           ]
         }
       },
+      "sha256": "b9c5338707f3479f926df1a51798e3348829daa348a2c4f2919b337d833dc5ae",
       "format": "mp4",
       "codec": "avc",
       "mode": "variable",
@@ -2077,7 +2082,8 @@
         "maxPtsErrorUs": 0,
         "packetCount": 29,
         "containerSeconds": 4.863333
-      }
+      },
+      "repeatSha256": "b9c5338707f3479f926df1a51798e3348829daa348a2c4f2919b337d833dc5ae"
     },
     {
       "name": "4-vp09-silent.mp4",
@@ -2386,6 +2392,7 @@
           ]
         }
       },
+      "sha256": "215c2fad45d7234465df7a54af84181b80a69f71f01ae6611edfc42d510c80b9",
       "format": "mp4",
       "codec": "vp9",
       "mode": "quantizer",
@@ -2806,7 +2813,8 @@
         "maxPtsErrorUs": 0,
         "packetCount": 29,
         "containerSeconds": 4.863333
-      }
+      },
+      "repeatSha256": "215c2fad45d7234465df7a54af84181b80a69f71f01ae6611edfc42d510c80b9"
     },
     {
       "name": "5-auto-sound.mp4",
@@ -3115,6 +3123,7 @@
           ]
         }
       },
+      "sha256": "dd4e72f6d65d6af0bc9108758dda4d2aef3022a6abc9906d908688ee19e04e1c",
       "format": "mp4",
       "codec": "av1",
       "mode": "quantizer",
@@ -3518,7 +3527,8 @@
         "activePeak": 0.04888957366347313,
         "waitPeak": 4.046300148274895e-07,
         "pcmSeconds": 4.8735
-      }
+      },
+      "repeatSha256": "dd4e72f6d65d6af0bc9108758dda4d2aef3022a6abc9906d908688ee19e04e1c"
     },
     {
       "name": "6-av01-silent.webm",
@@ -3749,7 +3759,7 @@
                 253
               ],
               "digest": 2328316868,
-              "shown": null
+              "shown": 0
             },
             {
               "t": 2.65,
@@ -3827,6 +3837,7 @@
           ]
         }
       },
+      "sha256": "448ad56fd65ffe7f56a8ab1a295d74ddab1ec4f30a9aba16fb8de28ad00cd822",
       "format": "webm",
       "codec": "av1",
       "mode": "quantizer",
@@ -4233,11 +4244,12 @@
         }
       ],
       "inspection": {
-        "size": 2518,
+        "size": 2507,
         "maxPtsErrorUs": 333,
         "packetCount": 29,
         "containerSeconds": 4.863
-      }
+      },
+      "repeatSha256": "448ad56fd65ffe7f56a8ab1a295d74ddab1ec4f30a9aba16fb8de28ad00cd822"
     }
   ],
   "webmTiming": {
@@ -4393,7 +4405,7 @@
     "context": "file",
     "status": "Exported \u00b7 vp9 + opus \u00b7 41 frames",
     "file": "brush-sound.webm",
-    "bytes": 410229,
+    "bytes": 410218,
     "microphoneRequests": 0
   }
 }

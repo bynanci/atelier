@@ -38,6 +38,7 @@ export interface Multiplexer {
  BufferTarget:new()=>{buffer:ArrayBuffer}
  Output:new(options:{target:object,format:object})=>{
    state:string,start():Promise<void>,addVideoTrack(source:object):void,addAudioTrack(source:object):void,
+   setMetadataTags(tags:{creationTime:null}):void,
    finalize():Promise<void>,cancel():Promise<void>
  }
  Mp4OutputFormat:new(options:{fastStart:false|'in-memory'})=>object
@@ -189,6 +190,14 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
       : new M.WebMOutputFormat();
   }
 
+  function movieOutput(M:Multiplexer, target:object, format:string, stream=false) {
+    const output = new M.Output({target,format:container(M,format,stream)});
+    // An unset tag writes the local wall clock to MP4 headers or WebM
+    // DateUTC. Omit it explicitly. Packet times still come from the log.
+    output.setMetadataTags({creationTime:null});
+    return output;
+  }
+
   async function profile(format:string, width:number, height:number, fps:number, signal?:AbortSignal) {
     if (!globalThis.VideoEncoder || !globalThis.VideoFrame) return null;
     const M = await muxer();
@@ -204,7 +213,7 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
         if (!await supported.get(codec)) return false;
         checkAbort(signal);
         const target = new M.BufferTarget();
-        const output = new M.Output({target,format:container(M,format)});
+        const output = movieOutput(M,target,format);
         const source = new M.EncodedVideoPacketSource(codec);
         output.addVideoTrack(source);
         const test = Object.assign(document.createElement('canvas'), {width,height});
@@ -258,7 +267,7 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
           chunkSize: 1 << 20,
         })
       : new M.BufferTarget();
-    const output = new M.Output({target, format:container(M,format,!!stream)});
+    const output = movieOutput(M,target,format,!!stream);
     const source = new M.EncodedVideoPacketSource(selected.codec);
     // A frameRate here quantizes each packet back onto a CFR grid.
     output.addVideoTrack(source);

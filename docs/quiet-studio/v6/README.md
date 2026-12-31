@@ -20,17 +20,17 @@
 
 | 編碼條件 | 筆停 / 1,443 | 最長 ms | 紙變 / 1,447 | 紙平均差 | 等候變動 / 1,039 | bytes |
 |---|---:|---:|---:|---:|---:|---:|
-| [VP9 對照](control.csv) | 0 | 0 | 1,443 | 0.520308 | 0 | 17,880,872 |
-| [VP9 Q0](video.csv) | 0 | 0 | 0 | 0 | 0 | 8,203,285 |
+| [VP9 對照](control.csv) | 0 | 0 | 1,443 | 0.520308 | 0 | 17,880,806 |
+| [VP9 Q0](video.csv) | 0 | 0 | 0 | 0 | 0 | 8,203,219 |
 | [AV1 對照](control.csv) | 56 | 100 | 52 | 0.023310 | 0 | 2,890,032 |
 | [AV1 Q14](video.csv) | 2 | 16.667 | 73 | 0.003728 | 0 | 4,923,420 |
 | [H.264 對照](control.csv) | 241 | 216.667 | 45 | 0.019029 | 0 | 1,923,317 |
 | [H.264 逐幀獨立編碼，加 detail](h264-detail.csv) | 78 | 183.333 | 0 | 0 | 0 | 6,619,842 |
 | [H.264 逐幀獨立編碼，無提示](h264.csv) | 17 | 33.334 | 0 | 0 | 0 | 23,110,978 |
 
-對照組用兩秒關鍵幀間隔、不指定內容提示，AV1 / VP9 用 Q18。實驗依序從[范寬 30 fps 的初篩](sweep.csv)、[三份作品的 Q0 複測](q0.csv)到 [AV1 其他檔位](tune-av1.csv)。VP9 在這一組使用 Q0 後，空紙變動和檔案大小一起下降。AV1 的 Q14 比 Q18 少停筆，但出現細微亮度變動的次數增加。Q16 在這批觀察值與 Q14 相同，Q12 與 Q10 各有 315 次空紙變動，調低 Q 並不保證每項指標都會改善。測試用亮度一致也無法推出 RGB 或原檔位元組一致。
+對照組用兩秒關鍵幀間隔、不指定內容提示，AV1 / VP9 用 Q18。實驗依序從[范寬 30 fps 的初篩](sweep.csv)、[三份作品的 Q0 複測](q0.csv)到 [AV1 其他檔位](tune-av1.csv)。VP9 在這一組使用 Q0 後，空紙變動和檔案大小一起下降。AV1 的 Q14 比 Q18 少停筆，但出現細微亮度變動的次數增加。同一作品與幀率下，Q16 與 Q14 產出的檔案逐位元組相同。Q12 與 Q10 也相同，各有 315 次空紙變動。調低 Q 並不保證每項指標都會改善。測試用亮度一致也無法推出 RGB 或原檔位元組一致。
 
-**A**　[馬遠 60 fps 的位元率複測](rates.csv)把 H.264 調到 6、12 和 16 Mbps。同一提示與關鍵幀策略下，三檔得到相同停格數。小畫布改用獨立影格後，再省略 `detail`，三份作品在兩種幀率下的停格都減少，總大小變成 3.49 倍。只在可變位元率 H.264 且像素數不超過 640 × 288 時套用。打開[放大鏡](lens.html)勾選「換成調整後的 H.264」，原本連續停住的 11 格中有 8 格重新出現變化。變化也可能來自編碼雜訊，所以保留了原始亮度與未調整樣本供逐格核對。
+**A**　[馬遠 60 fps 的位元率複測](rates.csv)把 H.264 調到 6、12 和 16 Mbps。固定提示與關鍵幀策略後，三檔連影片檔的 SHA-256 都相同。12 筆紀錄只有 4 份不同的輸出。小畫布改用獨立影格後，再省略 `detail`，三份作品在兩種幀率下的停格都減少，總大小變成 3.49 倍。只在可變位元率 H.264 且像素數不超過 640 × 288 時套用。打開[放大鏡](lens.html)勾選「換成調整後的 H.264」，原本連續停住的 11 格中有 8 格重新出現變化。變化也可能來自編碼雜訊，所以保留了原始亮度與未調整樣本供逐格核對。
 
 **B**　核對相同版本的 [Chromium 151 WebCodecs 實作](https://github.com/chromium/chromium/blob/151.0.7922.34/third_party/blink/renderer/modules/webcodecs/video_encoder.cc#L296-L303)，`detail` 和 `text` 都會選擇螢幕內容。[OpenH264 後端](https://github.com/chromium/chromium/blob/151.0.7922.34/media/video/openh264_video_encoder.cc#L46-L54) 為它選用不同於攝影內容的模式。這提供可驗證的機制解釋，但瀏覽器沒有揭露每次實際使用的編碼器，不能把效果推及其他平台。
 
@@ -42,6 +42,14 @@
 - 兩段 2.015 秒等待與兩次 400 ms 行筆的獨立控制片，共六種影音組合。由 Chromium 編碼，在 Chromium 151、Firefox 153、Playwright WebKit 26.5 各拖曳六次，共 108 次。合成筆尖聲測了 WebM 和 MP4 內的 Opus，畫室按鈕另匯出 41 幀，麥克風請求為零。未測到 AAC 的實機輸出。
 - 同一停頓反覆跳轉，Chromium 的 570 × 5 讀回區域個別 RGB 通道最多差 3/255。本輪可讀取的標準化 YUV 樣本最大差為 0，另兩個播放器的 RGB 最大差為 0。這是拖曳取樣，與上表的連續解碼分開解讀。Linux WebKit 的結果不代表 macOS 或 iOS Safari。
 - `VideoFrame` 直接接收已設定的 GPU canvas。一般 2D 合成可能需中轉。這兩條路徑均有樣本。[WebCodecs](https://www.w3.org/TR/webcodecs/#videoframe-interface) 沒有提供實體記憶體零拷貝證明。背壓分別限制待編碼輸入與尚未寫完的工作。失敗時仍可匯出本機 PNG。
+
+### 匯出時間與原跡時間
+
+**A**　同一個馬遠試筆以 12 種 H.264 設定重跑，畫面、檔案大小與播放時間都相同，原先 12 個檔案的 SHA-256 卻全部改變。[Mediabunny 1.66.8 的欄位定義](https://github.com/Vanilagy/mediabunny/blob/v1.66.8/src/metadata.ts#L60-L66)說明未指定建檔時間時會讀取當下時鐘。現在匯出明示 `creationTime: null`。[MP4](https://github.com/Vanilagy/mediabunny/blob/v1.66.8/src/isobmff/isobmff-muxer.ts#L282-L290) 將建檔與修改欄位置零，[WebM](https://github.com/Vanilagy/mediabunny/blob/v1.66.8/src/matroska/matroska-muxer.ts#L322-L338) 省略 DateUTC。兩者都沿用作品原本的落筆與等待時間，保留原始 JSONL。
+
+**A**　固定 Chromium 151.0.7922.34 軟體環境，各自從頭匯出八組共 123 支試筆，兩輪的 246 個檔案按組核對，大小與 SHA-256 全部相符。一輪 202,630,399 bytes，計有 69 個不同摘要。六種控制片另行重跑，逐檔比對 `sha256` 與 `repeatSha256`。跨驅動、瀏覽器版本及硬體編碼器的位元組一致性尚無依據。
+
+與[前次量測表](https://github.com/bynanci/atelier/tree/2f00ad2f73690713a4d08438c5ec324108a76f56fb72a313c116adf64667f4ce/docs/quiet-studio/v6)的原檔比對時，另以 ffprobe 逐一查核 41,795 個封包的內容摘要、長度、PTS、DTS、持續時間與旗標，全數相符。WebM 省下 11 bytes 的建檔時間。Q0 組最後一支 AV1 檔另少了 12 bytes，檢查 MP4 的 `stsc` 索引是從 12 筆變成 11 筆，樣本內容及播映時間都沒變。
 
 ### 在編碼前抓出黑畫面
 
@@ -113,25 +121,30 @@
 ```sh
 npm ci
 npm run build --prefix v5
+python3 -B v5/tests/test_ink_artifacts.py
 node --test v5/tests/video-evidence.test.mjs v5/tests/semantic-lint.test.mjs v5/tests/colour-distance.test.mjs
 node v5/tests/colour-distance.mjs /path/to/spectral.js
 node v5/tests/semantic-sensitivity.mjs
 python3 v5/tests/studio_v6.py
 python3 v5/tests/video_v6.py --inspect --matrix --gpu-reference --out measurements/players
 python3 v5/tests/video_v6.py --inspect --loopback-controls --out measurements/second-browser
-python3 v5/tests/ink_video.py measurements/auto
-python3 v5/tests/ink_video.py measurements/avc --avc
-python3 v5/tests/ink_video.py measurements/detail --avc --detail
-python3 v5/tests/ink_demo.py measurements/detail measurements/auto measurements/avc --out measurements/lens.html
-python3 v5/tests/ink_sweep.py measurements/control --control
-python3 v5/tests/ink_sweep.py measurements/sweep
-python3 v5/tests/ink_sweep.py measurements/q0 --confirm
-python3 v5/tests/ink_sweep.py measurements/tune-av1 --tune-av1
-python3 v5/tests/ink_sweep.py measurements/rates --rates
+python3 v5/tests/ink_video.py --playwright measurements/auto
+python3 v5/tests/ink_video.py --playwright measurements/avc --avc
+python3 v5/tests/ink_video.py --playwright measurements/detail --avc --detail
+python3 v5/tests/ink_demo.py --playwright measurements/detail measurements/auto measurements/avc --out measurements/lens.html
+python3 v5/tests/ink_sweep.py --playwright measurements/control --control
+python3 v5/tests/ink_sweep.py --playwright measurements/sweep
+python3 v5/tests/ink_sweep.py --playwright measurements/q0 --confirm
+python3 v5/tests/ink_sweep.py --playwright measurements/tune-av1 --tune-av1
+python3 v5/tests/ink_sweep.py --playwright measurements/rates --rates
+python3 v5/tests/verify_ink_runs.py measurements
+python3 v5/tests/ink_replay.py measurements --out measurements/replay.html
 ```
 
-`--gpu-reference` 使用鎖定的 Playwright Chromium，要求 GPU 直送與中轉都通過，畫室按鈕從單檔 `file:` 測試。第二條影片命令使用 PATH 中的 Chrome 或 Chromium，透過攔截的本機路徑開啟同一份 HTML 生成的典藏頁，沒有對外連線。在哪條路徑偵測到失敗由當下的環境決定。
+在 `ink_video.py`、`ink_sweep.py` 與 `ink_demo.py` 加上 `--playwright` 會使用 `tests/requirements-browser.txt` 指定的 Playwright 所搭配的 Chromium。首次安裝可執行 `python3 -m playwright install chromium firefox webkit`。`--gpu-reference` 使用鎖定的 Playwright Chromium，要求 GPU 直送與中轉都通過，畫室按鈕從單檔 `file:` 測試。第二條影片命令使用 PATH 中的 Chrome 或 Chromium，透過攔截的本機路徑開啟同一份 HTML 生成的典藏頁，沒有對外連線。在哪條路徑偵測到失敗由當下的環境決定。
 
-輸出請用新目錄。`ink_demo.py` 省略 `--out` 時會和這份樣本逐位元組核對。調整瀏覽器、色彩轉換、媒體編碼器或封裝版本都可能改變影片或檔案摘要。先核對環境、時間戳與量測窗口，再解讀差異。`studio_v6.py --benchmark` 保留給實體 GPU，`--software-benchmark` 只作軟體診斷。模型實驗與權重摘要請見原始碼的 `v5/optional/semantic-lint/README.md`，工具包內對應 `optional/semantic-lint/README.md`。
+輸出請用新目錄。要比較兩輪，將上述八組試筆命令的輸出目錄從 `measurements/` 改成 `repeat/` 再跑一次，然後執行 `python3 v5/tests/verify_ink_runs.py measurements repeat`。驗證器核對兩份表格及 246 個影片檔實際的長度與 SHA-256。`ink_demo.py` 省略 `--out` 時會和這份樣本逐位元組核對。調整瀏覽器、色彩轉換、媒體編碼器或封裝版本都可能改變影片或檔案摘要。先核對環境、時間戳與量測窗口，再解讀差異。`studio_v6.py --benchmark` 保留給實體 GPU，`--software-benchmark` 只作軟體診斷。模型實驗與權重摘要請見原始碼的 `v5/optional/semantic-lint/README.md`，工具包內對應 `optional/semantic-lint/README.md`。
+
+`ink_replay.py` 只需要 Python 標準庫與 `auto`、`avc`、`detail` 三組裡的四個馬遠 60 fps 原檔。它先核對大小、SHA-256 與放大鏡來源，再把影片裝進一份可離線開啟的 `replay.html`。換編碼時會停在原播放位置。瀏覽器無法播放某一種影片時，仍可檢查內嵌的亮度取樣。播放器以秒跳轉，精確的逐格比較請用放大鏡。
 
 **C**　下一個可證偽的問題是，較少停格是否真的使人更容易認出自己筆尖的轉折。先由創作者挑選一段自願提供的筆跡，保留原始版本，另在本機隨機交換兩份編碼副本的左右位置。把「哪段像我的手」「無法分辨」「都不像」和「想保留哪一段空白」分開記錄。若辨識未改善、選項主要跟畫面位置有關、或新增的筆毫遮住原跡，就保留手繪與原始回放，不把模擬模式設成預設。本輪尚無真人結果。

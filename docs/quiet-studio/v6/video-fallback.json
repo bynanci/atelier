@@ -133,6 +133,7 @@
           ]
         }
       },
+      "sha256": "ce745a113621929f2006e93a8b0b40cd701615f46aceb60d8d30057109094528",
       "format": "mp4",
       "codec": "av1",
       "mode": "quantizer",
@@ -669,6 +670,7 @@
           ]
         }
       },
+      "sha256": "ed683a0da2ed42f34e62c3d41fa6018104d9b57722a09ccd56b3fa2b50a120a9",
       "format": "webm",
       "codec": "vp9",
       "mode": "quantizer",
@@ -852,7 +854,7 @@
               "quantizer": 0
             }
           },
-          "queue": 3
+          "queue": 4
         },
         {
           "pts": 2300000,
@@ -874,7 +876,7 @@
               "quantizer": 0
             }
           },
-          "queue": 1
+          "queue": 4
         },
         {
           "pts": 2366667,
@@ -929,7 +931,7 @@
               "quantizer": 0
             }
           },
-          "queue": 1
+          "queue": 2
         },
         {
           "pts": 4466667,
@@ -940,7 +942,7 @@
               "quantizer": 0
             }
           },
-          "queue": 2
+          "queue": 3
         },
         {
           "pts": 4500000,
@@ -951,7 +953,7 @@
               "quantizer": 0
             }
           },
-          "queue": 3
+          "queue": 4
         },
         {
           "pts": 4533333,
@@ -1028,7 +1030,7 @@
               "quantizer": 0
             }
           },
-          "queue": 1
+          "queue": 4
         },
         {
           "pts": 4766667,
@@ -1065,7 +1067,7 @@
         }
       ],
       "inspection": {
-        "size": 17419,
+        "size": 17408,
         "maxPtsErrorUs": 333,
         "packetCount": 29,
         "containerSeconds": 4.88,
@@ -1217,7 +1219,7 @@
     "context": "local route",
     "status": "Exported \u00b7 vp9 + opus \u00b7 41 frames",
     "file": "brush-sound.webm",
-    "bytes": 434976,
+    "bytes": 434965,
     "microphoneRequests": 0
   }
 }

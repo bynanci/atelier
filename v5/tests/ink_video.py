@@ -87,8 +87,10 @@ def measure(path,reference,fps):
     rows=reference["rows"]
     frames=json.loads(subprocess.check_output([
         "ffprobe","-v","error","-threads","2","-show_entries",
-        "stream=codec_name,width,height:frame=best_effort_timestamp_time","-of","json",str(path)]))
+        "stream=codec_name,width,height:frame=best_effort_timestamp_time:stream_tags=creation_time:format_tags=creation_time","-of","json",str(path)]))
     stream,=frames["streams"]
+    for item in (stream,frames.get("format",{})):
+        assert "creation_time" not in item.get("tags",{}), "Unexpected export wall clock"
     timestamps=[round(1e6*float(r["best_effort_timestamp_time"])) for r in frames["frames"]]
     assert len(timestamps)==len(rows) and (stream["width"],stream["height"])==(640,288)
     error=max(abs(t-r["pts"]) for t,r in zip(timestamps,rows))
@@ -141,8 +143,21 @@ def measure(path,reference,fps):
                 sha256=hashlib.sha256(path.read_bytes()).hexdigest())
 
 
+def chromium(pw, use_playwright):
+    # Do not silently prefer an unrelated system installation when the
+    # study requests the shell paired with tests/requirements-browser.txt.
+    path = None if use_playwright else shutil.which("google-chrome") or shutil.which("chromium")
+    return pw.chromium.launch(executable_path=path)
+
+
+def browser_option(parser):
+    parser.add_argument("--playwright", action="store_true",
+                        help="Use Playwright's bundled Chromium instead of searching PATH.")
+
+
 def main():
     cmd=argparse.ArgumentParser(description=__doc__)
+    browser_option(cmd)
     cmd.add_argument("out",type=Path)
     cmd.add_argument("--quick",action="store_true")
     cmd.add_argument("--avc",action="store_true",help="force the H.264 fallback instead of normal probes")
@@ -152,7 +167,7 @@ def main():
         cmd.error("--detail compares the --avc fallback only")
     cli.out.mkdir(parents=True,exist_ok=False)
     errors=[]
-    with sync_playwright() as pw, pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium")) as browser:
+    with sync_playwright() as pw, chromium(pw, cli.playwright) as browser:
         page=browser.new_page(offline=True)
         page.on("request",lambda req: errors.append(req.url) if req.url.startswith(("http:","https:")) else None)
         page.on("pageerror",lambda error:errors.append(str(error)))

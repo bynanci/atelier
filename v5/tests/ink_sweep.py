@@ -2,9 +2,8 @@
 import argparse
 import csv
 from pathlib import Path
-import shutil
 from playwright.sync_api import sync_playwright
-from ink_video import ROOT, ENCODE, WORKS, measure
+from ink_video import ROOT, ENCODE, WORKS, browser_option, chromium, measure
 
 OVERRIDE=r"""({hint,q,intra,bitrate})=>{
   const orig=VideoEncoder.prototype,keys=new WeakMap()
@@ -65,10 +64,10 @@ def profiles(experiment):
             yield codec,WORKS[0],30,hint,q,intra
 
 
-def run(folder,experiment):
+def run(folder,experiment,use_playwright=False):
     folder.mkdir(parents=True,exist_ok=False)
     errors=[]
-    with sync_playwright() as pw, pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium")) as browser:
+    with sync_playwright() as pw, chromium(pw, use_playwright) as browser:
         with (folder/"video.csv").open("x",encoding="utf-8",newline="") as f:
             writer=None
             for j,(codec,work,fps,hint,q,intra) in enumerate(profiles(experiment)):
@@ -109,5 +108,6 @@ if __name__=="__main__":
                        help="compare Q12, Q10 and Q16 across all three studies")
     group.add_argument("--rates",dest="experiment",action="store_const",const="rates",
                        help="test the effect of bitrate, detail and intra frames on Ma Yuan at 60 fps")
+    browser_option(cli)
     args=cli.parse_args()
-    run(args.directory,args.experiment)
+    run(args.directory,args.experiment,args.playwright)

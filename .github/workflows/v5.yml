@@ -73,6 +73,8 @@ jobs:
         run: node scripts/check-release-consistency.mjs
       - run: npm test
       - run: python -B v5/tests/install.py
+      - name: Verify offline film comparisons and reject mutated evidence
+        run: python -B v5/tests/test_ink_artifacts.py
       - name: Enforce the 256,000-byte MCPB budget and verify its launchers
         run: python scripts/build_mcpb.py --check-server-json --verify
       - name: Compare motion, logs and 912 PNGs and repeat the build

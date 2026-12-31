@@ -59,6 +59,24 @@ test('published video comparisons use the same moving tips, blank controls and w
   }
 })
 
+test('independently recorded copies of the same profile share stable movie bytes', () => {
+  const automatic = table('video')
+  const target = (rows, ref) =>
+    rows.filter(r => r.work===ref.work && r.fps===ref.fps && r.codec===ref.codec)
+  for (const ref of table('q0').filter(r=>r.codec==='vp9')) {
+    const same = target(automatic,ref)
+    assert.deepEqual(same.map(r=>r.scale),['1','2'])
+    for (const r of same) assert.equal(r.sha256,ref.sha256)
+  }
+  const rates = table('rates')
+  for (const hint of ['','detail']) for (const intra of ['False','True']) {
+    const same = rates.filter(r=>r.hint===hint && r.intra===intra)
+    assert.deepEqual(same.map(r=>r.bitrate),['6000000','12000000','16000000'])
+    assert.equal(new Set(same.map(r=>r.sha256)).size,1)
+  }
+  assert.equal(new Set(rates.map(r=>r.sha256)).size,4)
+})
+
 test('offline loupe preserves the three movie digests and recomputes all four luma planes', () => {
   const lens = contents('lens.html')
   assert.match(lens, /<link rel="icon" href="data:image\//)
@@ -106,6 +124,8 @@ test('every measured seek has its own player observation and its original VFR wa
   assert.equal(r.controls.microphoneRequests,0)
   assert.ok(r.webmTiming.naiveCollisions>0 && r.webmTiming.maxShiftUs < 1000)
   for (const m of r.movies) {
+    assert.match(m.sha256,/^[0-9a-f]{64}$/)
+    assert.equal(m.repeatSha256,m.sha256)
     assert.equal(m.pts[0],0)
     assert.equal(m.duration[0],2015000)
     assert.ok(m.inspection.maxPtsErrorUs<1000)

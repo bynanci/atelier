@@ -6,6 +6,7 @@ ffprobe and ffmpeg. All requests are intercepted and the inputs are synthetic.
 """
 import argparse
 import base64
+import hashlib
 import json
 import shutil
 import struct
@@ -328,7 +329,8 @@ def check_controls(browser, folder, errors, inspect, loopback):
     assert page.evaluate("micCalls")==0
     if inspect:
         probe=json.loads(subprocess.check_output([
-            "ffprobe","-v","error","-show_entries","stream=codec_name,codec_type","-of","json",str(path)]))
+            "ffprobe","-v","error","-show_entries","stream=codec_name,codec_type:stream_tags=creation_time:format_tags=creation_time","-of","json",str(path)]))
+        check_no_clock(probe)
         assert [s["codec_name"] for s in probe["streams"] if s["codec_type"]=="audio"]==["opus"]
         pcm=subprocess.check_output(["ffmpeg","-v","error","-i",str(path),"-map","0:a","-f","s16le","-"])
         assert len(pcm)>48000 and any(pcm)
@@ -337,13 +339,19 @@ def check_controls(browser, folder, errors, inspect, loopback):
     return {"context":"local route" if loopback else "file","status":status,"file":path.name,"bytes":path.stat().st_size,"microphoneRequests":0}
 
 
+def check_no_clock(probe):
+    for item in [*probe["streams"],probe.get("format",{})]:
+        assert "creation_time" not in item.get("tags",{}),"Unexpected export wall clock"
+
+
 def inspect_movie(path,rec):
     """Check the mux itself, independently of the JS frame planner."""
     result = subprocess.check_output([
         "ffprobe","-loglevel","error","-show_entries",
-        "stream=index,codec_type,codec_name:packet=stream_index,pts_time:format=duration",
+        "stream=index,codec_type,codec_name:packet=stream_index,pts_time:format=duration:stream_tags=creation_time:format_tags=creation_time",
         "-of","json",str(path)])
     probe=json.loads(result)
+    check_no_clock(probe)
     stream=next(t for t in probe["streams"] if t["codec_type"]=="video")
     assert stream["codec_name"]=={"av1":"av1","avc":"h264","vp9":"vp9"}[rec["codec"]]
     pts=sorted(round(1e6*float(p["pts_time"])) for p in probe["packets"] if p["stream_index"]==stream["index"])
@@ -453,6 +461,7 @@ def run(folder, inspect, matrix, require_gpu=False, loopback=False):
                 data=rec.pop("data")
                 path=folder/name
                 path.write_bytes(base64.b64decode(data,validate=True))
+                entry["sha256"]=hashlib.sha256(path.read_bytes()).hexdigest()
                 entry.update(rec)
                 artifacts.append((entry,data))
                 if inspect:
@@ -463,6 +472,18 @@ def run(folder, inspect, matrix, require_gpu=False, loopback=False):
                     check_playback(played)
                 print("PASS",name,rec["path"],rec["codec"],rec["mode"],rec["audio"],
                       len(rec["pts"]),"frames",played.get("seconds",played.get("failure")),flush=True)
+            # Repeat after all seeks on the pinned software reference only.
+            # Container timestamps must not depend on the export wall clock.
+            if require_gpu:
+                for entry, (fmt,sound,gpu,force) in zip(report["movies"],cases,strict=True):
+                    if "unavailable" in entry:
+                        continue
+                    repeat=page.evaluate(ENCODE,dict(format=fmt,audio=sound,gpu=gpu,force=force))
+                    check_calls(repeat,sound,gpu,True)
+                    digest=hashlib.sha256(base64.b64decode(repeat["data"],validate=True)).hexdigest()
+                    assert digest==entry["sha256"],(entry["name"],digest,entry["sha256"])
+                    entry["repeatSha256"]=digest
+                    print("PASS second export",entry["name"],digest,flush=True)
             report["controls"]=check_controls(browser,folder,errors,inspect,loopback)
             assert not errors,errors
         if matrix:
