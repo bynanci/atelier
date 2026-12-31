@@ -178,6 +178,8 @@ def run(browser, tmp):
         assert frame_count, estimate.inner_text()
         count = int(frame_count.group(1))
         data = save(page, tmp/f"replay.{ext}")
+        exported = page.locator(".ar-export [role='status']").inner_text()
+        assert f"{count} frames" in exported, (ext, estimate.inner_text(), exported)
         assert len(data) > 3000
         assert b"ftyp" == data[4:8] if ext == "mp4" else data.startswith(b"\x1aE\xdf\xa3")
         w, h, seconds, changed = page.evaluate(PLAY, {
