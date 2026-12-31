@@ -1,3 +1,4 @@
+import { readReceipt, rootBytes } from './receipt.js'
 import type { SealedLog } from './chronicle.js'
 /** A single STORE-only RO-Crate/BagIt writer for Node and the two studio pages. */
 type Bytes = Uint8Array<ArrayBuffer>
@@ -60,6 +61,7 @@ export function archive({ chronicle: C, surface: F, recorder: { crc32, fields } 
     for (const [key, v] of Object.entries(files))
       check(Object.hasOwn(types, key) && v instanceof Uint8Array && v.length && v.length <= C.MAX_BYTES)
     const log = await C.deserialize(text(files['chronicle.jsonl']))
+    if (files['chronicle.ots']) readReceipt(files['chronicle.ots'], await C.digest256(rootBytes(log.root)))
     let surface = null
     if (files['surface.json']) {
       const raw = text(files['surface.json'])

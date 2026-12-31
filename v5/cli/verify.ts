@@ -32,6 +32,7 @@ export async function main(args: string[]) {
       'expected-root': { type: 'string' },
       signed: { type: 'string' },
       ots: { type: 'string' },
+      'expected-ots-sha256': { type: 'string' },
       'ots-bin': { type: 'string' },
       'self-test': { type: 'boolean' },
       'replay-data': { type: 'boolean' },
@@ -39,7 +40,7 @@ export async function main(args: string[]) {
     },
   })
   if (v.help) {
-    console.log('verify_chronicle_chain FILE [--expected-root SHA256] [--signed PNG] [--ots FILE.ots [--ots-bin PATH]] | --self-test')
+    console.log('verify_chronicle_chain FILE [--expected-root SHA256] [--signed PNG] [--ots FILE.ots [--expected-ots-sha256 DIGEST] [--ots-bin PATH]] | --self-test')
     return 0
   }
   if (v['self-test'] && args.length === 1) {
@@ -49,7 +50,7 @@ export async function main(args: string[]) {
   if (positionals.length !== 1 || v['self-test']) throw Error('Choose a JSONL file')
   if (v.signed !== undefined && (!v.signed.trim() || v['replay-data']))
     throw Error('Signature verification requires a file and cannot be combined with replay export')
-  if ((v.ots !== undefined && (!v.ots.trim() || v['replay-data'])) || (v['ots-bin'] && !v.ots))
+  if ((v.ots !== undefined && (!v.ots.trim() || v['replay-data'])) || ((v['ots-bin'] !== undefined || v['expected-ots-sha256'] !== undefined) && !v.ots))
     throw Error('OTS receipt verification requires --ots FILE.ots and cannot be combined with replay export')
   if (v['expected-root'] !== undefined && !/^[0-9a-f]{64}$/.test(v['expected-root']))
     throw Error('Expected a lowercase SHA-256 digest')
@@ -73,7 +74,7 @@ export async function main(args: string[]) {
         throw Error('Check the embedded credential and the replay.')
     }
     const timestamp = v.ots
-      ? verifyReceipt(log.root, v.ots, v['ots-bin'] || 'ots')
+      ? verifyReceipt(log.root, v.ots, v['ots-bin'] || 'ots', v['expected-ots-sha256'])
       : 'INTERNAL_CHAIN_ONLY'
     if (timestamp === 'INTERNAL_CHAIN_ONLY' && !v.signed && v['expected-root'] === undefined)
       console.log('Internal consistency only. An unsigned seal can be recomputed.')

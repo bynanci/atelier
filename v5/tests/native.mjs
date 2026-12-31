@@ -148,6 +148,23 @@ function provenance() {
   const verify = scripts + 'verify_chronicle_chain.js'
   assert.match(String(run(verify, [log, '--signed', 'replay.png'])), /OK 19 strokes/)
   run(verify, [log, '--signed', 'draft.png'], false)
+  for (const [provider, label, policy] of [
+    ['dhash64', 'dev.bynanci.atelier.soft-binding', 'allowed'],
+    ['iscc', 'c2pa.soft-binding', 'constrained'],
+  ]) {
+    const name = provider + '.png'
+    const command = ['--chronicle', log, '--out', name, ...flags, '--soft-binding', provider, '--tdm-policy', policy]
+    if (policy === 'constrained') {
+      run(sign, command, false)
+      assert.equal(existsSync(join(cwd, name)), false)
+      command.push('--tdm-constraint', '請先取得作者的書面授權')
+    }
+    assert.match(String(run(sign, command)), /no DRM/)
+    const file = readFileSync(join(cwd, name))
+    assert.ok(file.includes(label) && file.includes('cawg.training-mining') && !file.includes('cawg.identity'))
+    const verified = String(run(verify, [log, '--signed', name]))
+    assert.ok(verified.includes('CAWG TDM ' + policy) && verified.includes('signer trust unverified'))
+  }
   const changed = readFileSync(join(cwd, 'replay.png'))
   const i = changed.indexOf('algorithmicMedia')
   assert.ok(i > 0)
@@ -155,7 +172,7 @@ function provenance() {
   writeFileSync(join(cwd, 'changed.png'), changed)
   run(verify, [log, '--signed', 'changed.png'], false)
   assert.deepEqual(readFileSync(log), input)
-  console.log('PASS offline AI draft, signed replay, untrusted chain, tamper and overwrite rejection')
+  console.log('PASS offline AI draft, replay, CAWG policies, dHash and ISCC, untrusted chain, tamper and overwrite rejection')
 }
 
 try {

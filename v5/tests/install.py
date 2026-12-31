@@ -101,26 +101,59 @@ def verify(tmp):
     assert "INTERNAL_CHAIN_ONLY" in verification
     assert "--ots FILE.ots" in run(root,"verify_chronicle_chain.js","--help").decode()
     run(root,"verify_chronicle_chain.js",log,"--ots-bin","/missing/ots",code=2)
+    # Detached v1, SHA-256 of the raw 32-byte seal, append salt and hash.
+    # The following synthetic attestations exercise structure, never real time.
+    seal=bytes.fromhex(json.loads(log.read_bytes().splitlines()[-1])["sha256"])
+    header=bytes.fromhex("004f70656e54696d657374616d7073000050726f6f6600bf89e2e884e892940108")
+    prefix=header+hashlib.sha256(seal).digest()+b"\xf0\x02xy\x08"
+    calendar=b"https://calendar.invalid"
+    pending=b"\x00"+bytes.fromhex("83dfe30d2ef90c8e")+bytes([len(calendar)+1,len(calendar)])+calendar
+    block=bytes.fromhex("000588960d73d7190103a0f736")  # height 900000
+    receipt=tmp/"receipt.ots"
+    valid=prefix+pending
+    receipt.write_bytes(valid)
+    pin=hashlib.sha256(valid).hexdigest()
+    command=[log,"--ots",receipt,"--ots-bin","/missing/ots"]
+    assert b"OTS_PENDING_RECEIPT" in run(root,"verify_chronicle_chain.js",*command,"--expected-ots-sha256",pin)
+    run(root,"verify_chronicle_chain.js",*command,"--expected-ots-sha256","0"*64,code=1)
+    run(root,"verify_chronicle_chain.js",log,"--expected-ots-sha256",pin,code=2)
+    for bad in (b"synthetic receipt", b"x"+valid[1:], valid[:-1], valid+b"\x00",
+                header+b"x"*32+valid[len(header)+32:],prefix+b"\xff"+pending,
+                prefix+b"\xf0\x00"+pending, prefix+b"\x08"*256+pending, prefix+block):
+        receipt.write_bytes(bad)
+        run(root,"verify_chronicle_chain.js",*command,code=1)
     if os.name != "nt":
-        receipt=tmp/"receipt.ots"
-        receipt.write_bytes(b"synthetic OTS receipt")
-        for output, expected, code in [
-            ("Pending receipt", "OTS_PENDING_RECEIPT", 0),
-            ("Success! Bitcoin block 900000", "OTS_CONFIRMED_AT_BLOCK", 0),
-            ("unrecognized output", None, 1),
-        ]:
-            fake=tmp/"fake-ots"
+        fake=tmp/"fake-ots"
+        def stub(reply, code=0, proof=valid):
             fake.write_text(
                 f"#!{NODE}\nconst fs=require('node:fs'),path=require('node:path');\n"
-                "if(process.argv[2]!=='verify'||!fs.statSync(process.argv[3]).isFile())process.exit(3);\n"
-                "const root=path.join(path.dirname(process.argv[3]),'chronicle-root.sha256');\n"
-                "if(fs.statSync(root).size!==32)process.exit(4);\n"
-                f"console.log({json.dumps(output)});\n"
+                "const file=process.argv[3],root=path.join(path.dirname(file),'chronicle-root.sha256');\n"
+                f"if(fs.readFileSync(root).toString('hex')!=='{seal.hex()}')process.exit(4);\n"
+                "if(process.argv[2]==='stamp')"
+                f"fs.writeFileSync(root+'.ots', Buffer.from('{proof.hex()}','hex'));\n"
+                "else if(process.argv[2]!=='verify'||!fs.statSync(file).isFile())process.exit(3);\n"
+                f"console.error({json.dumps(reply)}); process.exit({code});\n"
             )
             fake.chmod(0o700)
-            out=run(root,"verify_chronicle_chain.js",log,"--ots",receipt,"--ots-bin",fake,code=code).decode()
-            if expected:
-                assert expected in out, out
+        stamp=tmp/"anchor.ots"
+        anchor=["--root",seal.hex(),"--anchor-ots","--out",stamp,"--ots-bin",fake]
+        stub("unexpected",proof=b"not a proof")
+        run(root,"anchor_chronicle.js",*anchor,code=2)
+        assert not stamp.exists()
+        stub("")
+        assert pin.encode() in run(root,"anchor_chronicle.js",*anchor)
+        assert stamp.read_bytes()==valid and Path(str(stamp)+".sha256").read_text().strip()==pin
+        run(root,"anchor_chronicle.js",*anchor,code=2)
+        stamp.write_bytes(valid[:-1]+b"s")  # still legal URI, broken companion pin
+        run(root,"verify_chronicle_chain.js",log,"--ots",stamp,code=1)
+        success="Success! Bitcoin block 900000 attests existence as of 2025-06-05 UTC"
+        receipt.write_bytes(prefix+b"\xff"+pending+block)
+        for output, rc, code in [(success,0,0),(success,1,1),(success.replace("900000","900001"),0,1),
+                                 ("Bitcoin block 900000 not found",0,1),("unknown",0,1)]:
+            stub(output,rc)
+            out=run(root,"verify_chronicle_chain.js",log,"--ots",receipt,"--ots-bin",fake,code=code)
+            assert (b"OTS_CONFIRMED_AT_BLOCK" in out)==(code==0)
+    receipt.write_bytes(valid)
     note=tmp/"附 註.txt"
     note.write_bytes("還沒畫完。\r\n".encode())
     png=root.parent/"assets/seal.png"
@@ -141,6 +174,18 @@ def verify(tmp):
     subprocess.run([sys.executable, "-B", DIST.parents[1]/"scripts/pack_atelier_archive.py",
                     "pack", oracle, *args], check=True, stdout=subprocess.DEVNULL)
     assert oracle.read_bytes()==book.read_bytes(), "v4 and v5 ZIP bytes differ"
+    stamped=tmp/"session.atelier"
+    run(root,cli,"pack",stamped,*args,"--attach","1",receipt)
+    run(root,cli,"verify",stamped)
+    with zipfile.ZipFile(stamped) as z:
+        member="data/001/chronicle.ots"
+        assert z.read(member)==valid
+        assert (pin+"  "+member+"\n").encode() in z.read("manifest-sha256.txt")
+        graph=json.loads(z.read("ro-crate-metadata.json"))["@graph"]
+        assert {"@id":member} in next(e["result"] for e in graph if e["@type"]=="CreateAction")
+    receipt.write_bytes(header+b"x"*32+pending)
+    run(root,cli,"pack",tmp/"bad.atelier",*args,"--attach","1",receipt,code=2)
+    assert not (tmp/"bad.atelier").exists()
     trial=bytearray(again.read_bytes())
     trial[-6]^=1
     again.write_bytes(trial)

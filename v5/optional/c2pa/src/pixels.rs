@@ -117,6 +117,12 @@ pub fn check_replay(bytes: &[u8], header: &Value) -> Result<()> {
     Ok(())
 }
 
+pub fn raster(bytes: &[u8]) -> Result<image::RgbaImage> {
+    Ok(DynamicImage::from_decoder(png(bytes)?)
+        .map_err(|_| INVALID)?
+        .into_rgba8())
+}
+
 pub fn compare(expected: &[u8], signed: &[u8]) -> Result<()> {
     let a = png(expected)?;
     let mut b = png(signed)?;

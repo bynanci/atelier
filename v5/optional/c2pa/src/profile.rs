@@ -1,5 +1,8 @@
 //! The profile is intentionally narrower than the SDK's generic validation.
-use crate::Result;
+use crate::{
+    Asset, Result,
+    binding::{Provider, STANDARD, SoftBindingProvider},
+};
 use serde_json::{Value, json};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -16,35 +19,57 @@ pub const MIME: &str = "image/png";
 /// `c2pa.soft-binding`: that label is reserved for a standardized assertion.
 pub fn soft_binding(digest: &str, width: u32, height: u32, query: Option<&str>) -> Result<Value> {
     if digest.len() != 16
-        || !digest.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
-        || width == 0 || height == 0 || width > 16_777_216 || height > 16_777_216
-        || query.is_some_and(|uri| !uri.starts_with("https://") || !uri.contains("{digest}") || uri.contains(['\r', '\n']))
+        || !digest
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        || width == 0
+        || height == 0
+        || width > 16_777_216
+        || height > 16_777_216
+        || query.is_some_and(|uri| {
+            !uri.starts_with("https://") || !uri.contains("{digest}") || uri.contains(['\r', '\n'])
+        })
     {
         return Err("Invalid local soft-binding record.");
     }
     let mut data = json!({"algorithm":"dHash-64","digest":digest,"width":width,"height":height});
-    if let Some(uri) = query { data["queryUriTemplate"] = json!(uri); }
+    if let Some(uri) = query {
+        data["queryUriTemplate"] = json!(uri);
+    }
     Ok(json!({"label":SOFT_BINDING,"data":data}))
 }
-pub fn draft() -> Value {
-    draft_with_tdm("notAllowed").expect("default CAWG policy is valid")
-}
+const TDM: &str = "cawg.training-mining";
+const USES: [&str; 4] = [
+    "cawg.ai_generative_training",
+    "cawg.ai_training",
+    "cawg.ai_inference",
+    "cawg.data_mining",
+];
 
-fn tdm_assertion(policy: &str) -> Result<Value> {
-    if !["allowed", "notAllowed", "constrained"].contains(&policy) {
-        return Err("Invalid CAWG training and data mining policy.");
+pub fn tdm_assertion(policy: &str, info: Option<&str>) -> Result<Value> {
+    if !["allowed", "notAllowed", "constrained"].contains(&policy)
+        || (policy == "constrained") != info.is_some()
+        || info.is_some_and(|s| {
+            s.trim().is_empty() || s.len() > 1024 || s.chars().any(char::is_control)
+        })
+    {
+        return Err(
+            "Only constrained TDM requires --tdm-constraint with 1 to 1024 bytes of public text.",
+        );
     }
-    Ok(json!({"label": "cawg.training-mining", "data": {"entries": {
-        "cawg.ai_generative_training": {"use": policy},
-        "cawg.ai_training": {"use": policy},
-        "cawg.ai_inference": {"use": policy},
-        "cawg.data_mining": {"use": policy}
-    }}}))
+    let mut entry = json!({"use":policy});
+    if let Some(text) = info {
+        entry["constraint_info"] = json!(text);
+    }
+    let mut entries = json!({});
+    for name in USES {
+        entries[name] = entry.clone();
+    }
+    Ok(json!({"label":TDM, "data":{"entries":entries}}))
 }
 
-pub fn draft_with_tdm(policy: &str) -> Result<Value> {
-    let tdm = tdm_assertion(policy)?;
-    Ok(json!({
+pub fn draft(tdm: Value) -> Value {
+    json!({
         "claim_version": 2,
         "claim_generator_info": [{"name": NAME, "version": VERSION}],
         "title": TITLE,
@@ -71,15 +96,10 @@ pub fn draft_with_tdm(policy: &str) -> Result<Value> {
             }},
             tdm
         ]
-    }))
+    })
 }
 
-pub fn chronicle(header: &Value, strokes: &[Value], root: &str) -> Result<Value> {
-    chronicle_with_tdm(header, strokes, root, "notAllowed")
-}
-
-pub fn chronicle_with_tdm(header: &Value, strokes: &[Value], root: &str, policy: &str) -> Result<Value> {
-    let tdm = tdm_assertion(policy)?;
+pub fn chronicle(header: &Value, strokes: &[Value], root: &str, tdm: Value) -> Result<Value> {
     if header["schema"] != "atelier.chronicle/v1"
         || root.len() != 64
         || !root
@@ -167,11 +187,7 @@ pub fn check(actual: &Value, expected: &Value) -> Result<()> {
     if assertions.len() != required.len()
         || !required.iter().all(|needed| {
             assertions.iter().any(|actual| {
-                if actual["label"] != needed["label"] { return false; }
-                if needed["label"] == "cawg.training-mining" {
-                    return valid_tdm(&actual["data"]);
-                }
-                actual["data"] == needed["data"]
+                actual["label"] == needed["label"] && actual["data"] == needed["data"]
             })
         })
     {
@@ -180,15 +196,53 @@ pub fn check(actual: &Value, expected: &Value) -> Result<()> {
     Ok(())
 }
 
-fn valid_tdm(data: &Value) -> bool {
-    let Some(entries) = data["entries"].as_object() else { return false; };
-    let keys = [
-        "cawg.ai_generative_training", "cawg.ai_training", "cawg.ai_inference", "cawg.data_mining",
-    ];
-    entries.len() == keys.len() && keys.iter().all(|key| {
-        entries.get(*key).and_then(|v| v["use"].as_str())
-            .is_some_and(|value| ["allowed", "notAllowed", "constrained"].contains(&value))
-            && entries.get(*key).is_some_and(|v| v.as_object().is_some_and(|obj|
-                obj.keys().all(|field| field == "use" || (field == "constraint_info" && v["use"] == "constrained"))))
-    })
+/// When a reader lacks the signing options, recover only supported choices
+/// and recompute their complete assertion bodies from the supplied replay.
+/// Never replace an undeclared v5 policy with today's default.
+pub fn expected_replay(actual: &Value, asset: &Asset) -> Result<Value> {
+    let assertions = actual["assertions"]
+        .as_array()
+        .ok_or("Missing replay assertions.")?;
+    let mut expected = asset.manifest.clone();
+    let required = expected["assertions"]
+        .as_array_mut()
+        .ok_or("Missing profile.")?;
+    required.retain(|a| a["label"] != TDM);
+    if let Some(tdm) = assertions.iter().find(|a| a["label"] == TDM) {
+        let first = &tdm["data"]["entries"][USES[0]];
+        required.push(tdm_assertion(
+            first["use"].as_str().unwrap_or(""),
+            first["constraint_info"].as_str(),
+        )?);
+    } else if !actual["claim_generator_info"][0]["version"]
+        .as_str()
+        .is_some_and(|v| v.starts_with("5."))
+    {
+        return Err("Missing CAWG policy.");
+    }
+    if assertions.iter().any(|a| a["label"] == STANDARD) {
+        required.push(Provider::Iscc.assertion(&asset.png)?);
+    } else if assertions.iter().any(|a| a["label"] == SOFT_BINDING) {
+        required.push(Provider::Dhash64.assertion(&asset.png)?);
+    }
+    Ok(expected)
+}
+
+pub fn summary(manifest: &Value) -> String {
+    let Some(assertions) = manifest["assertions"].as_array() else {
+        return "No policy declared".into();
+    };
+    let policy = assertions
+        .iter()
+        .find(|a| a["label"] == TDM)
+        .and_then(|a| a["data"]["entries"][USES[0]]["use"].as_str())
+        .unwrap_or("undeclared");
+    let fingerprint = if assertions.iter().any(|a| a["label"] == STANDARD) {
+        "io.iscc.v0 (IEP-0020 draft)"
+    } else if assertions.iter().any(|a| a["label"] == SOFT_BINDING) {
+        "local dHash-64"
+    } else {
+        "none"
+    };
+    format!("CAWG TDM {policy} (machine-readable intent only, no DRM). Fingerprint {fingerprint}")
 }

@@ -41,6 +41,14 @@ pub fn sign(asset: &Asset, cert: &[u8], key: &[u8]) -> Result<Vec<u8>> {
 }
 
 pub fn verify(asset: &Asset, signed: &[u8]) -> Result<String> {
+    validate(asset, signed, false)
+}
+
+pub fn verify_replay(asset: &Asset, signed: &[u8]) -> Result<String> {
+    validate(asset, signed, true)
+}
+
+fn validate(asset: &Asset, signed: &[u8], reading_replay: bool) -> Result<String> {
     let reader = Reader::from_context(offline()?)
         .with_stream(MIME, Cursor::new(signed))
         .map_err(|_| "Cannot read the signed PNG.")?;
@@ -48,8 +56,37 @@ pub fn verify(asset: &Asset, signed: &[u8]) -> Result<String> {
         return Err("Expected an embedded credential.");
     }
     let manifest = reader.active_manifest().ok_or("Missing active manifest.")?;
-    let actual = to_value(manifest).map_err(|_| "Cannot read the active claim.")?;
-    profile::check(&actual, &asset.manifest)?;
+    let mut actual = to_value(manifest).map_err(|_| "Cannot read the active claim.")?;
+    // Reader serializes CBOR bstr as crJSON b64'…'. Normalize this single
+    // field back to the bytes passed to the builder before exact comparison.
+    if let Some(items) = actual["assertions"].as_array_mut() {
+        for item in items
+            .iter_mut()
+            .filter(|a| a["label"] == crate::binding::STANDARD)
+        {
+            if let Some(value) = item.pointer_mut("/data/blocks/0/value")
+                && let Some(encoded) = value
+                    .as_str()
+                    .and_then(|s| s.strip_prefix("b64'"))
+                    .and_then(|s| s.strip_suffix("'"))
+            {
+                use base64::{Engine, engine::general_purpose::STANDARD};
+                *value = json!(
+                    STANDARD
+                        .decode(encoded)
+                        .map_err(|_| "Invalid soft binding bytes.")?
+                );
+            }
+        }
+    }
+    let recovered;
+    let expected = if reading_replay {
+        recovered = profile::expected_replay(&actual, asset)?;
+        &recovered
+    } else {
+        &asset.manifest
+    };
+    profile::check(&actual, expected)?;
 
     let result = reader
         .validation_results()
@@ -89,5 +126,8 @@ pub fn verify(asset: &Asset, signed: &[u8]) -> Result<String> {
     pixels::compare(&asset.png, signed)?;
     let report = to_value(result).map_err(|_| "Cannot inspect SDK report.")?;
     let version = report["specVersion"].as_str().unwrap_or("unknown");
-    Ok(format!("signature valid, {trust}. SDK validator {version}"))
+    Ok(format!(
+        "signature valid, {trust}. SDK validator {version}. {}",
+        profile::summary(expected)
+    ))
 }

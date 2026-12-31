@@ -74,6 +74,11 @@ async function compile() {
       outfile: out + '/optional/' + name + '/' + entry + '.js',
     })
   }
+  await build({
+    ...node,
+    entryPoints: ['v5/core/provenance-binding.ts'],
+    outfile: out + '/optional/c2pa/fingerprint.js',
+  })
   const entries = {}
   for (const [name, entry] of Object.entries(inputs)) {
     entries[name] = 'entry:' + entry

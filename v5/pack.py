@@ -160,7 +160,7 @@ def package_optional():
         "decode": ["tests/worker.rs", *("tests/fixtures/" + name for name in (
             "baseline.jpg", "progressive.jpg", "baseline.rgb", "cmyk.jpg", "cmyk.rgb",
             "alpha.webp", "alpha.rgb", "animated.webp", "animated.rgb"))],
-        "c2pa": ["rust-toolchain.toml", "src/pixels.rs", "src/profile.rs", "src/sdk.rs", "src/tests.rs"],
+        "c2pa": ["rust-toolchain.toml", "src/pixels.rs", "src/binding.rs", "src/profile.rs", "src/sdk.rs", "src/tests.rs"],
     }.items():
         files.extend(f"{worker}/{name}" for name in ("Cargo.toml", "Cargo.lock", "src/main.rs", "README.md", *extra))
     for name in files:

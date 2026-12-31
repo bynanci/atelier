@@ -56,7 +56,7 @@ Load **only** the file or tool needed for the current turn:
 | Painting grammar, physical tactility & multimodal transfer | `references/techniques/visual-grammar.md`, `references/techniques/physical-media-and-tactility.md`, `references/techniques/multimodal-transfer-and-style-verification.md` |
 | Mode B CSS/OKLCH/DTCG/Tailwind & photo/prose playbooks | `references/techniques/css-tokens-and-editorial.md`, `references/techniques/photography-and-prose.md` |
 | Replay and export simulated studies. Keep the pen layer for supplied marks only | `scripts/tactile_paint.js` with `--format chronicle` or `--export-frames`, `scripts/verify_chronicle_chain.js` |
-| Explicitly anchor or verify a chronicle root with OpenTimestamps | `scripts/anchor_chronicle.js`; network access occurs only with `--anchor-ots` |
+| Explicitly anchor or verify a chronicle root with OpenTimestamps | `scripts/anchor_chronicle.js`; network opt-in for stamping or verifying block proofs |
 | Deterministic filter, tactility, transfer & output linter | `scripts/query_canon.js`, `scripts/tactile_paint.js`, `scripts/media_transfer.js`, `scripts/lint_output.js` |
 
 > **Optional Read-Only MCP**: the complete toolkit's dual-era `2026-07-28` + legacy stdio server exposes 4 read-only tools, 7 `atelier://` resources, 5 RFC 6570 templates, and 3 prompts. A negotiated app may also page through public studies. Only the speaker chooses whether to share a note or the last stroke.

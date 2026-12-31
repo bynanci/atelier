@@ -1,5 +1,7 @@
 //! Optional, offline ES256 signer. Credentials never enter the replay process.
+mod binding;
 mod pixels;
+use binding::{Provider, SoftBindingProvider};
 mod profile;
 mod sdk;
 
@@ -65,6 +67,12 @@ struct Args {
     /// CAWG v1.1 machine-readable TDM intent; this is not a DRM control.
     #[arg(long, value_enum, default_value = "notAllowed")]
     tdm_policy: TdmPolicy,
+    /// Public terms required with constrained. Do not include private data.
+    #[arg(long)]
+    tdm_constraint: Option<String>,
+    /// Include a local fingerprint. A copy can be correlated with the source.
+    #[arg(long, value_enum)]
+    soft_binding: Option<Provider>,
     /// Absolute Node executable path, otherwise use node on PATH.
     #[arg(long, global = true)]
     node: Option<PathBuf>,
@@ -130,7 +138,7 @@ fn replay(
     verifier: Option<&Path>,
     log: &Path,
     expected: Option<&str>,
-    tdm: &str,
+    tdm: Value,
 ) -> Result<Asset> {
     let script = verifier
         .filter(|path| {
@@ -140,9 +148,7 @@ fn replay(
                     .file_name()
                     .is_some_and(|s| s == "verify_chronicle_chain.js")
         })
-        .ok_or(
-            "Supply --verifier with an absolute path to Atelier's verify_chronicle_chain.js.",
-        )?;
+        .ok_or("Supply --verifier with an absolute path to Atelier's verify_chronicle_chain.js.")?;
     if node.is_some_and(|path| !path.is_absolute() || !path.is_file()) {
         return Err("Expected an absolute path to the installed Node executable.");
     }
@@ -166,7 +172,7 @@ fn replay(
     if expected.is_some_and(|e| e != root) {
         return Err("Chronicle root changed.");
     }
-    let manifest = profile::chronicle_with_tdm(&header, &strokes, &root, tdm)?;
+    let manifest = profile::chronicle(&header, &strokes, &root, tdm)?;
     let png = STANDARD
         .decode(encoded)
         .map_err(|_| "Invalid replay PNG.")?;
@@ -177,7 +183,7 @@ fn replay(
 fn run(args: Args) -> Result<String> {
     let node = args.node.as_deref();
     let verifier = args.verifier.as_deref();
-    let tdm = args.tdm_policy.as_str();
+    let tdm = profile::tdm_assertion(args.tdm_policy.as_str(), args.tdm_constraint.as_deref())?;
     if let Some(Operation::Verify {
         chronicle,
         signed_png,
@@ -191,11 +197,13 @@ fn run(args: Args) -> Result<String> {
             || args.out.is_some()
             || args.provisional_ai_draft
             || args.tdm_policy != TdmPolicy::NotAllowed
+            || args.tdm_constraint.is_some()
+            || args.soft_binding.is_some()
         {
             return Err("Verification cannot be combined with signing options.");
         }
-        let asset = replay(node, verifier, &chronicle, Some(&expected_root), "notAllowed")?;
-        return sdk::verify(&asset, &read(&signed_png, MAX_IMAGE)?);
+        let asset = replay(node, verifier, &chronicle, Some(&expected_root), tdm)?;
+        return sdk::verify_replay(&asset, &read(&signed_png, MAX_IMAGE)?);
     }
     let out = args.out.ok_or("Missing --out.")?;
     if !out
@@ -205,14 +213,21 @@ fn run(args: Args) -> Result<String> {
     {
         return Err("Choose a new .png destination.");
     }
-    let asset = match (args.chronicle, args.draft, args.provisional_ai_draft) {
+    let mut asset = match (args.chronicle, args.draft, args.provisional_ai_draft) {
         (Some(log), None, false) => replay(node, verifier, &log, None, tdm)?,
         (None, Some(draft), true) => Asset {
             png: pixels::clean(&read(&draft, MAX_IMAGE)?)?,
-            manifest: profile::draft_with_tdm(tdm)?,
+            manifest: profile::draft(tdm),
         },
         _ => return Err("Choose --chronicle or a draft with --provisional-ai-draft."),
     };
+    if let Some(provider) = args.soft_binding {
+        let assertion = provider.assertion(&asset.png)?;
+        asset.manifest["assertions"]
+            .as_array_mut()
+            .ok_or("Invalid manifest.")?
+            .push(assertion);
+    }
     let cert = read(&args.cert.ok_or("Missing --cert.")?, 1024 * 1024)?;
     let key = Zeroizing::new(read(&args.key.ok_or("Missing --key.")?, 64 * 1024)?);
     let signed = sdk::sign(&asset, &cert, &key)?;
