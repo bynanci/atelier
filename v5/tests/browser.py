@@ -38,6 +38,12 @@ def main():
             shutil.copyfile(ROOT/"v5/tests/host.py",directory/"mcp/atelier_mcp.py")
         (directory/"dist").mkdir()
         shutil.copyfile(KIT/"atelier.html",directory/"dist/atelier.html")
+        # The wet-field regression targets the built v5 bundle, not the v4
+        # fixture above. Keep its relative gallery assets in the same place.
+        surface = directory/"dist/v5"
+        surface.mkdir(parents=True)
+        shutil.copyfile(KIT/"atelier.html", surface/"atelier.html")
+        shutil.copytree(KIT/"gallery", surface/"gallery")
         # These fixtures and helpers belong to the independent v4 tests.
         for folder in ("evals","scripts","skills","docs","examples","schemas","lessons"):
             (directory/folder).symlink_to(ROOT/folder, target_is_directory=True)
