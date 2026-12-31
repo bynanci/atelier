@@ -204,11 +204,18 @@ const wgsl16 = wgsl
   .replace("var<storage,read_write> outputField: array<u32>;", "var outputField: texture_storage_2d<rgba16float,write>;")
   .replace("const axis =", `fn packed(i:u32)->u32 {
       let p=vec2i(i32(i%width),i32(i/width));
-      return pack4x8unorm(textureLoad(previous,p,0));
+      let value=textureLoad(previous,p,0);
+      let quantized=pack4x8unorm(value);
+      // Keep the sparse-field activity test true for sub-byte float state.
+      return quantized | select(0u,0x00010101u,any(value>vec4f(0.0)));
     }
     const axis =`)
   .replace("outputField[i]=previous[i];", "textureStore(outputField,vec2i(id.xy),textureLoad(previous,vec2i(id.xy),0));")
   .replaceAll(/previous\[([^\]]+)\]/g, "packed($1)")
+  // Unlike the RGBA8 path, all simulation arithmetic must read the half-float
+  // texture directly. Packing remains only in the sparse-neighbour bit test.
+  .replace("let a=unpack4x8unorm(packed(i))*255.;", "let a=textureLoad(previous,vec2i(id.xy),0)*255.;")
+  .replace("let local=unpack4x8unorm(packed(j))*255.;", "let local=textureLoad(previous,vec2i(i32(j%width),i32(j/width)),0)*255.;")
   .replace("next=clamp(floor(next+.5),0.,255.);", "next=clamp(next,vec4f(0.),vec4f(255.));")
   .replace("outputField[i]=pack4x8unorm(next/255.);", "textureStore(outputField,vec2i(id.xy),next/255.);");
 

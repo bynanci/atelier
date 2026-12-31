@@ -94,6 +94,30 @@ def verify(tmp):
     log.write_bytes(run(root,"tactile_paint.js","--id","fan-kuan-travelers-1000","--format","chronicle"))
     for flags in (["--signed",""],["--signed","test.png","--replay-data"],["--expected-root",""]):
         run(root,"verify_chronicle_chain.js",log,*flags,code=2)
+    verification=run(root,"verify_chronicle_chain.js",log).decode()
+    assert "INTERNAL_CHAIN_ONLY" in verification
+    assert "--ots FILE.ots" in run(root,"verify_chronicle_chain.js","--help").decode()
+    run(root,"verify_chronicle_chain.js",log,"--ots-bin","/missing/ots",code=2)
+    if os.name != "nt":
+        receipt=tmp/"receipt.ots"
+        receipt.write_bytes(b"synthetic OTS receipt")
+        for output, expected, code in [
+            ("Pending receipt", "OTS_PENDING_RECEIPT", 0),
+            ("Success! Bitcoin block 900000", "OTS_CONFIRMED_AT_BLOCK", 0),
+            ("unrecognized output", None, 1),
+        ]:
+            fake=tmp/"fake-ots"
+            fake.write_text(
+                f"#!{NODE}\nconst fs=require('node:fs'),path=require('node:path');\n"
+                "if(process.argv[2]!=='verify'||!fs.statSync(process.argv[3]).isFile())process.exit(3);\n"
+                "const root=path.join(path.dirname(process.argv[3]),'chronicle-root.sha256');\n"
+                "if(fs.statSync(root).size!==32)process.exit(4);\n"
+                f"console.log({json.dumps(output)});\n"
+            )
+            fake.chmod(0o700)
+            out=run(root,"verify_chronicle_chain.js",log,"--ots",receipt,"--ots-bin",fake,code=code).decode()
+            if expected:
+                assert expected in out, out
     note=tmp/"附 註.txt"
     note.write_bytes("還沒畫完。\r\n".encode())
     png=root.parent/"assets/seal.png"

@@ -87,9 +87,14 @@ function source(view: View, material?: Material | null, full = false) {
   const w = full ? 640 * scale : 640 / stride, h = full ? 288 * scale : 288 / stride;
   const n = w * h, { seed, dry, wash_box: box, wash } = header.surface;
   const loads: number[][] = Array.from({ length: steps(duration) + 2 }, () => []);
+  const heightLoads: number[][] = Array.from({ length: steps(duration) + 2 }, () => []);
   const rate = clamp(material?.drying_rate ?? dry / 255);
   const seep = clamp(material?.seepage_rate ?? material?.absorbency ?? 0.5);
-  const relief = clamp(material?.impasto_height ?? 0);
+  // Thin ink, watercolour and woodblock washes keep paper tooth visible but
+  // do not acquire a fictitious raised oil-paint surface.
+  const requestedRelief = clamp(material?.impasto_height ?? 0);
+  const relief = requestedRelief > 0.1 ? requestedRelief : 0;
+  const height = new Uint8Array(n);
   const fiber = new Uint8Array(n);
   for (let k = 0; k < n; k++) {
     // Deflect capillary motion with a stationary, seeded paper grain.
@@ -102,7 +107,11 @@ function source(view: View, material?: Material | null, full = false) {
     // before taking a running maximum, so a later heavy return cannot
     // move the first water past a blot or dry checkpoint.
     const mask = new Uint8Array(n);
+    // Pack max coverage and derived height into one small integer. The
+    // high-resolution path visits millions of hair contacts; allocating a
+    // temporary object per visit noticeably raises browser GC pressure.
     const contacts = new Map<number, Map<number, number>>();
+    const hairSplit = 0.5 + 0.5 / Math.sqrt(Math.max(1, s.strands!.length));
     const lines = s.strands!.map(line => line.flatMap(([x, y, , a]) =>
       full ? [x * scale, y * scale, a] : [x, y, a]));
     B.maxInkMask(lines, full ? w : 640, full ? h : 288,
@@ -110,18 +119,25 @@ function source(view: View, material?: Material | null, full = false) {
       const x = k % (full ? w : 640), y = Math.floor(k / (full ? w : 640));
       const j = full ? k : Math.floor(x / stride) + w * Math.floor(y / stride);
       const tick = Math.ceil((start + (1 - u) * s.samples[i - 1][2] + u * s.samples[i][2]) / DT);
+      const pressure = (s.samples[i - 1][3] * (1 - u) + s.samples[i][3] * u) / 1024;
+      const raised = byte(coverage * pressure * relief * hairSplit);
       if (!contacts.has(tick)) contacts.set(tick, new Map());
       const row = contacts.get(tick)!;
-      row.set(j, Math.max(coverage, row.get(j) || 0));
+      const prior = row.get(j) ?? 0;
+      const bestCoverage = Math.max(coverage, prior & 255);
+      const bestHeight = Math.max(raised, prior >>> 8);
+      row.set(j, bestCoverage | (bestHeight << 8));
     });
     const ink = stage === 1 ? 0.56 : 1, water = ink * (1.4 - rate * 0.72);
     for (const tick of [...contacts.keys()].sort((a, b) => a - b)) {
-      for (const [k, peak] of contacts.get(tick)!) {
+      for (const [k, contact] of contacts.get(tick)!) {
+        const peak = contact & 255, raised = contact >>> 8;
         const prev = mask[k];
         if (peak <= prev) continue;
         // Difference after rounding keeps the total equal to the dry
         // footprint even if the hairs cross the same cell many times.
         loads[tick].push(k, byte(peak * water) - byte(prev * water), byte(peak * ink) - byte(prev * ink));
+        if (raised) heightLoads[tick].push(k, raised);
         mask[k] = peak;
       }
     }
@@ -154,7 +170,7 @@ function source(view: View, material?: Material | null, full = false) {
     }
     return input;
   }
-  return { clock, duration, seed, w, h, rate, seep, relief, deposit };
+  return { clock, duration, seed, w, h, rate, seep, relief, height, heightLoads, deposit };
 }
 
 // One consumer at a time. Rewind or change an earlier event to reset both
@@ -169,6 +185,7 @@ function solver(src: Source, engine: Field) {
     if (key !== prior || end < tick) {
       tick = -1;
       engine.reset();
+      src.height.fill(0);
       prior = key;
     }
     if (tick !== end) {
@@ -176,6 +193,11 @@ function solver(src: Source, engine: Field) {
       while (tick < end) {
         tick++;
         engine.step(src.deposit(tick, actions.get(tick)));
+        const raised = src.heightLoads[tick];
+        for (let i = 0; i < raised.length; i += 2) {
+          const pixel = raised[i];
+          src.height[pixel] = Math.min(255, src.height[pixel] + raised[i + 1]);
+        }
       }
       pixels = await engine.read();
     }
@@ -189,13 +211,14 @@ function solver(src: Source, engine: Field) {
 function shade(src: Source, state: Uint8Array, data: Uint8ClampedArray, time: number) {
   const { w, h, relief, duration } = src;
   const lift = clamp((duration-time) / 210);
-  const height = (k: number) => state[k+3] + 0.5 * state[k+2];
   for (let k = 0; k < state.length; k += 4) {
     const wet = (state[k] + 0.56 * state[k+1]) / 255;
-    const dx = height(k % (4*w) ? k-4 : k) - height((k+4) % (4*w) ? k+4 : k);
-    const dy = height(k >= w*4 ? k-w*4 : k) - height(k+w*4 < state.length ? k+w*4 : k);
+    const pixel = k / 4, x = pixel % w, y = Math.floor(pixel / w);
+    const here = src.height[pixel];
+    const dx = src.height[y*w + (x ? x-1 : x)] - src.height[y*w + (x+1 < w ? x+1 : x)];
+    const dy = src.height[(y ? y-1 : y)*w + x] - src.height[(y+1 < h ? y+1 : y)*w + x];
     const light = (0.76 * dx + 0.64 * dy) / Math.hypot(82, dx, dy);
-    const highlight = relief > 0.07 && light > 0;
+    const highlight = relief > 0 && here > 0 && light > 0;
     data[k] = highlight ? 255 : 22;
     data[k+1] = highlight ? 243 : 45;
     data[k+2] = highlight ? 206 : 52;

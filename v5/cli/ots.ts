@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { parseArgs } from 'node:util'
 
-type State = 'INTERNAL_CHAIN_ONLY' | 'OTS_PENDING_RECEIPT' | 'OTS_CONFIRMED_AT_BLOCK'
+export type State = 'INTERNAL_CHAIN_ONLY' | 'OTS_PENDING_RECEIPT' | 'OTS_CONFIRMED_AT_BLOCK'
 const rootBytes = (value: string) => {
   if (!/^[a-f0-9]{64}$/.test(value)) throw Error('Expected a lowercase 64-character chronicle SHA-256 root.')
   return Buffer.from(value, 'hex')
@@ -40,6 +40,14 @@ function verify(root: string, receipt: string, binary: string): State {
     const out = invoke(binary, ['verify', proof], directory)
     return stateFrom(out.stdout, out.stderr)
   } finally { rmSync(directory, { recursive: true, force: true }) }
+}
+
+/** Verify a receipt against the chronicle root. Passing a receipt is an explicit
+ * opt-in to run the local OTS verifier, which may contact its calendar services. */
+export function verifyReceipt(root: string, receipt: string, binary = 'ots'): State {
+  rootBytes(root)
+  if (typeof receipt !== 'string' || !receipt.trim()) throw Error('Expected an OpenTimestamps receipt path.')
+  return verify(root, receipt, binary)
 }
 
 export async function main(args: string[]) {
