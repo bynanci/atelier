@@ -137,9 +137,6 @@ def run(browser, tmp):
     print("PASS 1000 native frames", stats)
     ok, size, writes, magic = page.evaluate(STREAM)
     assert ok and size > 1000 and writes and magic == [26, 69, 223, 163]
-    # Quiet mode deliberately selects a balanced subset. This timing check
-    # uses ATELIER_CANON[0], so pin the gallery to the full stable ordering.
-    page.locator("#quiet-toggle").click()
     page.locator(".tactile-study-btn").first.click()
     page.locator(".watch-study").click()
     page.locator(".ar-export summary").click()
@@ -161,7 +158,9 @@ def run(browser, tmp):
     expect(selectors.nth(2)).to_have_value("0")
     expect(selectors.last).to_have_value("30")
     duration, times = page.evaluate("""() => {
-      const w=ATELIER_CANON[0],p=AtelierStudies[w.id];
+      const id=document.querySelector('.tactile-study-btn').dataset.id;
+      const w=ATELIER_CANON.find(item=>item.id===id),p=AtelierStudies[id];
+      if(!w||!p)throw Error(`Missing selected study ${id}`);
       const clock=AtelierChronicle.timeline(AtelierMotion.view(AtelierChronicle.study(w,p),p));
       const main=clock.items[2];
       return [clock.duration,[.25,.58].map(u=>(main.start+u*(main.end-main.start))/1000)];
