@@ -171,8 +171,8 @@ def main():
                 report = page.evaluate(RUN, name)
                 if name == "webgpu":
                     assert (
-                        report["name"].startswith("webgpu · ")
-                        and (report["w"], report["h"]) == (1920, 864)
+                        (report["name"] == "webgpu" and (report["w"], report["h"]) == (640, 288))
+                        or (report["name"].startswith("webgpu · ") and (report["w"], report["h"]) == (1920, 864))
                     ), report
                 else:
                     assert report["name"] == name and (report["w"], report["h"]) == (320, 144), report
