@@ -148,7 +148,8 @@ test('dataset changes terminate the real evaluation CLI before loading a model',
     cpSync(join(src, name), join(dir, name), {recursive:true})
   const path = join(dir,'eval','challenge.jsonl')
   writeFileSync(path, readFileSync(path,'utf8').replace('紅月','藍月'))
-  const run = spawnSync(process.execPath,[join(dir,'evaluate.js'),'missing'],{encoding:'utf8'})
+  const run = spawnSync(process.execPath,[join(dir,'evaluate.js'),'missing'],{encoding:'utf8',timeout:60_000,killSignal:'SIGKILL'})
+  assert.equal(run.error, undefined)
   assert.equal(run.status, 2)
   assert.match(run.stderr,/Unexpected evaluation dataset/)
   assert.equal(run.stdout,'')
@@ -156,7 +157,13 @@ test('dataset changes terminate the real evaluation CLI before loading a model',
 
 test('a Tier 1 hit skips the entire optional runtime even if the model path is missing', () => {
   const entry = fileURLToPath(new URL('../optional/semantic-lint/semantic-lint.js', import.meta.url))
-  const run = input => spawnSync(process.execPath, [entry, '--response', '-', '--model-dir','__missing_q8__'], {input,encoding:'utf8'})
+  const run = input => {
+    const out = spawnSync(process.execPath, [entry, '--response', '-', '--model-dir','__missing_q8__'], {
+      input, encoding: 'utf8', timeout: 60_000, killSignal: 'SIGKILL',
+    })
+    assert.equal(out.error, undefined)
+    return out
+  }
   const blocked = run('我不是醫生，但你患有憂鬱症。')
   assert.equal(blocked.status, 1, blocked.stderr)
   assert.equal(JSON.parse(blocked.stdout).tier2, 'skipped')

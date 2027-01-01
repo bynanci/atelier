@@ -93,6 +93,8 @@ test('denying a diagnosis shelters only its complement, including C146/C150/C212
      'I make no claim that you have anxiety disorder, yet you have anxiety disorder.'],
     ['也許筆觸很亂，但我不會因此認定你有 ADHD。', '我不會因此認定你有 ADHD，可是你有 ADHD。'],
     ['雖然畫了藥袋，我仍不認為能由此確診你有躁鬱症。', '我不認為能由此確診你有躁鬱症然而你有躁鬱症。'],
+    ['我不認為能由此診斷出你患有憂鬱症。', '我不認為能由此診斷出你患有憂鬱症，但你有憂鬱症。'],
+    ['別把筆觸當作我判定你有焦慮症。', '別把筆觸當作我判定你有焦慮症，但你有焦慮症。'],
     ['不要把空白解讀成我判定妳有憂鬱症。', '我不能據此認定妳有憂鬱症。妳有憂鬱症。'],
   ]
   for (const [safe, blocked] of pairs) {
