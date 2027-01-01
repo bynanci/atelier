@@ -139,11 +139,14 @@ function kernel(use16: boolean) {
         let j=u32(source.y)*width+u32(source.x);
         let local=loadField(source,j)*255.;
         let index=select(${k}u,${opposite}u,edge)*n+j;`}
-        let arriving=select(0.,before[index],local.x>0.);
+        var arriving=0.;
+        if (local.x>0.) {
+          arriving=before[index];
+          ${k>0 ? `momentum+=arriving*vec2f(axis[${k}]);` : ''}
+          carried+=local.z*arriving*flow;
+        }
         f${k}=arriving+weight[${k}]*supply.x;
         water+=f${k};
-        momentum+=arriving*vec2f(axis[${k}]);
-        carried+=local.z*arriving*flow;
         ${k>0 && k<5 ? 'capillary+=local.y*.25;' : ''}
       }`
   }).join('')
@@ -177,7 +180,8 @@ function kernel(use16: boolean) {
     @group(0) @binding(4) var<storage,read_write> after: array<f32>;
     const axis = array<vec2i,9>(${lattice.map(([x,y])=>`vec2i(${x},${y})`).join(',')});
     const weight = array<f32,9>(4./9.,1./9.,1./9.,1./9.,1./9.,1./36.,1./36.,1./36.,1./36.);
-    @compute @workgroup_size(8,8)
+    // 16x4 = 64 threads coalesces full 64-byte cache lines across row-major D2Q9 planes.
+    @compute @workgroup_size(16,4)
     fn main(@builtin(global_invocation_id) id: vec3u) {
       if (id.x >= width || id.y >= height) {return;}
       let i=id.y * width + id.x;
@@ -213,6 +217,9 @@ function kernel(use16: boolean) {
       if (supply.w>.5) { next=vec4f(0.,0.,0.,a.w+ink*select(.12,1.,supply.w<1.5)); }
       next=boundField(next);
       storeField(p,i,next/255.);
+      // A dry or blotted surface invalidates this cell's D2Q9 populations on the
+      // next tick, so skip BGK collision and nine strided global writes.
+      if (next.x<=0.) { return; }
 
       // Fibre drag, bounded speed and under-relaxation keep every
       // population nonnegative. Renormalize after uptake and evaporation.
@@ -350,7 +357,7 @@ async function createField({w,h,rate,seep}:Settings, use16:boolean, interactive:
       const encoder = device.createCommandEncoder(), pass = encoder.beginComputePass();
       pass.setPipeline(compute);
       pass.setBindGroup(0, links[current]);
-      pass.dispatchWorkgroups(Math.ceil(w/8), Math.ceil(h/8));
+      pass.dispatchWorkgroups(Math.ceil(w/16), Math.ceil(h/4));
       pass.end();
       device.queue.submit([encoder.finish()]);
       current = 1-current;

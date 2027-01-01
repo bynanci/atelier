@@ -155,8 +155,9 @@ function mount() {
     if (films) {
       text('drift',ms(films.longHoldSeekDriftMs)+' ms')
       text('delta',String(films.maxRgbChannelDelta ?? '—'))
-      if (!films.mp4AacPlayable && films.webmOpusPlayable) {
-        el('advice').hidden=false
+      const showAdvice = !films.mp4AacPlayable && films.webmOpusPlayable
+      el('advice').hidden = !showAdvice
+      if (showAdvice) {
         text('advice',t('這台裝置可用 WebM + Opus 保留筆聲。MP4 必須通過 AAC 實測才列入驗收。',
           'Use WebM + Opus for brush sounds on this device. Only a verified AAC track counts for MP4.'))
       }
