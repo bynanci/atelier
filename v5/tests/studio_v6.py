@@ -179,6 +179,9 @@ def check_moment(page, url):
     page.goto(url)
     page.fill("#words", "一盞燈。紅色的月亮。改成藍色。別畫燈。")
     page.click("#make")
+    expect(page.locator("#original")).to_be_visible(timeout=30000)
+    expect(page.locator("#perspective")).to_be_hidden()
+    expect(page.locator("#decisions")).to_be_hidden()
     page.click("#process")
     expect(page.locator("#excerpt")).to_have_text("紅色的月亮")
     original = page.locator("#print").evaluate("c=>c.toDataURL()")
@@ -200,11 +203,16 @@ def check_moment(page, url):
     expect(page.locator("#excerpt")).to_have_text("改成藍色")
     assert page.locator("#proof").evaluate("c=>c.toDataURL()") == original
     page.keyboard.press("Escape")
+    page.locator("#noteTitle button").press("Enter")
+    expect(page.locator("#perspective")).to_be_visible()
+    expect(page.locator("#decisions")).to_be_visible()
+    assert page.locator("#print").evaluate("c=>c.toDataURL()") == original
 
     page.click("#start")
     page.fill("#words", "兩筆，第一筆重，第二筆很輕。第二筆停在一半，別補完。")
     page.click("#make")
     page.click("#pen")
+    expect(page.locator("#perspective")).to_be_hidden()
     page.click("#marks")
     page.click("#done")
     hand = page.locator("#marks").evaluate("c=>c.toDataURL()")

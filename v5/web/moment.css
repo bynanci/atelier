@@ -1,3 +1,16 @@
+#noteTitle button { text-align: start; }
+#noteTitle button::before {
+  content: "";
+  width: .42rem;
+  height: .42rem;
+  border: solid var(--rust);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+#noteTitle button[aria-expanded=true]::before { transform: rotate(45deg); }
+#studio-note > h2 { margin: 1.1rem 0 .4rem; }
+.interpretation .view-head { flex-wrap: wrap; gap: .25rem 1.2rem; justify-content: flex-start; }
+.interpretation #gesture { margin-top: 0; }
 .keep-moment, .ar-replay button.keep-moment {
   color: var(--rust);
   border-bottom: 1px solid currentColor;
