@@ -124,6 +124,10 @@ function main() {
       fail('Standalone / toolkit mismatch: ' + name)
   for (const name of ['atelier.html','atelier-skill.zip','atelier.mcpb','server.json'])
     if (!kit.get(name)?.equals(readFileSync(resolve(root, dir + name)))) fail('Toolkit mismatch: ' + name)
+  for (const name of ['device-bench.html', 'hardware-matrix.json']) {
+    const file = 'docs/quiet-studio/v6/' + name
+    if (!kit.get(file)?.equals(readFileSync(resolve(root, file)))) fail('Device evidence mismatch: ' + name)
+  }
   if (!kit.get('server.json').equals(readFileSync(resolve(root, 'server.json')))) fail('Registry manifest drift')
   if (!kit.get('atelier.html').includes(license)) fail('Single HTML missing Spectral license')
   const sums = [toolkit, 'atelier-skill.zip', 'atelier.mcpb', 'atelier.html', 'server.json']

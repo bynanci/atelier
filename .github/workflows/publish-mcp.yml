@@ -53,6 +53,9 @@ jobs:
             [[ "$RELEASE" == true || "$REGISTRY" == true ]]
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Require physical evidence before cutting v6.0.0
+        if: ${{ inputs.version == '6.0.0' && !inputs.dry_run && (inputs.create_release || inputs.publish_registry) }}
+        run: node v5/tests/ingest-device-evidence.mjs --check docs/quiet-studio/v6/hardware-matrix.json --require-ready
 
   verify:
     needs: guard

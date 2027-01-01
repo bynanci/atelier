@@ -1,5 +1,6 @@
 import { host } from './paper.js'
 import type F from './wetfield.js'
+import { softwareName, type AdapterInfo } from './device-rules.js'
 
 type Settings = Pick<ReturnType<typeof F.source>, 'w' | 'h' | 'rate' | 'seep'>
 
@@ -239,7 +240,9 @@ function halfValues() {
   return halfScale
 }
 
-async function gpuField(settings:Settings, format:Format='auto', interactive=false) {
+type Adapter = {info?:AdapterInfo; isFallbackAdapter?:boolean; requestAdapterInfo?():Promise<AdapterInfo>}
+type Inspect = (adapter:Adapter) => Promise<void>
+async function gpuField(settings:Settings, format:Format='auto', interactive=false, inspect?:Inspect) {
   const {w,h,rate,seep} = settings
   layout(w,h,false)
   if (![rate,seep].every(n=>Number.isFinite(n)&&n>=0&&n<=1) ||
@@ -247,20 +250,21 @@ async function gpuField(settings:Settings, format:Format='auto', interactive=fal
   // rgba16float textureLoad/storage needs no float32-filterable feature.
   // Validate actual device allocation and pipeline creation before accepting it.
   if (format !== 'rgba8unorm') {
-    try { return await createField(settings,true,interactive) }
+    try { return await createField(settings,true,interactive,inspect) }
     catch (err) { if (format !== 'auto') throw err }
   }
-  return createField(settings,false,interactive)
+  return createField(settings,false,interactive,inspect)
 }
-async function createField({w,h,rate,seep}:Settings, use16:boolean, interactive:boolean) {
+async function createField({w,h,rate,seep}:Settings, use16:boolean, interactive:boolean, inspect?:Inspect) {
   const {rowBytes,rows,bytes:allocation} = layout(w,h,use16)
   const adapter: any = await host.navigator.gpu?.requestAdapter()
   if (!adapter) throw Error('No compute adapter')
+  // Inspect the actual adapter before allocation, not a second request
+  // which may resolve to a different device on a dual-GPU laptop.
+  if (inspect) await inspect(adapter)
   // An adapter may be a CPU implementation. Keep the precision experiment
   // runnable on it, but do not enqueue a large interactive D2Q9 replay there.
-  const software = adapter.info?.isFallbackAdapter || adapter.isFallbackAdapter ||
-    /swiftshader|llvmpipe|lavapipe/i.test(adapter.info?.architecture ?? '')
-  if (interactive && software) throw Error('Software compute adapter')
+  if (interactive && softwareName(adapter.info,adapter.isFallbackAdapter)) throw Error('Software compute adapter')
   const float32Filterable = !!adapter.features?.has('float32-filterable')
   const device: any = await adapter.requestDevice()
   const cells = w*h, bytes = cells*4
@@ -366,7 +370,8 @@ async function createField({w,h,rate,seep}:Settings, use16:boolean, interactive:
       return exact ?? display
     }
     return {name: use16 ? 'webgpu · rgba16float' : 'webgpu · rgba8unorm',
-      allocation, float32Filterable, reset, step, read: () => download(false) as Promise<Uint8Array>,
+      allocation, float32Filterable, reset, step, get deviceLost() { return lost },
+      read: () => download(false) as Promise<Uint8Array>,
       readState: () => download(true) as Promise<Float32Array>,
       settle: () => device.queue.onSubmittedWorkDone() as Promise<void>, close}
   } catch (e) {

@@ -77,6 +77,24 @@
 - 模擬筆毫把下壓與放開分開計時，按濕度延長回彈，沿筆向和橫向分別計算拖曳。毛束各自耗墨，離紙即斷開。厚度由模擬沉積的壓力、覆蓋率、毛束分岔與媒材決定，水墨保持平面。中央差分與光澤只影響顯示。
 - 手繪不經過上述模型。相同的手繪圖層在撤銷重做與 3D 回到平面時，繪製和重播用相同的 [Canvas 2D 讀回設定](https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently)，避免改用另一個光柵化器。逐位元組比對涵蓋歷程、附件和既有匯出。不同瀏覽器之間的畫布光柵化仍可能不同。
 
+## 實體硬體回報方式
+
+1. 雙擊 [device-bench.html](device-bench.html)，按「開始測試」，讓視窗保持在前景。請各找一台實機，優先用安裝在 Mac 上的 Safari 26 以上，以及 Windows 或 Linux 桌面瀏覽器。頁面不讀作品、不用麥克風，也不傳送資料。
+2. 展開「查看將要儲存的內容」，自行決定是否下載並分享 JSON。只含作業系統系列、瀏覽器回報的版本、GPU 名稱或系列、量測和播放結果。作業系統版本字串可能被瀏覽器凍結或簡化，因此不會猜測實際安裝版。軟體轉譯、無法辨識的 GPU 或未完成的測試只能供診斷。請勿手動補值。
+3. 維護者從原始碼根目錄使用 Node.js 18 以上匯入。下列第一行會更新[正式矩陣](hardware-matrix.json)，僅限實機報告。測試資料只能使用臨時目錄。
+
+```sh
+node v5/tests/ingest-device-evidence.mjs --ingest atelier.device-bench.v1.json --out docs/quiet-studio/v6/hardware-matrix.json
+node v5/tests/ingest-device-evidence.mjs --check docs/quiet-studio/v6/hardware-matrix.json
+node v5/tests/ingest-device-evidence.mjs --check docs/quiet-studio/v6/hardware-matrix.json --require-ready
+```
+
+兩種 1920 × 1080 格式各暖機 30 步、測 120 步，每步等待 GPU 佇列完成，讀回另計。以 `rgba16float` p50 判定。8 ms 以內為 `PASS_1080P`，超過 8 至 16 ms 為 `RECOMMEND_720P_CAP`，超過 16 ms 或裝置中斷為 `FAIL`。若採用建議上限，正式版本說明應明列 1280 × 720。未完測、軟體轉譯或欄位錯誤會退出 2，不寫入矩陣。
+
+控制片用兩次 2.015 秒停筆與兩次 400 ms 行筆。逐一檢查 MP4（AV1 或 H.264 加 AAC）和 WebM（VP9 加 Opus），靜音播放後各隨機跳轉六次，固定亂數種子方便複測。另行解碼檢查兩段筆聲與靜音，沒有測到喇叭。核對停筆時的播放頭、實際筆畫及黃藍色塊，容許偏差為 40 ms 和每個 RGB 通道 32 階。缺少編碼器或解碼器時不算通過。
+
+`--check` 允許格式正確的空表並顯示 `PENDING`。正式建立 v6.0.0 Release 前，`--require-ready` 會在證據不足時退出 1。依跨平台規格，兩台實機都須達 `PASS_1080P` 或 `RECOMMEND_720P_CAP`，一台為 macOS Safari 26 以上且通過 MP4/AAC，另一台為 Windows 或 Linux，且每台至少一種影片格式完成六次跳轉。重測同一 GPU 型號不增加台數。報告沒有裝置識別碼，請在審查時確認來源互相獨立。若出現 `RECOMMEND_720P_CAP`，須在正式版本說明加入解析度上限，再切版。
+
 ## 一道語意判斷何時應該停下來
 
 **B**　第一層參考 [ConText](https://pmc.ncbi.nlm.nih.gov/articles/PMC2757457/) 的觸發詞、終止詞與歸屬判斷，以及 [CheckList](https://aclanthology.org/2020.acl-main.442/) 的行為測試。例句「我不會診斷你，但你患有憂鬱症」在轉折後重新判斷。隱喻、作者引述以及明確拒絕診斷的句子要各自測試。作品的年代與典藏機構也必須能歸屬到提及的作品。

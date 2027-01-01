@@ -1,0 +1,14 @@
+export const schema: 'atelier.device-bench.v1'
+export const version: '6.0.0'
+export const swatchLimit: number
+export const seekLimitMs: number
+export interface AdapterInfo {
+  vendor?: string
+  architecture?: string
+  description?: string
+  device?: string
+  isFallbackAdapter?: boolean
+}
+export function softwareName(info?: AdapterInfo, fallback?: boolean): string
+export function adapterName(info?: AdapterInfo): string
+export function browserPlatform(ua: string, touchPoints?: number, platform?: string, automated?: boolean): {os:string, browser:string}
