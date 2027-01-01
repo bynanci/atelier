@@ -267,6 +267,8 @@ This roadmap charts how `atelier` grows from a clean first-look skill into a tru
 
 See the [upgrade notes](docs/releases/v6.0.0.md), [measured results and reproduction commands](docs/quiet-studio/v6/README.md) and [frame-by-frame comparison](docs/quiet-studio/v6/lens.html).
 
+The [2028 architecture scenarios](docs/Atelier-2028.md) are an exploratory design note, not committed roadmap scope.
+
 - [x] **Build and compatibility.** Align the release metadata, Rust 1.91.1 core and 1.96.0 optional C2PA worker. Check the staged package, standalone HTML, byte-identical Skill entry, Node 18 ESM files, licenses, bundle budget and MCPB digest before publication.
 - [x] **Paint and paper.** Compare 38-band mixing against 88,830 MIT spectral.js 3.0.0 reference mixes. Offer glaze and strand dynamics separately from the original. Render bounded wet fields with half-float feedback, 8-bit, WebGL2 and CPU fallbacks. Keep relief and fluid out of the author's marks. Check undo, dense seeks and round trips through the 3D view.
 - [x] **Provenance.** Distinguish an internal seal, a pending receipt with a checked digest and a block confirmed by an external verifier. Preserve optional OTS attachments. Test CAWG 1.1 permissions, local dHash and opt-in ISCC binding with the native C2PA worker.
