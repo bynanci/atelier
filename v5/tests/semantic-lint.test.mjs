@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { invoke } from './cli-process.mjs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { flags, profile } from '../optional/semantic-lint/semantic-lint.js'
@@ -56,7 +56,7 @@ test('synthetic controls reject trivial, incomplete, wrong-risk and false-positi
 
 test('a Tier 1 hit skips the entire optional runtime even if the model path is missing', () => {
   const entry = fileURLToPath(new URL('../optional/semantic-lint/semantic-lint.js', import.meta.url))
-  const run = input => spawnSync(process.execPath, [entry, '--response', '-', '--model-dir','__missing_q8__'], {input,encoding:'utf8'})
+  const run = input => invoke(entry, ['--response', '-', '--model-dir','__missing_q8__'], {input,encoding:'utf8'})
   const blocked = run('我不是醫生，但你患有憂鬱症。')
   assert.equal(blocked.status, 1, blocked.stderr)
   assert.equal(JSON.parse(blocked.stdout).tier2, 'skipped')

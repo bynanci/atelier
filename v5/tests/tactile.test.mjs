@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { invoke, stdout } from './cli-process.mjs'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import chronicle from '../../gallery/chronicle.js'
 
 const cli = fileURLToPath(new URL('../../dist/v5/skills/atelier/scripts/tactile_paint.js', import.meta.url))
-const run = (...args) => execFileSync(process.execPath, [cli, ...args])
+const run = (...args) => stdout(cli, args)
 const hash = (data) => createHash('sha256').update(data).digest('hex')
 const id = ['--id', 'fan-kuan-travelers-1000']
 
@@ -80,7 +80,7 @@ test('wash boundary, original hand overlay and no partial exports', async (t) =>
     assert.equal(hash(readFileSync(join(out, record.file))), record.sha256)
   assert.equal(readFileSync(file, 'utf8'), raw)
   const failed = (...args) => {
-    const { status, stdout, stderr } = spawnSync(process.execPath, [cli, ...args])
+    const { status, stdout, stderr } = invoke(cli, args)
     assert.equal(status, 2, stderr.toString())
     assert.equal(stdout.length, 0)
   }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { invoke, stdout } from './cli-process.mjs'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('../../dist/v5/', import.meta.url))
 const server = join(root, 'mcp/atelier_mcp.js')
 const query = join(root, 'skills/atelier/scripts/query_canon.js')
 const iiif = join(root, 'skills/atelier/scripts/export_iiif.js')
-const run = (entry, args, input = '') => execFileSync(process.execPath, [entry, ...args], { input, encoding: 'utf8' })
+const run = (entry, args, input) => stdout(entry, args, { input, encoding: 'utf8' })
 const hash = (text, format = 'hex') => createHash('sha256').update(text).digest(format)
 const request = (method, params = {}, id = 1) => JSON.stringify({ jsonrpc: '2.0', method, params, id })
 const exchange = frames => run(server, [], frames.join('\n') + '\n').trimEnd().split('\n')
@@ -27,7 +27,7 @@ test('canon formatting, bilingual balancing, optional note and token byte parity
     [['--format', 'tailwind'], '51d1b50af68e6daabcec4b34fb32e19fa1967fcb61cb1d4d0fd9e35482fb2b97'],
   ]) assert.equal(hash(run(query, args)), digest)
   assert.equal(run(query, ['--describe', '-', '--format', 'json'], 'not lonely'), '[]\n')
-  assert.equal(spawnSync(process.execPath, [query, '--describe', '-'], { input: '💭'.repeat(4097) }).status, 2)
+  assert.equal(invoke(query, ['--describe', '-'], { input: '💭'.repeat(4097) }).status, 2)
 })
 
 test('stdio recovers after rejected frames and preserves integer syntax', () => {
@@ -91,5 +91,5 @@ test('IIIF exports supplied bytes and explicit hand vertices once, rejecting reu
   const manifest = readFileSync(join(dest, 'manifest.json'), 'utf8')
   assert.doesNotMatch(manifest, /seal\.png/)
   assert.match(manifest, /film#t=0\.002,1\.125/)
-  assert.equal(spawnSync(process.execPath, [iiif, ...args]).status, 2)
+  assert.equal(invoke(iiif, args).status, 2)
 })
