@@ -1,17 +1,24 @@
 // Only visible, same-sized paper planes enter this boundary. Never pass the
 // draft, notes, imported files, chronicle or the original document here.
 async function picture(layers: HTMLCanvasElement[]) {
+  if (!layers.length) throw Error('Paper changed')
   const { width, height } = layers[0]
+  if (width < 1 || height < 1) throw Error('Paper changed')
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
-  const ctx = canvas.getContext('2d', { alpha: false })!
-  for (const layer of layers) {
-    if (layer.hidden || layer.width !== width || layer.height !== height) throw Error('Paper changed')
-    ctx.drawImage(layer, 0, 0)
+  let png: Blob
+  try {
+    const ctx = canvas.getContext('2d', { alpha: false })!
+    for (const layer of layers) {
+      if (layer.hidden || layer.width !== width || layer.height !== height) throw Error('Paper changed')
+      ctx.drawImage(layer, 0, 0)
+    }
+    png = await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('No PNG')), 'image/png'))
+  } finally {
+    canvas.width = canvas.height = 0
   }
-  const png = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('No PNG')), 'image/png'))
   const bytes = new DataView(await png.arrayBuffer())
   // The browser encodes a fresh sRGB canvas. Drop ancillary chunks (including
   // text, time and profiles) and anything after IEND before anyone sees it.
@@ -37,6 +44,7 @@ async function picture(layers: HTMLCanvasElement[]) {
 }
 
 export async function keepMoment(layers: HTMLCanvasElement[], zh: boolean) {
+  if (!layers.length || document.querySelector('dialog.moment-preview')) return
   const t = (a: string, b: string) => zh ? a : b
   const dialog = document.createElement('dialog')
   dialog.className = 'moment-preview'
@@ -72,6 +80,7 @@ export async function keepMoment(layers: HTMLCanvasElement[], zh: boolean) {
       '只存眼前的畫面，畫上的字跡也會留下。原句、手記和回看紀錄都留在畫室。',
       'Only this picture is saved, including any visible handwriting. Your words, notes and replay stay in the studio.')
   } catch {
-    status.textContent = t('無法預覽這一刻，沒有存檔。', 'Could not preview this moment. Nothing was saved.')
+    if (dialog.open)
+      status.textContent = t('無法預覽這一刻，沒有存檔。', 'Could not preview this moment. Nothing was saved.')
   }
 }

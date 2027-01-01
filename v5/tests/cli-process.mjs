@@ -21,6 +21,6 @@ export function invoke(entry, args, { input, encoding, timeout = 60_000 } = {}) 
 
 export function stdout(entry, args, options) {
   const result = invoke(entry, args, options)
-  assert.equal(result.status, 0, result.stderr.toString())
+  assert.equal(result.status, 0, String(result.stderr ?? ''))
   return result.stdout
 }
