@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
-import { evidence, status, ready } from './ingest-device-evidence.mjs'
+import { evidence, status, ready, releaseStatus } from './ingest-device-evidence.mjs'
 import { adapterName, softwareName, browserPlatform } from '../web/device-rules.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -72,6 +72,9 @@ test('only a different physical model plus real macOS Safari MP4/AAC can clear t
   for(const patch of [{mp4AacPlayable:false},{longHoldSeekDriftMs:41},{maxRgbChannelDelta:33}]) {
     assert.equal(ready([{...d,playback:{...d.playback,...patch}},other()]),false)
   }
+  for (const patch of [{longHoldSeekDriftMs:40.01},{maxRgbChannelDelta:33}]) {
+    assert.equal(ready([d,{...other(),playback:{...other().playback,...patch}}]),false)
+  }
   assert.equal(ready([d,{...other(),platform:{...other().platform,os:'Linux'}}]),true)
 })
 
@@ -97,12 +100,13 @@ test('CLI merges deterministically, deduplicates repeats and fails closed for re
   assert.match(ingest(fixture(9)).stdout,/RECOMMEND_720P_CAP/)
 })
 
-test('the release gate requires a version-note resolution cap when 1080p is 8–16 ms',t=>{
-  const {out,ingest}=work(t)
-  assert.equal(ingest(fixture(12)).status,0)
-  assert.equal(ingest(other()).status,0)
-  assert.match(command('--check',out).stdout,/PENDING · document 1280 × 720 cap/)
-  assert.equal(command('--check',out,'--require-ready').status,1)
+test('the release gate requires a version-note resolution cap when 1080p is 8–16 ms',()=>{
+  const devices=[fixture(12),other()]
+  const note='建議解析度上限為 1280 × 720。'
+  assert.deepEqual(releaseStatus(devices,''),{ready:false,label:'PENDING · document 1280 × 720 cap'})
+  assert.deepEqual(releaseStatus(devices,note),{ready:true,label:'READY · RECOMMEND_720P_CAP'})
+  assert.equal(releaseStatus([fixture(17),other()],note).ready,false)
+  assert.equal(releaseStatus([],note).ready,false)
 })
 
 test('malformed or software inputs exit 2 and cannot corrupt an existing matrix', t=>{
@@ -189,6 +193,18 @@ test('standalone report has a hash-locked script and style with no network resou
   assert.match(html,/atelier\.device-bench\.v1/)
   assert.match(html,/Mediabunny 1\.66\.8/)
   assert.doesNotMatch(html,/unsafe-eval|unsafe-inline/)
+})
+
+test('a failed alternate decoder does not pollute the verified format’s drift or colour',async()=>{
+  const {playbackSummary}=await web('device-playback')
+  const a={stage:'passed',delta:6,drift:2.5,seeks:6}
+  const b={stage:'seek',delta:181,drift:800,seeks:6}
+  assert.deepEqual(playbackSummary(a,b),{
+    mp4AacPlayable:true,webmOpusPlayable:false,longHoldSeekDriftMs:2.5,maxRgbChannelDelta:6,mp4Seeks:6,webmSeeks:6,
+  })
+  assert.equal(playbackSummary(b,a).longHoldSeekDriftMs,2.5)
+  assert.equal(playbackSummary(b,b).maxRgbChannelDelta,181)
+  assert.equal(playbackSummary(a,{...a,delta:12}).maxRgbChannelDelta,12)
 })
 
 test('the real VFR schedule keeps two 2.015 s holds and two 400 ms strokes, with six repeatable seeks',async()=>{

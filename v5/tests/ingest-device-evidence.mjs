@@ -97,19 +97,28 @@ export function ready(devices) {
   // Without identifiers, two browsers or retests on the same GPU model
   // must never stand in for two machines. Operators confirm distinct hosts.
   const model = d => d.platform.adapter.toLowerCase().replace(/^(nvidia |amd |arm |qualcomm )?(geforce )?/, '')
-  const viable = devices.filter(d => status(d) !== 'FAIL')
+  const viable = devices.filter(d => {
+    const v = d.playback
+    return status(d) !== 'FAIL' && ms(v.longHoldSeekDriftMs) && v.longHoldSeekDriftMs <= seekLimitMs &&
+      ms(v.maxRgbChannelDelta) && v.maxRgbChannelDelta <= swatchLimit &&
+      ((v.webmOpusPlayable && v.webmSeeks === 6) || (v.mp4AacPlayable && v.mp4Seeks === 6))
+  })
   return viable.some(d => {
     const {platform:p,playback:v} = d
     return /^macOS\b/.test(p.os) && /^Safari /.test(p.browser) && parseInt(p.browser.slice(7),10) >= 26 &&
-      v.mp4AacPlayable && v.mp4Seeks === 6 && v.longHoldSeekDriftMs <= seekLimitMs &&
-      v.maxRgbChannelDelta <= swatchLimit && viable.some(other =>
-        /^(?:Windows|Linux)\b/.test(other.platform.os) && model(other) !== model(d) &&
-        (other.playback.webmOpusPlayable && other.playback.webmSeeks === 6 ||
-         other.playback.mp4AacPlayable && other.playback.mp4Seeks === 6))
+      v.mp4AacPlayable && v.mp4Seeks === 6 && viable.some(other =>
+        /^(?:Windows|Linux)\b/.test(other.platform.os) && model(other) !== model(d))
   })
 }
 
-function markdown(devices) {
+export function releaseStatus(devices, note) {
+  if (!ready(devices)) return {ready:false, label:'PENDING'}
+  if (!devices.some(d => status(d) === 'RECOMMEND_720P_CAP')) return {ready:true, label:'READY'}
+  return /1280\s*(?:×|x)\s*720/.test(note)
+    ? {ready:true, label:'READY · RECOMMEND_720P_CAP'} : {ready:false, label:'PENDING · document 1280 × 720 cap'}
+}
+
+function markdown(devices, gate) {
   const rows = [
     '| OS | Browser | GPU | p50 / p95 ms | 8-bit p50 ms | MP4 AAC | WebM Opus | 1080p |',
     '|---|---|---|---:|---:|---|---|---|',
@@ -119,19 +128,14 @@ function markdown(devices) {
     rows.push('| ' + [p.os,p.browser,p.adapter,w.p50Ms+' / '+w.p95Ms,d.wetfield8bit?.p50Ms ?? '—',
       v.mp4AacPlayable ? 'yes' : 'no',v.webmOpusPlayable ? 'yes' : 'no',status(d)].join(' | ') + ' |')
   }
-  const cap=devices.some(d=>status(d)==='RECOMMEND_720P_CAP')
-  const releaseReady=ready(devices) && (!cap || releaseNoteHas720pCap())
-  return rows.join('\n') + '\n\nv' + version + ' — ' +
-    (releaseReady ? cap ? 'READY · RECOMMEND_720P_CAP' : 'READY' :
-      ready(devices) && cap ? 'PENDING · document 1280 × 720 cap' : 'PENDING') +
+  return rows.join('\n') + '\n\nv' + version + ' — ' + gate +
     ' (' + devices.length + ' observations). Requires distinct 1080p hardware including macOS Safari 26+ with MP4/AAC.'
 }
 
-function releaseNoteHas720pCap() {
+function releaseNote() {
   try {
-    const note = readFileSync(new URL('../../docs/releases/v6.0.0.md',import.meta.url),'utf8')
-    return /1280\s*(?:×|x)\s*720/.test(note)
-  } catch { return false }
+    return readFileSync(new URL('../../docs/releases/v' + version + '.md',import.meta.url),'utf8')
+  } catch { return '' }
 }
 
 function load(path) {
@@ -163,11 +167,9 @@ function main(args) {
   } else {
     throw Error('Usage: --ingest BENCH.json --out MATRIX.json | --check MATRIX.json [--require-ready]')
   }
-  console.log(markdown(records.devices))
-  if (cmd === '--check' && flag === '--require-ready' && !ready(records.devices)) return 1
-  if (cmd === '--check' && flag === '--require-ready' &&
-      records.devices.some(d=>status(d)==='RECOMMEND_720P_CAP') && !releaseNoteHas720pCap()) return 1
-  return 0
+  const gate = releaseStatus(records.devices, releaseNote())
+  console.log(markdown(records.devices, gate.label))
+  return flag === '--require-ready' && !gate.ready ? 1 : 0
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { process.exitCode = main(process.argv.slice(2)) }

@@ -230,8 +230,18 @@ export async function playback(mux:Multiplexer, video:HTMLVideoElement, update:U
   update(mp4)
   const webm=await probe(mux,'vp9',video,update)
   update(webm)
+  return playbackSummary(mp4, webm)
+}
+
+export function playbackSummary(mp4:PlaybackTest, webm:PlaybackTest) {
+  // Report the worst result among playable formats. A failed optional
+  // decoder must not invalidate a separately verified movie. Keep partial
+  // observations for diagnosis when neither format was playable.
+  const attempts=[mp4,webm]
+  const playable=attempts.filter(test=>test.stage==='passed')
+  const measured=playable.length ? playable : attempts
   function max(key:'delta'|'drift') {
-    const values=[mp4[key],webm[key]].filter((x):x is number=>x!==null)
+    const values=measured.map(test=>test[key]).filter((x):x is number=>x!==null)
     return values.length ? Math.round(Math.max(...values)*1000)/1000 : null
   }
   return {mp4AacPlayable:mp4.stage==='passed',webmOpusPlayable:webm.stage==='passed',
