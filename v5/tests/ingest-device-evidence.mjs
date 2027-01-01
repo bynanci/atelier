@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, renameSync, unlinkSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { adapterName, softwareName, schema, version, swatchLimit, seekLimitMs } from '../web/device-rules.js'
+import { aacProfiles, playbackStages, adapterName, softwareName, schema, version, swatchLimit, seekLimitMs } from '../web/device-rules.js'
 import { wetVerdict } from '../web/device-verdict.js'
 
 const matrixSchema = 'atelier.hardware-matrix.v1'
@@ -51,7 +51,18 @@ function wetfield(raw, format) {
 
 function playback(raw) {
   const p = fields(raw, ['mp4AacPlayable','webmOpusPlayable','longHoldSeekDriftMs','maxRgbChannelDelta'],
-    ['mp4Seeks','webmSeeks'])
+    ['mp4Seeks','webmSeeks','mp4Stage','webmStage','mp4AacProfile'])
+  // Older v1 reports did not record the failure stage. Never infer a stage
+  // for them. New reports have a closed vocabulary, no driver errors or text.
+  if (['mp4Stage','webmStage','mp4AacProfile'].some(key=>key in p)) {
+    for (const [stage,key,count] of [['mp4Stage','mp4AacPlayable','mp4Seeks'],['webmStage','webmOpusPlayable','webmSeeks']]) {
+      requireValue(playbackStages.includes(p[stage]) && (p[stage]==='passed')===p[key],stage)
+      requireValue(['seek','passed'].includes(p[stage]) ? count in p : p[count]===0,count)
+    }
+    const configured = playbackStages.indexOf(p.mp4Stage)>=playbackStages.indexOf('audio')
+    requireValue(configured ? aacProfiles.some(profile=>p.mp4AacProfile===profile.join('/')) :
+      p.mp4AacProfile===null,'mp4AacProfile')
+  }
   for (const [key, count] of [['mp4AacPlayable','mp4Seeks'],['webmOpusPlayable','webmSeeks']]) {
     requireValue(typeof p[key] === 'boolean', key)
     if (count in p) requireValue(Number.isInteger(p[count]) && p[count] >= 0 && p[count] <= 6 &&

@@ -332,3 +332,97 @@ test('fallback information rejects an apparently physical adapter before GPU all
     assert.equal(results.wetfield8bit.p50Ms,null)
   }
 })
+
+test('old v1 reports round-trip and new playback details accept only consistent stages and known AAC settings',()=>{
+  const d=fixture()
+  assert.deepEqual(evidence(d),d)
+  const v=d.playback
+  Object.assign(v,{mp4Stage:'passed',webmStage:'passed',mp4AacProfile:'44100/2/128000'})
+  assert.deepEqual(evidence(d),d)
+  for(const bad of [
+    {mp4Stage:'audio'}, {webmStage:'private machine'}, {mp4AacProfile:'48000/1/64000/other'},
+    {mp4AacProfile:null}, {mp4AacProfile:'opus'}, {mp4AacProfile:['44100/2/128000']},
+    {mp4AacPlayable:false,mp4Stage:'profile',mp4Seeks:0},
+    {mp4AacPlayable:false,mp4Stage:'decode',mp4Seeks:2},
+    {webmStage:'seek',webmOpusPlayable:false,webmSeeks:undefined},
+  ]) assert.throws(()=>evidence({...d,playback:{...v,...bad}}))
+  delete v.webmStage
+  assert.throws(()=>evidence(d))
+  Object.assign(v,{mp4AacPlayable:false,mp4Stage:'profile',mp4AacProfile:null,mp4Seeks:0,webmStage:'passed'})
+  assert.deepEqual(evidence(d),d)
+  assert.equal(ready([d,other()]),false)
+})
+
+function soundRuntime(t,Encoder,Data) {
+  for(const [key,value] of Object.entries({AudioEncoder:Encoder, AudioData:Data})) {
+    const original=Object.getOwnPropertyDescriptor(globalThis,key)
+    t.after(()=>{
+      if(original) Object.defineProperty(globalThis,key,original)
+      else delete globalThis[key]
+    })
+    Object.defineProperty(globalThis,key,{configurable:true,value})
+  }
+}
+
+test('AAC probes match the muxer bitrate and never substitute MP4/Opus for the hardware check',async t=>{
+  const {audioProfile}=await web('record-audio')
+  const tried=[],checked=[]
+  const M={async canEncodeAudio(name,options){
+    checked.push({name,...options})
+    return name==='opus' || options.numberOfChannels===2
+  }}
+  soundRuntime(t,{async isConfigSupported(config) {
+    tried.push(config)
+    if(config.bitrate===64000 && config.codec!=='opus') throw Error('No mono profile')
+    return {supported:true}
+  }},class {})
+  assert.equal((await audioProfile(M,'mp4',true)).config.numberOfChannels,2)
+  assert.deepEqual(tried.map(c=>c.bitrate),[64000,96000,128000])
+  assert.deepEqual(checked.map(c=>c.bitrate),[96000,128000])
+  const opusOnly={async canEncodeAudio(name) {return name==='opus'}}
+  tried.length=0
+  assert.equal(await audioProfile(opusOnly,'mp4',true),null)
+  assert.equal(tried.length,5)
+  assert.ok(tried.every(c=>c.codec==='mp4a.40.2'))
+  assert.equal((await audioProfile(opusOnly,'mp4')).codec,'opus')
+  tried.length=0
+  assert.equal((await audioProfile(M,'webm')).codec,'opus')
+  assert.deepEqual(tried.map(c=>c.codec),['opus'])
+})
+
+test('44.1 kHz stereo duplicates the same friction, preserves silence and advances in frames',async t=>{
+  const {frictionTrack}=await web('record-audio')
+  const chunks=[]
+  class Encoder extends EventTarget {
+    static async isConfigSupported(c){return {supported:c.sampleRate===44100 && c.numberOfChannels===2}}
+    constructor({output}){super();this.output=output;this.encodeQueueSize=0}
+    configure(config){assert.equal(config.bitrate,128000)}
+    encode(frame){chunks.push(frame);this.output({byteLength:1})}
+    async flush(){}
+    close(){this.state='closed'}
+  }
+  soundRuntime(t,Encoder,class {constructor(config){Object.assign(this,config)}close(){}})
+  const mux={
+    async canEncodeAudio(){return true},
+    EncodedAudioPacketSource:class {async add(){}},
+    EncodedPacket:{fromEncodedChunk(c){return c}},
+  }
+  const points=[[10,0,0,160],[80,0,10,110]]
+  const gesture={stroke:{origin:'simulated_study',samples:points,strands:[points]},visible:1,elapsed:0,blend:.5}
+  const track=await frictionTrack(mux,'mp4',{seed:23,wetness:.4,requireAac:true},
+    us=>us<25_000?null:gesture,100_000,undefined,()=>{})
+  try {await track.finish()} finally {await track.close()}
+  let frames=0
+  for (const chunk of chunks) {
+    assert.equal(chunk.timestamp,Math.round(frames*1e6/44100))
+    assert.equal(chunk.numberOfChannels,2)
+    assert.equal(chunk.sampleRate,44100)
+    assert.equal(chunk.format,'f32-planar')
+    assert.equal(chunk.data.length,chunk.numberOfFrames*2)
+    assert.deepEqual(chunk.data.subarray(0,chunk.numberOfFrames),chunk.data.subarray(chunk.numberOfFrames))
+    frames+=chunk.numberOfFrames
+  }
+  assert.equal(frames,4410)
+  assert.ok(chunks[0].data.every(s=>s===0))
+  assert.ok(chunks.at(-1).data.some(s=>s!==0))
+})

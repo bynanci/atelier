@@ -124,7 +124,9 @@ function mount() {
     text(r.format,platform?.isSoftwareAdapter?t('已略過','Skipped'):values)
   }
   const stages={
-    encode:['編碼器','Encoder'],colour:['雙色塊','Swatches'],audio:['合成筆聲','Audio'],
+    encode:['影片編碼器','Video encoder'],colour:['雙色塊','Swatches'],
+    profile:['無可用音訊設定','No supported audio profile'],audio:['筆聲編碼與封裝','Audio encoding and muxing'],
+    decode:['筆聲解碼與停頓','Audio decoding and pauses'],
     play:['播放','Playback'],seek:['跳轉','Seeks'],passed:['通過','Passed'],
   } as const
   function film(test:PlaybackTest) {
@@ -134,7 +136,10 @@ function mount() {
     const result=films && test.stage!=='passed'?t('未通過 · ','Failed · '):''
     const count=['passed','seek'].includes(test.stage)?' '+test.seeks+'/6':''
     const [zh,en]=stages[test.stage]
-    text(id,label+' · '+result+t(zh,en)+count)
+    const profile=test.profile?.split('/').map(Number)
+    const detail=profile && id==='mp4'
+      ? ' · '+profile[0]/1000+' kHz · '+profile[1]+' ch · '+profile[2]/1000+' kbps' : ''
+    text(id,label+' · '+result+t(zh,en)+count+detail)
   }
   function render() {
     document.documentElement.lang=english?'en':'zh-Hant'
@@ -150,6 +155,11 @@ function mount() {
     if (films) {
       text('drift',ms(films.longHoldSeekDriftMs)+' ms')
       text('delta',String(films.maxRgbChannelDelta ?? '—'))
+      if (!films.mp4AacPlayable && films.webmOpusPlayable) {
+        el('advice').hidden=false
+        text('advice',t('這台裝置可用 WebM + Opus 保留筆聲。MP4 必須通過 AAC 實測才列入驗收。',
+          'Use WebM + Opus for brush sounds on this device. Only a verified AAC track counts for MP4.'))
+      }
       const verdict=measurementVerdict(platform,measures)
       if (verdict==='LOST') {
         status('濕畫場未通過。GPU 連線中斷，請重新量測。','Wet field failed. The GPU was lost. Run the test again.')
@@ -160,8 +170,8 @@ function mount() {
           '1080p wet field passed. Check playback separately below.')
         else if (verdict==='RECOMMEND_720P_CAP') status('濕畫場建議以 720p 為上限。請另看下方的播放結果。',
           'A 720p wet field cap is recommended. Check playback separately below.')
-        else status('1080p 濕畫場未通過。可下載報告，並在畫室試用較小的網格。',
-          '1080p wet field failed. Save the report and try a smaller grid in the studio.')
+        else status('1080p 濕畫場未通過。可下載報告，並在畫室先試 640 × 288 或 1280 × 576。',
+          '1080p wet field failed. Save the report and try 640 × 288 or 1280 × 576 in the studio.')
       }
     } else status('等待開始','Ready to run')
   }
@@ -169,6 +179,7 @@ function mount() {
   run.onclick=async()=>{
     run.disabled=save.disabled=lang.disabled=true
     el('report').hidden=true
+    el('advice').hidden=true
     el('report').removeAttribute('open')
     json=''
     text('json','')

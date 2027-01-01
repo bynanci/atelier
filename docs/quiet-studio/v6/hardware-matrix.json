@@ -17,6 +17,48 @@
         "height": 1080,
         "warmupSteps": 30,
         "measuredSteps": 120,
+        "p50Ms": 28.5,
+        "p95Ms": 33,
+        "readbackMs": 146.2999997138977,
+        "bufferBytesEstimate": 192737280,
+        "deviceLost": false
+      },
+      "wetfield8bit": {
+        "format": "rgba8unorm",
+        "width": 1920,
+        "height": 1080,
+        "warmupSteps": 30,
+        "measuredSteps": 120,
+        "p50Ms": 28.199999809265137,
+        "p95Ms": 30.59999990463257,
+        "readbackMs": 14.199999809265137,
+        "bufferBytesEstimate": 182476800,
+        "deviceLost": false
+      },
+      "playback": {
+        "mp4AacPlayable": false,
+        "webmOpusPlayable": true,
+        "longHoldSeekDriftMs": 0,
+        "maxRgbChannelDelta": 6,
+        "mp4Seeks": 0,
+        "webmSeeks": 6
+      }
+    },
+    {
+      "schema": "atelier.device-bench.v1",
+      "version": "6.0.0",
+      "platform": {
+        "os": "Windows",
+        "browser": "Chrome 159.0",
+        "adapter": "AMD GPU",
+        "isSoftwareAdapter": false
+      },
+      "wetfield1080p": {
+        "format": "rgba16float",
+        "width": 1920,
+        "height": 1080,
+        "warmupSteps": 30,
+        "measuredSteps": 120,
         "p50Ms": 29.200000286102295,
         "p95Ms": 36.200000286102295,
         "readbackMs": 180.2000002861023,
@@ -32,6 +74,48 @@
         "p50Ms": 27.899999618530273,
         "p95Ms": 31.300000190734863,
         "readbackMs": 12.200000286102295,
+        "bufferBytesEstimate": 182476800,
+        "deviceLost": false
+      },
+      "playback": {
+        "mp4AacPlayable": false,
+        "webmOpusPlayable": true,
+        "longHoldSeekDriftMs": 0,
+        "maxRgbChannelDelta": 6,
+        "mp4Seeks": 0,
+        "webmSeeks": 6
+      }
+    },
+    {
+      "schema": "atelier.device-bench.v1",
+      "version": "6.0.0",
+      "platform": {
+        "os": "Windows",
+        "browser": "Edge 159.0",
+        "adapter": "AMD GPU",
+        "isSoftwareAdapter": false
+      },
+      "wetfield1080p": {
+        "format": "rgba16float",
+        "width": 1920,
+        "height": 1080,
+        "warmupSteps": 30,
+        "measuredSteps": 120,
+        "p50Ms": 30.40000009536743,
+        "p95Ms": 37.89999961853027,
+        "readbackMs": 159.59999990463257,
+        "bufferBytesEstimate": 192737280,
+        "deviceLost": false
+      },
+      "wetfield8bit": {
+        "format": "rgba8unorm",
+        "width": 1920,
+        "height": 1080,
+        "warmupSteps": 30,
+        "measuredSteps": 120,
+        "p50Ms": 28.300000190734863,
+        "p95Ms": 32.09999990463257,
+        "readbackMs": 10.400000095367432,
         "bufferBytesEstimate": 182476800,
         "deviceLost": false
       },

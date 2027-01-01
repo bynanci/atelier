@@ -5,6 +5,14 @@ export const version = '6.0.0'
 export const swatchLimit = 32
 export const seekLimitMs = 40
 
+// Candidate order is shared by the Studio, the offline probe and its importer.
+// AAC-LC sample rate, channel count, total bitrate. Only synthetic friction.
+export const aacProfiles = [
+  [48000,1,64000], [48000,1,96000], [48000,2,128000],
+  [44100,1,96000], [44100,2,128000],
+]
+export const playbackStages = ['encode','colour','profile','audio','decode','play','seek','passed']
+
 const software = [
   [/swiftshader/, 'SwiftShader'],
   [/llvmpipe/, 'llvmpipe'],

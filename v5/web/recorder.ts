@@ -33,7 +33,7 @@ interface Controls {
 }
 export interface Multiplexer {
  canEncodeVideo(codec:string,options:{width:number,height:number,frameRate:number,fullCodecString:string}):Promise<boolean>
- canEncodeAudio(codec:string,options:{sampleRate:number,numberOfChannels:number,fullCodecString:string}):Promise<boolean>
+ canEncodeAudio(codec:string,options:{sampleRate:number,numberOfChannels:number,bitrate:number,fullCodecString:string}):Promise<boolean>
  StreamTarget:new(stream:WritableStream,options:{chunked:boolean,chunkSize:number})=>{buffer?:ArrayBuffer}
  BufferTarget:new()=>{buffer:ArrayBuffer}
  Output:new(options:{target:object,format:object})=>{

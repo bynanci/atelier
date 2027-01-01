@@ -2,14 +2,14 @@ import chronicle from '../core/chronicle.js'
 import type {Stroke} from './motion.js'
 import {recorder, type Multiplexer} from './recorder.js'
 import {calibrationDelta, samples} from './record-frame.js'
-import {seekLimitMs, swatchLimit} from './device-rules.js'
+import {seekLimitMs, swatchLimit, playbackStages as stages} from './device-rules.js'
 
 type Codec = 'av1' | 'avc' | 'vp9'
-const stages = ['encode','colour','audio','play','seek','passed'] as const
 type Stage = typeof stages[number]
 export type PlaybackTest = {
   codec: Codec
   stage: Stage
+  profile?: string
   seeks: number
   delta: number | null
   drift: number | null
@@ -108,11 +108,14 @@ function mediaEvent(video:HTMLVideoElement, type:string, start:()=>void|Promise<
 }
 
 async function play(blob:Blob, video:HTMLVideoElement, test:PlaybackTest, update:Update, signal:AbortSignal) {
-  test.stage='audio'
+  test.stage='decode'
   update(test)
   const audio = new OfflineAudioContext(1,1,48000)
   const pcm = await audio.decodeAudioData(await blob.arrayBuffer())
-  if (!signalPresent(pcm.getChannelData(0),pcm.sampleRate)) return
+  if (!pcm.numberOfChannels) return
+  for(let channel=0;channel<pcm.numberOfChannels;channel++) {
+    if (!signalPresent(pcm.getChannelData(channel),pcm.sampleRate)) return
+  }
   const url=URL.createObjectURL(blob)
   const ctx=Object.assign(document.createElement('canvas'),{width,height})
     .getContext('2d',{willReadFrequently:true})!
@@ -182,7 +185,6 @@ async function probe(mux:Multiplexer, codec:Codec, video:HTMLVideoElement, updat
   // not let a valid MP4/Opus file stand in for an AAC measurement.
   const r=recorder(()=>({...mux,
     async canEncodeVideo(name,options) { return name===codec && mux.canEncodeVideo(name,options) },
-    async canEncodeAudio(name,options) { return name===(format==='mp4'?'aac':'opus') && mux.canEncodeAudio(name,options) },
   }))
   const canvas=Object.assign(document.createElement('canvas'),{width,height})
   const ctx=canvas.getContext('2d',{alpha:false})!
@@ -203,10 +205,15 @@ async function probe(mux:Multiplexer, codec:Codec, video:HTMLVideoElement, updat
       return canvas
     })
     if (test.delta===null || test.delta>swatchLimit) return test
-    test.stage='audio'
-    update(test)
     const plan=controlPlan()
-    const output=await r.video({plan,format,canvas,signal,sound:{wetness:.35,seed:723},
+    const output=await r.video({plan,format,canvas,signal,sound:{
+      wetness:.35,seed:723,requireAac:format==='mp4',
+      onProfile(config) {
+        test.stage=config ? 'audio' : 'profile'
+        if(config) test.profile=[config.sampleRate,config.numberOfChannels,config.bitrate].join('/')
+        update(test)
+      },
+    },
       progress:()=>{},render(i) {sheet(ctx,plan.timestampUs(i)/1000); return canvas}})
     if (output.blob && output.audio===(format==='mp4'?'aac':'opus') && output.codec===codec)
       await play(output.blob,video,test,update,signal)
@@ -230,7 +237,8 @@ export async function playback(mux:Multiplexer, video:HTMLVideoElement, update:U
   update(mp4)
   const webm=await probe(mux,'vp9',video,update)
   update(webm)
-  return playbackSummary(mp4, webm)
+  return {...playbackSummary(mp4, webm),mp4Stage:mp4.stage,webmStage:webm.stage,
+    mp4AacProfile:mp4.profile ?? null}
 }
 
 export function playbackSummary(mp4:PlaybackTest, webm:PlaybackTest) {

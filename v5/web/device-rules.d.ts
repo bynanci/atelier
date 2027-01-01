@@ -2,6 +2,8 @@ export const schema: 'atelier.device-bench.v1'
 export const version: '6.0.0'
 export const swatchLimit: number
 export const seekLimitMs: number
+export const aacProfiles: readonly (readonly [number,number,number])[]
+export const playbackStages: readonly ['encode','colour','profile','audio','decode','play','seek','passed']
 export interface AdapterInfo {
   vendor?: string
   architecture?: string
