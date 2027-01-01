@@ -35,6 +35,7 @@ type Description = Pick<Draft, "marks" | "relations"> & Partial<Pick<Draft, "den
 };
 
 declare const AtelierReading: Reader;
+declare const AtelierV5: Pick<typeof import("./entry.js"), "keepMoment">;
 declare const AtelierMaterials: typeof import("./materials.js").default;
 declare const AtelierMedia: MediaAPI;
 declare const AtelierChronicle: typeof import("../core/chronicle.js").default;
@@ -147,6 +148,7 @@ type StudioPage =
     process: ["逐句看畫", "By passage"],
     chronicle: ["研習與手繪", "Study & hand"],
     gesture: ["看這一筆", "Follow the brush"],
+    keepMoment: ["到這裡就好", "Keep this moment"],
     earlier: ["上一段", "Previous passage"],
     later: ["下一段", "Next passage"],
     added: ["你留下的筆跡", "Marks by hand"],
@@ -905,6 +907,8 @@ type StudioPage =
       "pick-audio",
       "clear-media",
       "compare-styles",
+      "process",
+      "gesture",
       "chronicle",
       "lessons-open",
       "open-scale",
@@ -1393,6 +1397,15 @@ type StudioPage =
     : describe({ pieces: stage.pieces, marks: stage.focus, relations: stage.relation ? [stage.relation] : [] });
   let step = 0;
   let proofBusy = false;
+  const keep = document.createElement("button");
+  keep.type = "button";
+  keep.className = "keep-moment";
+  keep.dataset.i = "keepMoment";
+  keep.setAttribute("aria-haspopup", "dialog");
+  keep.onclick = () => {
+    if (!proofBusy && $("story").open) void AtelierV5.keepMoment([$("proof")], lang === "zh");
+  };
+  $("story").querySelector(".story-text")!.append(keep);
   async function showStep(index: number) {
     if (proofBusy || !current) return;
     const stages = passageSteps();
@@ -1410,7 +1423,7 @@ type StudioPage =
       // Leave the canvas untouched during a hold. For a changed detail,
       // match the final paper's renderer and size so the grain stays put.
       if (!hold) {
-        proofBusy = true;
+        keep.disabled = proofBusy = true;
         const model = current;
         const open = $("story").open;
         const version = edition;
@@ -1433,7 +1446,7 @@ type StudioPage =
           feedback(tr("generationFailed"));
           return;
         } finally {
-          proofBusy = false;
+          keep.disabled = proofBusy = false;
         }
       }
       $("excerpt").textContent = stageTitle(stage);

@@ -1,0 +1,25 @@
+.keep-moment, .ar-replay button.keep-moment {
+  color: var(--rust);
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  min-height: 40px;
+}
+.story-text .keep-moment { margin-top: 1rem; }
+.ar-content:not([data-view="flat"]) .keep-moment { display: none; }
+dialog.moment-preview {
+  width: min(94vw, 42rem);
+  max-height: 95svh;
+  padding: clamp(1rem, 3.5vw, 2rem);
+}
+.moment-preview h2 { font: 500 1.4rem/1.4 var(--serif); }
+.moment-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 57svh;
+  margin: 1rem auto;
+  box-shadow: 0 2px 12px #19282d12;
+}
+.moment-preview p { color: var(--soft); font-size: .92rem; margin-block: .9rem; }
+.moment-preview div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+.moment-preview .primary { padding: .6rem 1rem; min-height: 44px; letter-spacing: normal; }
+.moment-preview .primary:hover { background: #2f4953; color: white; }
