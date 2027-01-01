@@ -1,7 +1,7 @@
 // Research only. Recompute the archived CPU decisions or run the PR36
 // supplementary synthetic set without touching user notes or product defaults.
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -135,7 +135,8 @@ async function runSupplement(id, folder, out) {
   } finally { await classifier.close() }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const real = path => { try { return realpathSync(path) } catch { return resolve(path) } }
+if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   try {
     const args = process.argv.slice(2)
     if (!args.length) console.log(JSON.stringify(replay(), null, 2))

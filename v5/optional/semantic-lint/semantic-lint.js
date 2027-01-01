@@ -122,7 +122,8 @@ async function main(args) {
   } finally { await classifier.close() }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const real = path => { try { return realpathSync(path) } catch { return resolve(path) } }
+if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   main(process.argv.slice(2)).then(code => { process.exitCode = code }).catch(error => {
     console.error(error.message); process.exitCode = 2
   })

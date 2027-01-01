@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flags, hash, languageOf, localClassifier, profile, tier1 } from './semantic-lint.js'
@@ -145,7 +145,8 @@ async function run(directory, device = 'cpu', out) {
     return results.passGate ? 0 : 1
   } finally { await model?.close() }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const real = path => { try { return realpathSync(path) } catch { return resolve(path) } }
+if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   run(...process.argv.slice(2)).then(code => { process.exitCode = code }).catch(error => {
     console.error(error.message)
     process.exitCode = 2
