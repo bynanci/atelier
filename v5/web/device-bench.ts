@@ -1,5 +1,6 @@
 import wet from './wet-gpu.js'
 import {schema, version, browserPlatform, softwareName, adapterName} from './device-rules.js'
+import { wetVerdict } from './device-verdict.js'
 import {playback, type PlaybackTest} from './device-playback.js'
 import type {Multiplexer} from './recorder.js'
 
@@ -16,6 +17,15 @@ function empty(format:Format) {
     bufferBytesEstimate:wet.layout(w,h,format==='rgba16float').bytes,deviceLost:false}
 }
 type Result = ReturnType<typeof empty>
+
+export function measurementVerdict(platform:Platform|null, measures:Awaited<ReturnType<typeof wetFields>>|null) {
+  if (!platform?.adapter || platform.isSoftwareAdapter || !measures) return 'INCOMPLETE'
+  const {wetfield1080p:main,wetfield8bit:control}=measures
+  if (main.deviceLost || control.deviceLost) return 'LOST'
+  if ([main,control].some(f=>f.readbackMs===null || f.warmupSteps<warmup ||
+      f.measuredSteps<count || wetVerdict(f.p50Ms,false)==='INCOMPLETE')) return 'INCOMPLETE'
+  return wetVerdict(main.p50Ms,false)
+}
 
 // The same load, row layout and nearest-rank percentiles as studio_v6.py.
 // Submission through completion is timed. Readback and UI work are separate.
@@ -140,10 +150,19 @@ function mount() {
     if (films) {
       text('drift',ms(films.longHoldSeekDriftMs)+' ms')
       text('delta',String(films.maxRgbChannelDelta ?? '—'))
-      const complete=!!platform?.adapter && !platform.isSoftwareAdapter && measures &&
-        [measures.wetfield1080p,measures.wetfield8bit].every(f=>f.readbackMs!==null && !f.deviceLost && (f.p50Ms ?? 0)>0)
-      if (complete) status('量測結束。可檢視並下載本機報告。','Finished. Review and download the local report.')
-      else status('僅供診斷。未取得完整的實體 GPU 數據。','Diagnostic only. No complete physical GPU measurement.')
+      const verdict=measurementVerdict(platform,measures)
+      if (verdict==='LOST') {
+        status('濕畫場未通過。GPU 連線中斷，請重新量測。','Wet field failed. The GPU was lost. Run the test again.')
+      } else if (verdict==='INCOMPLETE') {
+        status('僅供診斷。未取得完整的實體 GPU 數據。','Diagnostic only. No complete physical GPU measurement.')
+      } else {
+        if (verdict==='PASS_1080P') status('1080p 濕畫場通過。請另看下方的播放結果。',
+          '1080p wet field passed. Check playback separately below.')
+        else if (verdict==='RECOMMEND_720P_CAP') status('濕畫場建議以 720p 為上限。請另看下方的播放結果。',
+          'A 720p wet field cap is recommended. Check playback separately below.')
+        else status('1080p 濕畫場未通過。可下載報告，並在畫室試用較小的網格。',
+          '1080p wet field failed. Save the report and try a smaller grid in the studio.')
+      }
     } else status('等待開始','Ready to run')
   }
   lang.onclick=()=>{english=!english;render()}

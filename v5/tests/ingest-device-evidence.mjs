@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, renameSync, unlinkSync, statSync } from 'n
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { adapterName, softwareName, schema, version, swatchLimit, seekLimitMs } from '../web/device-rules.js'
+import { wetVerdict } from '../web/device-verdict.js'
 
 const matrixSchema = 'atelier.hardware-matrix.v1'
 function requireValue(ok, field) {
@@ -75,8 +76,7 @@ export function evidence(raw) {
 
 export function status(d) {
   const {deviceLost, p50Ms} = d.wetfield1080p
-  if (deviceLost || d.wetfield8bit.deviceLost || p50Ms > 16) return 'FAIL'
-  return p50Ms <= 8 ? 'PASS_1080P' : 'RECOMMEND_720P_CAP'
+  return wetVerdict(p50Ms, deviceLost || d.wetfield8bit.deviceLost)
 }
 
 function matrix(raw) {
@@ -93,16 +93,19 @@ function matrix(raw) {
   return m
 }
 
+function viableObservation(d) {
+  const v = d.playback
+  return ['PASS_1080P','RECOMMEND_720P_CAP'].includes(status(d)) &&
+    ms(v.longHoldSeekDriftMs) && v.longHoldSeekDriftMs <= seekLimitMs &&
+    ms(v.maxRgbChannelDelta) && v.maxRgbChannelDelta <= swatchLimit &&
+    ((v.webmOpusPlayable && v.webmSeeks === 6) || (v.mp4AacPlayable && v.mp4Seeks === 6))
+}
+
 export function ready(devices) {
   // Without identifiers, two browsers or retests on the same GPU model
   // must never stand in for two machines. Operators confirm distinct hosts.
   const model = d => d.platform.adapter.toLowerCase().replace(/^(nvidia |amd |arm |qualcomm )?(geforce )?/, '')
-  const viable = devices.filter(d => {
-    const v = d.playback
-    return status(d) !== 'FAIL' && ms(v.longHoldSeekDriftMs) && v.longHoldSeekDriftMs <= seekLimitMs &&
-      ms(v.maxRgbChannelDelta) && v.maxRgbChannelDelta <= swatchLimit &&
-      ((v.webmOpusPlayable && v.webmSeeks === 6) || (v.mp4AacPlayable && v.mp4Seeks === 6))
-  })
+  const viable = devices.filter(viableObservation)
   return viable.some(d => {
     const {platform:p,playback:v} = d
     return /^macOS\b/.test(p.os) && /^Safari /.test(p.browser) && parseInt(p.browser.slice(7),10) >= 26 &&
@@ -119,17 +122,24 @@ export function releaseStatus(devices, note) {
 }
 
 function markdown(devices, gate) {
+  // Keep the full precision in JSON and in the decision. Don't round a
+  // measurement down across either visible threshold in the printed table.
+  const display = n => {
+    const rounded = Number(n.toFixed(3))
+    return wetVerdict(n,false) === wetVerdict(rounded,false) ? rounded : n
+  }
   const rows = [
     '| OS | Browser | GPU | p50 / p95 ms | 8-bit p50 ms | MP4 AAC | WebM Opus | 1080p |',
     '|---|---|---|---:|---:|---|---|---|',
   ]
   for (const d of devices) {
     const {platform:p, wetfield1080p:w, playback:v} = d
-    rows.push('| ' + [p.os,p.browser,p.adapter,w.p50Ms+' / '+w.p95Ms,d.wetfield8bit?.p50Ms ?? '—',
+    rows.push('| ' + [p.os,p.browser,p.adapter,display(w.p50Ms)+' / '+display(w.p95Ms),display(d.wetfield8bit.p50Ms),
       v.mp4AacPlayable ? 'yes' : 'no',v.webmOpusPlayable ? 'yes' : 'no',status(d)].join(' | ') + ' |')
   }
   return rows.join('\n') + '\n\nv' + version + ' — ' + gate +
-    ' (' + devices.length + ' observations). Requires distinct 1080p hardware including macOS Safari 26+ with MP4/AAC.'
+    ' (' + devices.length + ' observations, ' + devices.filter(viableObservation).length +
+    ' meet latency and playback limits). Requires separate macOS Safari 26+ (MP4/AAC) and Windows or Linux machines.'
 }
 
 function releaseNote() {
@@ -151,7 +161,11 @@ function main(args) {
   const [cmd,input,flag,out] = args
   let records
   if (cmd === '--ingest' && args.length === 4 && flag === '--out' && out && input && resolve(input) !== resolve(out)) {
-    const d = evidence(load(input))
+    // Validate the whole submission before reading or updating the destination.
+    // A bad row in a submitted matrix must never result in a partial import.
+    const report = load(input)
+    const incoming = report?.schema === matrixSchema ? matrix(report).devices : [evidence(report)]
+    requireValue(incoming.length > 0, 'empty submission')
     let old
     try { old = load(out) }
     catch (error) {
@@ -159,13 +173,13 @@ function main(args) {
       old = {schema:matrixSchema,version,devices:[]}
     }
     const m = matrix(old)
-    m.devices.push(d)
+    m.devices.push(...incoming)
     records = matrix(m)
     write(out,records)
   } else if (cmd === '--check' && input && (args.length === 2 || (args.length === 3 && flag === '--require-ready'))) {
     records = matrix(load(input))
   } else {
-    throw Error('Usage: --ingest BENCH.json --out MATRIX.json | --check MATRIX.json [--require-ready]')
+    throw Error('Usage: --ingest BENCH-OR-MATRIX.json --out MATRIX.json | --check MATRIX.json [--require-ready]')
   }
   const gate = releaseStatus(records.devices, releaseNote())
   console.log(markdown(records.devices, gate.label))

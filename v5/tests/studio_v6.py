@@ -15,6 +15,23 @@ SHADER_FLAGS = ["--enable-unsafe-webgpu", "--enable-unsafe-swiftshader", "--use-
 
 PRECISION = """async () => {
   const A = AtelierWetGPU, F = AtelierWetfield;
+  // The kernel stores next/255, then readState scales binary16 back by 255.
+  // Both probes are normal numbers with ten stored fraction bits. Check only
+  // the two adjacent encodings around the ideal value, never a wider epsilon.
+  function matches(actual, target, format) {
+    if (format === 'rgba8unorm') return actual === Math.round(target);
+    const unit = 2 ** (Math.floor(Math.log2(target / 255)) - 10);
+    const index = target / (255 * unit);
+    return actual === Math.floor(index) * unit * 255 ||
+           actual === Math.ceil(index) * unit * 255;
+  }
+  // The Windows and software observations straddle the same target. Reject
+  // either neighbour outside that pair, a rounded byte, or a non-finite read.
+  const feedback = value => matches(value, 167.2, 'rgba16float');
+  if (![167.0947265625,167.21923828125].every(feedback) ||
+      [1341*255/2048,1344*255/2048,167,167.2,NaN,Infinity].some(feedback) ||
+      matches(0,.12,'rgba16float') || matches(.12001276016235352,.12,'rgba8unorm'))
+    throw Error('precision controls');
   const memory = A.layout(1920,1080,true).bytes;
   if(memory > 192*1024*1024) throw Error('memory');
   const settings = {w:9,h:9,rate:0,seep:0};
@@ -28,14 +45,15 @@ PRECISION = """async () => {
       data.set([180,150,0,0],40*4);
       engine.step(data);
       const first = (await engine.readState())[160];
-      if(Math.abs(first - (format==='rgba16float' ? 167.2 : 167)) > .08) throw Error('feedback ' + first);
+      // The first step has no neighbours or ink feedback. 180 - 6% uptake - 2.
+      if (!matches(first, 167.2, format)) throw Error(format + ' feedback ' + first);
       engine.reset();
       data.set([0,1,0,2],160);
       engine.step(data);
       data.fill(0);
       engine.step(data);
       const residue = (await engine.readState())[163];
-      if(Math.abs(residue-(format==='rgba16float'?.12:0)) > .001) throw Error('trace ' + residue);
+      if (!matches(residue, .12, format)) throw Error(format + ' trace ' + residue);
       results[format] = {first,residue};
     } finally { engine.close(); }
   }

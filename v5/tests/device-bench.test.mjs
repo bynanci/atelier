@@ -109,6 +109,54 @@ test('the release gate requires a version-note resolution cap when 1080p is 8–
   assert.equal(releaseStatus([],note).ready,false)
 })
 
+test('a submitted matrix is atomic and browser observations are not hardware passes', t=>{
+  const {out,ingest}=work(t)
+  const a=other(), b=other()
+  b.platform.browser='Edge 151'
+  a.wetfield1080p=fixture(16.00001).wetfield1080p
+  b.wetfield1080p=fixture(33.5).wetfield1080p
+  const batch={schema:'atelier.hardware-matrix.v1',version:'6.0.0',devices:[b,a,b]}
+  const result=ingest(batch)
+  assert.equal(result.status,0,result.stderr)
+  assert.match(result.stdout,/2 observations, 0 meet latency and playback limits/)
+  assert.match(result.stdout,/16\.00001 .*FAIL/)
+  assert.equal(command('--check',out,'--require-ready').status,1)
+  const original=readFileSync(out)
+  assert.deepEqual(JSON.parse(original).devices,[a,b])
+  assert.equal(ingest({...batch,devices:[a,b]}).status,0)
+  assert.deepEqual(readFileSync(out),original)
+  for(const invalid of [
+    {...batch,version:'5.0.1'}, {...batch,devices:[]}, {...batch,extra:true},
+    {...batch,devices:[fixture(),{...a,platform:{...a.platform,isSoftwareAdapter:true}}]},
+    {...batch,devices:[fixture(),{...b,privateField:'not for output'}]},
+  ]) {
+    const failure=ingest(invalid)
+    assert.equal(failure.status,2)
+    assert.doesNotMatch(failure.stderr,/not for output/)
+    assert.deepEqual(readFileSync(out),original)
+  }
+  assert.equal(ingest(fixture()).status,0)
+  assert.equal(command('--check',out,'--require-ready').status,1)
+  assert.equal(ingest(other()).status,0)
+  assert.equal(command('--check',out,'--require-ready').status,0)
+  assert.equal(JSON.parse(readFileSync(out)).devices.length,4)
+})
+
+test('the offline wet-field verdict follows the CLI without counting incomplete runs',async()=>{
+  const {measurementVerdict}=await web('device-bench')
+  for (const ms of [8,8.001,16,16.001,29.2,36.9]) {
+    const d=fixture(ms)
+    assert.equal(measurementVerdict(d.platform,d),status(evidence(d)))
+  }
+  const d=fixture()
+  assert.equal(measurementVerdict(null,d),'INCOMPLETE')
+  assert.equal(measurementVerdict({...d.platform,isSoftwareAdapter:true},d),'INCOMPLETE')
+  d.wetfield8bit.measuredSteps=119
+  assert.equal(measurementVerdict(d.platform,d),'INCOMPLETE')
+  d.wetfield8bit.deviceLost=true
+  assert.equal(measurementVerdict(d.platform,d),'LOST')
+})
+
 test('malformed or software inputs exit 2 and cannot corrupt an existing matrix', t=>{
   const {out,ingest}=work(t)
   assert.equal(ingest(other()).status,0)
