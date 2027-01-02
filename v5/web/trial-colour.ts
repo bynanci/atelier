@@ -1,5 +1,5 @@
 /** A private swatch. Nothing is applied to an existing mark or a background. */
-declare const AtelierV5: Pick<typeof import('../core/engine.js'), 'mix' | 'glaze'>
+import { glaze, mix } from '../core/engine.js'
 
 export function trialColour(brush: HTMLElement, before: HTMLElement, zh: () => boolean) {
   const t = (a:string, b:string) => zh() ? a : b
@@ -42,8 +42,8 @@ export function trialColour(brush: HTMLElement, before: HTMLElement, zh: () => b
     const ramp = dialog.querySelector<HTMLElement>('.trial-ramp')!
     const [cancel, apply] = dialog.querySelectorAll('button')
     const paint = (v:number) => (method.value === 'mix'
-      ? AtelierV5.mix(base.value, pigment.value, v)
-      : AtelierV5.glaze(base.value, pigment.value, 2*v)).toUpperCase()
+      ? mix(base.value, pigment.value, v)
+      : glaze(base.value, pigment.value, 2*v)).toUpperCase()
     function preview() {
       const v = amount.valueAsNumber / 100
       const label = method.value === 'mix' ? t('顏料比例','Pigment') + ' ' + amount.value + '%'

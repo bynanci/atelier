@@ -8,8 +8,6 @@ import AtelierReplay from './replay.js'
 
 type Moment = ReturnType<ReturnType<typeof AtelierChronicle.timeline<Stroke>>['at']>
 type PaperEvents = ReturnType<typeof F.validate>
-type Material = NonNullable<Parameters<typeof F.source>[1]>
-declare const AtelierMaterialData: { physical: Record<string, Material> }
 interface Options {
   page: HTMLElement
   viewport: HTMLElement

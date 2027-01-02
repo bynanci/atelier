@@ -4,9 +4,6 @@ import plate from "./plate.js";
 
 type Crop = ReturnType<typeof crop>;
 type Translate = (tw: string, en: string) => string;
-type Label = { zh: string; en: string };
-interface Lesson { title: Label; size_cm: { width: number; extent: Label } }
-declare const ATELIER_LESSONS: { works: Lesson[] };
 interface Options { source: HTMLCanvasElement; zh: boolean; save: (blob: Blob, name: string) => void }
 
 const unit = (n: number) => Math.max(0, Math.min(1, n));
