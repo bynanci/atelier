@@ -54,5 +54,5 @@ export interface StudyReference {
 export interface Artwork extends StudyReference, RecordText {
   tradition: string;
   physical_medium: PhysicalMediumText & { medium_preset: string };
-  en: RecordText;
+  en: RecordText & { title?: string };
 }

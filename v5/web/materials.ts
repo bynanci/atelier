@@ -1,16 +1,7 @@
 import { compileMaterialCues, materialMentions, resolveMaterialChoice } from "../core/material-cues.js";
 // Pretreated sizing, tool pressure and grain for the nine physical supports.
-interface Physical {
- tooth_pattern:string, edge_softness_ratio:number, impasto_height:number, drying_rate?:number,
- seepage_rate?:number, absorbency:number, capillary_bleed:number, pigment_granulation:number,
- feibai_threshold:number,tooth_scale:number,fiber_anisotropy:number,bare_ground_target:number,
- binder_specular:number,charcoal_bloom?:number,edge_roughness?:number,entry_taper?:number,
- exit_taper?:number,corner_overshoot?:number,layer_glaze?:number
-}
-type Surface = {zh:string[],en:string[]}
+type Surface = AtelierMaterialSurface
 interface Artwork {id:string,emotion_group:string,physical_medium?:{medium_preset?:string}}
-interface MaterialData {cues:Record<string,string>,physical:Record<string,Physical>,works:Record<string,Surface>,presets:Record<string,Surface>}
-declare const AtelierMaterialData:MaterialData
 const data = AtelierMaterialData
 const cueMatcher = compileMaterialCues(data.cues);
 // The order here is shared with the support patterns in paint.js and paper.js.

@@ -1,54 +1,11 @@
 // Two optional local passes over the generated underpainting. Both use a
 // horizontal fibre field, anisotropic capillary transport and sparse dry gaps.
 // Keep the original 2D canvas pristine until a complete pass is available.
-// Minimal optional WebGPU interfaces for DOM builds which lack GPU typings.
 // Resolve navigator and the mode constants lazily so CPU-only hosts stay usable.
-interface BufferResource {
-  mapAsync(mode: number): Promise<void>
-  getMappedRange(): ArrayBuffer
-  unmap(): void
-  destroy(): void
-}
-interface Pipeline {
-  getBindGroupLayout(index: number): object
-}
-interface Encoder {
-  beginComputePass(): {
-    setPipeline(pipeline: Pipeline): void
-    setBindGroup(index: number, group: object): void
-    dispatchWorkgroups(x: number, y: number): void
-    end(): void
-  }
-  clearBuffer(buffer: BufferResource): void
-  copyBufferToBuffer(from: BufferResource, start: number, to: BufferResource, offset: number, length: number): void
-  finish(): object
-}
-interface Device {
-  lost: Promise<unknown>
-  limits: { maxStorageBufferBindingSize: number }
-  queue: {
-    submit(commands: object[]): void
-    writeBuffer(buffer: BufferResource, offset: number, data: ArrayBufferView): void
-  }
-  pushErrorScope(filter: 'validation' | 'out-of-memory'): void
-  popErrorScope(): Promise<object | null>
-  createShaderModule(descriptor: {code: string}): object
-  createComputePipelineAsync(descriptor: {
-    layout: 'auto'
-    compute: {module: object; entryPoint: string; constants?: Record<string, number>}
-  }): Promise<Pipeline>
-  createBindGroup(descriptor: {
-    layout: object
-    entries: {binding: number; resource: {buffer: BufferResource}}[]
-  }): object
-  createCommandEncoder(): Encoder
-  createBuffer(descriptor: {size: number; usage: number}): BufferResource
-  destroy(): void
-}
 export const host = globalThis as typeof globalThis & {
-  navigator: {gpu?: {requestAdapter(): Promise<{requestDevice(): Promise<Device>} | null>}}
-  GPUBufferUsage: Record<'STORAGE' | 'UNIFORM' | 'COPY_DST' | 'COPY_SRC' | 'MAP_READ', number>
-  GPUMapMode: {READ: number}
+  GPUBufferUsage: typeof GPUBufferUsage
+  GPUTextureUsage: typeof GPUTextureUsage
+  GPUMapMode: typeof GPUMapMode
 }
 type Pass<T> = (frame: ImageData, paper: number[], seed: number, flow: number[], support: number[]) => T
 type Surface = {flow?: number[]; support?: number[]}
@@ -206,7 +163,7 @@ async function webGPU(): Promise<Pass<Promise<Pixels>> | null> {
 
   return async ({ width, height, data }, paper, seed, flow, support) => {
     if (lost || data.byteLength > device.limits.maxStorageBufferBindingSize) return null;
-    const buffers: BufferResource[] = [],
+    const buffers: GPUBuffer[] = [],
       usage = host.GPUBufferUsage;
     function buffer(flags: number, size = data.byteLength) {
       const b = device.createBuffer({ size, usage: flags });

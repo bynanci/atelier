@@ -1,7 +1,6 @@
 // Human marks bypass this simulated seven-hair footprint.
 import brush from './brush.js'
 import type {Gesture} from './gesture.js'
-declare const AtelierMaterialData:{touches:Record<string,number[][][]>}
 const {touches}=AtelierMaterialData
 type Point = {x:number,y:number,back:number,curl:number,distance:number,pressure:number,time:number}
 type Options = {material?:{preset:string}|null,edition:number,colour:string,rand:(a:number,b:number)=>number,

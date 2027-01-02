@@ -1,5 +1,5 @@
 import wet from './wet-gpu.js'
-import {schema, version, browserPlatform, softwareName, adapterName} from './device-rules.js'
+import {schema, version, browserPlatform, softwareName, adapterName, wetShaderProfile} from './device-rules.js'
 import { wetVerdict } from './device-verdict.js'
 import {playback, type PlaybackTest} from './device-playback.js'
 import type {Multiplexer} from './recorder.js'
@@ -12,7 +12,7 @@ type Platform = {os:string; browser:string; adapter:string; isSoftwareAdapter:bo
 type Progress = (format:Format, steps:number)=>void
 
 function empty(format:Format) {
-  return {format,width:w,height:h,warmupSteps:0,measuredSteps:0,
+  return {format,shaderProfile:wetShaderProfile,width:w,height:h,warmupSteps:0,measuredSteps:0,
     p50Ms:null as number|null,p95Ms:null as number|null,readbackMs:null as number|null,
     bufferBytesEstimate:wet.layout(w,h,format==='rgba16float').bytes,deviceLost:false}
 }

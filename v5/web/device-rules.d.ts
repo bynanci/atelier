@@ -4,6 +4,8 @@ export const swatchLimit: number
 export const seekLimitMs: number
 export const aacProfiles: readonly (readonly [number,number,number])[]
 export const playbackStages: readonly ['encode','colour','profile','audio','decode','play','seek','passed']
+export const wetShaderProfile: 'd2q9-unrolled-16x4-dryskip'
+export const wetShaderProfiles: readonly ['d2q9-loop-8x8','d2q9-unrolled-8x8','d2q9-unrolled-16x4-dryskip']
 export interface AdapterInfo {
   vendor?: string
   architecture?: string

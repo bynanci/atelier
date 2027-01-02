@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, renameSync, unlinkSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { aacProfiles, playbackStages, adapterName, softwareName, schema, version, swatchLimit, seekLimitMs } from '../web/device-rules.js'
+import { aacProfiles, playbackStages, wetShaderProfiles, adapterName, softwareName, schema, version, swatchLimit, seekLimitMs } from '../web/device-rules.js'
 import { wetVerdict } from '../web/device-verdict.js'
 
 const matrixSchema = 'atelier.hardware-matrix.v1'
@@ -38,8 +38,11 @@ function platform(raw) {
 const ms = n => Number.isFinite(n) && n >= 0
 function wetfield(raw, format) {
   const w = fields(raw, ['format','width','height','warmupSteps','measuredSteps',
-    'p50Ms','p95Ms','readbackMs','bufferBytesEstimate','deviceLost'])
+    'p50Ms','p95Ms','readbackMs','bufferBytesEstimate','deviceLost'], ['shaderProfile'])
   requireValue(w.format === format && w.width === 1920 && w.height === 1080, '1080p ' + format)
+  // Older v1 reports did not record the shader profile. Never infer one for
+  // them. New reports use a closed vocabulary so A/B retests stay comparable.
+  if ('shaderProfile' in w) requireValue(wetShaderProfiles.includes(w.shaderProfile), 'shaderProfile')
   requireValue(Number.isSafeInteger(w.warmupSteps) && w.warmupSteps >= 30, 'warmupSteps')
   requireValue(Number.isSafeInteger(w.measuredSteps) && w.measuredSteps >= 120, 'measuredSteps')
   requireValue(typeof w.deviceLost === 'boolean', 'deviceLost')
@@ -81,6 +84,7 @@ export function evidence(raw) {
   d.platform = platform(d.platform)
   d.wetfield1080p = wetfield(d.wetfield1080p, 'rgba16float')
   d.wetfield8bit = wetfield(d.wetfield8bit, 'rgba8unorm')
+  requireValue(d.wetfield1080p.shaderProfile === d.wetfield8bit.shaderProfile, 'shaderProfile mismatch')
   d.playback = playback(d.playback)
   return d
 }
@@ -140,12 +144,12 @@ function markdown(devices, gate) {
     return wetVerdict(n,false) === wetVerdict(rounded,false) ? rounded : n
   }
   const rows = [
-    '| OS | Browser | GPU | p50 / p95 ms | 8-bit p50 ms | MP4 AAC | WebM Opus | 1080p |',
-    '|---|---|---|---:|---:|---|---|---|',
+    '| OS | Browser | GPU | Shader | p50 / p95 ms | 8-bit p50 ms | MP4 AAC | WebM Opus | 1080p |',
+    '|---|---|---|---|---:|---:|---|---|---|',
   ]
   for (const d of devices) {
     const {platform:p, wetfield1080p:w, playback:v} = d
-    rows.push('| ' + [p.os,p.browser,p.adapter,display(w.p50Ms)+' / '+display(w.p95Ms),display(d.wetfield8bit.p50Ms),
+    rows.push('| ' + [p.os,p.browser,p.adapter,w.shaderProfile ?? '—',display(w.p50Ms)+' / '+display(w.p95Ms),display(d.wetfield8bit.p50Ms),
       v.mp4AacPlayable ? 'yes' : 'no',v.webmOpusPlayable ? 'yes' : 'no',status(d)].join(' | ') + ' |')
   }
   return rows.join('\n') + '\n\nv' + version + ' — ' + gate +

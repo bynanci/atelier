@@ -200,14 +200,7 @@ async function compile() {
   write(gallery('wet-gpu'), 'const AtelierWetGPU=AtelierV5.wetGPU;')
   write(gallery('lesson-ink'), 'const AtelierLessonInk=AtelierV5.lessonInk;')
   write(gallery('gesture-view'), 'const AtelierGestureView=AtelierV5.gestureView;')
-  await build({
-    ...options,
-    platform: 'browser',
-    format: 'iife',
-    target: 'es2022',
-    entryPoints: ['v5/web/studio.ts'],
-    outfile: gallery('studio'),
-  })
+  write(gallery('studio'), 'AtelierV5.studio();')
   write(
     gallery('archive'),
     'const AtelierArchive=AtelierV5.archive({chronicle:AtelierChronicle,surface:AtelierWetfield,recorder:AtelierRecorder});',

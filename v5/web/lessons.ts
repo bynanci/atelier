@@ -2,20 +2,9 @@
 // callback offers just the published example, and only after a button press.
 import AtelierLessonInk from "./lesson-ink.js";
 
-interface Label { zh: string; en: string }
-interface Work {
-  id: string;
-  artist: Label; title: Label; place: Label; year: Label; medium: Label;
-  size_cm: { width: number; height: number; extent: Label };
-  rights: string; rights_url: string; source_url: string;
-  object_id: string; work_qid: string; artist_qid: string;
-  collection: string; credit: string; accessed: string;
-}
-interface Pair {
-  title: Label; words: Label; paper: Label; reading: Label;
-  sides: { work: string; gesture: string; verb: Label; look: Label; try: Label }[];
-}
-declare const ATELIER_LESSONS: { works: Work[]; pairs: Pair[] };
+type Label = AtelierLessonLabel;
+type Work = AtelierLessonWork;
+type Pair = AtelierLessonPair;
 
 function open({ zh, useWords }: { zh: boolean; useWords?: ((text: string) => void) | null }) {
   const { pairs, works } = ATELIER_LESSONS;

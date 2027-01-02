@@ -1,6 +1,6 @@
 import { host } from './paper.js'
 import type F from './wetfield.js'
-import { softwareName, type AdapterInfo } from './device-rules.js'
+import { softwareName } from './device-rules.js'
 
 type Settings = Pick<ReturnType<typeof F.source>, 'w' | 'h' | 'rate' | 'seep'>
 
@@ -265,8 +265,7 @@ function halfBytes() {
   return halfDisplay ??= Uint8Array.from(halfValues(), v => Math.round(Math.min(255,v)))
 }
 
-type Adapter = {info?:AdapterInfo; isFallbackAdapter?:boolean; requestAdapterInfo?():Promise<AdapterInfo>}
-type Inspect = (adapter:Adapter) => Promise<void>
+type Inspect = (adapter: GPUAdapter) => Promise<void>
 async function gpuField(settings:Settings, format:Format='auto', interactive=false, inspect?:Inspect) {
   const {w,h,rate,seep} = settings
   layout(w,h,false)
@@ -282,7 +281,7 @@ async function gpuField(settings:Settings, format:Format='auto', interactive=fal
 }
 async function createField({w,h,rate,seep}:Settings, use16:boolean, interactive:boolean, inspect?:Inspect) {
   const {rowBytes,rows,bytes:allocation} = layout(w,h,use16)
-  const adapter: any = await host.navigator.gpu?.requestAdapter()
+  const adapter = await host.navigator.gpu?.requestAdapter()
   if (!adapter) throw Error('No compute adapter')
   // Inspect the actual adapter before allocation, not a second request
   // which may resolve to a different device on a dual-GPU laptop.
@@ -291,7 +290,7 @@ async function createField({w,h,rate,seep}:Settings, use16:boolean, interactive:
   // runnable on it, but do not enqueue a large interactive D2Q9 replay there.
   if (interactive && softwareName(adapter.info,adapter.isFallbackAdapter)) throw Error('Software compute adapter')
   const float32Filterable = !!adapter.features?.has('float32-filterable')
-  const device: any = await adapter.requestDevice()
+  const device = await adapter.requestDevice()
   const cells = w*h, bytes = cells*4
   if (cells*36 > Math.min(device.limits.maxStorageBufferBindingSize, device.limits.maxBufferSize) ||
       (use16 && Math.max(w,h) > device.limits.maxTextureDimension2D)) {
@@ -311,23 +310,24 @@ async function createField({w,h,rate,seep}:Settings, use16:boolean, interactive:
     });
     const size = bytes, U = host.GPUBufferUsage;
     const buffer = (usage: number, planes = 1) => device.createBuffer({ size: planes * size, usage });
-    const T = (globalThis as any).GPUTextureUsage;
-    const state: any[] = use16
+    const T = host.GPUTextureUsage;
+    const textures = use16
       ? [0, 1].map(() => device.createTexture({
           size: [w, h], format: "rgba16float",
           usage: T.STORAGE_BINDING | T.TEXTURE_BINDING | T.COPY_SRC | T.COPY_DST,
         }))
-      : [0, 1].map(() => buffer(U.STORAGE | U.COPY_SRC | U.COPY_DST));
+      : null;
+    const buffers = textures ? null : [0, 1].map(() => buffer(U.STORAGE | U.COPY_SRC | U.COPY_DST));
     const water = [0, 1].map(() => buffer(U.STORAGE | U.COPY_DST, 9));
     const input = buffer(U.STORAGE | U.COPY_DST);
     const staging = device.createBuffer({
       size: rowBytes * rows,
       usage: U.MAP_READ | U.COPY_DST,
     });
-    const stateResource = (i: number) => use16
-      ? state[i].createView()
-      : { buffer: state[i] };
-    const links = state.map((_: any, i: number) => device.createBindGroup({
+    const stateResource = (i: number) => textures
+      ? textures[i].createView()
+      : { buffer: buffers![i] };
+    const links = [0, 1].map((i) => device.createBindGroup({
       layout: compute.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: stateResource(i) },
@@ -338,16 +338,16 @@ async function createField({w,h,rate,seep}:Settings, use16:boolean, interactive:
       ],
     }));
     const validation = await device.popErrorScope(), oom = await device.popErrorScope();
-    if (validation || oom) throw Error("Compute storage: " + (validation || oom).message);
+    if (validation || oom) throw Error("Compute storage: " + (validation || oom)!.message);
     let current = 0;
     function reset() {
       const encoder = device.createCommandEncoder();
-      if (use16) {
+      if (textures) {
         device.queue.writeTexture(
-          { texture: state[current] }, new Uint16Array(cells * 4),
+          { texture: textures[current] }, new Uint16Array(cells * 4),
           { bytesPerRow: w * 8, rowsPerImage: h }, { width: w, height: h },
         );
-      } else encoder.clearBuffer(state[current]);
+      } else encoder.clearBuffer(buffers![current]);
       encoder.clearBuffer(water[current]);
       device.queue.submit([encoder.finish()]);
     }
@@ -370,10 +370,10 @@ async function createField({w,h,rate,seep}:Settings, use16:boolean, interactive:
       for (let y=0; y<h; y+=rows) {
         const height = Math.min(rows,h-y)
         const encoder = device.createCommandEncoder()
-        if (use16) encoder.copyTextureToBuffer(
-          {texture:state[page],origin:[0,y,0]}, {buffer:staging,bytesPerRow:rowBytes},
+        if (textures) encoder.copyTextureToBuffer(
+          {texture:textures[page],origin:[0,y,0]}, {buffer:staging,bytesPerRow:rowBytes},
           {width:w,height})
-        else encoder.copyBufferToBuffer(state[page],0,staging,0,size)
+        else encoder.copyBufferToBuffer(buffers![page],0,staging,0,size)
         device.queue.submit([encoder.finish()])
         await staging.mapAsync(host.GPUMapMode.READ)
         try {

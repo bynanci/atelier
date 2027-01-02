@@ -39,10 +39,10 @@ export async function calibrationDelta(trial:Trial, render:(i:number)=>Input) {
   }
 }
 
-export async function gpuTransfer(width:number,height:number,trial:Trial,direct?:any) {
-  const gpu = (globalThis.navigator as Navigator & {gpu?:any})?.gpu
+export async function gpuTransfer(width:number,height:number,trial:Trial,direct?:GPUCanvasContext|null) {
+  const gpu = globalThis.navigator?.gpu
   if (!gpu) return null
-  let device:any, context:any, lost = false, failure:unknown
+  let device:GPUDevice|undefined, context:GPUCanvasContext|null|undefined, lost = false, failure:unknown
   function close() {
     context?.unconfigure()
     // Only the isolated 2D transfer owns a device. Never destroy or
@@ -54,24 +54,26 @@ export async function gpuTransfer(width:number,height:number,trial:Trial,direct?
     if (direct && (!existing?.device || !(existing.usage & 0x10))) return null
     device = existing?.device ?? await (await gpu.requestAdapter())?.requestDevice()
     if (!device) return null
-    if (!direct) device.lost.then(() => { lost = true })
+    const activeDevice = device
+    if (!direct) activeDevice.lost.then(() => { lost = true })
     const canvas = Object.assign(document.createElement('canvas'),{width,height})
     context = canvas.getContext('webgpu')
-    if (!context || Math.max(width,height)>device.limits.maxTextureDimension2D) throw Error('GPU frame unavailable')
+    if (!context || Math.max(width,height)>activeDevice.limits.maxTextureDimension2D) throw Error('GPU frame unavailable')
+    const activeContext = context
     // Avoid holding an error scope open on somebody else's device.
     if (!direct) {
-      device.pushErrorScope('out-of-memory')
-      device.pushErrorScope('validation')
+      activeDevice.pushErrorScope('out-of-memory')
+      activeDevice.pushErrorScope('validation')
     }
-    context.configure(existing ?? {
-      device, format:gpu.getPreferredCanvasFormat(), alphaMode:'opaque',
+    activeContext.configure(existing ?? {
+      device: activeDevice, format:gpu.getPreferredCanvasFormat(), alphaMode:'opaque',
       usage:0x10 | 0x02 | 0x01, // RENDER_ATTACHMENT | COPY_DST | COPY_SRC
     })
     const transfer = (source:Input):Input => {
       if (lost || failure) throw Error('Lost GPU presentation surface')
       if (direct) return source
-      device.queue.copyExternalImageToTexture(
-        {source}, {texture:context.getCurrentTexture()}, {width,height},
+      activeDevice.queue.copyExternalImageToTexture(
+        {source}, {texture:activeContext.getCurrentTexture()}, {width,height},
       )
       return canvas
     }
@@ -86,29 +88,29 @@ export async function gpuTransfer(width:number,height:number,trial:Trial,direct?
         test.fillRect(0,0,width,height)
         return transfer(test.canvas)
       }
-      const commands = device.createCommandEncoder()
+      const commands = activeDevice.createCommandEncoder()
       const pass = commands.beginRenderPass({colorAttachments:[{
-        view:context.getCurrentTexture().createView(),clearValue:[...rgb.map(v=>v/255),1],
+        view:activeContext.getCurrentTexture().createView(),clearValue:[...rgb.map(v=>v/255),1],
         loadOp:'clear',storeOp:'store',
       }]})
       pass.end()
-      device.queue.submit([commands.finish()])
+      activeDevice.queue.submit([commands.finish()])
       return canvas
     })
     if (delta === null || delta > swatchLimit) throw Error('GPU capture calibration failed')
     if (direct) {
-      context.unconfigure()
+      activeContext.unconfigure()
       context = null
     } else {
-      const invalid = await device.popErrorScope(), oom = await device.popErrorScope()
+      const invalid = await activeDevice.popErrorScope(), oom = await activeDevice.popErrorScope()
       if (invalid || oom || lost) throw Error('Unsupported WebGPU canvas capture')
-      device.pushErrorScope('out-of-memory')
-      device.pushErrorScope('validation')
+      activeDevice.pushErrorScope('out-of-memory')
+      activeDevice.pushErrorScope('validation')
     }
     async function finish() {
-      await device.queue.onSubmittedWorkDone()
+      await activeDevice.queue.onSubmittedWorkDone()
       if (direct) return
-      const validation = await device.popErrorScope(), memory = await device.popErrorScope()
+      const validation = await activeDevice.popErrorScope(), memory = await activeDevice.popErrorScope()
       failure = validation || memory
       if (lost || failure) throw Error('GPU frame transfer failed')
     }

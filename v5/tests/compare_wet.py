@@ -90,7 +90,10 @@ def main():
                     digests.add(r['digest'])
                 assert len(digests)==1, (fmt,mode,'difference')
                 med=[round(median(v),3) for v in groups]
-                print(fmt,mode,w,h,'samples per build',len(groups[0]),'median ms',med,'same state/output')
+                def iqr(xs):
+                    s=sorted(xs); n=len(s)
+                    return round(median(s[(n+1)//2:])-median(s[:n//2]),3)
+                print(fmt,mode,w,h,'samples per build',len(groups[0]),'median ms',med,'iqr ms',[iqr(v) for v in groups],'same state/output')
                 print('per-run medians ms',[[round(median(g[i:i+24]),3) for i in range(0,len(g),24)] for g in groups])
                 print('timings ms',[[round(v,3) for v in g] for g in groups])
 if __name__=='__main__': main()

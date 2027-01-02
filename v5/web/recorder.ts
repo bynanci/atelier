@@ -1,11 +1,12 @@
 import {crc32, fields} from '../core/zip.js'
-import type {Header,Log} from '../core/chronicle.js'
+import type chronicle from '../core/chronicle.js'
+import type {Log} from '../core/chronicle.js'
 import type {Stroke} from './motion.js'
 import {frictionTrack, type Sound} from './record-audio.js'
 import {gpuTransfer} from './record-frame.js'
 import {schedule,frameOptions,firstSupported,planDurationUs,muxTimeline} from './codec-profile.js'
 
-interface Moment {index:number;stage:number;elapsed:number;visible:number;stroke:Stroke;blend:number;pause?:unknown}
+type Moment = ReturnType<ReturnType<typeof chronicle.timeline<Stroke>>['at']>
 interface Clock {
  duration:number
  items:{index:number,wait:number,start:number,end:number}[]
@@ -46,13 +47,6 @@ export interface Multiplexer {
  EncodedVideoPacketSource:new(codec:string)=>{add(packet:object,meta?:EncodedVideoChunkMetadata):Promise<void>}
  EncodedAudioPacketSource:new(codec:string)=>{add(packet:object,meta?:EncodedAudioChunkMetadata):Promise<void>}
  EncodedPacket:{fromEncodedChunk(chunk:EncodedVideoChunk|EncodedAudioChunk):{clone(overrides:{timestamp:number,duration:number}):object}}
-}
-declare const AtelierReplay:{
- renderer(log:Log,base:HTMLCanvasElement|null):(ctx:CanvasRenderingContext2D,m:Moment)=>void
- captions(header:Header,zh:boolean):string[][]
- workFor(header:Header):{artist:string}|null
- palette(s:Stroke):string
- download(b:Blob,n:string):void
 }
 const host=globalThis as typeof globalThis & {AtelierMux?:Multiplexer,
  showSaveFilePicker?:(options:{suggestedName:string})=>Promise<FileSystemFileHandle>}
@@ -285,7 +279,7 @@ export function recorder(bundledMux:(()=>Multiplexer)|null) {
       }
       // A caller's existing GPU canvas goes directly to VideoFrame. The
       // annotation compositor can use an isolated presentation texture.
-      const direct = gpu && canvas.getContext('webgpu');
+      const direct = gpu ? canvas.getContext('webgpu') : null;
       if (gpu) transfer = await gpuTransfer(canvas.width,canvas.height,
         (count,render,write)=>encodeFrames({
           count, fps:plan.fps, config:selected.config, bitrateScale, signal, render, write,
