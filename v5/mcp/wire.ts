@@ -4,14 +4,17 @@ import { randomBytes } from 'node:crypto'
 export type Params = Record<string, unknown>;
 export type RequestID = string | number | bigint;
 
+type JsonReviver = (this: unknown, key: string, value: unknown, context?: { source?: string }) => unknown;
+const parseJson = JSON.parse as (text: string, reviver?: JsonReviver) => unknown;
+
 const maxDepth = 128;
 const maxIntegerDigits = 4300;
 const hasSourceContext = (() => {
   let source: string | undefined;
-  JSON.parse("0", ((_: string, value: unknown, context?: { source?: string }) => {
+  parseJson("0", (_: string, value: unknown, context?: { source?: string }) => {
     source = context?.source;
     return value;
-  }) as any);
+  });
   return source === "0";
 })();
 
@@ -65,13 +68,13 @@ export function parseFrame(line: string): unknown {
     }
   }
 
-  if (hasSourceContext) return JSON.parse(line, ((_key: string, value: unknown, context?: { source?: string }) => {
+  if (hasSourceContext) return parseJson(line, (_key: string, value: unknown, context?: { source?: string }) => {
     if (typeof value !== "number") return value;
     const token = context?.source;
     if (!token) throw new Error("JSON source unavailable");
     if (/[.eE]/.test(token)) return new FloatToken(value);
     return Number.isSafeInteger(value) ? value : BigInt(token);
-  }) as any);
+  });
 
   // Validate before rewriting so a leading zero or an unquoted numeric key
   // cannot become valid JSON when its number is replaced by a string.

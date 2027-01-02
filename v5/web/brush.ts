@@ -2,6 +2,7 @@
 // attached handwriting stay on their own full-resolution layer.
 import chronicle, { type Sample } from "../core/chronicle.js"
 import { texture as fullTexture } from "../core/engine.js"
+import { hash01 as hash } from "../core/math.js"
 
 type Context = CanvasRenderingContext2D
 type Texture = { seed: number; dry: number; smudge?: number; rough?: number }
@@ -87,8 +88,13 @@ function maxInkMask(lines: number[][], w: number, h: number, radius: number, con
     r = Math.ceil(radius + 0.5);
   for (const line of lines)
     for (let j = 3; j < line.length; j += 3) {
-      const [x0, y0, a, x1, y1, b] = line.slice(j - 3, j + 3);
+      const a = line[j - 1],
+        b = line[j + 2];
       if (!a || !b) continue;
+      const x0 = line[j - 3],
+        y0 = line[j - 2],
+        x1 = line[j],
+        y1 = line[j + 1];
       const dx = x1 - x0,
         dy = y1 - y0,
         den = dx * dx + dy * dy || 1;
@@ -112,11 +118,6 @@ function maxInkMask(lines: number[][], w: number, h: number, radius: number, con
         }
     }
   return pixels;
-}
-function hash(x: number, y: number, seed: number) {
-  let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041)) | 0;
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
 }
 const SMUDGE_RINGS = [
   [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]],

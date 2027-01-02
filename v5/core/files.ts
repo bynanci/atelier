@@ -4,6 +4,7 @@
 const { readFileSync } = process.getBuiltinModule?.('fs') ?? (await import('node:fs'))
 const { dirname, resolve, join, sep } = process.getBuiltinModule?.('path') ?? (await import('node:path'))
 import { fileURLToPath } from 'node:url'
+import type { Artwork } from './canon-types.js'
 
 export const version = '6.0.0'
 const here = dirname(fileURLToPath(import.meta.url))
@@ -12,4 +13,4 @@ const root = process.env.ATELIER_ROOT?.trim() || resolve(here, skill ? '../../..
 export const asset = (name: string): string => readFileSync(join(root, name), 'utf8')
 export const reference = (name: string): string =>
   readFileSync(join(skill ? resolve(here, '..') : join(root, 'skills/atelier'), 'references', name), 'utf8')
-export const canon = (): any[] => JSON.parse(reference('canon.json'))
+export const canon = (): Artwork[] => JSON.parse(reference('canon.json'))

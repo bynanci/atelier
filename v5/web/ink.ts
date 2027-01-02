@@ -238,15 +238,16 @@ function spread(p:Packet, stack:Stack, view:View, wash:boolean):Draw {
       bins[Math.floor(fronts[k] * 255)] += a;
     }
     if (total) {
-      function quantile(f:number) {
+      function quantile(f: number): number {
         let sum = 0;
         for (let i = 0; i < 256; i++) {
           sum += bins[i];
           if (sum >= total * f) return i / 255;
         }
+        return 1;
       }
-      const start = quantile(0.005)!,
-        range = Math.max(0.04, quantile(0.97)! - start);
+      const start = quantile(0.005),
+        range = Math.max(0.04, quantile(0.97) - start);
       for (let k = 0; k < fronts.length; k++) fronts[k] = unit((fronts[k] - start) / range);
     }
   }

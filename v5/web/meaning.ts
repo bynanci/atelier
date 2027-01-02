@@ -243,6 +243,7 @@ function pigment(text: string, intent: Intent | null, previous: string, locateCo
   else if (!/^(?:而?是|要|(?:(?:but|just|only|it's|it is)\s*)?(?:a|an|the)?)$/.test(lead)) return;
   if (!type && /^(?:是|要)$/.test(lead) && previous) type = "correction";
   if (type) return [type, colour.kind];
+  return undefined;
 }
 
 function placement(mark: Mark) {

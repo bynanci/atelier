@@ -939,7 +939,7 @@ function composeLayer(canvas: HTMLCanvasElement, model: Draft, edition: number, 
       inkLine(X - w, Y, X + w * 1.25, Y, ink, rand(1, 5));
     }
   }
-  function ribbons(m: Mark, x: number, y: number, r: number, c: string) {
+  function ribbons(x: number, y: number, r: number, c: string) {
     const n = dense ? 21 : 9;
     const a = quiet ? 0.45 : 1;
     const t = rand(1.48, 3.6);
@@ -1325,9 +1325,9 @@ function composeLayer(canvas: HTMLCanvasElement, model: Draft, edition: number, 
     if (m.kind === "whale") return whale(m, x, y, r, col);
     const second = m.second ? palette[m.second][0] : mix(col, paper, 0.42);
     const n = m.kind;
-    if (n === "sound") return ribbons(m, x, y, r, col);
+    if (n === "sound") return ribbons(x, y, r, col);
     if (["dry", "trace", "pause"].includes(n)) return gesture(m, x, y, r, col);
-    if (m.resonant) ribbons(m, x, y, r * 1.08, col);
+    if (m.resonant) ribbons(x, y, r * 1.08, col);
     if (m.wet) pool(x, y, r * 1.14, r * 0.94, col, 0.26, 16);
     ctx.save();
     ctx.translate(x, y);

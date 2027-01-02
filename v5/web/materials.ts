@@ -1,3 +1,4 @@
+import { compileMaterialCues, materialMentions, resolveMaterialChoice } from "../core/material-cues.js";
 // Pretreated sizing, tool pressure and grain for the nine physical supports.
 interface Physical {
  tooth_pattern:string, edge_softness_ratio:number, impasto_height:number, drying_rate?:number,
@@ -11,19 +12,7 @@ interface Artwork {id:string,emotion_group:string,physical_medium?:{medium_prese
 interface MaterialData {cues:Record<string,string>,physical:Record<string,Physical>,works:Record<string,Surface>,presets:Record<string,Surface>}
 declare const AtelierMaterialData:MaterialData
 const data = AtelierMaterialData
-const cues = new Map(
-  Object.entries(data.cues).flatMap(([name, words]) => words.split("|").map((w) => [w, name])),
-);
-const matcher = new RegExp(
-  [...cues.keys()]
-    .sort((a, b) => b.length - a.length)
-    .map((w) => (/^[a-z]/.test(w) ? "(?<![a-z])" + w + "(?![a-z])" : w))
-    .join("|"),
-  "g",
-);
-const denied =
-  /(?:不要|不用|別|不想|不是|拒絕|沒有|避免)(?:再)?(?:用|使用|畫|做成|以)?\s*$|\b(?:no|not|without|avoid|never|don't|do not)(?: want| use| using| in| a| an| any| the)*\s+$/;
-const conjunction = /^\s*(?:或是|或者|和|跟|與|或|及|、|(?:or|and|nor)(?: an?)?)\s*$/;
+const cueMatcher = compileMaterialCues(data.cues);
 // The order here is shared with the support patterns in paint.js and paper.js.
 const patterns = [
   "",
@@ -93,29 +82,13 @@ function profile(preset:string|undefined, workId:string|null = null) {
     glaze: p.layer_glaze ?? 0.5,
   };
 }
-function* mentions(text:string) {
-  let end = 0;
-  let excluded = false;
-  for (const match of text.matchAll(matcher)) {
-    const between = text.slice(end, match.index);
-    const denial = between.slice(-40).match(denied);
-    const joined = end > 0 && conjunction.test(between);
-    excluded = !!denial || (excluded && joined);
-    const start = joined ? end : match.index - (denial?.[0].length ?? 0);
-    end = match.index + match[0].length;
-    yield { name: cues.get(match[0])!, start, end, excluded };
-  }
+function mentions(text:string) {
+  return materialMentions(text, cueMatcher);
 }
 function read(text:string, work?:Artwork|null) {
-  let mentioned = false;
-  let choices:string[] = [];
-  for (const { name, excluded } of mentions(text)) {
-    mentioned = true;
-    if (excluded) choices = choices.filter((c) => c !== name);
-    else choices.push(name);
-  }
+  const { mentioned, choice } = resolveMaterialChoice(text, cueMatcher);
   if (!mentioned) return work ? profile(work.physical_medium?.medium_preset, work.id) : null;
-  return profile(choices.at(-1));
+  return profile(choice);
 }
 // A separate medium instruction must not add a square, tree, silver pigment
 // or gesture of its own. Retain the unmodified original and the replay text.
