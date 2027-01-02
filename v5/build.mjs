@@ -14,6 +14,7 @@ import {
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { resolve, dirname, sep } from 'node:path'
+import { createHash } from 'node:crypto'
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
 mkdirSync('dist', { recursive: true })
@@ -46,7 +47,26 @@ const inputs = {
 function launch(entry) {
   return `import {main} from './${entry}.ts';try {process.exitCode=await main(process.argv.slice(2))} catch(error){console.error(error.message);process.exitCode=2}`
 }
+// A separate, self-contained instrument. Do not put the benchmark, its
+// adapter inspection or its controls in the Studio, Skill or MCPB.
+const diagnostic = 'docs/quiet-studio/v6/device-bench.html'
+async function deviceBench() {
+  const { outputFiles } = await build({
+    ...options, platform: 'browser', format: 'iife', target: 'es2022',
+    write: false, entryPoints: ['v5/web/device-bench.ts'],
+  })
+  const template = read('v5/web/device-bench.html.in', 'utf8').replace(/\r\n?/g, '\n')
+  const mux = read('v5/vendor/mediabunny.min.js', 'utf8').replace(/\r\n?/g, '\n')
+  const source = ('function bundledMux(){\n' + mux + '\nreturn AtelierMux;\n}\n' +
+    outputFiles[0].text).replace(/<\/script/gi, '<\\/script')
+  const hash = text => createHash('sha256').update(text).digest('base64')
+  const html = template.replace('{{CSS}}', hash(template.match(/<style>([\s\S]+?)<\/style>/)[1]))
+    .replace('{{JS}}', hash(source)).replace('{{SOURCE}}', () => source)
+  mkdirSync(dirname(out + '/' + diagnostic), { recursive: true })
+  write(out + '/' + diagnostic, html)
+}
 async function compile() {
+  await deviceBench()
   for (const path of JSON.parse(read('v5/assets.json', 'utf8'))) {
     if (!lstatSync(path).isFile() || !realpathSync(path).startsWith(resolve('.') + sep))
       throw Error('Invalid build input: ' + path)
@@ -220,6 +240,7 @@ try {
   await compile()
   rmSync('dist/v5', { recursive: true, force: true })
   renameSync(out, resolve('dist/v5'))
+  cpSync('dist/v5/' + diagnostic, diagnostic)
 } finally {
   rmSync(out, { recursive: true, force: true })
 }

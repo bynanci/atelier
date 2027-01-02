@@ -13,7 +13,9 @@ from pathlib import Path
 DIST = Path(__file__).resolve().parents[2] / "dist/v5"
 NODE = shutil.which("node")
 assert NODE is not None
-# Python's default MIME table differs by platform; YAML has a registered type.
+# Fresh Windows/Python 3.11 installations can lack the registered Markdown
+# type (RFC 7763). Supply only known fallbacks, keeping strict OS entries first.
+mimetypes.add_type("text/markdown", ".md", strict=False)
 mimetypes.add_type("application/yaml", ".yaml", strict=False)
 
 
