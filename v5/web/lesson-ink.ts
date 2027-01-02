@@ -145,7 +145,7 @@ function prepare(canvas: HTMLCanvasElement, name: string) {
     const start = cursor;
     const pivot = name === "brace" && (index === 4 || index === 5) ? 280 : 0;
     time.fill(Infinity);
-    const mask = AtelierBrush.maxInkMask(lines, W, H, 0.62 + width / 14, (k, v, j, t, edge) => {
+    const mask = AtelierBrush.maxInkMask(lines, W, H, 0.62 + width / 14, (k, _v, j, t, edge) => {
       const at = (clock[j - 1] * (1 - t) + clock[j] * t) / length;
       time[k] = Math.min(time[k], travel * at + (at > 0.88 ? pivot : 0) + edge * 2);
     });

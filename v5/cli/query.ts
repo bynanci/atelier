@@ -1,9 +1,12 @@
 /** Bilingual canon queries and deterministic Mode B token exports. */
 
+import type { Artwork, RecordText, StudyReference } from "../core/canon-types.js";
 import { canon, reference } from "../core/files.js";
 import { channels, round, srgbLinearMix } from "./physics.js";
 import { reader } from "../core/resonance.js";
 import gesture from "../web/gesture.js";
+
+export type { Artwork, StudyReference };
 
 const { parseArgs } = process.getBuiltinModule?.("util") ?? await import("node:util");
 const reading = reader(gesture);
@@ -19,47 +22,6 @@ export const compatibilities = ["2025.10", "hex"];
 export const hardLimit = 3;
 export const maxDescription = 4096;
 export const noResults = "No matching artworks found in references/canon.json.";
-
-interface RecordText {
-  historical_moment: string;
-  artist_thinking: { core_philosophy: string; primary_voice_or_text: string; lived_context_and_habit: string };
-  physical_medium: { medium_preset?: string; support: string; pigment_and_binder: string; tactile_signature: string };
-  anti_slop_note: string;
-  vts_entry_question: string;
-  emotional_tensions: string[];
-  visual_grammar: {
-    light_and_atmosphere: string;
-    brushwork_and_edge: string;
-    space_and_composition: string;
-    color_restraint: string;
-  };
-}
-
-export interface StudyReference {
-  id: string;
-  title: string;
-  artist: string;
-  artist_years: string;
-  year: string;
-  collection: string;
-  rights: {
-    status: string;
-    object_id: string;
-    source_url: string;
-    iiif_manifest?: string;
-    detail_crop_url?: string;
-  };
-  palette: { hex: string; name: string }[];
-  region: string;
-  emotion_group: string;
-  note?: { zh: string; en: string };
-}
-
-export interface Artwork extends StudyReference, RecordText {
-  tradition: string;
-  physical_medium: RecordText["physical_medium"] & { medium_preset: string };
-  en: RecordText;
-}
 
 // MCP runs many queries per process. Cache only the shipped public data.
 // Never retain user descriptions, hit sets or output.

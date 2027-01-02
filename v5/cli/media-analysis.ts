@@ -1,7 +1,9 @@
 import { analyzePCM, AUDIO_WINDOWS } from "../core/audio.js"
 import { blurTensor as blur } from "../core/engine.js"
+import { sum } from "../core/math.js"
 import type { Frame } from "./media-codecs.js"
 import { clamp, round } from "./physics.js"
+export { sum }
 
 type Trail = { x: number, y: number, dx: number, dy: number, energy: number }
 type Channels = { r: Float64Array, g: Float64Array, b: Float64Array, luma: Float64Array }
@@ -21,18 +23,6 @@ type Audio = Fields & {
   bands: Record<"low" | "mid" | "high" | "rms" | "onset", Float64Array>
 }
 export type Media = Image | Video | Audio
-
-// Match the compensated floating-point accumulation used for sum() by
-// Python 3.12, the reference release interpreter.
-export function sum(values: ArrayLike<number>) {
-  let total = 0, error = 0
-  for (let i = 0; i < values.length; i++) {
-    const v = values[i], t = total + v
-    error += Math.abs(total) >= Math.abs(v) ? (total - t) + v : (v - t) + total
-    total = t
-  }
-  return total + error
-}
 
 const four = (v: number) => round(v, 4)
 const grid = (length: number) => new Float64Array(length)

@@ -1,14 +1,13 @@
 /** Physical studies only. Never interpolate a captured hand trace. */
 import { bristleBundle } from '../core/engine.js'
+import { clamp, hash01, sum } from '../core/math.js'
 import { createHash } from 'node:crypto'
 import { paths, type Preset } from './physics-data.js'
+export { clamp, hash01 }
 export { type Preset, MEDIUM_PRESETS } from './physics-data.js'
 
 type Point = [number, number]
 type Deposit = [number, number, number]
-export function clamp(v: number, low = 0, high = 1) {
-  return Math.min(high, Math.max(low, v))
-}
 export function seedFromId(id: string) {
   return createHash('sha256').update(id).digest().readUInt32BE(0) % 100000
 }
@@ -25,16 +24,6 @@ export function round(x: number, digits = 0): number {
   if (Number.isSafeInteger(binary) && binary % 2 !== 0) return round(x * 10 ** digits) / 10 ** digits
   return Number(x.toFixed(digits))
 }
-function sum(values: number[]) {
-  let total = 0,
-    compensation = 0
-  for (const x of values) {
-    const next = total + x
-    compensation += Math.abs(total) >= Math.abs(x) ? total - next + x : x - next + total
-    total = next
-  }
-  return total + compensation
-}
 export function channels(hex: string) {
   if (!/^#?[0-9a-f]{6}$/i.test(hex)) throw Error('Use a six-digit RGB color')
   return Array.from(Buffer.from(hex.replace(/^#/, ''), 'hex'))
@@ -48,12 +37,6 @@ export function srgbLinearMix(a: string, b: string, ratio = 0.5) {
 // Existing studies and exports keep their v4 reference bytes. The new spectral
 // mixer is available from core/engine.js and the CLI's explicit --mix path.
 export { legacyMix as kubelkaMunkMix } from '../core/engine.js'
-
-export function hash01(x: number, y: number, seed: number) {
-  let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041)) >>> 0
-  n = Math.imul(n ^ (n >>> 13), 1274126177)
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967295
-}
 function noise(x: number, y: number, seed: number) {
   const i = Math.floor(x),
     j = Math.floor(y),

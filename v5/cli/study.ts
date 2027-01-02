@@ -1,4 +1,5 @@
 import { reference } from '../core/files.js'
+import { compileMaterialCues, resolveMaterialChoice, type MaterialCueMatcher } from '../core/material-cues.js'
 import {
   MEDIUM_PRESETS as presets,
   seedFromId,
@@ -39,39 +40,13 @@ let directions: MaterialData | undefined
 function materials(): MaterialData {
   return (directions ??= JSON.parse(reference('material-directions.json')))
 }
-let matcher: { pattern: RegExp; cues: Map<string, string> } | undefined
-function compileMatcher() {
-  const cues = new Map<string, string>()
-  for (const [preset, terms] of Object.entries(materials().cues))
-    for (const w of terms.split('|')) cues.set(w, preset)
-  const alternatives = Array.from(cues.keys())
-    .sort((a, b) => b.length - a.length)
-    .map((w) => {
-      const word = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      return /^[\x00-\x7f]*$/.test(w) ? '(?<![a-z])' + word + '(?![a-z])' : word
-    })
-  return { pattern: new RegExp(alternatives.join('|'), 'g'), cues }
-}
-const negation =
-  /(?:不要|不用|別|不想|不是|拒絕|沒有|避免)(?:再)?(?:用|使用|畫|做成|以)?\s*$|(?<![a-z0-9_])(?:no|not|without|avoid|never|don't|do not)(?: want| use| using| in| a| an| any| the)*\s+$/
-const joined = /^\s*(?:或是|或者|和|跟|與|或|及|、|(?:or|and|nor)(?: an?)?)\s*$/
+
+let matcher: MaterialCueMatcher | undefined
 export function chooseMaterial(text: string, work?: Work | null): [string, string | null] | null {
   const normalized = text.normalize('NFKC').toLowerCase().replaceAll('’', "'").trim().split(/\s+/u).join(' ')
-  const { pattern, cues } = (matcher ??= compileMatcher())
-  let choices: string[] = [],
-    end = 0,
-    excluded = false
-  for (const token of normalized.matchAll(pattern)) {
-    const name = cues.get(token[0])!,
-      between = normalized.slice(end, token.index)
-    excluded = negation.test(Array.from(between).slice(-40).join('')) || (excluded && joined.test(between))
-    end = token.index! + token[0].length
-    if (excluded) choices = choices.filter((c) => c !== name)
-    else choices.push(name)
-  }
-  if (!end) return work ? [work.physical_medium.medium_preset, work.id] : null
-  const last = choices.at(-1)
-  return last && last !== 'other' ? [last, null] : null
+  const { mentioned, choice } = resolveMaterialChoice(normalized, (matcher ??= compileMaterialCues(materials().cues)))
+  if (!mentioned) return work ? [work.physical_medium.medium_preset, work.id] : null
+  return choice && choice !== 'other' ? [choice, null] : null
 }
 function layers(preset: string, lang: string, workId?: string | null) {
   const d = materials()
