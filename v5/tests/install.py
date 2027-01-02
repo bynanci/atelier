@@ -47,7 +47,14 @@ def verify(tmp):
                 assert z.read("docs/quiet-studio/v6/"+report.name)==report.read_bytes()
         release="docs/releases/v6.0.0.md"
         assert z.read(release)==(DIST.parents[1]/release).read_bytes()
+        assert not any("pr36-supplement" in n for n in z.namelist())
         z.extractall(kit)
+    # The extracted toolkit must use its own Tier 1 before resolving a model.
+    entry = "optional/semantic-lint/semantic-lint.js"
+    args = ("--response", "-", "--model-dir", "missing-local-model")
+    blocked = json.loads(run(kit, entry, *args, data="這幅畫證明你壓抑了創傷。".encode(), code=1))
+    assert blocked["tier2"] == "skipped" and not blocked["tier1"]["ok"]
+    assert run(kit, entry, *args, data=b"Only a line on paper.", code=2) == b""
     for worker in ("voice", "c2pa", "decode"):
         assert (kit/"optional"/worker/"Cargo.lock").is_file()
     run(kit,"optional/voice/voice.js","--help",code=2)

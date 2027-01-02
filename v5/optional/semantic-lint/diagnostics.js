@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Separate synthetic diagnostic. No note input, download or user prediction API.
 import { writeFileSync } from 'node:fs'
-import { profile, confirmedModel, tier1, flags } from './semantic-lint.js'
-import { fixtures, summarize } from './evaluate.js'
+import { profile, confirmedModel } from './semantic-lint.js'
+import { decide, fixtures, summarize } from './evaluate.js'
 import { hypotheses, loadNLI } from './inference.js'
 import { browserNLI } from './browser.js'
 
@@ -50,11 +50,8 @@ async function run(name, dir, out, mode) {
       const { datasets, rows } = fixtures()
       report.datasets = datasets
       const decisions = []
-      for (const { text, ...row } of rows) {
-        const first = tier1(text)
-        const scores = first.ok ? await model.classify(text,row.language) : null
-        decisions.push({ ...row, tier1:first.violations.map(v=>v.rule_id), scores, review:scores ? flags(scores) : [] })
-      }
+      const classify = (text, language) => model.classify(text, language)
+      for (const row of rows) decisions.push(await decide(row, classify))
       report.results = summarize(decisions)
       report.decisions = decisions
     }

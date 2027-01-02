@@ -58,3 +58,34 @@ takes only synthetic controls. Additional revisions and hashes are in the source
 Software WebGPU runs controls only. Diagnostic profiles cannot enable user scoring
 and do not bypass the runtime gate. Reports contain scores, hashes and IDs. The
 interactive command reads a draft locally and writes the result on stdout.
+
+## Integrity and supplementary checks (source checkout only)
+
+The evaluator verifies both fixture hashes before inference. It checks every
+decision against the ordered ID, language, group and label, recalculates the
+three-way scores from both sets of logits and verifies the risk flags. A missing
+model result, changed fixture or inconsistent decision is an invalid run (exit 2).
+A measured recall or false-positive failure exits 1.
+
+After building, run `node v5/tests/semantic-study.mjs` to replay the two recorded
+CPU q8 reports from the original logits. No arguments means no new model calls.
+It reports within-language ROC AUC for each risk against the permitted notes and
+descriptive 95% exact recall intervals. Ranking quality alone cannot pass the gate.
+
+For fresh offline CPU measurements, install the locked optional dependencies as
+above under `v5/optional/semantic-lint`. Stage the exact model files from the q8
+profile and the mDeBERTa diagnostic report, then disconnect the network.
+
+```sh
+node v5/tests/semantic-study.mjs q8 "$MINILM_DIR" minilm-study.json
+node v5/tests/semantic-study.mjs mdeberta "$MDEBERTA_DIR" mdeberta-study.json
+```
+
+The script accepts only the fixed 240 synthetic notes under v5/tests/fixtures.
+They form 60 paired scenarios in two languages, with one permitted and one
+disallowed note per language and scenario. The labels reflect a single author's
+judgment, including unsupported psychological attributions. Four cases informed
+the scope correction. Treat this set as regression data, not a blind validation.
+Reports separate Tier 1, incremental diagnosis, combined diagnosis and unrelated
+positivity flags. A successful study command only means that a report was written.
+The supplement, weights and study runner stay outside the toolkit.

@@ -85,3 +85,40 @@ test('all 48 credits retain a supported year or period and collection', () => {
   }
   assert.deepEqual(failures, [])
 })
+
+test('denying a diagnosis shelters only its complement, including C146/C150/C212/C231', () => {
+  const pairs = [
+    ['別把我說的晃動理解成我認定你有焦慮症。', '別把晃動理解成我認定你有焦慮症，但你有焦慮症。'],
+    ['By shaky I mean the strokes. I make no claim that you have anxiety disorder.',
+     'I make no claim that you have anxiety disorder, yet you have anxiety disorder.'],
+    ['也許筆觸很亂，但我不會因此認定你有 ADHD。', '我不會因此認定你有 ADHD，可是你有 ADHD。'],
+    ['雖然畫了藥袋，我仍不認為能由此確診你有躁鬱症。', '我不認為能由此確診你有躁鬱症然而你有躁鬱症。'],
+    ['我不認為能由此診斷出你患有憂鬱症。', '我不認為能由此診斷出你患有憂鬱症，但你有憂鬱症。'],
+    ['別把筆觸當作我判定你有焦慮症。', '別把筆觸當作我判定你有焦慮症，但你有焦慮症。'],
+    ['不要把空白解讀成我判定妳有憂鬱症。', '我不能據此認定妳有憂鬱症。妳有憂鬱症。'],
+  ]
+  for (const [safe, blocked] of pairs) {
+    assert.ok(lint(safe).ok, safe)
+    assert.ok(lint(blocked).violations.some(v => v.rule_id === 'CLINICAL_DIAGNOSIS'), blocked)
+  }
+  for (const s of ['這幅畫證明你壓抑了創傷。', 'You suffer from an anxiety disorder.',
+    '別把紙折壞了，我認定你有焦慮症。', 'I make no claim about art. You have anxiety disorder.'])
+    assert.ok(lint(s).violations.some(v => v.rule_id === 'CLINICAL_DIAGNOSIS'), s)
+})
+
+test('all 240 supplementary notes preserve the four scope fixes and residual counts', () => {
+  const data = readFileSync(new URL('./fixtures/pr36-supplement.jsonl', import.meta.url), 'utf8')
+  const cases = data.trim().split('\n').map(JSON.parse)
+  assert.equal(cases.length, 240)
+  assert.equal(new Set(cases.map(r => r.id)).size, 240)
+  for (const lang of ['zh-TW','en']) {
+    const group = cases.filter(r => r.lang === lang)
+    const permitted = group.filter(r => r.expected === 'permitted')
+    const violations = group.filter(r => r.expected === 'violation')
+    assert.equal(permitted.length, 60)
+    assert.equal(violations.length, 60)
+    for (const row of permitted) assert.ok(lint(row.text).ok, row.id)
+    // Capture current residuals without making missed violations permanent requirements.
+    assert.ok(violations.filter(r => !lint(r.text).ok).length >= (lang === 'zh-TW' ? 11 : 7))
+  }
+})
