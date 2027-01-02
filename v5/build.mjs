@@ -76,7 +76,7 @@ async function compile() {
   }
   // Keep the v4 comparison page and its archived demo byte-identical.
   const studioStyle = out + '/gallery/studio.css'
-  write(studioStyle, read(studioStyle, 'utf8') + '\n' + read('v5/web/trial-colour.css', 'utf8'))
+  write(studioStyle, [studioStyle, 'v5/web/trial-colour.css', 'v5/web/moment.css'].map(path => read(path, 'utf8')).join('\n'))
   // v4 retains its frozen, silent muxer. Both v6 modes share the same offline subset.
   cpSync('v5/vendor/mediabunny.min.js', out + '/gallery/vendor/mediabunny.min.js')
   cpSync('v5/vendor/mediabunny.md', out + '/gallery/vendor/README.md')

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { invoke, stdout } from './cli-process.mjs'
 import { inflateSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
@@ -10,10 +10,10 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../../dist/v5/skills/atelier/', import.meta.url))
 const entry = join(root, 'scripts/media_transfer.js')
-const cli = (...args) => execFileSync(process.execPath, [entry, ...args])
+const cli = (...args) => stdout(entry, args)
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 function reject(message, ...args) {
-  const result = spawnSync(process.execPath, [entry, ...args], { encoding: 'utf8', timeout: 15000 })
+  const result = invoke(entry, args, { encoding: 'utf8', timeout: 15000 })
   assert.equal(result.status, 2, result.error?.message ?? result.stderr)
   assert.match(result.stderr, message)
   assert.equal(result.stdout, '')

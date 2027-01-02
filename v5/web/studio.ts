@@ -35,6 +35,7 @@ type Description = Pick<Draft, "marks" | "relations"> & Partial<Pick<Draft, "den
 };
 
 declare const AtelierReading: Reader;
+declare const AtelierV5: Pick<typeof import("./entry.js"), "keepMoment">;
 declare const AtelierMaterials: typeof import("./materials.js").default;
 declare const AtelierMedia: MediaAPI;
 declare const AtelierChronicle: typeof import("../core/chronicle.js").default;
@@ -147,6 +148,7 @@ type StudioPage =
     process: ["逐句看畫", "By passage"],
     chronicle: ["研習與手繪", "Study & hand"],
     gesture: ["看這一筆", "Follow the brush"],
+    keepMoment: ["到這裡就好", "Keep this moment"],
     earlier: ["上一段", "Previous passage"],
     later: ["下一段", "Next passage"],
     added: ["你留下的筆跡", "Marks by hand"],
@@ -791,6 +793,32 @@ type StudioPage =
     };
   }
 
+  // The author can read the picture or start a rewrite without being shown
+  // an interpretation first. Move the existing nodes, keeping one note and
+  // the same labels, event handlers and private text export.
+  const noteBody = document.createElement("div");
+  noteBody.id = "studio-note";
+  const title = $("noteTitle");
+  const noteToggle = document.createElement("button");
+  noteToggle.type = "button";
+  noteToggle.setAttribute("aria-controls", noteBody.id);
+  delete title.dataset.i; // writeNote chooses the author or studio label.
+  title.replaceChildren(noteToggle);
+  title.parentElement!.after(noteBody);
+  const paperActions = $("process").parentElement!;
+  // Museum credit and the source remain accessible with the note folded.
+  const credit = $("archive").parentElement!;
+  $("artist").after(credit);
+  noteBody.append($("perspective"), $("alternative"), $("revision"),
+    paperActions.querySelector("h2")!, $("decisions"), $("artist"));
+  paperActions.append($("gesture"));
+  function showNote(open: boolean) {
+    noteBody.hidden = !open;
+    noteToggle.setAttribute("aria-expanded", String(open));
+  }
+  showNote(false);
+  noteToggle.onclick = () => showNote(noteBody.hidden);
+
   function writeNote() {
     if (!current) return;
     const { raw, link } = current;
@@ -798,7 +826,7 @@ type StudioPage =
     $("gesture").hidden = !AtelierGestureView.available(current);
     $("process").hidden = AtelierReading.frames(current).length < 2 && !strokes.length;
     $("original").classList.toggle("long", raw.length > 96 || raw.split("\n").length > 4);
-    $("noteTitle").textContent = tr(revised === null ? "perspective" : "personal");
+    noteToggle.textContent = tr(revised === null ? "perspective" : "personal");
     const interpretation = AtelierJournal.read(current, lang);
     $("perspective").textContent = revised ?? interpretation;
     $("alternative").hidden = revised === null || !$("revision").hidden;
@@ -814,7 +842,7 @@ type StudioPage =
       : describe(current) + ending;
     $("material").hidden = !current.material;
     $("surface").textContent = current.material ? AtelierMaterials.note(current.material, lang) : "";
-    $("artist").hidden = !link;
+    $("artist").hidden = credit.hidden = !link;
     if (link) {
       const { work } = link;
       $("note").textContent = AtelierJournal.artistNote(current, lang);
@@ -831,7 +859,9 @@ type StudioPage =
     $("alternative").hidden = value || revised === null;
     $("rewrite").setAttribute("aria-expanded", String(value));
     $("rewrite").querySelector("span")!.textContent = tr(value ? "cancel" : "rewrite");
+    noteToggle.disabled = value;
     if (value) {
+      showNote(true);
       $("comment").value = $("perspective").textContent;
       $("comment").focus();
     } else $("comment").value = "";
@@ -905,6 +935,8 @@ type StudioPage =
       "pick-audio",
       "clear-media",
       "compare-styles",
+      "process",
+      "gesture",
       "chronicle",
       "lessons-open",
       "open-scale",
@@ -975,6 +1007,7 @@ type StudioPage =
           undone = [];
           replay();
         }
+        if (!resume || (changed && revised === null)) showNote(false);
         if (changed) $("alternative").open = false;
         current = next;
         fresh = false;
@@ -1393,6 +1426,15 @@ type StudioPage =
     : describe({ pieces: stage.pieces, marks: stage.focus, relations: stage.relation ? [stage.relation] : [] });
   let step = 0;
   let proofBusy = false;
+  const keep = document.createElement("button");
+  keep.type = "button";
+  keep.className = "keep-moment";
+  keep.dataset.i = "keepMoment";
+  keep.setAttribute("aria-haspopup", "dialog");
+  keep.onclick = () => {
+    if (!proofBusy && $("story").open) void AtelierV5.keepMoment([$("proof")], lang === "zh");
+  };
+  $("story").querySelector(".story-text")!.append(keep);
   async function showStep(index: number) {
     if (proofBusy || !current) return;
     const stages = passageSteps();
@@ -1410,7 +1452,7 @@ type StudioPage =
       // Leave the canvas untouched during a hold. For a changed detail,
       // match the final paper's renderer and size so the grain stays put.
       if (!hold) {
-        proofBusy = true;
+        keep.disabled = proofBusy = true;
         const model = current;
         const open = $("story").open;
         const version = edition;
@@ -1433,7 +1475,7 @@ type StudioPage =
           feedback(tr("generationFailed"));
           return;
         } finally {
-          proofBusy = false;
+          keep.disabled = proofBusy = false;
         }
       }
       $("excerpt").textContent = stageTitle(stage);

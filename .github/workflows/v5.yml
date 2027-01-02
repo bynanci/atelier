@@ -75,6 +75,7 @@ jobs:
         run: |
           node v5/tests/ingest-device-evidence.mjs --check docs/quiet-studio/v6/hardware-matrix.json
       - run: npm test
+        timeout-minutes: 5
       - run: python -B v5/tests/install.py
       - name: Verify offline film comparisons and reject mutated evidence
         run: python -B v5/tests/test_ink_artifacts.py

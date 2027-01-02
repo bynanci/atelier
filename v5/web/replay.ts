@@ -2,6 +2,7 @@
 import C, {type Header, type Log as RawLog} from '../core/chronicle.js'
 import {legacyMix as mix} from '../core/engine.js'
 import AtelierBrush from './brush.js'
+import { keepMoment } from './moment.js'
 import * as AtelierMotion from './motion.js'
 import type {Stroke} from './motion.js'
 import type {ink} from './ink.js'
@@ -609,6 +610,14 @@ function player(page:HTMLElement, choice:Choice, zh:boolean, attached:boolean, d
   }
   const speed = select(t("速度", "Speed"), [0.25, 0.5, 1, 2, 4, 8]);
   const ma = select(t("停頓", "Pauses"), [0, 0.5, 1, 2, 4]);
+  if (studio && base) {
+    const keep = button(options, t("到這裡就好", "Keep this moment"), () => {
+      if (page.dataset.view !== "flat") return;
+      pause();
+      void keepMoment([canvas], zh);
+    }, "keep-moment");
+    keep.setAttribute("aria-haspopup", "dialog");
+  }
   const note = element(page, "div", "ar-note");
   const noteIndex = element(note, "strong");
   const caption = element(note, "span");

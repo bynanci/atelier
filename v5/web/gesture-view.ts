@@ -3,6 +3,7 @@
 // then opens each bristle from the contact that made it. No cursor or wipe.
 import T from "./touch.js";
 import AtelierPrint from "./paint.js";
+import { keepMoment } from "./moment.js";
 
 type Model = Parameters<typeof AtelierPrint.draw>[1];
 type Pass = Extract<ReturnType<typeof T.score>, { duration: number }> & { inverse: DOMMatrix };
@@ -142,6 +143,7 @@ async function open({ model, edition, sheet, overlay, zh }: Setup & { overlay?: 
             <option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option>
           </select>
           <output for="gesture-seek"></output>
+          <button type="button" class="keep-moment" aria-haspopup="dialog">${t("到這裡就好", "Keep this moment")}</button>
         </div>
       </fieldset>`;
   const el = <T extends HTMLElement = HTMLElement>(sel: string) => dialog.querySelector<T>(sel)!;
@@ -159,6 +161,10 @@ async function open({ model, edition, sheet, overlay, zh }: Setup & { overlay?: 
     play.textContent = t("播放", "Play");
   };
   const hidden = () => { if (document.hidden) pause(); };
+  el(".keep-moment").onclick = () => {
+    pause();
+    void keepMoment([paper, shadow], zh);
+  };
   el("#gesture-close").onclick = () => dialog.close();
   document.addEventListener("visibilitychange", hidden);
   dialog.onclose = () => {

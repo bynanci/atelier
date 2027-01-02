@@ -4,6 +4,7 @@ Use --benchmark for the default hardware path or --software-benchmark for SwiftS
 WebKit/Firefox always exercise the Canvas fallback and colour controls.
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -220,6 +221,95 @@ def check_magnifier(page, url):
     print("PASS 20-step loupe with both AVC samples, raw and delta views and no horizontal overflow",flush=True)
 
 
+def check_moment(page, url):
+    """An earlier picture may leave the studio. Its words and history may not."""
+    def preview(parent, planes):
+        page.click(parent + " .keep-moment")
+        dialog = page.locator(".moment-preview[open]")
+        expect(dialog.locator("a")).to_be_visible(timeout=15000)
+        assert dialog.evaluate("""(d, selector) => {
+          const img = d.querySelector('img'), c = document.createElement('canvas')
+          const layers = [...document.querySelectorAll(selector)]
+          c.width = layers[0].width
+          c.height = layers[0].height
+          if (img.src !== d.querySelector('a').href ||
+              img.naturalWidth !== c.width || img.naturalHeight !== c.height) return false
+          const ctx = c.getContext('2d', {willReadFrequently:true, alpha:false})
+          for (const layer of layers) ctx.drawImage(layer,0,0)
+          const before = ctx.getImageData(0,0,c.width,c.height).data
+          ctx.drawImage(img,0,0)
+          const after = ctx.getImageData(0,0,c.width,c.height).data
+          return before.every((v,i) => v === after[i]) && d.scrollWidth <= d.clientWidth
+        }""", planes)
+        return dialog
+
+    def save(selector):
+        with page.expect_download() as result:
+            page.click(selector)
+        return result.value.path().read_bytes()
+
+    page.goto(url)
+    page.fill("#words", "一盞燈。紅色的月亮。改成藍色。別畫燈。")
+    page.click("#make")
+    expect(page.locator("#original")).to_be_visible(timeout=30000)
+    expect(page.locator("#perspective")).to_be_hidden()
+    expect(page.locator("#decisions")).to_be_hidden()
+    page.click("#process")
+    expect(page.locator("#excerpt")).to_have_text("紅色的月亮")
+    original = page.locator("#print").evaluate("c=>c.toDataURL()")
+    dialog = preview("#story", "#proof")
+    digest = dialog.locator("img").evaluate("""async img => {
+      const bytes = await (await fetch(img.src)).arrayBuffer()
+      return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)))
+    }""")
+    data = save(".moment-preview a")
+    assert hashlib.sha256(data).digest() == bytes(digest)
+    assert data.startswith(b"\x89PNG\r\n\x1a\n")
+    offset, chunks = 8, []
+    while offset < len(data):
+        chunks.append(data[offset+4:offset+8])
+        offset += 12 + int.from_bytes(data[offset:offset+4], "big")
+    assert offset == len(data) and set(chunks) == {b"IHDR", b"IDAT", b"IEND"}
+    page.keyboard.press("Escape")
+    page.click("#later")
+    expect(page.locator("#excerpt")).to_have_text("改成藍色")
+    assert page.locator("#proof").evaluate("c=>c.toDataURL()") == original
+    page.keyboard.press("Escape")
+    page.locator("#noteTitle button").press("Enter")
+    expect(page.locator("#perspective")).to_be_visible()
+    expect(page.locator("#decisions")).to_be_visible()
+    assert page.locator("#print").evaluate("c=>c.toDataURL()") == original
+
+    page.click("#start")
+    page.fill("#words", "兩筆，第一筆重，第二筆很輕。第二筆停在一半，別補完。")
+    page.click("#make")
+    page.click("#pen")
+    expect(page.locator("#perspective")).to_be_hidden()
+    page.click("#marks")
+    page.click("#done")
+    hand = page.locator("#marks").evaluate("c=>c.toDataURL()")
+    page.click("#en")
+    page.click("#gesture")
+    page.click("#gesture-play", timeout=30000)
+    dialog = preview("#gesture-view", ".gesture-page canvas")
+    expect(dialog.locator("h2")).to_have_text("Just this moment")
+    dialog.locator("button").click()
+    expect(page.locator("#gesture-play")).to_have_text("Play")
+    page.click("#gesture-close")
+    page.click("#chronicle")
+    log = '.ar-io button:has-text("JSONL")'
+    before = save(log)
+    page.locator(".ar-seek").press("Home")
+    preview(".ar-replay", ".ar-paper")
+    page.keyboard.press("Escape")
+    assert save(log) == before
+    page.click('[data-mode="strata"]')
+    expect(page.locator(".ar-replay .keep-moment")).to_be_hidden()
+    page.click(".ar-close")
+    assert page.locator("#marks").evaluate("c=>c.toDataURL()") == hand
+    print("PASS chosen paper pixels, preview bytes, PNG chunks, unchanged final page, hand and JSONL", flush=True)
+
+
 def run(engine, benchmark=False, software=False):
     with sync_playwright() as pw:
         runner = getattr(pw, engine)
@@ -328,6 +418,7 @@ def run(engine, benchmark=False, software=False):
                 assert canvas.evaluate(snap)==second
             page.click("#undo")
             assert canvas.evaluate(snap)==first
+            check_moment(page, url)
             if engine=="chromium" and not benchmark:
                 # The embedded collection route is enabled only for local files.
                 page.goto(HTML.as_uri()+"?collection#en")
