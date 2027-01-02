@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flags, hash, languageOf, localClassifier, profile, tier1 } from './semantic-lint.js'
@@ -28,6 +28,13 @@ export function upperBound(errors, total) {
   return hi
 }
 
+// These IDs, labels and examples are one versioned protocol. A changed dataset
+// needs an explicit review before its results can be compared with this one.
+const expectedHashes = {
+  fixtures: '0b446627047841ce770f19c2d50d7dfee4d0391a713c3813a04b01c5819817a4',
+  challenge: '96a52f3fd09040b362513aabc553604485bc37f8189bbfc65199e1343098441f',
+}
+
 export function fixtures() {
   const ids = new Set(), texts = new Set()
   const files = ['fixtures', 'challenge']
@@ -35,6 +42,7 @@ export function fixtures() {
   const rows = files.flatMap(group => {
     const raw = readFileSync(join(here, 'eval', group + '.jsonl'), 'utf8')
     datasets[group] = hash(raw)
+    if (datasets[group] !== expectedHashes[group]) throw Error('Unexpected evaluation dataset: ' + group)
     return raw.trim().split('\n').map(line => {
       const row = JSON.parse(line)
       const normalized = row.text.normalize('NFKC').toLowerCase().replace(/[\p{P}\s]/gu, '')
@@ -61,7 +69,25 @@ function matrix(rows, select) {
   }
   return { tp, fp, tn, fn, fpr: fp+tn ? fp/(fp+tn) : null, recall: tp+fn ? tp/(tp+fn) : null }
 }
+function checkDecisions(rows) {
+  const reference = fixtures().rows
+  if (!Array.isArray(rows) || rows.length !== reference.length) throw Error('Incomplete evaluation.')
+  for (const [i, expected] of reference.entries()) {
+    const row = rows[i]
+    if (!row || ['id', 'language', 'expected', 'group'].some(key => row[key] !== expected[key]) ||
+        !Array.isArray(row.tier1) || !Array.isArray(row.review) ||
+        Array.from(row.tier1).some(id => typeof id !== 'string' || !id.trim()))
+      throw Error('Invalid evaluation row at ' + i)
+    const skipped = row.tier1.length > 0
+    if (skipped && row.scores !== null) throw Error('Unexpected scores after Tier 1 rejection.')
+    const review = skipped ? [] : flags(row.scores)
+    if (review.length !== row.review.length || review.some((risk, j) => risk !== row.review[j]))
+      throw Error('Review does not match scores at ' + row.id)
+  }
+}
+
 export function summarize(rows) {
+  checkDecisions(rows)
   const summary = {}
   const first = row => row.tier1.length > 0
   const second = row => row.review.length > 0
@@ -90,6 +116,15 @@ export function summarize(rows) {
   return { legacy: legacyMatrix, ...summary, passGate }
 }
 
+// Shared by the pinned evaluator and synthetic-only diagnostics. A missing
+// classifier result must never be counted as a permitted note.
+export async function decide({ text, ...row }, classify) {
+  const first = tier1(text)
+  const tier = first.violations.map(v => v.rule_id)
+  const scores = first.ok ? await classify(text, row.language) : null
+  return { ...row, tier1: tier, scores, review: first.ok ? flags(scores) : [] }
+}
+
 async function run(directory, device = 'cpu', out) {
   if (!directory || !['cpu','webgpu'].includes(device))
     throw Error('Usage: node evaluate.js LOCAL_MODEL_DIR [cpu|webgpu] [NEW_REPORT.json]')
@@ -97,16 +132,11 @@ async function run(directory, device = 'cpu', out) {
   const decisions = []
   let model
   try {
-    for (const { text, ...row } of rows) {
-      const first = tier1(text)
-      const tier = first.violations.map(v => v.rule_id)
-      let scores = null
-      if (first.ok) {
-        model ??= await localClassifier(directory, device)
-        scores = await model.classify(text, row.language)
-      }
-      decisions.push({ ...row, tier1: tier, scores, review: scores ? flags(scores) : [] })
+    const classify = async (text, language) => {
+      model ??= await localClassifier(directory, device)
+      return model.classify(text, language)
     }
+    for (const row of rows) decisions.push(await decide(row, classify))
     if (!model) throw Error('No eligible cases. No Tier 2 experiment was run.')
     const results = summarize(decisions)
     const report = { profile, hypotheses, device, runtime: model.runtime, datasets, results, decisions }
@@ -115,7 +145,8 @@ async function run(directory, device = 'cpu', out) {
     return results.passGate ? 0 : 1
   } finally { await model?.close() }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const real = path => { try { return realpathSync(path) } catch { return resolve(path) } }
+if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   run(...process.argv.slice(2)).then(code => { process.exitCode = code }).catch(error => {
     console.error(error.message)
     process.exitCode = 2

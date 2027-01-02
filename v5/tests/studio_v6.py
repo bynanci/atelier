@@ -16,6 +16,23 @@ SHADER_FLAGS = ["--enable-unsafe-webgpu", "--enable-unsafe-swiftshader", "--use-
 
 PRECISION = """async () => {
   const A = AtelierWetGPU, F = AtelierWetfield;
+  // The kernel stores next/255, then readState scales binary16 back by 255.
+  // Both probes are normal numbers with ten stored fraction bits. Check only
+  // the two adjacent encodings around the ideal value, never a wider epsilon.
+  function matches(actual, target, format) {
+    if (format === 'rgba8unorm') return actual === Math.round(target);
+    const unit = 2 ** (Math.floor(Math.log2(target / 255)) - 10);
+    const index = target / (255 * unit);
+    return actual === Math.floor(index) * unit * 255 ||
+           actual === Math.ceil(index) * unit * 255;
+  }
+  // The Windows and software observations straddle the same target. Reject
+  // either neighbour outside that pair, a rounded byte, or a non-finite read.
+  const feedback = value => matches(value, 167.2, 'rgba16float');
+  if (![167.0947265625,167.21923828125].every(feedback) ||
+      [1341*255/2048,1344*255/2048,167,167.2,NaN,Infinity].some(feedback) ||
+      matches(0,.12,'rgba16float') || matches(.12001276016235352,.12,'rgba8unorm'))
+    throw Error('precision controls');
   const memory = A.layout(1920,1080,true).bytes;
   if(memory > 192*1024*1024) throw Error('memory');
   const settings = {w:9,h:9,rate:0,seep:0};
@@ -29,15 +46,47 @@ PRECISION = """async () => {
       data.set([180,150,0,0],40*4);
       engine.step(data);
       const first = (await engine.readState())[160];
-      if(Math.abs(first - (format==='rgba16float' ? 167.2 : 167)) > .08) throw Error('feedback ' + first);
+      // The first step has no neighbours or ink feedback. 180 - 6% uptake - 2.
+      if (!matches(first, 167.2, format)) throw Error(format + ' feedback ' + first);
       engine.reset();
       data.set([0,1,0,2],160);
       engine.step(data);
       data.fill(0);
       engine.step(data);
       const residue = (await engine.readState())[163];
-      if(Math.abs(residue-(format==='rgba16float'?.12:0)) > .001) throw Error('trace ' + residue);
+      if (!matches(residue, .12, format)) throw Error(format + ' trace ' + residue);
       results[format] = {first,residue};
+    } finally { engine.close(); }
+  }
+  // An odd row stride with a partial second transfer catches padding and
+  // row-offset errors. Exercise all four edges, a blot, reset and replay.
+  const w=19,h=543;
+  const layout=A.layout(w,h,true);
+  if(layout.rowBytes%256 || Math.ceil(h/layout.rows)!==2 ||
+     Math.ceil(1080/A.layout(1920,1080,true).rows)!==2) throw Error('staging layout');
+  for (const format of ['rgba16float','rgba8unorm']) {
+    const engine=await A.gpuField({w,h,rate:.3,seep:.42},format);
+    const data=new Uint8Array(w*h*4);
+    async function exercise(){
+      for(let tick=0;tick<6;tick++) {
+        for(let i=0;i<w*h;i++) {
+          const deposit=tick===0 && (i<w || i>=w*(h-1) || i%w===0 || i%w===w-1);
+          data.set([deposit?180:0,deposit?150:0,i%256,tick===5?2:0],i*4);
+        }
+        engine.step(data);
+      }
+      const raw=await engine.readState(), display=await engine.read();
+      if(display.length!==data.length || !display.every((v,i)=>v===Math.round(Math.min(255,raw[i]))))
+        throw Error(format+' display or row padding');
+      if(!display[3] || !display[display.length-1] || !display[4*(w+1)+3] || display[4*(270*w+9)+3])
+        throw Error(format+' reflected edge or dry centre');
+      return raw;
+    }
+    try {
+      const a=await exercise();
+      engine.reset();
+      const b=await exercise();
+      if(!a.every((v,i)=>v===b[i]))throw Error(format+' reset');
     } finally { engine.close(); }
   }
   const p=AtelierStudies[ATELIER_CANON[0].id];
@@ -105,6 +154,29 @@ BENCHMARK = """async () => {
       p50:sorted[59],p95:sorted[113],readback,samples};
   } finally {wet.close()}
 }"""
+
+
+def check_diagnostic(page):
+    # This run deliberately uses Chromium SwiftShader. Check privacy and
+    # audio diagnostics even though no physical timing can be recorded.
+    page.goto((HTML.parent/"docs/quiet-studio/v6/device-bench.html").as_uri())
+    page.click("#run")
+    expect(page.locator("#save")).to_be_enabled(timeout=150000)
+    report=json.loads(page.locator("#json").text_content())
+    assert report["platform"]["isSoftwareAdapter"] is True
+    assert report["wetfield1080p"]["measuredSteps"]==report["wetfield8bit"]["measuredSteps"]==0
+    film=report["playback"]
+    assert film["mp4AacPlayable"]==(film["mp4Stage"]=="passed")
+    assert film["webmOpusPlayable"]==(film["webmStage"]=="passed")
+    if film["mp4Stage"]=="profile":
+        assert film["mp4AacProfile"] is None and film["mp4Seeks"]==0
+        assert "無可用音訊設定" in page.locator("#mp4").inner_text()
+    if film["mp4AacPlayable"]:
+        assert film["mp4Seeks"]==6 and film["mp4AacProfile"]
+    assert page.locator("#advice").is_visible()==(film["webmOpusPlayable"] and not film["mp4AacPlayable"])
+    page.click("#lang")
+    assert json.loads(page.locator("#json").text_content())==report
+    print("PASS offline diagnostic",film["mp4Stage"],film["webmStage"],flush=True)
 
 
 def check_magnifier(page, url):
@@ -358,6 +430,7 @@ def run(engine, benchmark=False, software=False):
                 name=page.locator(".wf-plane").get_attribute("data-backend")
                 assert name in ("canvas2d","webgl2"),name
                 print("PASS interactive software adapter fallback",name,flush=True)
+                check_diagnostic(page)
             check_magnifier(page,url+"?lens")
             assert not errors, errors
             print("PASS no network, cancel, next stroke only, exact undo",flush=True)

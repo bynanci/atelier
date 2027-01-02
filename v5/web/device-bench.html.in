@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; style-src 'sha256-{{CSS}}'; script-src 'sha256-{{JS}}'; img-src data:; media-src blob:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23a43d26' d='M2 1 31 2 30 30 1 31Z'/%3E%3Cpath stroke='%23fff5e1' stroke-width='3' fill='none' d='M5 23Q12 3 16 15T27 9'/%3E%3C/svg%3E">
+<title>紙面與停筆 · Atelier 實機測試</title>
+<style>
+:root{color-scheme:light;--paper:#f6f3ea;--ink:#223738;--line:#c9cec1;--rust:#993e27;--green:#1e5952;--sub:#475c5c}
+*{box-sizing:border-box}
+html[lang=en] .zh,html[lang=zh-Hant] .en,[hidden]{display:none}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.65 system-ui,sans-serif}
+main{width:min(950px,90vw);margin:auto;padding:clamp(1rem,3vw,2.5rem) 0}
+header,footer,.actions,.brand{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+header{padding-bottom:1rem;border-bottom:1px solid var(--ink)}
+.brand,h1,h2{font-family:"Songti TC","Noto Serif CJK TC",Georgia,serif;font-weight:500;margin:0}
+.brand{font-size:1.5rem;letter-spacing:.02em;gap:.6rem}
+.brand svg{width:1.1em;transform:rotate(-3deg)}
+small,.subtitle,.description,dt,footer{color:var(--sub);font:normal .91rem/1.65 system-ui,sans-serif}
+h1{font-size:clamp(2.25rem,5vw,3.7rem);line-height:1.13;letter-spacing:.025em}
+h2{font-size:1.45rem;line-height:1.45}
+em{font:italic 1.1rem Georgia,serif;color:var(--rust);margin-right:.6rem}
+button,summary{font:inherit;cursor:pointer}
+button{border:1px solid var(--green);border-radius:.35rem;padding:.59rem 1.15rem;background:none;color:var(--green);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+button:enabled:hover{background:#e2e8db}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--rust);outline-offset:4px}
+#run{background:var(--green);color:#fffcf5}
+#run:enabled:hover{background:#123e39}
+#lang{font-size:.91rem;padding:.4rem .7rem}
+.intro{display:grid;grid-template-columns:1.7fr 1fr;gap:1.75rem;align-items:center;margin:clamp(1.5rem,4vw,3rem) 0}
+p{margin:.65rem 0 0}
+.subtitle{font-size:1rem;max-width:58ch}
+.actions{gap:.65rem;margin-top:1.4rem}
+#status{font-size:.92rem;color:var(--rust);min-height:1.65em}
+figure{margin:0;position:relative;aspect-ratio:640/288;overflow:hidden;background:#ede9de}
+figure svg,video{position:absolute;inset:0;width:100%;height:100%}
+video:not([src]){visibility:hidden}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:2rem}
+section{border-top:1px solid var(--ink);padding-top:1.1rem;min-width:0}
+.description{min-height:3.3em}
+#advice{min-height:0;margin-top:-.6rem;padding-bottom:1rem}
+dl{margin:.85rem 0 1.55rem}
+dl div{border-bottom:1px solid var(--line);padding:.52rem 0;display:flex;align-items:baseline;justify-content:space-between;gap:.4rem;flex-wrap:wrap}
+dd{color:var(--green);font-size:.92rem;font-variant-numeric:tabular-nums;margin:0;overflow-wrap:anywhere;text-align:right;max-width:100%}
+footer{padding-top:.75rem;border-top:1px solid var(--line)}
+footer p{margin:0;max-width:66ch}
+details{margin:.3rem 0 1.5rem;color:var(--green)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:.88rem}
+@media(max-width:700px){.intro,.results{grid-template-columns:1fr;gap:1rem}.description{min-height:0}figure{max-width:295px;width:100%}dl{margin-bottom:.6rem}footer{margin-top:1.35rem}.actions button{padding:.58rem .9rem}}
+</style>
+<main>
+<header>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#a43d26" d="M2 1 31 2 30 30 1 31Z"/><path stroke="#fff5e1" stroke-width="3" fill="none" d="M5 23Q12 3 16 15T27 9"/></svg>atelier <small>v6.0.0</small></div>
+  <button id="lang" lang="en">English</button>
+</header>
+<div class="intro">
+  <div>
+    <h1><span class="zh">紙面與停筆</span><span class="en">Paper and pauses</span></h1>
+    <p class="subtitle zh">測量濕畫場每一步所需的時間。回看兩筆試畫，檢查停筆時畫面和筆聲是否也跟著停下。</p>
+    <p class="subtitle en">Time a stroke on wet paper. Then check whether the picture holds and the brush falls silent when the hand stops.</p>
+    <div class="actions">
+      <button id="run"><span class="zh">開始測試</span><span class="en">Run checks</span></button>
+      <button id="save" disabled><span class="zh">下載 JSON</span><span class="en">Save JSON</span></button>
+    </div>
+    <p id="status" role="status"></p>
+  </div>
+  <figure aria-hidden="true">
+    <svg viewBox="0 0 640 288">
+      <defs>
+        <filter id="tooth" x="-5%" y="-15%" width="110%" height="130%">
+          <feTurbulence type="fractalNoise" baseFrequency=".018 .27" numOctaves="3" seed="11" result="fibres"/>
+          <feDisplacementMap in="SourceGraphic" in2="fibres" xChannelSelector="R" yChannelSelector="G" scale="27"/>
+        </filter>
+      </defs>
+      <rect width="640" height="288" fill="#eee9da"/>
+      <g filter="url(#tooth)">
+        <path fill="#f2d45e" d="M47 97Q87 42 237 53T584 38Q548 62 494 74L572 62Q487 88 362 99L387 102Q298 112 184 106T51 125Z"/>
+        <path fill="#d29433" opacity=".51" d="M45 100Q56 46 214 62Q100 67 66 107Q106 86 198 87Q138 89 57 122Z"/>
+        <path fill="#2f7092" d="M593 153Q560 115 381 153T54 177Q116 215 211 210L98 215Q155 239 311 218L210 239Q335 226 442 210T575 218Z"/>
+        <path fill="#194869" d="M594 188Q597 135 460 161L211 211Q390 219 524 177Q462 210 347 227Q497 202 580 207Z"/>
+        <path d="M125 93Q180 83 254 89M303 86Q457 84 546 57M59 187Q250 205 410 151M285 212L463 176" stroke="#f6f3ea" stroke-width="3" fill="none"/>
+      </g>
+      <path d="M46 127Q145 21 292 81Q147 39 55 131ZM336 197Q487 146 584 204L578 210Q494 151 336 197Z" fill="#203a3b"/>
+    </svg>
+    <video id="video" muted playsinline></video>
+  </figure>
+</div>
+<div class="results">
+<section>
+  <h2><em>01</em><span class="zh">濕畫場</span><span class="en">Wet field</span> · 1920 × 1080</h2>
+  <p class="description zh">每種格式先暖機 30 步，再量測 120 步。依序列出單步中位數、第 95 百分位及一次完整讀回。</p>
+  <p class="description en">30 warm-up steps, then 120 timed steps per format. The values show p50, p95 and one full readback.</p>
+  <dl>
+    <div><dt><span class="zh">測試環境</span><span class="en">Platform</span></dt><dd id="platform">—</dd></div>
+    <div><dt><span class="zh">裝置辨識</span><span class="en">Adapter</span></dt><dd id="device">—</dd></div>
+    <div><dt>rgba16float</dt><dd id="rgba16float">—</dd></div>
+    <div><dt>rgba8unorm</dt><dd id="rgba8unorm">—</dd></div>
+  </dl>
+</section>
+<section>
+  <h2><em>02</em><span class="zh">回看與筆聲</span><span class="en">Playback and sound</span></h2>
+  <p class="description zh">每段停筆 2.015 秒，行筆 400 毫秒，共兩段。每種影片跳轉六次。靜音播放，另行解碼檢查筆聲。</p>
+  <p class="description en">Two 2.015 s holds and two 400 ms strokes. Six seeks per movie. Playback is muted. Audio is decoded separately.</p>
+  <dl>
+    <div><dt>MP4 · AAC</dt><dd id="mp4">—</dd></div>
+    <div><dt>WebM · Opus</dt><dd id="webm">—</dd></div>
+    <div><dt><span class="zh">停筆跳轉最大偏差</span><span class="en">Max hold seek drift</span></dt><dd id="drift">—</dd></div>
+    <div><dt><span class="zh">RGB 通道最大差</span><span class="en">Max RGB delta</span></dt><dd id="delta">—</dd></div>
+  </dl>
+  <p id="advice" class="description" hidden></p>
+</section>
+</div>
+<details id="report" hidden><summary><span class="zh">查看將要儲存的內容</span><span class="en">Review before saving</span></summary><pre id="json"></pre></details>
+<footer>
+  <p class="zh">全程離線。只記錄系統系列、瀏覽器版本、GPU 名稱和測試數值。請手動分享 JSON，頁面不會上傳任何資料。</p>
+  <p class="en">Offline only. Reports contain the OS family, browser version, GPU name and measurements. Nothing is uploaded. You decide whether to share the file.</p>
+  <small>atelier.device-bench.v1</small>
+</footer>
+</main>
+<script>{{SOURCE}}</script>
+</html>

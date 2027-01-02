@@ -2,24 +2,32 @@
 // recording. Sample the continuous projected gesture even when video holds.
 import foley from './foley.js'
 import type { Multiplexer } from './recorder.js'
+import { aacProfiles } from './device-rules.js'
 
 type Contact = NonNullable<Parameters<typeof foley.contact>[0]>
-export type Sound = {seed:number; wetness:number}
-const rate = 48_000
+export type Sound = {
+  seed:number
+  wetness:number
+  // The diagnostic must never credit MP4/Opus as MP4/AAC.
+  requireAac?:boolean
+  onProfile?:(config:AudioEncoderConfig|null)=>void
+}
 
-export async function audioProfile(M:Multiplexer, format:string) {
+export async function audioProfile(M:Multiplexer, format:string, requireAac=false) {
   if (!globalThis.AudioEncoder || !globalThis.AudioData) return null
-  const codecs = format === 'mp4' ? ['aac', 'opus'] : ['opus']
-  for (const codec of codecs) {
-    const config = {
-      codec: codec === 'opus' ? 'opus' : 'mp4a.40.2', sampleRate:rate,
-      numberOfChannels:1, bitrate:64_000,
-    }
+  // Keep the original mono profile first. Query both APIs with the exact
+  // same bitrate, rate and channels as the subsequent real encoder.
+  const candidates = format==='mp4' ? aacProfiles.map(([sampleRate,numberOfChannels,bitrate]) =>
+    ({codec:'mp4a.40.2',sampleRate,numberOfChannels,bitrate})) : []
+  if (!requireAac) candidates.push({codec:'opus',sampleRate:48000,numberOfChannels:1,bitrate:64000})
+  for (const config of candidates) {
+    const {sampleRate,numberOfChannels,bitrate}=config
+    const codec=config.codec==='opus' ? 'opus' : 'aac'
     try {
       if ((await AudioEncoder.isConfigSupported(config)).supported &&
-          await M.canEncodeAudio(codec, {sampleRate:rate, numberOfChannels:1, fullCodecString:config.codec}))
+          await M.canEncodeAudio(codec, {sampleRate,numberOfChannels,bitrate,fullCodecString:config.codec}))
         return {codec, config}
-    } catch { /* The next local audio codec may be usable. */ }
+    } catch { /* The next local audio profile may be usable. */ }
   }
   return null
 }
@@ -28,9 +36,11 @@ export async function frictionTrack(
   M:Multiplexer, format:string, sound:Sound, at:(us:number)=>Contact,
   durationUs:number, signal:AbortSignal|undefined, account:(bytes:number)=>void,
 ) {
-  const selected = await audioProfile(M, format)
+  const selected = await audioProfile(M, format, sound.requireAac)
+  sound.onProfile?.(selected?.config ?? null)
   if (!selected) throw Error('Local brush sound encoding unavailable')
   const {codec,config} = selected
+  const {sampleRate:rate,numberOfChannels} = config
   const source = new M.EncodedAudioPacketSource(codec)
   const length = Math.ceil(durationUs * rate / 1e6)
   const block = codec === 'opus' ? 960 : 1024
@@ -86,7 +96,9 @@ export async function frictionTrack(
         await new Promise<void>(resolve => {wake = resolve})
         check()
       }
-      const samples = new Float32Array(Math.min(block,length-cursor))
+      const frames = Math.min(block,length-cursor)
+      const pcm = new Float32Array(frames*numberOfChannels)
+      const samples = pcm.subarray(0,frames)
       for (let offset=0; offset<samples.length; offset+=128) {
         const view = samples.subarray(offset,offset+128)
         const m = at(stamp(cursor+offset))
@@ -94,9 +106,12 @@ export async function frictionTrack(
         fill(view,contact)
         if (!contact.gain) view.fill(0)
       }
+      // Stereo-only encoders receive identical channels, with the same
+      // seed and timing. Channel count never advances the gesture clock.
+      if (numberOfChannels === 2) pcm.set(samples,frames)
       const data = new AudioData({
-        format:'f32', sampleRate:rate, numberOfChannels:1, numberOfFrames:samples.length,
-        timestamp:stamp(cursor), data:samples,
+        format:numberOfChannels===2?'f32-planar':'f32', sampleRate:rate, numberOfChannels, numberOfFrames:frames,
+        timestamp:stamp(cursor), data:pcm,
       })
       try { encoder.encode(data); sent++ } finally { data.close() }
       cursor += samples.length

@@ -1,5 +1,6 @@
 import { host } from './paper.js'
 import type F from './wetfield.js'
+import { softwareName, type AdapterInfo } from './device-rules.js'
 
 type Settings = Pick<ReturnType<typeof F.source>, 'w' | 'h' | 'rate' | 'seep'>
 
@@ -118,20 +119,55 @@ function glField({ w, h, rate, seep }: Settings) {
 // Pigment follows the fraction of surface water that came from each site.
 // Both variants use the same transport equation. Only resource access and
 // storage quantisation differ. Never round simulation feedback in the float path.
+// Expand the nine fixed directions at shader creation time. A dynamic loop
+// indexes private arrays on some drivers. Keep each packet in a scalar and
+// keep the original accumulation order (including diagonal reflections).
+const lattice = [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[-1,1],[1,-1]]
 function kernel(use16: boolean) {
+  const pull = lattice.map(([dx,dy],k) => {
+    const opposite = lattice.findIndex(([x,y]) => x === -dx && y === -dy)
+    const edge = [dx>0 ? 'id.x==0u' : dx<0 ? 'id.x==width-1u' : '',
+      dy>0 ? 'id.y==0u' : dy<0 ? 'id.y==height-1u' : ''].filter(Boolean).join(' || ')
+    // Reflect the whole packet at a corner. A dry surface also invalidates
+    // stale populations left in a reused plane by the lazy dry path.
+    return `
+      var f${k}: f32;
+      {
+        ${k===0 ? 'let local=a; let index=i;' : `
+        let edge=${edge};
+        let source=select(p-axis[${k}],p,edge);
+        let j=u32(source.y)*width+u32(source.x);
+        let local=loadField(source,j)*255.;
+        let index=select(${k}u,${opposite}u,edge)*n+j;`}
+        var arriving=0.;
+        if (local.x>0.) {
+          arriving=before[index];
+          ${k>0 ? `momentum+=arriving*vec2f(axis[${k}]);` : ''}
+          carried+=local.z*arriving*flow;
+        }
+        f${k}=arriving+weight[${k}]*supply.x;
+        water+=f${k};
+        ${k>0 && k<5 ? 'capillary+=local.y*.25;' : ''}
+      }`
+  }).join('')
+  const collide = lattice.map((_,k) => `
+      {
+        let u=dot(v,vec2f(axis[${k}]));
+        let equilibrium=weight[${k}]*(1.+3.*u+4.5*u*u-1.5*v2);
+        after[${k}u*n+i]=next.x*mix(f${k}*inv,equilibrium,omega);
+      }`).join('')
   const storage = use16 ? `
     @group(0) @binding(0) var previous: texture_2d<f32>;
     @group(0) @binding(2) var outputField: texture_storage_2d<rgba16float,write>;
-    fn position(i:u32) -> vec2i {return vec2i(i32(i%width),i32(i/width));}
-    fn loadField(i:u32) -> vec4f {return textureLoad(previous,position(i),0);}
-    fn canFlow(i:u32) -> bool {return any(loadField(i).xyz > vec3f(0.));}
-    fn storeField(i:u32, v:vec4f) {textureStore(outputField,position(i),v);}
+    fn loadField(p:vec2i,i:u32) -> vec4f {return textureLoad(previous,p,0);}
+    fn canFlow(p:vec2i) -> bool {return any(textureLoad(previous,p,0).xyz > vec3f(0.));}
+    fn storeField(p:vec2i,i:u32, v:vec4f) {textureStore(outputField,p,v);}
     fn boundField(v:vec4f) -> vec4f {return clamp(v,vec4f(0.),vec4f(255.));}` : `
     @group(0) @binding(0) var<storage,read> previous: array<u32>;
     @group(0) @binding(2) var<storage,read_write> outputField: array<u32>;
-    fn loadField(i:u32) -> vec4f {return unpack4x8unorm(previous[i]);}
-    fn canFlow(i:u32) -> bool {return (previous[i]&0xffffffu)!=0u;}
-    fn storeField(i:u32, v:vec4f) {outputField[i]=pack4x8unorm(v);}
+    fn loadField(p:vec2i,i:u32) -> vec4f {return unpack4x8unorm(previous[i]);}
+    fn canFlow(p:vec2i) -> bool {return (previous[u32(p.y)*width+u32(p.x)]&0xffffffu)!=0u;}
+    fn storeField(p:vec2i,i:u32, v:vec4f) {outputField[i]=pack4x8unorm(v);}
     fn boundField(v:vec4f) -> vec4f {return clamp(floor(v+.5),vec4f(0.),vec4f(255.));}`
   return `
     override width: u32;
@@ -142,54 +178,37 @@ function kernel(use16: boolean) {
     ${storage}
     @group(0) @binding(3) var<storage,read> before: array<f32>;
     @group(0) @binding(4) var<storage,read_write> after: array<f32>;
-    const axis = array<vec2i,9>(vec2i(0),vec2i(1,0),vec2i(-1,0),vec2i(0,1),vec2i(0,-1),
-        vec2i(1,1),vec2i(-1,-1),vec2i(-1,1),vec2i(1,-1));
-    const opposite = array<u32,9>(0,2,1,4,3,6,5,8,7);
+    const axis = array<vec2i,9>(${lattice.map(([x,y])=>`vec2i(${x},${y})`).join(',')});
     const weight = array<f32,9>(4./9.,1./9.,1./9.,1./9.,1./9.,1./36.,1./36.,1./36.,1./36.);
-    @compute @workgroup_size(8,8)
+    // 16x4 = 64 threads coalesces full 64-byte cache lines across row-major D2Q9 planes.
+    @compute @workgroup_size(16,4)
     fn main(@builtin(global_invocation_id) id: vec3u) {
       if (id.x >= width || id.y >= height) {return;}
       let i=id.y * width + id.x;
       let n=width*height;
-      // Most of a sheet is bare. A 3 × 3 dry neighbourhood, with no
-      // source here, cannot receive any packet or capillary water this tick.
-      let x0=max(id.x,1u)-1u;
-      let x1=min(id.x+1u,width-1u);
-      let r0=(max(id.y,1u)-1u)*width;
-      let r1=id.y*width;
-      let r2=min(id.y+1u,height-1u)*width;
-      let near=canFlow(r0+x0)||canFlow(r0+id.x)||canFlow(r0+x1)||
-               canFlow(r1+x0)||canFlow(i)||canFlow(r1+x1)||
-               canFlow(r2+x0)||canFlow(r2+id.x)||canFlow(r2+x1);
-      if (!near && (incoming[i] & 0xffffu)==0u) {
-        storeField(i,loadField(i));
-        return;
+      let p=vec2i(id.xy);
+      let prior=loadField(p,i);
+      let feed=incoming[i];
+      // Only inspect eight neighbours if this pixel is itself dry and
+      // unsupplied. A full wash never needs the dry-neighbourhood probe.
+      if ((feed & 0xffffu)==0u && !any(prior.xyz>vec3f(0.))) {
+        let limit=vec2i(i32(width)-1,i32(height)-1);
+        let near=${lattice.slice(1).map((_,k) =>
+          `canFlow(clamp(p-axis[${k+1}],vec2i(0),limit))`).join(' || ')};
+        if (!near) {
+          storeField(p,i,prior);
+          return;
+        }
       }
-      let a=loadField(i)*255.;
-      let supply=unpack4x8unorm(incoming[i])*255.;
+      let a=prior*255.;
+      let supply=unpack4x8unorm(feed)*255.;
       let paper=supply.z/255.;
       let flow=(.26+.3*seep)/255.;
-      var f: array<f32,9>;
       var water=0.;
       var momentum=vec2f(0.);
       var carried=0.;
       var capillary=0.;
-      for (var k=0u; k<9u; k++) {
-        // Pull incoming packets, reflecting a missing source back into
-        // the same cell. New water enters at rest with zero net impulse.
-        let q=vec2i(id.xy)-axis[k];
-        let edge=any(q<vec2i(0)) || any(q>=vec2i(i32(width),i32(height)));
-        let j=select(u32(q.y)*width+u32(q.x),i,edge);
-        let local=loadField(j)*255.;
-        // The surface byte is also the validity bit for the lazy dry path.
-        // A reused plane can never reintroduce a packet from a past tick.
-        let arriving=select(0.,before[select(k,opposite[k],edge)*n+j],local.x>0.);
-        f[k]=arriving+weight[k]*supply.x;
-        water+=f[k];
-        momentum+=arriving*vec2f(axis[k]);
-        carried+=local.z*arriving*flow;
-        if (k>0u && k<5u) { capillary+=local.y*.25; }
-      }
+      ${pull}
       let uptake=water*(.06+seep*.12+paper*.08);
       let cap=mix(a.y,capillary,.14)+uptake;
       let ink=max(0.,a.z*(1.-flow*a.x)+carried+supply.y);
@@ -197,7 +216,10 @@ function kernel(use16: boolean) {
       var next=vec4f(water-uptake-2.-4.*rate,cap-1.-2.*rate,ink-bound,a.w+bound);
       if (supply.w>.5) { next=vec4f(0.,0.,0.,a.w+ink*select(.12,1.,supply.w<1.5)); }
       next=boundField(next);
-      storeField(i,next/255.);
+      storeField(p,i,next/255.);
+      // A dry or blotted surface invalidates this cell's D2Q9 populations on the
+      // next tick, so skip BGK collision and nine strided global writes.
+      if (next.x<=0.) { return; }
 
       // Fibre drag, bounded speed and under-relaxation keep every
       // population nonnegative. Renormalize after uptake and evaporation.
@@ -206,12 +228,7 @@ function kernel(use16: boolean) {
       let v=drift*min(.14+.34*seep*(1.-.45*paper),.18/max(length(drift),.00001));
       let v2=dot(v,v);
       let omega=.78+.16*rate;
-      for (var k=0u; k<9u; k++) {
-        let u=dot(v,vec2f(axis[k]));
-        let equilibrium=weight[k]*(1.+3.*u+4.5*u*u-1.5*v2);
-        // A dry or blot event also empties all nine populations.
-        after[k*n+i]=next.x*mix(f[k]*inv,equilibrium,omega);
-      }
+      ${collide}
     }`;
 }
 
@@ -222,7 +239,9 @@ function layout(w:number, h:number, use16:boolean) {
     throw RangeError('Wet field dimensions')
   const cells = w*h
   const rowBytes = use16 ? Math.ceil(w * 8 / 256) * 256 : w * 4
-  const rows = use16 ? Math.min(h,128) : h
+  // Two mappings at most, even at 1080p. Reuse the same padded staging
+  // buffer for both halves. The peak at 1920x1080 stays below 192 MiB.
+  const rows = use16 ? Math.min(h,540) : h
   // Two D2Q9 planes, two field planes, incoming RGBA8, one padded readback.
   const bytes = cells * (72 + (use16 ? 16 : 8) + 4) + rowBytes * rows
   if (bytes > BUDGET) throw RangeError('Wet field exceeds local GPU budget')
@@ -239,7 +258,16 @@ function halfValues() {
   return halfScale
 }
 
-async function gpuField(settings:Settings, format:Format='auto', interactive=false) {
+// Display bytes are a projection, never fed back into the simulation.
+// Half values scaled by 255 are exact in binary32. Round once per code.
+let halfDisplay: Uint8Array | undefined
+function halfBytes() {
+  return halfDisplay ??= Uint8Array.from(halfValues(), v => Math.round(Math.min(255,v)))
+}
+
+type Adapter = {info?:AdapterInfo; isFallbackAdapter?:boolean; requestAdapterInfo?():Promise<AdapterInfo>}
+type Inspect = (adapter:Adapter) => Promise<void>
+async function gpuField(settings:Settings, format:Format='auto', interactive=false, inspect?:Inspect) {
   const {w,h,rate,seep} = settings
   layout(w,h,false)
   if (![rate,seep].every(n=>Number.isFinite(n)&&n>=0&&n<=1) ||
@@ -247,20 +275,21 @@ async function gpuField(settings:Settings, format:Format='auto', interactive=fal
   // rgba16float textureLoad/storage needs no float32-filterable feature.
   // Validate actual device allocation and pipeline creation before accepting it.
   if (format !== 'rgba8unorm') {
-    try { return await createField(settings,true,interactive) }
+    try { return await createField(settings,true,interactive,inspect) }
     catch (err) { if (format !== 'auto') throw err }
   }
-  return createField(settings,false,interactive)
+  return createField(settings,false,interactive,inspect)
 }
-async function createField({w,h,rate,seep}:Settings, use16:boolean, interactive:boolean) {
+async function createField({w,h,rate,seep}:Settings, use16:boolean, interactive:boolean, inspect?:Inspect) {
   const {rowBytes,rows,bytes:allocation} = layout(w,h,use16)
   const adapter: any = await host.navigator.gpu?.requestAdapter()
   if (!adapter) throw Error('No compute adapter')
+  // Inspect the actual adapter before allocation, not a second request
+  // which may resolve to a different device on a dual-GPU laptop.
+  if (inspect) await inspect(adapter)
   // An adapter may be a CPU implementation. Keep the precision experiment
   // runnable on it, but do not enqueue a large interactive D2Q9 replay there.
-  const software = adapter.info?.isFallbackAdapter || adapter.isFallbackAdapter ||
-    /swiftshader|llvmpipe|lavapipe/i.test(adapter.info?.architecture ?? '')
-  if (interactive && software) throw Error('Software compute adapter')
+  if (interactive && softwareName(adapter.info,adapter.isFallbackAdapter)) throw Error('Software compute adapter')
   const float32Filterable = !!adapter.features?.has('float32-filterable')
   const device: any = await adapter.requestDevice()
   const cells = w*h, bytes = cells*4
@@ -328,7 +357,7 @@ async function createField({w,h,rate,seep}:Settings, use16:boolean, interactive:
       const encoder = device.createCommandEncoder(), pass = encoder.beginComputePass();
       pass.setPipeline(compute);
       pass.setBindGroup(0, links[current]);
-      pass.dispatchWorkgroups(Math.ceil(w/8), Math.ceil(h/8));
+      pass.dispatchWorkgroups(Math.ceil(w/16), Math.ceil(h/4));
       pass.end();
       device.queue.submit([encoder.finish()]);
       current = 1-current;
@@ -351,14 +380,17 @@ async function createField({w,h,rate,seep}:Settings, use16:boolean, interactive:
           const bytes = staging.getMappedRange()
           if (!use16) (exact ?? display).set(new Uint8Array(bytes))
           else {
-            const halves = new Uint16Array(bytes), values = halfValues()
-            for(let row=0; row<height; row++) for(let j=0; j<w*4; j++) {
-              const half = halves[row*rowBytes/2 + j]
-              if (half >= values.length) throw Error('Non-finite or negative wet state')
-              const value = values[half]
-              const index = (y+row)*w*4 + j
-              if (exact) exact[index] = value
-              else display[index] = Math.round(Math.min(255,value))
+            const halves = new Uint16Array(bytes)
+            const values = exact ? halfValues() : halfBytes()
+            const dest = exact ?? display
+            let index = y*w*4
+            for(let row=0; row<height; row++) {
+              const offset = row*rowBytes/2
+              for(let j=offset; j<offset+w*4; j++) {
+                const half = halves[j]
+                if (half >= values.length) throw Error('Non-finite or negative wet state')
+                dest[index++] = values[half]
+              }
             }
           }
         } finally { staging.unmap() }
@@ -366,7 +398,8 @@ async function createField({w,h,rate,seep}:Settings, use16:boolean, interactive:
       return exact ?? display
     }
     return {name: use16 ? 'webgpu · rgba16float' : 'webgpu · rgba8unorm',
-      allocation, float32Filterable, reset, step, read: () => download(false) as Promise<Uint8Array>,
+      allocation, float32Filterable, reset, step, get deviceLost() { return lost },
+      read: () => download(false) as Promise<Uint8Array>,
       readState: () => download(true) as Promise<Float32Array>,
       settle: () => device.queue.onSubmittedWorkDone() as Promise<void>, close}
   } catch (e) {

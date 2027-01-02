@@ -71,6 +71,9 @@ jobs:
         run: npm run build
       - name: Verify release versions, Skill suffixes and Node 18 ESM compatibility
         run: node scripts/check-release-consistency.mjs
+      - name: Check the offline diagnostic and physical evidence schema
+        run: |
+          node v5/tests/ingest-device-evidence.mjs --check docs/quiet-studio/v6/hardware-matrix.json
       - run: npm test
         timeout-minutes: 5
       - run: python -B v5/tests/install.py

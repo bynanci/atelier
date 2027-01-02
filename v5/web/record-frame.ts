@@ -2,13 +2,14 @@
 // successfully yet decode to black. Check two synthetic, asymmetric swatches
 // through the selected encoder before asking the caller to draw anything.
 // No JS readback or GPUBuffer mapping ever touches the artwork.
+import { swatchLimit } from './device-rules.js'
 type Input = HTMLCanvasElement
 type Write = (chunk:EncodedVideoChunk,meta?:EncodedVideoChunkMetadata)=>Promise<void>
 type Trial = (count:number, render:(index:number)=>Input, write:Write)=>Promise<void>
-const samples = [[242,212,94], [28,103,197]]
+export const samples = [[242,212,94], [28,103,197]]
 
-async function verify(trial:Trial, render:(i:number)=>Input) {
-  if (!globalThis.VideoDecoder) return false
+export async function calibrationDelta(trial:Trial, render:(i:number)=>Input) {
+  if (!globalThis.VideoDecoder) return null
   const pixel = Object.assign(document.createElement('canvas'),{width:1,height:1})
     .getContext('2d',{alpha:false,willReadFrequently:true})!
   const observed:number[][] = []
@@ -31,8 +32,8 @@ async function verify(trial:Trial, render:(i:number)=>Input) {
     await decoder.flush()
     // Allow for the codec, subsampling and RGB conversion. Reject a black,
     // stale, reordered or channel-swapped presentation surface.
-    return !failed && observed.length===samples.length &&
-      samples.every((rgb,i)=>rgb.every((v,c)=>Math.abs(observed[i][c]-v)<=32))
+    if (failed || observed.length !== samples.length) return null
+    return Math.max(...samples.flatMap((rgb,i)=>rgb.map((v,c)=>Math.abs(observed[i][c]-v))))
   } finally {
     if (decoder.state!=='closed') decoder.close()
   }
@@ -78,7 +79,7 @@ export async function gpuTransfer(width:number,height:number,trial:Trial,direct?
     // configuration. For 2D use the exact presentation texture and copy.
     const test = direct ? null : Object.assign(document.createElement('canvas'),{width,height})
       .getContext('2d',{alpha:false})!
-    const ok = await verify(trial,i=>{
+    const delta = await calibrationDelta(trial,i=>{
       const rgb = samples[i]
       if (test) {
         test.fillStyle = `rgb(${rgb.join(',')})`
@@ -94,7 +95,7 @@ export async function gpuTransfer(width:number,height:number,trial:Trial,direct?
       device.queue.submit([commands.finish()])
       return canvas
     })
-    if (!ok) throw Error('GPU capture calibration failed')
+    if (delta === null || delta > swatchLimit) throw Error('GPU capture calibration failed')
     if (direct) {
       context.unconfigure()
       context = null

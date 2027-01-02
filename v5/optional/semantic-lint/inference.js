@@ -11,7 +11,7 @@ export function scores(logits) {
   if (!Array.isArray(logits) || logits.length !== risks.length) throw Error('Expected one NLI row per risk.')
   return Object.fromEntries(risks.map((risk, i) => {
     const row = logits[i]
-    if (!Array.isArray(row) || row.length !== 3 || !row.every(Number.isFinite))
+    if (!Array.isArray(row) || row.length !== 3 || !Array.from(row).every(Number.isFinite))
       throw Error('Invalid three-way NLI logits.')
     const exp = row.map(x => Math.exp(x - Math.max(...row)))
     return [risk, { logits: row, entailment: exp[0] / (exp[0] + exp[1] + exp[2]) }]
