@@ -165,6 +165,7 @@ def check_diagnostic(page):
     report=json.loads(page.locator("#json").text_content())
     assert report["platform"]["isSoftwareAdapter"] is True
     assert report["wetfield1080p"]["measuredSteps"]==report["wetfield8bit"]["measuredSteps"]==0
+    assert report["wetfield1080p"]["shaderProfile"]==report["wetfield8bit"]["shaderProfile"]=="d2q9-unrolled-16x4-dryskip"
     film=report["playback"]
     assert film["mp4AacPlayable"]==(film["mp4Stage"]=="passed")
     assert film["webmOpusPlayable"]==(film["webmStage"]=="passed")

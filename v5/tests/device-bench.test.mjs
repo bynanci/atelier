@@ -426,3 +426,42 @@ test('44.1 kHz stereo duplicates the same friction, preserves silence and advanc
   assert.ok(chunks[0].data.every(s=>s===0))
   assert.ok(chunks.at(-1).data.some(s=>s!==0))
 })
+
+test('shaderProfile tags new D2Q9 runs with a closed vocabulary and preserves unlabeled legacy observations',async t=>{
+  const {wetFields}=await web('device-bench')
+  const {out,ingest}=work(t)
+  const legacy=other()
+  const tagged=other()
+  tagged.wetfield1080p={...tagged.wetfield1080p,shaderProfile:'d2q9-unrolled-16x4-dryskip',bufferBytesEstimate:199065600}
+  tagged.wetfield8bit={...tagged.wetfield8bit,shaderProfile:'d2q9-unrolled-16x4-dryskip'}
+  assert.deepEqual(evidence(tagged),tagged)
+  assert.equal(ingest(legacy).status,0)
+  const merged=ingest(tagged)
+  assert.equal(merged.status,0,merged.stderr)
+  assert.match(merged.stdout,/\| — \|/)
+  assert.match(merged.stdout,/\| d2q9-unrolled-16x4-dryskip \|/)
+  assert.equal(JSON.parse(readFileSync(out)).devices.length,2)
+  for (const bad of [
+    d=>{d.wetfield1080p.shaderProfile='custom /Users/private'; d.wetfield8bit.shaderProfile='custom /Users/private'},
+    d=>{d.wetfield1080p.shaderProfile='d2q9-unrolled-16x4-dryskip'},
+    d=>{d.wetfield1080p.shaderProfile='d2q9-loop-8x8'; d.wetfield8bit.shaderProfile='d2q9-unrolled-16x4-dryskip'},
+    d=>{d.wetfield1080p.shaderProfile=null; d.wetfield8bit.shaderProfile=null},
+  ]) {
+    const row=other()
+    bad(row)
+    assert.throws(()=>evidence(row),String(bad))
+    const failed=ingest(row)
+    assert.equal(failed.status,2)
+    assert.doesNotMatch(failed.stderr,/\/Users\/private/)
+  }
+  const original=Object.getOwnPropertyDescriptor(globalThis,'navigator')
+  t.after(()=>{
+    if(original) Object.defineProperty(globalThis,'navigator',original)
+    else delete globalThis.navigator
+  })
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{gpu:{requestAdapter:async()=>null}}})
+  const probe=await wetFields({os:'Windows',browser:'Chrome 159.0',adapter:'',isSoftwareAdapter:false},()=>{})
+  assert.equal(probe.wetfield1080p.shaderProfile,'d2q9-unrolled-16x4-dryskip')
+  assert.equal(probe.wetfield8bit.shaderProfile,'d2q9-unrolled-16x4-dryskip')
+})
+

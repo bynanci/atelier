@@ -12,6 +12,8 @@ export const aacProfiles = [
   [44100,1,96000], [44100,2,128000],
 ]
 export const playbackStages = ['encode','colour','profile','audio','decode','play','seek','passed']
+export const wetShaderProfile = 'd2q9-unrolled-16x4-dryskip'
+export const wetShaderProfiles = ['d2q9-loop-8x8','d2q9-unrolled-8x8',wetShaderProfile]
 
 const software = [
   [/swiftshader/, 'SwiftShader'],
